@@ -1,4 +1,4 @@
-SUBDIRS=ipa-install xmlrpc-server
+SUBDIRS=ipa-install xmlrpc-server ipa-kpasswd ipa-slapi-plugins
 PYTHONDIR=$(DESTDIR)/usr/share/ipa/ipaserver
 
 all:
