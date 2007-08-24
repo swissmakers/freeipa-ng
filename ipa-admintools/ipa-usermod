@@ -54,7 +54,11 @@ def main():
         usage()
 
     client = ipaclient.IPAClient()
-    user = client.get_user_by_uid(args[1])
+    try:
+        user = client.get_user_by_uid(args[1])
+    except ipa.ipaerror.IPAError, e:
+        print "%s" % e.message
+        return 1
 
     if options.gecos:
         user.setValue('gecos', options.gecos)
