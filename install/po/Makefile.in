@@ -37,7 +37,6 @@ PYTHON_POTFILES = \
      ../../lite-server.py \
      ../../ipapython/config.py \
      ../../ipapython/sysrestore.py \
-     ../../ipapython/ipasslfile.py \
      ../../ipapython/__init__.py \
      ../../ipapython/ipautil.py \
      ../../ipapython/certdb.py \
@@ -102,6 +101,7 @@ PYTHON_POTFILES = \
      ../../ipalib/plugins/taskgroup.py \
      ../../ipalib/plugins/hostgroup.py \
      ../../ipalib/plugins/pwpolicy.py \
+     ../../ipalib/plugins/internal.py \
      ../../ipaserver/__init__.py \
      ../../ipaserver/servercore.py \
      ../../ipaserver/ipautil.py \
