@@ -104,6 +104,9 @@ function ipa_hbacsvc_search_facet(spec) {
 
         var that = this;
 
+        // TODO: replace with IPA.metadata[that.entity_name].label
+        $('<h2/>', { 'html': 'HBAC Services' }).appendTo(container);
+
         var right_buttons = $('<span/>', {
             'style': 'float: right;'
         }).appendTo(container);
@@ -117,6 +120,17 @@ function ipa_hbacsvc_search_facet(spec) {
                 return false;
             }
         }));
+
+        right_buttons.append(ipa_button({
+            'label': 'HBAC Service Groups',
+            'click': function() {
+                var state = {};
+                state['entity'] = 'hbacsvcgroup';
+                nav_push_state(state);
+                return false;
+            }
+        }));
+
         container.append('<br/><br/>');
 
         that.super_create(container);
