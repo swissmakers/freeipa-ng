@@ -111,24 +111,12 @@ function ipa_hbacsvcgroup_search_facet(spec) {
 
         $('<li/>', {
             title: 'hbac',
-            text: 'HBAC Rules',
-            'click': function() {
-                var state = {};
-                state['entity'] = 'hbac';
-                nav_push_state(state);
-                return false;
-            }
+            text: 'HBAC Rules'
         }).appendTo(ul);
 
         $('<li/>', {
             title: 'hbacsvc',
-            text: 'HBAC Services',
-            'click': function() {
-                var state = {};
-                state['entity'] = 'hbacsvc';
-                nav_push_state(state);
-                return false;
-            }
+            text: 'HBAC Services'
         }).appendTo(ul);
 
         that.search_facet_create(container);
@@ -138,6 +126,29 @@ function ipa_hbacsvcgroup_search_facet(spec) {
             $('<h2/>', { 'html': 'HBAC Service Groups' }));
         container.children().last().prepend('<br/><br/>');
 
+    };
+
+    that.setup = function(container) {
+
+        that.search_facet_setup(container);
+
+        var action_panel = that.get_action_panel();
+
+        var li = $('li[title=hbac]', action_panel);
+        li.click(function() {
+            var state = {};
+            state['hbac-entity'] = 'hbac';
+            nav_push_state(state);
+            return false;
+        });
+
+        li = $('li[title=hbacsvc]', action_panel);
+        li.click(function() {
+            var state = {};
+            state['hbac-entity'] = 'hbacsvc';
+            nav_push_state(state);
+            return false;
+        });
     };
 
     return that;
