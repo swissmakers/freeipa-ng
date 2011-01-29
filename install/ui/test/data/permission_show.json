@@ -16,24 +16,30 @@
                 "owner": "rscwo",
                 "seealso": "rscwo"
             },
+            "attrs": [
+                "cn",
+                "description",
+                "unmatched"
+            ],
             "cn": [
-                "addusers"
+                "test"
             ],
             "description": [
-                "Add Users"
+                "Test Permission"
             ],
-            "dn": "cn=addusers,cn=permissions,cn=hbac,dc=ayoung,dc=boston,dc=devel,dc=redhat,dc=com",
+            "dn": "cn=test,cn=permissions,cn=hbac,dc=ayoung,dc=boston,dc=devel,dc=redhat,dc=com",
             "member": [
                 "cn=useradmin,cn=privileges,cn=accounts,dc=ayoung,dc=boston,dc=devel,dc=redhat,dc=com"
             ],
             "objectclass": [
-                "top",
-                "groupofnames"
+                "groupofnames",
+                "top"
             ],
             "permissions": [
-                "add"
+                "add",
+                "delete"
             ],
-            "type": "user"
+            "type": "group"
         },
         "summary": null,
         "value": "addusers"
