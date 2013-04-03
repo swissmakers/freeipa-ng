@@ -18,40 +18,22 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-define(['dojo/_base/lang', '../ipa'], function(lang, IPA) {
+/**
+* Gets translated message.
+*
+* If a message starts with @i18n: it tries to get the message from
+* message object. If it doesn't contain a string with
+* the key it returns alternate string.
+*
+* It all other cases the message itself or empty string is returned.
+*/
+define(['dojo/_base/lang', './Provider'], function(lang, Provider) {
 
-    var i18n = {
-
-        /**
-         * Gets translated message.
-         *
-         * If a message starts with @i18n: it tries to get the message from
-         * IPA.messages. If IPA messages doesn't contain a string with
-         * the key it returns alternate string or the part after @i18n.
-         *
-         * When IPA.messages doesn't exist alternate string is returned.
-         * It all other cases the message itself is returned.
-         *
-         * @param {String} Message key
-         * @param {String} Alternate message.
-         * @returns {String} Translated message
-         */
-        message: function(message, alternate) {
-
-            if (!message) return '';
-
-            if (message.substring(0, 6) === '@i18n:') {
-                var key = message.substring(6);
-                if(!IPA.messages) return alternate || key;
-                var string = lang.getObject(key, false, IPA.messages);
-                // don't return objecs
-                if (typeof string !== 'string') string = null;
-                return string || alternate || key;
-            }
-
-            return alternate || message;
-        }
-    };
+    var i18n = new Provider({
+        code: '@i18n:',
+        null_value: '',
+        required_type: 'string'
+    });
 
     return i18n;
 });
