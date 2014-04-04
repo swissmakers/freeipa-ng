@@ -21,5 +21,5 @@
 
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 
-lesscpy -x $DIR/../less/rcue.less > $DIR/../css/rcue.css
+lesscpy -x $DIR/../less/ipa.less > $DIR/../css/ipa.css
 exit $?
