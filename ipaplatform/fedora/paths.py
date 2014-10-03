@@ -23,10 +23,11 @@ in Fedora-based systems.
 '''
 
 # Fallback to default path definitions
-from ipaplatform.base.paths import BasePathNamespace
+from ipaplatform.redhat.paths import RedHatPathNamespace
 
 
-class FedoraPathNamespace(BasePathNamespace):
+class FedoraPathNamespace(RedHatPathNamespace):
     pass
+
 
 paths = FedoraPathNamespace()
