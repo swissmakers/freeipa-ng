@@ -24,8 +24,10 @@ import syslog
 import traceback
 from ipalib import api
 from ipaplatform import services
+from ipaserver.install import certs
 
-def main():
+
+def _main():
     try:
         instance = sys.argv[1]
     except IndexError:
@@ -40,6 +42,12 @@ def main():
         services.knownservices.dirsrv.restart(instance)
     except Exception, e:
         syslog.syslog(syslog.LOG_ERR, "Cannot restart dirsrv (instance: '%s'): %s" % (instance, str(e)))
+
+
+def main():
+    with certs.renewal_lock:
+        _main()
+
 
 try:
     main()
