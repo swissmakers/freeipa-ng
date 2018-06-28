@@ -67597,43 +67597,6 @@
             "doc" : "Display the current Kerberos ticket policy.",
             "name" : "krbtpolicy_show"
          },
-         "i18n_messages" : {
-            "name" : "i18n_messages",
-            "NO_CLI" : true,
-            "takes_options" : [
-               {
-                  "required" : false,
-                  "deprecated_cli_aliases" : [],
-                  "cli_metavar" : "STR",
-                  "autofill" : false,
-                  "primary_key" : false,
-                  "class" : "Str",
-                  "exclude" : [
-                     "webui"
-                  ],
-                  "type" : "unicode",
-                  "multivalue" : false,
-                  "no_convert" : false,
-                  "noextrawhitespace" : true,
-                  "name" : "version",
-                  "attribute" : false,
-                  "label" : "<version>",
-                  "confirm" : true,
-                  "cli_name" : "version",
-                  "deprecated" : false,
-                  "doc" : "Client version. Used to determine if server will accept request.",
-                  "alwaysask" : false,
-                  "query" : false,
-                  "sortorder" : 2,
-                  "flags" : [
-                     "no_option",
-                     "no_output"
-                  ]
-               }
-            ],
-            "takes_args" : [],
-            "doc" : null
-         },
          "dnsrecord_find" : {
             "takes_args" : [
                {
