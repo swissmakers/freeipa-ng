@@ -8689,7 +8689,7 @@
                   "label" : "Clock offset",
                   "confirm" : true,
                   "alwaysask" : false,
-                  "doc" : "TOTP token / FreeIPA server time difference",
+                  "doc" : "TOTP token / IPA server time difference",
                   "deprecated" : false,
                   "flags" : [
                      "no_update"
@@ -29875,7 +29875,7 @@
                   "primary_key" : false,
                   "alwaysask" : false,
                   "deprecated" : false,
-                  "doc" : "TOTP token / FreeIPA server time difference",
+                  "doc" : "TOTP token / IPA server time difference",
                   "flags" : [
                      "no_update"
                   ],
