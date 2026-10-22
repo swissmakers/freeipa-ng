@@ -1,0 +1,150 @@
+import React, { useState } from "react";
+// PatternFly
+import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
+// React Router DOM
+import { useNavigate } from "react-router";
+// Layouts
+import BreadCrumb, { BreadCrumbItem } from "src/components/layouts/BreadCrumb";
+import TitleLayout from "src/components/layouts/TitleLayout";
+import DataSpinner from "src/components/layouts/DataSpinner";
+// Hooks
+import { useHBACServiceGroupSettings } from "src/hooks/useHBACServiceGrpSettingsData";
+// Redux
+import { useAppDispatch } from "src/store/hooks";
+import { updateBreadCrumbPath } from "src/store/Global/routes-slice";
+import { NotFound } from "src/components/errors/PageErrors";
+import HBACServiceGroupsSettings from "./HBACServiceGroupsSettings";
+import HBACSvcGroupMembers from "./HBACServiceGroupsMembers";
+// Utils
+import { partialHBACSvcGrpToHBACSvcGrp } from "src/utils/hbacServiceGrpUtils";
+import { CnParams, useSafeParams } from "src/utils/paramsUtils";
+
+// eslint-disable-next-line react/prop-types
+const HBACServiceGroupsTabs = ({ section }) => {
+  // Get location (React Router DOM) and get state data
+  const { cn } = useSafeParams<CnParams>(["cn"]);
+  const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const settingsData = useHBACServiceGroupSettings(cn);
+  const [breadcrumbItems, setBreadcrumbItems] = React.useState<
+    BreadCrumbItem[]
+  >([]);
+
+  // Tab
+  const [activeTabKey, setActiveTabKey] = useState(section);
+
+  const handleTabClick = (
+    _event: React.MouseEvent<HTMLElement, MouseEvent>,
+    tabIndex: number | string
+  ) => {
+    if (tabIndex === "settings") {
+      navigate("/hbac-service-groups/" + cn);
+    } else if (tabIndex === "members") {
+      navigate("/hbac-service-groups/" + cn + "/member_hbacsvc");
+    }
+  };
+
+  React.useEffect(() => {
+    // Update breadcrumb route
+    const currentPath: BreadCrumbItem[] = [
+      {
+        name: "HBAC service groups",
+        url: "/hbac-service-groups",
+      },
+      {
+        name: cn,
+        url: "/hbac-service-groups/" + cn,
+        isActive: true,
+      },
+    ];
+    setBreadcrumbItems(currentPath);
+    setActiveTabKey("settings");
+    dispatch(updateBreadCrumbPath(currentPath));
+  }, [cn]);
+
+  // Redirect to the settings page if the section is not defined
+  React.useEffect(() => {
+    if (!section) {
+      navigate("/hbac-service-groups/" + cn);
+    }
+    const section_string = section as string;
+    if (section_string === "settings") {
+      setActiveTabKey("settings");
+    } else if (section_string.startsWith("member_")) {
+      setActiveTabKey("members");
+    }
+  }, [section]);
+
+  if (settingsData.isLoading || settingsData.svcGroup.cn === undefined) {
+    return <DataSpinner />;
+  }
+
+  // Show the 'NotFound' page if the netgroup is not found
+  if (
+    !settingsData.isLoading &&
+    Object.keys(settingsData.svcGroup).length === 0
+  ) {
+    return <NotFound />;
+  }
+
+  const hbacSrvGroup = partialHBACSvcGrpToHBACSvcGrp(settingsData.svcGroup);
+
+  return (
+    <>
+      <PageSection hasBodyWrapper={false}>
+        <BreadCrumb
+          className="pf-v6-u-mb-sm"
+          breadcrumbItems={breadcrumbItems}
+        />
+        <TitleLayout
+          id={settingsData.svcGroup.cn}
+          preText="HBAC service group:"
+          text={settingsData.svcGroup.cn}
+          headingLevel="h1"
+        />
+      </PageSection>
+      <PageSection hasBodyWrapper={false} type="tabs" isFilled>
+        <Tabs
+          activeKey={activeTabKey}
+          onSelect={handleTabClick}
+          variant="secondary"
+          isBox
+          className="pf-v6-u-ml-lg"
+          mountOnEnter
+          unmountOnExit
+        >
+          <Tab
+            eventKey={"settings"}
+            name="settings-details"
+            title={<TabTitleText>Settings</TabTitleText>}
+          >
+            <HBACServiceGroupsSettings
+              svcGroup={settingsData.svcGroup}
+              originalSvcGrp={settingsData.originalSvcGrp}
+              metadata={settingsData.metadata}
+              onSvcGrpChange={settingsData.setSvcGroup}
+              isDataLoading={settingsData.isFetching}
+              onRefresh={settingsData.refetch}
+              isModified={settingsData.modified}
+              onResetValues={settingsData.resetValues}
+              modifiedValues={settingsData.modifiedValues}
+            />
+          </Tab>
+          <Tab
+            eventKey={"members"}
+            name="members-details"
+            data-cy="hbac-service-groups-tab-members"
+            title={<TabTitleText>Members</TabTitleText>}
+          >
+            <HBACSvcGroupMembers
+              hbacsvcgroup={hbacSrvGroup}
+              tabSection={section}
+            />
+          </Tab>
+        </Tabs>
+      </PageSection>
+    </>
+  );
+};
+
+export default HBACServiceGroupsTabs;

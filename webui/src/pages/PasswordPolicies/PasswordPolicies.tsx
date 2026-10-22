@@ -1,0 +1,433 @@
+import React from "react";
+// PatternFly
+import {
+  Flex,
+  FlexItem,
+  PageSection,
+  PaginationVariant,
+  ToolbarItemVariant,
+} from "@patternfly/react-core";
+import {
+  InnerScrollContainer,
+  OuterScrollContainer,
+} from "@patternfly/react-table";
+// Data types
+import { PwPolicy } from "src/utils/datatypes/globalDataTypes";
+// Hooks
+import useUpdateRoute from "src/hooks/useUpdateRoute";
+import useListPageSearchParams from "src/hooks/useListPageSearchParams";
+import useApiError from "src/hooks/useApiError";
+import useContextualHelpTopic from "src/hooks/useContextualHelpTopic";
+import { toggleHelpPanel } from "src/store/Global/contextual-help-slice";
+// Redux
+import { useAppDispatch, useAppSelector } from "src/store/hooks";
+// Components
+import { useGetPwPoliciesEntriesQuery } from "src/services/rpcPwdPolicies";
+import ToolbarLayout, {
+  ToolbarItem,
+} from "src/components/layouts/ToolbarLayout";
+import SearchInputLayout from "src/components/layouts/SearchInputLayout";
+import SecondaryButton from "src/components/layouts/SecondaryButton";
+import HelpTextWithIconLayout from "src/components/layouts/HelpTextWithIconLayout";
+
+import PaginationLayout from "src/components/layouts/PaginationLayout";
+import TitleLayout from "src/components/layouts/TitleLayout";
+import GlobalErrors from "src/components/errors/GlobalErrors";
+import MainTable from "src/components/tables/MainTable";
+import BulkSelectorPrep from "src/components/BulkSelectorPrep";
+import { isPwPolicySelectable } from "src/utils/utils";
+import {
+  getSelectedPerPageData,
+  ipaPrimaryKey,
+} from "src/utils/selectedPerPage";
+// Modals
+import AddModal from "src/components/modals/PwPoliciesModals/AddModal";
+import DeleteModal from "src/components/modals/PwPoliciesModals/DeleteModal";
+
+const PasswordPolicies = () => {
+  const dispatch = useAppDispatch();
+  useContextualHelpTopic("password-policies");
+
+  // Contextual help panel
+
+  // Update current route data to Redux and highlight the current page in the Nav bar
+  useUpdateRoute({ pathname: "password-policies" });
+
+  // Retrieve API version from environment data
+  const apiVersion = useAppSelector(
+    (state) => state.global.environment.api_version
+  ) as string;
+
+  // URL parameters: page number, page size, search value
+  const { page, perPage, searchValue } = useListPageSearchParams();
+
+  // Handle API calls errors
+  const globalErrors = useApiError([]);
+
+  // Page indexes
+  const firstUserIdx = (page - 1) * perPage;
+  const lastUserIdx = page * perPage;
+
+  // States
+  const [pwPolicies, setPwPolicies] = React.useState<PwPolicy[]>([]);
+  const [totalCount, setTotalCount] = React.useState<number>(0);
+
+  // API calls
+  const pwPoliciesResponse = useGetPwPoliciesEntriesQuery({
+    searchValue: searchValue,
+    apiVersion,
+    sizelimit: 100,
+    startIdx: firstUserIdx,
+    stopIdx: lastUserIdx,
+  });
+
+  const { data, isFetching, error } = pwPoliciesResponse;
+
+  // Handle data when the API call is finished
+  React.useEffect(() => {
+    if (pwPoliciesResponse.isFetching) {
+      // Reset selected elements on refresh
+      setTotalCount(0);
+      globalErrors.clear();
+      return;
+    }
+
+    // API response: Success
+    if (
+      pwPoliciesResponse.isSuccess &&
+      pwPoliciesResponse.data &&
+      data !== undefined
+    ) {
+      const listResult = data.result.results;
+      const totalCount = data.result.totalCount;
+      const listSize = data.result.count;
+      const elementsList: PwPolicy[] = [];
+
+      for (let i = 0; i < listSize; i++) {
+        elementsList.push(listResult[i].result);
+      }
+
+      setTotalCount(totalCount);
+      // Update the list of elements
+      setPwPolicies(elementsList);
+    }
+
+    // API response: Error
+    if (
+      !pwPoliciesResponse.isLoading &&
+      pwPoliciesResponse.isError &&
+      pwPoliciesResponse.error !== undefined
+    ) {
+      // This normally happens when the user is not authorized to view the data
+      // So instead of adding an error, refresh page
+      window.location.reload();
+    }
+  }, [pwPoliciesResponse]);
+
+  // Selected elements
+  const [selectedElements, setSelectedElements] = React.useState<PwPolicy[]>(
+    []
+  );
+
+  const clearSelectedElements = () => {
+    const emptyList: PwPolicy[] = [];
+    setSelectedElements(emptyList);
+  };
+
+  // Refresh button handling
+  const refreshData = () => {
+    // Reset selected elements on refresh
+    setTotalCount(0);
+
+    pwPoliciesResponse.refetch();
+  };
+
+  // 'Delete' button state
+  const [isDeleteButtonDisabled, setIsDeleteButtonDisabled] =
+    React.useState<boolean>(true);
+
+  const updateIsDeleteButtonDisabled = (value: boolean) => {
+    setIsDeleteButtonDisabled(value);
+  };
+
+  const [isDeletion, setIsDeletion] = React.useState(false);
+  const updateIsDeletion = (value: boolean) => {
+    setIsDeletion(value);
+  };
+
+  // Table-related shared functionality
+  // - Selectable checkboxes on table
+  const selectablePwPoliciesTable = pwPolicies.filter(isPwPolicySelectable); // elements per Table
+
+  const updateSelectedPwPolicies = (
+    pwPolicy: PwPolicy[],
+    isSelected: boolean
+  ) => {
+    let newSelectedPwPolicies: PwPolicy[] = [];
+    if (isSelected) {
+      newSelectedPwPolicies = JSON.parse(JSON.stringify(selectedElements));
+      for (let i = 0; i < pwPolicy.length; i++) {
+        if (
+          selectedElements.find(
+            (selectedPwPolicy) => selectedPwPolicy.cn[0] === pwPolicy[i].cn[0]
+          )
+        ) {
+          // Already in the list
+          continue;
+        }
+        // Add element to list
+        newSelectedPwPolicies.push(pwPolicy[i]);
+      }
+    } else {
+      // Remove element
+      for (let i = 0; i < selectedElements.length; i++) {
+        let found = false;
+        for (let ii = 0; ii < pwPolicy.length; ii++) {
+          if (selectedElements[i].cn[0] === pwPolicy[ii].cn[0]) {
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          // Keep this valid selected entry
+          newSelectedPwPolicies.push(selectedElements[i]);
+        }
+      }
+    }
+    setSelectedElements(newSelectedPwPolicies);
+    setIsDeleteButtonDisabled(newSelectedPwPolicies.length === 0);
+  };
+
+  // - Helper method to set the selected entries from the table
+  const setPwPoliciesSelected = (pwPolicy: PwPolicy, isSelecting = true) => {
+    if (isPwPolicySelectable(pwPolicy)) {
+      updateSelectedPwPolicies([pwPolicy], isSelecting);
+    }
+  };
+
+  const selectedPerPageData = getSelectedPerPageData(
+    pwPolicies,
+    selectedElements.map((item) => ipaPrimaryKey(item.cn)),
+    (item) => ipaPrimaryKey(item.cn)
+  );
+
+  // Show table rows
+  // Data wrappers
+  // TODO: Better separation of concerts
+  const buttonsData = {
+    updateIsDeleteButtonDisabled,
+  };
+
+  // - 'BulkSelectorrep'
+  const bulkSelectorData = {
+    selected: selectedElements,
+    updateSelected: updateSelectedPwPolicies,
+    selectableTable: selectablePwPoliciesTable,
+    nameAttr: "cn",
+  };
+
+  // Modals functionality
+  const [showAddModal, setShowAddModal] = React.useState(false);
+  const [showDeleteModal, setShowDeleteModal] = React.useState(false);
+
+  const onOpenAddModal = () => {
+    setShowAddModal(true);
+  };
+
+  const onCloseAddModal = () => {
+    setShowAddModal(false);
+  };
+
+  const onOpenDeleteModal = () => {
+    setShowDeleteModal(true);
+  };
+
+  const onCloseDeleteModal = () => {
+    setShowDeleteModal(false);
+  };
+
+  // List of Toolbar items
+  const toolbarItems: ToolbarItem[] = [
+    {
+      key: 0,
+      element: (
+        <BulkSelectorPrep
+          list={pwPolicies}
+          shownElementsList={pwPolicies}
+          elementData={bulkSelectorData}
+          buttonsData={buttonsData}
+          selectedPerPageData={selectedPerPageData}
+        />
+      ),
+    },
+    {
+      key: 1,
+      element: (
+        <SearchInputLayout
+          dataCy="search"
+          name="search"
+          ariaLabel="Search password policies"
+          placeholder="Search password policies"
+        />
+      ),
+      toolbarItemVariant: ToolbarItemVariant.label,
+      toolbarItemGap: { default: "gapMd" },
+    },
+    {
+      key: 2,
+      toolbarItemVariant: ToolbarItemVariant.separator,
+    },
+    {
+      key: 3,
+      element: (
+        <SecondaryButton
+          dataCy="password-policies-button-refresh"
+          onClickHandler={refreshData}
+          isDisabled={isFetching}
+        >
+          Refresh
+        </SecondaryButton>
+      ),
+    },
+    {
+      key: 4,
+      element: (
+        <SecondaryButton
+          dataCy="password-policies-button-delete"
+          isDisabled={isDeleteButtonDisabled || isFetching}
+          onClickHandler={onOpenDeleteModal}
+        >
+          Delete
+        </SecondaryButton>
+      ),
+    },
+    {
+      key: 5,
+      element: (
+        <SecondaryButton
+          dataCy="password-policies-button-add"
+          isDisabled={isFetching}
+          onClickHandler={onOpenAddModal}
+        >
+          Add
+        </SecondaryButton>
+      ),
+    },
+    {
+      key: 6,
+      toolbarItemVariant: ToolbarItemVariant.separator,
+    },
+    {
+      key: 7,
+      element: (
+        <HelpTextWithIconLayout
+          textContent="Help"
+          onClick={() => dispatch(toggleHelpPanel())}
+        />
+      ),
+    },
+    {
+      key: 8,
+      element: (
+        <PaginationLayout
+          list={pwPolicies}
+          totalCount={totalCount}
+          widgetId="pagination-options-menu-top"
+          isCompact={true}
+        />
+      ),
+      toolbarItemAlignment: { default: "alignEnd" },
+    },
+  ];
+
+  // Render component
+  return (
+    <>
+      <div>
+        <PageSection hasBodyWrapper={false}>
+          <TitleLayout
+            id="Password policies page"
+            headingLevel="h1"
+            text="Password policies"
+          />
+        </PageSection>
+        <PageSection hasBodyWrapper={false} isFilled={false}>
+          <Flex direction={{ default: "column" }}>
+            <FlexItem>
+              <ToolbarLayout toolbarItems={toolbarItems} />
+            </FlexItem>
+            <FlexItem style={{ flex: "0 0 auto" }}>
+              <OuterScrollContainer>
+                <InnerScrollContainer
+                  style={{ height: "60vh", overflow: "auto" }}
+                >
+                  {error !== undefined && error ? (
+                    <GlobalErrors errors={globalErrors.getAll()} />
+                  ) : (
+                    <MainTable
+                      tableTitle="Password policies table"
+                      shownElementsList={pwPolicies}
+                      pk="cn"
+                      keyNames={["cn", "cospriority"]}
+                      columnNames={["Group", "Priority"]}
+                      hasCheckboxes={true}
+                      pathname="password-policies"
+                      showTableRows={!isFetching}
+                      showLink={true}
+                      elementsData={{
+                        isElementSelectable: isPwPolicySelectable,
+                        selectedElements,
+                        selectableElementsTable: selectablePwPoliciesTable,
+                        setElementsSelected: setPwPoliciesSelected,
+                        clearSelectedElements,
+                      }}
+                      buttonsData={{
+                        updateIsDeleteButtonDisabled,
+                        isDeletion,
+                        updateIsDeletion,
+                      }}
+                      paginationData={selectedPerPageData}
+                    />
+                  )}
+                </InnerScrollContainer>
+              </OuterScrollContainer>
+            </FlexItem>
+            <FlexItem
+              style={{ flex: "0 0 auto", position: "sticky", bottom: 0 }}
+            >
+              <PaginationLayout
+                list={pwPolicies}
+                totalCount={totalCount}
+                variant={PaginationVariant.bottom}
+                widgetId="pagination-options-menu-bottom"
+              />
+            </FlexItem>
+          </Flex>
+        </PageSection>
+        <AddModal
+          isOpen={showAddModal}
+          onCloseModal={onCloseAddModal}
+          onRefresh={refreshData}
+          title="Add password policy"
+        />
+        <DeleteModal
+          show={showDeleteModal}
+          onClose={onCloseDeleteModal}
+          selectedData={{
+            selectedElements,
+            clearSelectedElements,
+          }}
+          buttonsData={{
+            updateIsDeleteButtonDisabled,
+            updateIsDeletion,
+          }}
+          columnNames={["Group", "Priority"]}
+          keyNames={["cn", "cospriority"]}
+          onRefresh={refreshData}
+        />
+      </div>
+    </>
+  );
+};
+
+export default PasswordPolicies;

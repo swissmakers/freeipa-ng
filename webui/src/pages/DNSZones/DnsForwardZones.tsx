@@ -1,0 +1,440 @@
+import React from "react";
+// PatternFly
+import {
+  Flex,
+  FlexItem,
+  PageSection,
+  PaginationVariant,
+  ToolbarItemVariant,
+} from "@patternfly/react-core";
+import {
+  InnerScrollContainer,
+  OuterScrollContainer,
+} from "@patternfly/react-table";
+// Data types
+import { DNSForwardZone } from "src/utils/datatypes/globalDataTypes";
+// Hooks
+import useUpdateRoute from "src/hooks/useUpdateRoute";
+import useListPageSearchParams from "src/hooks/useListPageSearchParams";
+import useApiError from "src/hooks/useApiError";
+import useContextualHelpTopic from "src/hooks/useContextualHelpTopic";
+import { toggleHelpPanel } from "src/store/Global/contextual-help-slice";
+// Redux
+import { useAppDispatch, useAppSelector } from "src/store/hooks";
+// RPC
+import { useGetDnsForwardZonesFullDataQuery } from "src/services/rpcDnsForwardZones";
+// Utils
+import { isDnsForwardZoneSelectable } from "src/utils/utils";
+import {
+  getSelectedPerPageData,
+  ipaPrimaryKey,
+} from "src/utils/selectedPerPage";
+// Components
+import ToolbarLayout, {
+  ToolbarItem,
+} from "src/components/layouts/ToolbarLayout";
+import SearchInputLayout from "src/components/layouts/SearchInputLayout";
+import SecondaryButton from "src/components/layouts/SecondaryButton";
+import HelpTextWithIconLayout from "src/components/layouts/HelpTextWithIconLayout";
+
+import PaginationLayout from "src/components/layouts/PaginationLayout";
+import TitleLayout from "src/components/layouts/TitleLayout";
+import GlobalErrors from "src/components/errors/GlobalErrors";
+import MainTable from "src/components/tables/MainTable";
+import BulkSelectorPrep from "src/components/BulkSelectorPrep";
+import { apiToDnsForwardZone } from "src/utils/dnsForwardZonesUtils";
+import EnableDisableDnsForwardZonesModal from "src/components/modals/DnsZones/EnableDisableDnsForwardZonesModal";
+import DeleteDnsForwardZonesModal from "src/components/modals/DnsZones/DeleteDnsForwardZonesModal";
+import AddDnsForwardZoneModal from "src/components/modals/DnsZones/AddDnsForwardZoneModal";
+
+const DnsForwardZones = () => {
+  const dispatch = useAppDispatch();
+  useContextualHelpTopic("dns-forward-zones");
+
+  // Contextual help panel
+
+  // Update current route data to Redux and highlight the current page in the Nav bar
+  useUpdateRoute({
+    pathname: "dns-forward-zones",
+  });
+
+  // Retrieve API version from environment data
+  const apiVersion = useAppSelector(
+    (state) => state.global.environment.api_version
+  ) as string;
+
+  // URL parameters: page number, page size, search value
+  const { page, perPage, searchValue } = useListPageSearchParams();
+
+  // Handle API calls errors
+  const globalErrors = useApiError([]);
+
+  // Page indexes
+  const firstUserIdx = (page - 1) * perPage;
+  const lastUserIdx = page * perPage;
+
+  // States
+  const [dnsForwardZones, setDnsForwardZones] = React.useState<
+    DNSForwardZone[]
+  >([]);
+  const [totalCount, setTotalCount] = React.useState<number>(0);
+
+  // API calls
+  const forwardDnsZonesResponse = useGetDnsForwardZonesFullDataQuery({
+    searchValue,
+    apiVersion,
+    startIdx: firstUserIdx,
+    stopIdx: lastUserIdx,
+  });
+
+  const { data, isFetching, error } = forwardDnsZonesResponse;
+
+  // Handle data when the API call is finished
+  React.useEffect(() => {
+    if (forwardDnsZonesResponse.isFetching) {
+      // Reset selected elements on refresh
+      setTotalCount(0);
+      globalErrors.clear();
+      return;
+    }
+
+    // API response: Success
+    if (
+      forwardDnsZonesResponse.isSuccess &&
+      forwardDnsZonesResponse.data &&
+      data != undefined
+    ) {
+      const listResult = data.result.results;
+      const elementsList: DNSForwardZone[] = (
+        listResult as unknown as Record<string, unknown>[]
+      )
+        .filter((result) => "result" in result)
+        .map((result) => apiToDnsForwardZone(result.result));
+
+      setTotalCount(forwardDnsZonesResponse.data.result.totalCount);
+      // Update the list of elements
+      setDnsForwardZones(elementsList);
+    }
+  }, [forwardDnsZonesResponse]);
+
+  // Selected elements
+  const [selectedElements, setSelectedElements] = React.useState<
+    DNSForwardZone[]
+  >([]);
+
+  // Refresh button handling
+  const refreshData = () => {
+    // Reset selected elements on refresh
+    setTotalCount(0);
+    setSelectedElements([]);
+
+    forwardDnsZonesResponse.refetch();
+  };
+
+  // 'Delete' button state
+  const [isDeleteButtonDisabled, setIsDeleteButtonDisabled] =
+    React.useState<boolean>(true);
+
+  const [isDeletion, setIsDeletion] = React.useState<boolean>(false);
+
+  // 'Enable' button state
+  const [isEnableButtonDisabled, setIsEnableButtonDisabled] =
+    React.useState<boolean>(true);
+
+  // 'Disable' button state
+  const [isDisableButtonDisabled, setIsDisableButtonDisabled] =
+    React.useState<boolean>(true);
+
+  // Table-related shared functionality
+  // - Selectable checkboxes on table
+  const selectableDnsZonesTable = dnsForwardZones.filter(
+    isDnsForwardZoneSelectable
+  ); // elements per Table
+
+  const updateSelectedDnsZones = (
+    dnsZones: DNSForwardZone[],
+    isSelected: boolean
+  ) => {
+    if (isSelected) {
+      setSelectedElements((current) => [...new Set([...current, ...dnsZones])]);
+    } else {
+      const newSelectedDnsZones = selectedElements.filter(
+        (current) =>
+          !dnsZones.some((newZone) => newZone.idnsname === current.idnsname)
+      );
+      setSelectedElements(newSelectedDnsZones);
+    }
+  };
+
+  // - Helper method to set the selected entries from the table
+  const setDnsZonesSelected = (dnsZone: DNSForwardZone, isSelecting = true) => {
+    if (isDnsForwardZoneSelectable(dnsZone)) {
+      updateSelectedDnsZones([dnsZone], isSelecting);
+    }
+  };
+
+  // Show table rows
+  const selectedPerPageData = getSelectedPerPageData(
+    dnsForwardZones,
+    selectedElements.map((dnsZone) => ipaPrimaryKey(dnsZone.idnsname)),
+    (dnsZone) => ipaPrimaryKey(dnsZone.idnsname)
+  );
+
+  // Data wrappers
+  // - 'BulkSelectorPrep'
+  const bulkSelectorData = {
+    selected: selectedElements,
+    updateSelected: updateSelectedDnsZones,
+    selectableTable: selectableDnsZonesTable,
+    nameAttr: "idnsname",
+  };
+
+  const [showEnableDisableModal, setShowEnableDisableModal] =
+    React.useState(false);
+  const [operation, setOperation] = React.useState<"enable" | "disable">(
+    "enable"
+  );
+
+  const [showDeleteForwardZonesModal, setShowDeleteForwardZonesModal] =
+    React.useState(false);
+
+  const [showAddForwardZoneModal, setShowAddForwardZoneModal] =
+    React.useState(false);
+
+  const onEnableDisableHandler = (operation: "enable" | "disable") => {
+    setOperation(operation);
+    setShowEnableDisableModal(true);
+  };
+
+  // List of Toolbar items
+  const toolbarItems: ToolbarItem[] = [
+    {
+      key: 0,
+      element: (
+        <BulkSelectorPrep
+          list={dnsForwardZones}
+          shownElementsList={dnsForwardZones}
+          elementData={bulkSelectorData}
+          buttonsData={{
+            updateIsDeleteButtonDisabled: setIsDeleteButtonDisabled,
+          }}
+          selectedPerPageData={selectedPerPageData}
+        />
+      ),
+    },
+    {
+      key: 1,
+      element: (
+        <SearchInputLayout
+          name="search"
+          ariaLabel="Search DNS forward zones"
+          placeholder="Search DNS forward zones"
+          dataCy={"search"}
+        />
+      ),
+      toolbarItemVariant: ToolbarItemVariant.label,
+      toolbarItemGap: { default: "gapMd" },
+    },
+    {
+      key: 2,
+      toolbarItemVariant: ToolbarItemVariant.separator,
+    },
+    {
+      key: 3,
+      element: (
+        <SecondaryButton
+          onClickHandler={refreshData}
+          isDisabled={isFetching}
+          dataCy={"dns-forward-zones-refresh"}
+        >
+          Refresh
+        </SecondaryButton>
+      ),
+    },
+    {
+      key: 4,
+      element: (
+        <SecondaryButton
+          isDisabled={isDeleteButtonDisabled || isFetching}
+          dataCy={"dns-forward-zones-button-delete"}
+          onClickHandler={() => setShowDeleteForwardZonesModal(true)}
+        >
+          Delete
+        </SecondaryButton>
+      ),
+    },
+    {
+      key: 5,
+      element: (
+        <SecondaryButton
+          isDisabled={isFetching}
+          dataCy={"dns-forward-zones-add"}
+          onClickHandler={() => setShowAddForwardZoneModal(true)}
+        >
+          Add
+        </SecondaryButton>
+      ),
+    },
+    {
+      key: 6,
+      element: (
+        <SecondaryButton
+          onClickHandler={() => onEnableDisableHandler("disable")}
+          isDisabled={isDisableButtonDisabled || isFetching}
+          dataCy={"dns-forward-zones-disable"}
+        >
+          Disable
+        </SecondaryButton>
+      ),
+    },
+    {
+      key: 7,
+      element: (
+        <SecondaryButton
+          onClickHandler={() => onEnableDisableHandler("enable")}
+          isDisabled={isEnableButtonDisabled || isFetching}
+          dataCy={"dns-forward-zones-enable"}
+        >
+          Enable
+        </SecondaryButton>
+      ),
+    },
+    {
+      key: 8,
+      toolbarItemVariant: ToolbarItemVariant.separator,
+    },
+    {
+      key: 9,
+      element: (
+        <HelpTextWithIconLayout
+          textContent="Help"
+          onClick={() => dispatch(toggleHelpPanel())}
+        />
+      ),
+    },
+    {
+      key: 10,
+      element: (
+        <PaginationLayout
+          list={dnsForwardZones}
+          totalCount={totalCount}
+          widgetId="pagination-options-menu-top"
+          isCompact={true}
+        />
+      ),
+      toolbarItemAlignment: { default: "alignEnd" },
+    },
+  ];
+
+  // Render component
+  return (
+    <>
+      <div>
+        <PageSection hasBodyWrapper={false}>
+          <TitleLayout
+            id="DNS forward zones page"
+            headingLevel="h1"
+            text="DNS forward zones"
+          />
+        </PageSection>
+        <PageSection hasBodyWrapper={false} isFilled={false}>
+          <Flex direction={{ default: "column" }}>
+            <FlexItem>
+              <ToolbarLayout toolbarItems={toolbarItems} />
+            </FlexItem>
+            <FlexItem style={{ flex: "0 0 auto" }}>
+              <OuterScrollContainer>
+                <InnerScrollContainer
+                  style={{ height: "55vh", overflow: "auto" }}
+                >
+                  {error !== undefined && error ? (
+                    <GlobalErrors errors={globalErrors.getAll()} />
+                  ) : (
+                    <MainTable
+                      tableTitle="DNS forward zones table"
+                      shownElementsList={dnsForwardZones}
+                      pk="idnsname"
+                      keyNames={[
+                        "idnsname",
+                        "idnszoneactive",
+                        "idnsforwarders",
+                        "idnsforwardpolicy",
+                      ]}
+                      columnNames={[
+                        "Zone name",
+                        "Status",
+                        "Zone Forwarders",
+                        "Forward policy",
+                      ]}
+                      hasCheckboxes={true}
+                      pathname="dns-forward-zones"
+                      showTableRows={!isFetching}
+                      showLink={true}
+                      elementsData={{
+                        isElementSelectable: isDnsForwardZoneSelectable,
+                        selectedElements,
+                        selectableElementsTable: selectableDnsZonesTable,
+                        setElementsSelected: setDnsZonesSelected,
+                        clearSelectedElements: () => setSelectedElements([]),
+                      }}
+                      buttonsData={{
+                        updateIsDeleteButtonDisabled: (value) =>
+                          setIsDeleteButtonDisabled(value),
+                        isDeletion,
+                        updateIsDeletion: (value) => setIsDeletion(value),
+                        updateIsEnableButtonDisabled: (value) =>
+                          setIsEnableButtonDisabled(value),
+                        updateIsDisableButtonDisabled: (value) =>
+                          setIsDisableButtonDisabled(value),
+                        isDisableEnableOp: true,
+                      }}
+                      paginationData={selectedPerPageData}
+                      statusElementName="idnszoneactive"
+                    />
+                  )}
+                </InnerScrollContainer>
+              </OuterScrollContainer>
+            </FlexItem>
+            <FlexItem
+              style={{ flex: "0 0 auto", position: "sticky", bottom: 0 }}
+            >
+              <PaginationLayout
+                list={dnsForwardZones}
+                totalCount={totalCount}
+                variant={PaginationVariant.bottom}
+                widgetId="pagination-options-menu-bottom"
+              />
+            </FlexItem>
+          </Flex>
+        </PageSection>
+        <AddDnsForwardZoneModal
+          isOpen={showAddForwardZoneModal}
+          onClose={() => setShowAddForwardZoneModal(false)}
+          title="Add DNS forward zone"
+          onRefresh={refreshData}
+        />
+        <DeleteDnsForwardZonesModal
+          isOpen={showDeleteForwardZonesModal}
+          onClose={() => setShowDeleteForwardZonesModal(false)}
+          elementsToDelete={selectedElements}
+          clearSelectedElements={() => setSelectedElements([])}
+          columnNames={["DNS forward zone name"]}
+          keyNames={["idnsname"]}
+          onRefresh={refreshData}
+          updateIsDeleteButtonDisabled={setIsDeleteButtonDisabled}
+          updateIsDeletion={setIsDeletion}
+        />
+        <EnableDisableDnsForwardZonesModal
+          isOpen={showEnableDisableModal}
+          onClose={() => setShowEnableDisableModal(false)}
+          elementsList={selectedElements.map((dnszone) => dnszone.idnsname)}
+          setElementsList={() => {}}
+          operation={operation}
+          onRefresh={refreshData}
+        />
+      </div>
+    </>
+  );
+};
+
+export default DnsForwardZones;

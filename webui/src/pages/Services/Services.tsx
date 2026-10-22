@@ -1,0 +1,483 @@
+import React, { useEffect, useState } from "react";
+// PatternFly
+import {
+  Flex,
+  FlexItem,
+  PageSection,
+  PaginationVariant,
+  ToolbarItemVariant,
+} from "@patternfly/react-core";
+import {
+  InnerScrollContainer,
+  OuterScrollContainer,
+} from "@patternfly/react-table";
+// Layouts
+import TitleLayout from "../../components/layouts/TitleLayout";
+import ToolbarLayout, {
+  ToolbarItem,
+} from "../../components/layouts/ToolbarLayout";
+import SearchInputLayout from "../../components/layouts/SearchInputLayout";
+import SecondaryButton from "../../components/layouts/SecondaryButton";
+import HelpTextWithIconLayout from "../../components/layouts/HelpTextWithIconLayout";
+// Components
+import BulkSelectorPrep from "../../components/BulkSelectorPrep";
+import PaginationLayout from "../../components/layouts/PaginationLayout";
+
+// Tables
+import ServicesTable from "./ServicesTable";
+// Redux
+import { useAppDispatch, useAppSelector } from "../../store/hooks";
+// Data types
+import { Host, Service } from "../../utils/datatypes/globalDataTypes";
+// Utils
+import { API_VERSION_BACKUP, isServiceSelectable } from "../../utils/utils";
+import {
+  getSelectedPerPageData,
+  ipaPrimaryKey,
+} from "src/utils/selectedPerPage";
+// Modals
+import AddService from "../../components/modals/AddService";
+import DeleteServices from "../../components/modals/DeleteServices";
+// Hooks
+import { addAlert } from "src/store/Global/alerts-slice";
+import useUpdateRoute from "src/hooks/useUpdateRoute";
+import useListPageSearchParams from "src/hooks/useListPageSearchParams";
+import useContextualHelpTopic from "src/hooks/useContextualHelpTopic";
+import { toggleHelpPanel } from "src/store/Global/contextual-help-slice";
+// Errors
+import useApiError from "../../hooks/useApiError";
+import GlobalErrors from "../../components/errors/GlobalErrors";
+import ModalErrors from "../../components/errors/ModalErrors";
+// RPC client
+import { GenericPayload } from "../../services/rpc";
+import { useGetHostsListQuery } from "../../services/rpcHosts";
+import { useGettingServicesQuery } from "../../services/rpcServices";
+
+const Services = () => {
+  const dispatch = useAppDispatch();
+  useContextualHelpTopic("services");
+
+  // Initialize services list (Redux)
+  const [servicesList, setServicesList] = useState<Service[]>([]);
+
+  // Update current route data to Redux and highlight the current page in the Nav bar
+  useUpdateRoute({ pathname: "services" });
+
+  // Retrieve API version from environment data
+  const apiVersion = useAppSelector(
+    (state) => state.global.environment.api_version
+  ) as string;
+
+  // URL parameters: page number, page size, search value
+  const { page, perPage, searchValue } = useListPageSearchParams();
+
+  // Handle API calls errors
+  const globalErrors = useApiError([]);
+  const modalErrors = useApiError([]);
+
+  // 'Delete' button state
+  const [isDeleteButtonDisabled, setIsDeleteButtonDisabled] =
+    useState<boolean>(true);
+  const updateIsDeleteButtonDisabled = (value: boolean) => {
+    setIsDeleteButtonDisabled(value);
+  };
+
+  // If some entries have been deleted, restore the selectedServices list
+  const [isDeletion, setIsDeletion] = useState(false);
+  const updateIsDeletion = (value: boolean) => {
+    setIsDeletion(value);
+  };
+
+  const [totalCount, setServicesTotalCount] = useState<number>(0);
+
+  // Page indexes
+  const firstServiceIdx = (page - 1) * perPage;
+  const lastServiceIdx = page * perPage;
+
+  const [selectedServices, setSelectedServicesList] = useState<Service[]>([]);
+  const clearSelectedServices = () => {
+    const emptyList: Service[] = [];
+    setSelectedServicesList(emptyList);
+  };
+
+  // Modals functionality
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+
+  const onAddClickHandler = () => {
+    setShowAddModal(true);
+  };
+  const onCloseAddModal = () => {
+    setShowAddModal(false);
+  };
+  const onAddModalToggle = () => {
+    setShowAddModal(!showAddModal);
+  };
+
+  const onDeleteHandler = () => {
+    setShowDeleteModal(true);
+  };
+  const onDeleteModalToggle = () => {
+    setShowDeleteModal(!showDeleteModal);
+  };
+
+  // Get a list of the hosts
+  const [hostsList, setHostsList] = useState<string[]>([]);
+  const hostDataResponse = useGetHostsListQuery();
+
+  useEffect(() => {
+    if (hostDataResponse === undefined || hostDataResponse.isFetching) {
+      return;
+    }
+    if (hostDataResponse.isSuccess && hostDataResponse.data) {
+      const hostsListResult = hostDataResponse.data.result.result;
+      const hostCount = hostDataResponse.data.result.count;
+      const hosts: Host[] = [];
+      for (let i = 0; i < hostCount; i++) {
+        const hostObj = hostsListResult[i] as Host;
+        hosts.push(hostObj);
+      }
+      setHostsList(hosts.map((hostName) => hostName.fqdn));
+    }
+
+    // API response: Error
+    if (
+      !hostDataResponse.isLoading &&
+      hostDataResponse.isError &&
+      hostDataResponse.error !== undefined
+    ) {
+      dispatch(
+        addAlert({
+          name: "get-host-list-error",
+          title: "Failed to get host list",
+          variant: "danger",
+        })
+      );
+    }
+  }, [hostDataResponse]);
+
+  // Table-related shared functionality
+  // - Selectable checkboxes on table
+  const selectableServicesTable = servicesList.filter(isServiceSelectable); // elements per Table
+
+  const updateSelectedServices = (services: Service[], isSelected: boolean) => {
+    let newSelectedServices: Service[] = [];
+    if (isSelected) {
+      newSelectedServices = JSON.parse(JSON.stringify(selectedServices));
+      for (let i = 0; i < services.length; i++) {
+        if (
+          selectedServices.find(
+            (selectedService) =>
+              selectedService.krbcanonicalname[0] ===
+              services[i].krbcanonicalname[0]
+          )
+        ) {
+          // Already in the list
+          continue;
+        }
+        // Add user to list
+        newSelectedServices.push(services[i]);
+      }
+    } else {
+      // Remove user
+      for (let i = 0; i < selectedServices.length; i++) {
+        let found = false;
+        for (let ii = 0; ii < services.length; ii++) {
+          if (
+            selectedServices[i].krbcanonicalname[0] ===
+            services[ii].krbcanonicalname[0]
+          ) {
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          // Keep this valid selected entry
+          newSelectedServices.push(selectedServices[i]);
+        }
+      }
+    }
+    setSelectedServicesList(newSelectedServices);
+    setIsDeleteButtonDisabled(newSelectedServices.length === 0);
+  };
+
+  // - Helper method to set the selected users from the table
+  const setServiceSelected = (service: Service, isSelecting = true) => {
+    if (isServiceSelectable(service)) {
+      updateSelectedServices([service], isSelecting);
+    }
+  };
+
+  // Derived states - what we get from API
+  const servicesDataResponse = useGettingServicesQuery({
+    searchValue: searchValue,
+    sizeLimit: 0,
+    apiVersion: apiVersion || API_VERSION_BACKUP,
+    startIdx: firstServiceIdx,
+    stopIdx: lastServiceIdx,
+  } as GenericPayload);
+
+  const {
+    data: batchResponse,
+    isFetching: isBatchFetching,
+    error: batchError,
+  } = servicesDataResponse;
+
+  // Handle data when the API call is finished
+  useEffect(() => {
+    if (servicesDataResponse.isFetching) {
+      // Reset selected users on refresh
+      setServicesTotalCount(0);
+      globalErrors.clear();
+      return;
+    }
+
+    // API response: Success
+    if (
+      servicesDataResponse.isSuccess &&
+      servicesDataResponse.data &&
+      batchResponse !== undefined
+    ) {
+      const servicesListResult = batchResponse.result.results;
+      const servicesListSize = batchResponse.result.count;
+      const totalCount = batchResponse.result.totalCount;
+      const servicesList: Service[] = [];
+
+      for (let i = 0; i < servicesListSize; i++) {
+        servicesList.push(servicesListResult[i].result);
+      }
+
+      setServicesList(servicesList);
+      setServicesTotalCount(totalCount);
+    }
+
+    // API response: Error
+    if (
+      !servicesDataResponse.isLoading &&
+      servicesDataResponse.isError &&
+      servicesDataResponse.error !== undefined
+    ) {
+      // This normally happens when the user is not authorized to view the data
+      // So instead of adding an error, refresh page
+      window.location.reload();
+    }
+  }, [servicesDataResponse]);
+
+  // Refresh button handling
+  const refreshServicesData = () => {
+    // Reset selected hosts on refresh
+    setServicesTotalCount(0);
+    clearSelectedServices();
+
+    servicesDataResponse.refetch();
+  };
+
+  // Data wrappers
+  // - 'BulkSelectorPrep'
+  const servicesBulkSelectorData = {
+    selected: selectedServices,
+    updateSelected: updateSelectedServices,
+    selectableTable: selectableServicesTable,
+    nameAttr: "krbcanonicalname",
+  };
+
+  const buttonsData = {
+    updateIsDeleteButtonDisabled,
+  };
+
+  const selectedPerPageData = getSelectedPerPageData(
+    servicesList,
+    selectedServices.map((item) => ipaPrimaryKey(item.krbcanonicalname)),
+    (item) => ipaPrimaryKey(item.krbcanonicalname)
+  );
+
+  // - 'ServicesTable'
+  const servicesTableData = {
+    isServiceSelectable,
+    selectedServices,
+    selectableServicesTable,
+    setServiceSelected,
+    clearSelectedServices,
+  };
+
+  const servicesTableButtonsData = {
+    updateIsDeleteButtonDisabled,
+    isDeletion,
+    updateIsDeletion,
+  };
+
+  // - 'DeleteServices'
+  const deleteElementsButtonsData = {
+    updateIsDeleteButtonDisabled,
+    updateIsDeletion,
+  };
+
+  const selectedElementsData = {
+    selectedElements: selectedServices,
+    clearSelectedServices,
+  };
+
+  // List of toolbar items
+  const toolbarItems: ToolbarItem[] = [
+    {
+      key: 0,
+      element: (
+        <BulkSelectorPrep
+          list={servicesList}
+          shownElementsList={servicesList}
+          elementData={servicesBulkSelectorData}
+          buttonsData={buttonsData}
+          selectedPerPageData={selectedPerPageData}
+        />
+      ),
+    },
+    {
+      key: 1,
+      element: (
+        <SearchInputLayout
+          dataCy="search"
+          name="search"
+          ariaLabel="Search services"
+          placeholder="Search services"
+        />
+      ),
+      toolbarItemVariant: ToolbarItemVariant.label,
+      toolbarItemGap: { default: "gapMd" },
+    },
+    {
+      key: 2,
+      toolbarItemVariant: ToolbarItemVariant.separator,
+    },
+    {
+      key: 3,
+      element: (
+        <SecondaryButton
+          onClickHandler={refreshServicesData}
+          isDisabled={isBatchFetching}
+          dataCy="services-button-refresh"
+        >
+          Refresh
+        </SecondaryButton>
+      ),
+    },
+    {
+      key: 4,
+      element: (
+        <SecondaryButton
+          isDisabled={isDeleteButtonDisabled}
+          onClickHandler={onDeleteHandler}
+          dataCy="services-button-delete"
+        >
+          Delete
+        </SecondaryButton>
+      ),
+    },
+    {
+      key: 5,
+      element: (
+        <SecondaryButton
+          isDisabled={isBatchFetching}
+          onClickHandler={onAddClickHandler}
+          dataCy="services-button-add"
+        >
+          Add
+        </SecondaryButton>
+      ),
+    },
+    {
+      key: 6,
+      toolbarItemVariant: ToolbarItemVariant.separator,
+    },
+    {
+      key: 7,
+      element: (
+        <HelpTextWithIconLayout
+          textContent="Help"
+          onClick={() => dispatch(toggleHelpPanel())}
+        />
+      ),
+    },
+    {
+      key: 8,
+      element: (
+        <PaginationLayout
+          list={servicesList}
+          totalCount={totalCount}
+          widgetId="pagination-options-menu-top"
+          isCompact={true}
+        />
+      ),
+      toolbarItemAlignment: { default: "alignEnd" },
+    },
+  ];
+
+  // Render component
+  return (
+    <>
+      <div>
+        <PageSection hasBodyWrapper={false}>
+          <TitleLayout id="Services title" headingLevel="h1" text="Services" />
+        </PageSection>
+        <PageSection hasBodyWrapper={false} isFilled={false}>
+          <Flex direction={{ default: "column" }}>
+            <FlexItem>
+              <ToolbarLayout toolbarItems={toolbarItems} />
+            </FlexItem>
+            <FlexItem style={{ flex: "0 0 auto" }}>
+              <OuterScrollContainer>
+                <InnerScrollContainer
+                  style={{ height: "60vh", overflow: "auto" }}
+                >
+                  {batchError !== undefined && batchError ? (
+                    <GlobalErrors errors={globalErrors.getAll()} />
+                  ) : (
+                    <ServicesTable
+                      elementsList={servicesList}
+                      shownElementsList={servicesList}
+                      showTableRows={!isBatchFetching}
+                      servicesData={servicesTableData}
+                      buttonsData={servicesTableButtonsData}
+                      paginationData={selectedPerPageData}
+                      searchValue={searchValue}
+                    />
+                  )}
+                </InnerScrollContainer>
+              </OuterScrollContainer>
+            </FlexItem>
+            <FlexItem
+              style={{ flex: "0 0 auto", position: "sticky", bottom: 0 }}
+            >
+              <PaginationLayout
+                list={servicesList}
+                totalCount={totalCount}
+                variant={PaginationVariant.bottom}
+                widgetId="pagination-options-menu-bottom"
+              />
+            </FlexItem>
+          </Flex>
+        </PageSection>
+        <ModalErrors
+          errors={modalErrors.getAll()}
+          dataCy="services-modal-error"
+        />
+        <AddService
+          show={showAddModal}
+          handleModalToggle={onAddModalToggle}
+          onOpenAddModal={onAddClickHandler}
+          onCloseAddModal={onCloseAddModal}
+          onRefresh={refreshServicesData}
+          hostsList={hostsList}
+        />
+        <DeleteServices
+          show={showDeleteModal}
+          handleModalToggle={onDeleteModalToggle}
+          selectedServicesData={selectedElementsData}
+          buttonsData={deleteElementsButtonsData}
+          onRefresh={refreshServicesData}
+        />
+      </div>
+    </>
+  );
+};
+
+export default Services;

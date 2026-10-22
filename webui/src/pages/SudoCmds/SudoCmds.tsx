@@ -1,0 +1,448 @@
+import React, { useEffect, useState } from "react";
+// PatternFly
+import {
+  Flex,
+  FlexItem,
+  PageSection,
+  PaginationVariant,
+  ToolbarItemVariant,
+} from "@patternfly/react-core";
+// PatternFly table
+import {
+  InnerScrollContainer,
+  OuterScrollContainer,
+} from "@patternfly/react-table";
+// Data types
+import { SudoCmd } from "src/utils/datatypes/globalDataTypes";
+import { ToolbarItem } from "src/components/layouts/ToolbarLayout";
+// Redux
+import { useAppSelector, useAppDispatch } from "src/store/hooks";
+// Layouts
+import TitleLayout from "src/components/layouts/TitleLayout";
+import HelpTextWithIconLayout from "src/components/layouts/HelpTextWithIconLayout";
+
+import SecondaryButton from "src/components/layouts/SecondaryButton";
+import ToolbarLayout from "src/components/layouts/ToolbarLayout";
+import SearchInputLayout from "src/components/layouts/SearchInputLayout";
+// Tables
+import SudoCmdsTable from "./SudoCmdsTable";
+// Components
+import PaginationLayout from "../../components/layouts/PaginationLayout";
+import BulkSelectorPrep from "src/components/BulkSelectorPrep";
+// Modals
+import AddSudoCmd from "src/components/modals/SudoModals/AddSudoCmd";
+import DeleteSudoCmd from "src/components/modals/SudoModals/DeleteSudoCmd";
+// Hooks
+import useUpdateRoute from "src/hooks/useUpdateRoute";
+import useListPageSearchParams from "src/hooks/useListPageSearchParams";
+import { toggleHelpPanel } from "src/store/Global/contextual-help-slice";
+// Utils
+import { API_VERSION_BACKUP, isSudoCmdSelectable } from "src/utils/utils";
+import {
+  getSelectedPerPageData,
+  ipaPrimaryKey,
+} from "src/utils/selectedPerPage";
+// RPC client
+import { GenericPayload } from "src/services/rpc";
+import { useGettingSudoCmdsQuery } from "src/services/rpcSudoCmds";
+// Errors
+import useApiError from "src/hooks/useApiError";
+import useContextualHelpTopic from "src/hooks/useContextualHelpTopic";
+import GlobalErrors from "src/components/errors/GlobalErrors";
+import ModalErrors from "src/components/errors/ModalErrors";
+
+const SudoCmds = () => {
+  const dispatch = useAppDispatch();
+  useContextualHelpTopic("sudo-commands");
+
+  // Contextual help panel
+
+  // Update current route data to Redux and highlight the current page in the Nav bar
+  useUpdateRoute({ pathname: "sudo-commands" });
+
+  // Retrieve API version from environment data
+  const apiVersion = useAppSelector(
+    (state) => state.global.environment.api_version
+  ) as string;
+
+  const [cmdList, setCmdsList] = useState<SudoCmd[]>([]);
+
+  // Handle API calls errors
+  const globalErrors = useApiError([]);
+  const modalErrors = useApiError([]);
+
+  // URL parameters: page number, page size, search value
+  const { page, perPage, searchValue } = useListPageSearchParams();
+  const [totalCount, setCmdsTotalCount] = useState<number>(0);
+
+  // Page indexes
+  const firstIdx = (page - 1) * perPage;
+  const lastIdx = page * perPage;
+
+  // Derived states - what we get from API
+  const cmdsDataResponse = useGettingSudoCmdsQuery({
+    searchValue: searchValue,
+    sizeLimit: 0,
+    apiVersion: apiVersion || API_VERSION_BACKUP,
+    startIdx: firstIdx,
+    stopIdx: lastIdx,
+  } as GenericPayload);
+
+  const {
+    data: batchResponse,
+    isFetching: isBatchFetching,
+    error: batchError,
+  } = cmdsDataResponse;
+
+  // Handle data when the API call is finished
+  useEffect(() => {
+    if (cmdsDataResponse.isFetching) {
+      // Reset selected entries on refresh
+      setCmdsTotalCount(0);
+      globalErrors.clear();
+      return;
+    }
+
+    // API response: Success
+    if (
+      cmdsDataResponse.isSuccess &&
+      cmdsDataResponse.data &&
+      batchResponse !== undefined
+    ) {
+      const cmdsListResult = batchResponse.result.results;
+      const totalCount = batchResponse.result.totalCount;
+      const cmdsListSize = batchResponse.result.count;
+      const cmdsList: SudoCmd[] = [];
+
+      for (let i = 0; i < cmdsListSize; i++) {
+        cmdsList.push(cmdsListResult[i].result);
+      }
+
+      setCmdsTotalCount(totalCount);
+      // Update the list
+      setCmdsList(cmdsList);
+    }
+
+    // API response: Error
+    if (
+      !cmdsDataResponse.isLoading &&
+      cmdsDataResponse.isError &&
+      cmdsDataResponse.error !== undefined
+    ) {
+      // This normally happens when the user is not authorized to view the data
+      // So instead of adding an error, refresh page
+      window.location.reload();
+    }
+  }, [cmdsDataResponse]);
+
+  // Refresh button handling
+  const refreshData = () => {
+    setCmdsTotalCount(0);
+    clearSelectedCmds();
+
+    cmdsDataResponse.refetch();
+  };
+
+  // 'Delete' button state
+  const [isDeleteButtonDisabled, setIsDeleteButtonDisabled] =
+    useState<boolean>(true);
+
+  const updateIsDeleteButtonDisabled = (value: boolean) => {
+    setIsDeleteButtonDisabled(value);
+  };
+
+  // If some entries have been deleted, restore the selected list
+  const [isDeletion, setIsDeletion] = useState(false);
+
+  const updateIsDeletion = (value: boolean) => {
+    setIsDeletion(value);
+  };
+
+  const [selectedCmds, setSelectedCmds] = useState<SudoCmd[]>([]);
+
+  const clearSelectedCmds = () => {
+    const emptyList: SudoCmd[] = [];
+    setSelectedCmds(emptyList);
+  };
+
+  // Modals functionality
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+
+  const onAddClickHandler = () => {
+    setShowAddModal(true);
+  };
+
+  const onCloseAddModal = () => {
+    setShowAddModal(false);
+  };
+
+  const onAddModalToggle = () => {
+    setShowAddModal(!showAddModal);
+  };
+
+  const onDeleteHandler = () => {
+    setShowDeleteModal(true);
+  };
+
+  const onDeleteModalToggle = () => {
+    setShowDeleteModal(!showDeleteModal);
+  };
+
+  // Table-related shared functionality
+  // - Selectable checkboxes on table
+  const selectableCmdsTable = cmdList.filter(isSudoCmdSelectable); // elements per Table
+
+  const updateSelectedCmds = (cmds: SudoCmd[], isSelected: boolean) => {
+    let newSelectedCmds: SudoCmd[] = [];
+    if (isSelected) {
+      newSelectedCmds = JSON.parse(JSON.stringify(selectedCmds));
+      for (let i = 0; i < cmds.length; i++) {
+        if (
+          selectedCmds.find(
+            (selectedCmds) => selectedCmds.sudocmd[0] === cmds[i].sudocmd[0]
+          )
+        ) {
+          // Already in the list
+          continue;
+        }
+        // Add command to list
+        newSelectedCmds.push(cmds[i]);
+      }
+    } else {
+      // Remove entry
+      for (let i = 0; i < selectedCmds.length; i++) {
+        let found = false;
+        for (let ii = 0; ii < cmds.length; ii++) {
+          if (selectedCmds[i].sudocmd[0] === cmds[ii].sudocmd[0]) {
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          // Keep this valid selected entry
+          newSelectedCmds.push(selectedCmds[i]);
+        }
+      }
+    }
+    setSelectedCmds(newSelectedCmds);
+    setIsDeleteButtonDisabled(newSelectedCmds.length === 0);
+  };
+
+  // - Helper method to set the selected entries from the table
+  const setCmdsSelected = (cmd: SudoCmd, isSelecting = true) => {
+    if (isSudoCmdSelectable(cmd)) {
+      updateSelectedCmds([cmd], isSelecting);
+    }
+  };
+
+  const selectedPerPageData = getSelectedPerPageData(
+    cmdList,
+    selectedCmds.map((item) => ipaPrimaryKey(item.sudocmd)),
+    (item) => ipaPrimaryKey(item.sudocmd)
+  );
+
+  // Data wrappers
+  // - 'BulkSelector'
+  const cmdsBulkSelectorData = {
+    selected: selectedCmds,
+    updateSelected: updateSelectedCmds,
+    selectableTable: selectableCmdsTable,
+    nameAttr: "sudocmd",
+  };
+
+  const buttonsData = {
+    updateIsDeleteButtonDisabled,
+  };
+
+  // 'DeleteSudoCmds'
+  const deleteCmdsButtonsData = {
+    updateIsDeleteButtonDisabled,
+    updateIsDeletion,
+  };
+
+  const selectedCmdsData = {
+    selectedCmds,
+    clearSelectedCmds,
+  };
+
+  // 'SudoCmdsTable'
+  const cmdsTableData = {
+    isSudoCmdSelectable,
+    selectedCmds,
+    selectableCmdsTable,
+    setCmdsSelected,
+    clearSelectedCmds,
+  };
+
+  const cmdsTableButtonsData = {
+    updateIsDeleteButtonDisabled,
+    isDeletion,
+    updateIsDeletion,
+  };
+
+  // List of Toolbar items
+  const toolbarItems: ToolbarItem[] = [
+    {
+      key: 0,
+      element: (
+        <BulkSelectorPrep
+          list={cmdList}
+          shownElementsList={cmdList}
+          elementData={cmdsBulkSelectorData}
+          buttonsData={buttonsData}
+          selectedPerPageData={selectedPerPageData}
+        />
+      ),
+    },
+    {
+      key: 1,
+      element: (
+        <SearchInputLayout
+          dataCy="search"
+          name="search"
+          ariaLabel="Search sudo commands"
+          placeholder="Search sudo commands"
+        />
+      ),
+      toolbarItemVariant: ToolbarItemVariant.label,
+      toolbarItemGap: { default: "gapMd" },
+    },
+    {
+      key: 2,
+      toolbarItemVariant: ToolbarItemVariant.separator,
+    },
+    {
+      key: 3,
+      element: (
+        <SecondaryButton
+          onClickHandler={refreshData}
+          isDisabled={isBatchFetching}
+          dataCy="sudo-commands-button-refresh"
+        >
+          Refresh
+        </SecondaryButton>
+      ),
+    },
+    {
+      key: 4,
+      element: (
+        <SecondaryButton
+          isDisabled={isDeleteButtonDisabled || isBatchFetching}
+          onClickHandler={onDeleteHandler}
+          dataCy="sudo-commands-button-delete"
+        >
+          Delete
+        </SecondaryButton>
+      ),
+    },
+    {
+      key: 5,
+      element: (
+        <SecondaryButton
+          onClickHandler={onAddClickHandler}
+          isDisabled={isBatchFetching}
+          dataCy="sudo-commands-button-add"
+        >
+          Add
+        </SecondaryButton>
+      ),
+    },
+    {
+      key: 6,
+      toolbarItemVariant: ToolbarItemVariant.separator,
+    },
+    {
+      key: 7,
+      element: (
+        <HelpTextWithIconLayout
+          textContent="Help"
+          onClick={() => dispatch(toggleHelpPanel())}
+        />
+      ),
+    },
+    {
+      key: 8,
+      element: (
+        <PaginationLayout
+          list={cmdList}
+          totalCount={totalCount}
+          widgetId="pagination-options-menu-top"
+          isCompact={true}
+        />
+      ),
+      toolbarItemAlignment: { default: "alignEnd" },
+    },
+  ];
+
+  return (
+    <>
+      <div>
+        <PageSection hasBodyWrapper={false}>
+          <TitleLayout
+            id="sudocmd title"
+            headingLevel="h1"
+            text="Sudo commands"
+          />
+        </PageSection>
+        <PageSection hasBodyWrapper={false} isFilled={false}>
+          <Flex direction={{ default: "column" }}>
+            <FlexItem>
+              <ToolbarLayout toolbarItems={toolbarItems} />
+            </FlexItem>
+            <FlexItem style={{ flex: "0 0 auto" }}>
+              <OuterScrollContainer>
+                <InnerScrollContainer
+                  style={{ height: "60vh", overflow: "auto" }}
+                >
+                  {batchError !== undefined && batchError ? (
+                    <GlobalErrors errors={globalErrors.getAll()} />
+                  ) : (
+                    <SudoCmdsTable
+                      shownElementsList={cmdList}
+                      showTableRows={!isBatchFetching}
+                      cmdsData={cmdsTableData}
+                      buttonsData={cmdsTableButtonsData}
+                      paginationData={selectedPerPageData}
+                      searchValue={searchValue}
+                    />
+                  )}
+                </InnerScrollContainer>
+              </OuterScrollContainer>
+            </FlexItem>
+            <FlexItem
+              style={{ flex: "0 0 auto", position: "sticky", bottom: 0 }}
+            >
+              <PaginationLayout
+                list={cmdList}
+                totalCount={totalCount}
+                variant={PaginationVariant.bottom}
+                widgetId="pagination-options-menu-bottom"
+              />
+            </FlexItem>
+          </Flex>
+        </PageSection>
+        <AddSudoCmd
+          show={showAddModal}
+          handleModalToggle={onAddModalToggle}
+          onOpenAddModal={onAddClickHandler}
+          onCloseAddModal={onCloseAddModal}
+          onRefresh={refreshData}
+        />
+        <DeleteSudoCmd
+          show={showDeleteModal}
+          handleModalToggle={onDeleteModalToggle}
+          selectedCmdsData={selectedCmdsData}
+          buttonsData={deleteCmdsButtonsData}
+          onRefresh={refreshData}
+        />
+        <ModalErrors
+          errors={modalErrors.getAll()}
+          dataCy="sudo-cmds-modal-error"
+        />
+      </div>
+    </>
+  );
+};
+
+export default SudoCmds;

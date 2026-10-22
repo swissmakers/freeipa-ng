@@ -1,0 +1,125 @@
+import { When, Then, Given } from "@badeball/cypress-cucumber-preprocessor";
+import {
+  entryDoesNotExist,
+  searchForEntry,
+  selectEntry,
+  validateEntry,
+} from "../common/data_tables";
+import "../hostgroups/hostgroup";
+import "../common/data_tables";
+import { navigateTo } from "../common/navigation";
+import { isOptionSelected, selectOption } from "../common/ui/select";
+
+const fillHostgroupRule = (hostgroupName: string) => {
+  selectOption(hostgroupName, "modal-select-automember");
+  isOptionSelected(hostgroupName, "modal-select-automember");
+};
+
+const createHostgroupRule = (hostgroupName: string) => {
+  cy.dataCy("auto-member-host-rules-button-add").click();
+  cy.dataCy("add-rule-modal").should("exist");
+
+  fillHostgroupRule(hostgroupName);
+
+  cy.dataCy("modal-button-add").click();
+  cy.dataCy("add-hostgroup-rule-modal").should("not.exist");
+};
+
+export const createHostgroupRuleExec = (hostgroupName: string) => {
+  cy.ipa({
+    command: "automember-add",
+    name: hostgroupName,
+    specificOptions: "--type hostgroup",
+  });
+};
+
+const deleteHostgroupRule = (hostgroupName: string) => {
+  selectEntry(hostgroupName);
+
+  cy.dataCy("auto-member-host-rules-button-delete").click();
+  cy.dataCy("delete-rule-modal").should("exist");
+
+  cy.dataCy("modal-button-delete").click();
+  cy.dataCy("delete-rule-modal").should("not.exist");
+
+  searchForEntry(hostgroupName);
+  entryDoesNotExist(hostgroupName);
+  cy.dataCy("delete-rule-success").should("exist");
+};
+
+const deleteHostgroupRuleExec = (hostgroupName: string) => {
+  cy.ipa({
+    command: "automember-del",
+    name: hostgroupName,
+    specificOptions: "--type hostgroup",
+  });
+};
+
+const setDefaultHostgroupRule = (hostgroupName: string) => {
+  cy.dataCy("typeahead-select-toggle").click();
+  cy.dataCy("typeahead-select-" + hostgroupName).click();
+  cy.dataCy("auto-member-default-host-rules-modal").should("exist");
+
+  cy.dataCy("modal-button-ok").click();
+  cy.dataCy("auto-member-default-host-rules-modal").should("not.exist");
+  cy.get("[data-cy='typeahead-select-toggle'] input").should(
+    "have.value",
+    hostgroupName
+  );
+  cy.dataCy("default-group-success").should("exist");
+};
+
+Given("hostgroup rule {string} exists", (hostgroupName: string) => {
+  createHostgroupRuleExec(hostgroupName);
+});
+
+When(
+  "I create hostgroup rule based on hostgroup {string}",
+  (hostgroupName: string) => {
+    createHostgroupRule(hostgroupName);
+  }
+);
+
+Then(
+  "I should see hostgroup rule {string} in the hostgroup rule list",
+  (hostgroupName: string) => {
+    validateEntry(hostgroupName);
+  }
+);
+
+Then(
+  "I should see hostgroup rule {string} as the default hostgroup rule",
+  (hostgroupName: string) => {
+    cy.get("[data-cy='typeahead-select-toggle'] > button").click();
+    cy.get("[data-cy='typeahead-select-toggle'] > button").should(
+      "have.attr",
+      "aria-expanded",
+      "true"
+    );
+    cy.dataCy("typeahead-select-" + hostgroupName).click();
+    cy.dataCy("auto-member-default-host-rules-modal").should("exist");
+  }
+);
+
+Then(
+  "I should not see hostgroup rule {string} in the hostgroup rule list",
+  (hostgroupName: string) => {
+    searchForEntry(hostgroupName);
+    entryDoesNotExist(hostgroupName);
+  }
+);
+
+Given("I delete hostgroup rule {string}", (hostgroupName: string) => {
+  deleteHostgroupRuleExec(hostgroupName);
+});
+
+When("I try to delete hostgroup rule {string}", (hostgroupName: string) => {
+  navigateTo("host-group-rules");
+  deleteHostgroupRule(hostgroupName);
+  searchForEntry(hostgroupName);
+  entryDoesNotExist(hostgroupName);
+});
+
+When("I set default hostgroup rule {string}", (hostgroupName: string) => {
+  setDefaultHostgroupRule(hostgroupName);
+});

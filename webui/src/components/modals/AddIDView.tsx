@@ -1,0 +1,270 @@
+import React, { useEffect, useState } from "react";
+// PatternFly
+import { Button, TextArea } from "@patternfly/react-core";
+// Layouts
+import SecondaryButton from "../layouts/SecondaryButton";
+import ModalWithFormLayout from "../layouts/ModalWithFormLayout";
+import InputRequiredText from "../layouts/InputRequiredText";
+// Modals
+import ErrorModal from "./ErrorModal";
+// Errors
+import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
+import { SerializedError } from "@reduxjs/toolkit";
+// Redux
+import { useAppDispatch } from "src/store/hooks";
+// Hooks
+import { addAlert } from "src/store/Global/alerts-slice";
+import { FindRPCResponse } from "../../services/rpc";
+import {
+  ViewAddPayload,
+  useAddIDViewMutation,
+} from "../../services/rpcIDViews";
+interface PropsToAddIDView {
+  show: boolean;
+  handleModalToggle: () => void;
+  onOpenAddModal?: () => void;
+  onCloseAddModal?: () => void;
+  onRefresh?: () => void;
+}
+
+const AddIDViewModal = (props: PropsToAddIDView) => {
+  const dispatch = useAppDispatch();
+  const [executeViewAddCommand] = useAddIDViewMutation();
+
+  // Set host names list
+  const [addSpinning, setAddBtnSpinning] = React.useState<boolean>(false);
+  const [viewName, setViewName] = React.useState("");
+  const [description, setDescription] = React.useState("");
+
+  // Add button is disabled until the user fills the required fields
+  const [buttonDisabled, setButtonDisabled] = useState(true);
+
+  useEffect(() => {
+    if (viewName === "") {
+      setButtonDisabled(true);
+    } else {
+      setButtonDisabled(false);
+    }
+  }, [viewName]);
+
+  // List of fields
+  const fields = [
+    {
+      id: "modal-form-id-view-name",
+      name: "ID view name",
+      pfComponent: (
+        <InputRequiredText
+          dataCy="modal-textbox-id-view-name"
+          id="modal-form-id-view-name"
+          name="modal-form-id-view-name"
+          value={viewName}
+          onChange={setViewName}
+          requiredHelperText="Required value"
+        />
+      ),
+      fieldRequired: true,
+    },
+    {
+      id: "modal-form-id-view-desc",
+      name: "Description",
+      pfComponent: (
+        <TextArea
+          data-cy="modal-textbox-id-view-description"
+          id="modal-form-id-view-desc"
+          name="modal-form-id-view-desc"
+          value={description}
+          onChange={(_event, value) => setDescription(value)}
+          aria-label="ID view description"
+          autoResize
+        />
+      ),
+    },
+  ];
+
+  // Helper method to clean the fields
+  const cleanAllFields = () => {
+    setViewName("");
+    setDescription("");
+    setAddBtnSpinning(false);
+  };
+
+  // Clean fields and close modal (To prevent data persistence when reopen modal)
+  const cleanAndCloseModal = () => {
+    cleanAllFields();
+    props.handleModalToggle();
+  };
+
+  // Define status flags to determine user added successfully or error
+  let isAdditionSuccess = true;
+
+  // Add host data
+  const addViewData = async () => {
+    const newViewPayload = {
+      viewName: viewName,
+      description: description,
+    } as ViewAddPayload;
+
+    // Add host via API call
+    await executeViewAddCommand(newViewPayload).then((view) => {
+      if ("data" in view) {
+        const data = view.data as FindRPCResponse;
+        const error = data.error as FetchBaseQueryError | SerializedError;
+
+        if (error) {
+          // Set status flag: error
+          isAdditionSuccess = false;
+          // Handle error
+          handleAPIError(error);
+        } else {
+          // Set alert: success
+          dispatch(
+            addAlert({
+              name: "add-id-view-success",
+              title: "New ID view added",
+              variant: "success",
+            })
+          );
+
+          // Set status flag: success
+          isAdditionSuccess = true;
+          // Refresh data
+          if (props.onRefresh !== undefined) {
+            props.onRefresh();
+          }
+        }
+      }
+    });
+  };
+
+  const addViewHandler = () => {
+    setAddBtnSpinning(true);
+    addViewData().then(() => {
+      if (!isAdditionSuccess) {
+        // Close the modal without cleaning fields
+        if (props.onCloseAddModal !== undefined) {
+          props.onCloseAddModal();
+        }
+        setAddBtnSpinning(false);
+      } else {
+        // Clean data and close modal
+        cleanAndCloseModal();
+      }
+    });
+  };
+
+  // Error handling
+  const [isModalErrorOpen, setIsModalErrorOpen] = useState(false);
+  const [errorTitle, setErrorTitle] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const closeAndCleanErrorParameters = () => {
+    setIsModalErrorOpen(false);
+    setErrorTitle("");
+    setErrorMessage("");
+  };
+
+  const onCloseErrorModal = () => {
+    closeAndCleanErrorParameters();
+    // Show Add modal
+    if (props.onOpenAddModal !== undefined) {
+      props.onOpenAddModal();
+    }
+  };
+
+  const onRetry = () => {
+    // Keep the add modal closed until the operation is done...
+    if (props.onCloseAddModal !== undefined) {
+      props.onCloseAddModal();
+    }
+
+    // Close the error modal
+    closeAndCleanErrorParameters();
+
+    // Repeats the same previous operation
+    addViewHandler();
+  };
+
+  const errorModalActions = [
+    <SecondaryButton
+      dataCy="modal-button-retry"
+      key="retry"
+      onClickHandler={onRetry}
+    >
+      Retry
+    </SecondaryButton>,
+    <Button
+      data-cy="modal-button-cancel"
+      key="cancel"
+      variant="link"
+      onClick={onCloseErrorModal}
+    >
+      Cancel
+    </Button>,
+  ];
+
+  const handleAPIError = (error: FetchBaseQueryError | SerializedError) => {
+    if ("code" in error) {
+      setErrorTitle("IPA error " + error.code + ": " + error.name);
+      if (error.message !== undefined) {
+        setErrorMessage(error.message);
+      }
+    }
+    setIsModalErrorOpen(true);
+  };
+
+  // Buttons that will be shown at the end of the form
+  const modalActions = [
+    <Button
+      data-cy="modal-button-add"
+      key="add-new-id-view"
+      name="add"
+      isDisabled={buttonDisabled || addSpinning}
+      form="add-id-view-modal"
+      type="submit"
+      spinnerAriaValueText="Adding"
+      spinnerAriaLabel="Adding"
+      isLoading={addSpinning}
+    >
+      {addSpinning ? "Adding" : "Add"}
+    </Button>,
+    <Button
+      data-cy="modal-button-cancel"
+      key="cancel-new-view"
+      variant="link"
+      onClick={cleanAndCloseModal}
+    >
+      Cancel
+    </Button>,
+  ];
+
+  // Render component
+  return (
+    <>
+      <ModalWithFormLayout
+        dataCy="add-id-view-modal"
+        variantType="small"
+        modalPosition="top"
+        offPosition="76px"
+        title="Add ID view"
+        formId="add-id-view-modal"
+        fields={fields}
+        show={props.show}
+        onSubmit={addViewHandler}
+        onClose={cleanAndCloseModal}
+        actions={modalActions}
+      />
+      {isModalErrorOpen && (
+        <ErrorModal
+          dataCy="add-id-view-modal-error"
+          title={errorTitle}
+          isOpen={isModalErrorOpen}
+          onClose={onCloseErrorModal}
+          actions={errorModalActions}
+          errorMessage={errorMessage}
+        />
+      )}
+    </>
+  );
+};
+
+export default AddIDViewModal;

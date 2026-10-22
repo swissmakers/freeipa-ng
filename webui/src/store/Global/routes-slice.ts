@@ -1,0 +1,50 @@
+import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { BreadCrumbItem } from "src/components/layouts/BreadCrumb";
+
+interface RoutesState {
+  breadCrumbPath: BreadCrumbItem[];
+  activePageName: string;
+  activeFirstLevel: string;
+  activeSecondLevel: string;
+  browserTitle: string;
+}
+
+const initialState: RoutesState = {
+  breadCrumbPath: [],
+  activePageName: "",
+  activeFirstLevel: "",
+  activeSecondLevel: "",
+  browserTitle: "",
+};
+
+const routesSlice = createSlice({
+  name: "routes",
+  initialState,
+  reducers: {
+    updateBreadCrumbPath: (state, action: PayloadAction<BreadCrumbItem[]>) => {
+      state.breadCrumbPath = action.payload;
+    },
+    updateActivePageName: (state, action: PayloadAction<string>) => {
+      state.activePageName = action.payload;
+    },
+    updateActiveFirstLevel: (state, action: PayloadAction<string>) => {
+      state.activeFirstLevel = action.payload;
+    },
+    updateActiveSecondLevel: (state, action: PayloadAction<string>) => {
+      state.activeSecondLevel = action.payload;
+    },
+    updateBrowserTitle: (state, action: PayloadAction<string>) => {
+      state.browserTitle = action.payload;
+      document.title = action.payload;
+    },
+  },
+});
+
+export const {
+  updateBreadCrumbPath,
+  updateActivePageName,
+  updateActiveFirstLevel,
+  updateActiveSecondLevel,
+  updateBrowserTitle,
+} = routesSlice.actions;
+export default routesSlice.reducer;
