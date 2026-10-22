@@ -1,0 +1,128 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: freeipa-data-pvc
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: freeipa-server-password
+stringData:
+  admin.password: Secret123
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: freeipa-server-service
+spec:
+  selector:
+    app: freeipa-server
+  clusterIP: 10.43.201.201
+  ports:
+  - name: http
+    port: 80
+    targetPort: 80
+  - name: https
+    port: 443
+    targetPort: 443
+  - name: dns-tcp
+    port: 53
+    protocol: TCP
+    targetPort: 53
+  - name: dns-udp
+    port: 53
+    protocol: UDP
+    targetPort: 53
+  - name: kerberos-tcp
+    port: 88
+    protocol: TCP
+    targetPort: 88
+  - name: kerberos-udp
+    port: 88
+    protocol: UDP
+    targetPort: 88
+  - name: kpasswd-tcp
+    port: 464
+    protocol: TCP
+    targetPort: 464
+  - name: kpasswd-udp
+    port: 464
+    protocol: UDP
+    targetPort: 464
+  - name: ldap
+    port: 389
+    protocol: TCP
+    targetPort: 389
+  - name: ldaps
+    port: 636
+    protocol: TCP
+    targetPort: 636
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: freeipa-server
+  labels:
+    app: freeipa-server
+spec:
+  restartPolicy: Never
+  hostUsers: false
+  containers:
+  - name: freeipa-server
+    image: localhost/freeipa-server:latest
+    imagePullPolicy: Never
+    securityContext:
+      readOnlyRootFilesystem: true
+    volumeMounts:
+    - name: freeipa-server-data
+      mountPath: /data
+    ports:
+    - containerPort: 80
+      protocol: TCP
+    - containerPort: 443
+      protocol: TCP
+    - containerPort: 53
+      protocol: UDP
+    - containerPort: 88
+      protocol: TCP
+    - containerPort: 88
+      protocol: UDP
+    env:
+    - name: PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: freeipa-server-password
+          key: admin.password
+    - name: IPA_SERVER_INSTALL_OPTS
+      value: "-U -r CLUSTER.LOCAL --setup-dns --no-forwarders --no-ntp --ip-address=10.43.201.201"
+    - name: IPA_SERVER_IP
+      value: no-update
+    readinessProbe:
+      exec:
+        command: [ "/usr/bin/systemctl", "status", "ipa" ]
+      initialDelaySeconds: 60
+      timeoutSeconds: 10
+      periodSeconds: 10
+      successThreshold: 1
+      failureThreshold: 3
+  dnsPolicy: "None"
+  dnsConfig:
+    nameservers:
+      - 127.0.0.1
+  hostAliases:
+  - ip: "10.43.201.201"
+    hostnames:
+    - "freeipa-server.dom1.default.svc.cluster.local"
+  subdomain: dom1
+  setHostnameAsFQDN: true
+  volumes:
+  - name: freeipa-server-data
+    persistentVolumeClaim:
+      claimName: freeipa-data-pvc
