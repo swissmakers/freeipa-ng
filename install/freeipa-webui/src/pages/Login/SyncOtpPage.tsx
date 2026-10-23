@@ -10,8 +10,7 @@ import {
   ListVariant,
 } from "@patternfly/react-core";
 // Images
-import BrandImg from "/assets/images/product-name.png";
-import BackgroundImg from "/assets/images/login-screen-background.jpg";
+import { BRANDING } from "src/branding/branding";
 // Redux
 import { useAppDispatch } from "src/store/hooks";
 // Hooks
@@ -208,9 +207,9 @@ const SyncOtpPage = () => {
       <LoginPage
         style={{ whiteSpace: "pre-line" }}
         footerListVariants={ListVariant.inline}
-        brandImgSrc={BrandImg}
-        brandImgAlt="FreeIPA logo"
-        backgroundImgSrc={BackgroundImg}
+        brandImgSrc={BRANDING.loginLogo}
+        brandImgAlt={`${BRANDING.productName} logo`}
+        backgroundImgSrc={BRANDING.loginBackground}
         textContent={
           "OTP (One-Time Password): Generate new OTP code for each OTP field."
         }

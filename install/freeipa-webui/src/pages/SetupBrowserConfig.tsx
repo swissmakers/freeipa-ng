@@ -16,7 +16,7 @@ import {
   Content,
 } from "@patternfly/react-core";
 // Images
-import HeaderLogo from "/assets/images/header-logo.png";
+import { BRANDING } from "src/branding/branding";
 // Components
 import TitleLayout from "src/components/layouts/TitleLayout";
 //
@@ -43,7 +43,7 @@ const SetupBrowserConfig = () => {
           <MastheadLogo>
             <MastheadBrand>
               <MastheadLogo>
-                <Brand src={HeaderLogo} alt="FreeIPA" />
+                <Brand src={BRANDING.headerLogo} alt={BRANDING.productName} />
               </MastheadLogo>
             </MastheadBrand>
           </MastheadLogo>

@@ -10,8 +10,7 @@ import {
   ListVariant,
 } from "@patternfly/react-core";
 // Images
-import BrandImg from "/assets/images/product-name.png";
-import BackgroundImg from "/assets/images/login-screen-background.jpg";
+import { BRANDING } from "src/branding/branding";
 // RPC
 import {
   ResponseOnPwdReset,
@@ -264,9 +263,9 @@ const ResetPasswordPage = () => {
       <LoginPage
         style={{ whiteSpace: "pre-line" }}
         footerListVariants={ListVariant.inline}
-        brandImgSrc={BrandImg}
-        brandImgAlt="FreeIPA logo"
-        backgroundImgSrc={BackgroundImg}
+        brandImgSrc={BRANDING.loginLogo}
+        brandImgAlt={`${BRANDING.productName} logo`}
+        backgroundImgSrc={BRANDING.loginBackground}
         textContent={
           "OTP (One-Time Password): Leave blank if you are not using OTP tokens for authentication."
         }

@@ -20,8 +20,7 @@ import { addAlert } from "src/store/Global/alerts-slice";
 // Icons
 import { ExclamationCircleIcon } from "@patternfly/react-icons";
 // Images
-import BrandImg from "/assets/images/product-name.png";
-import BackgroundImg from "/assets/images/login-screen-background.jpg";
+import { BRANDING } from "src/branding/branding";
 // RPC
 import {
   authApi,
@@ -411,9 +410,9 @@ const LoginMainPage = () => {
     <LoginPage
       style={{ whiteSpace: "pre-line" }}
       footerListVariants={ListVariant.inline}
-      brandImgSrc={BrandImg}
-      brandImgAlt="FreeIPA logo"
-      backgroundImgSrc={BackgroundImg}
+      brandImgSrc={BRANDING.loginLogo}
+      brandImgAlt={`${BRANDING.productName} logo`}
+      backgroundImgSrc={BRANDING.loginBackground}
       footerListItems={listItem}
       loginPageContent={placeHolderText}
       loginTitle="Log in to your account"
