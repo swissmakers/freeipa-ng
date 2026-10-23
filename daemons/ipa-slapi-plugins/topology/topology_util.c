@@ -1796,10 +1796,6 @@ ipa_topo_util_suffix_update(Slapi_Entry *config_post, Slapi_Entry *config_pre,
 {
 }
 
-#ifndef SLAPI_OP_FLAG_TOMBSTONE_ENTRY
-#define SLAPI_OP_FLAG_TOMBSTONE_ENTRY 0x001000
-#endif
-
 int
 ipa_topo_util_is_tombstone_op(Slapi_PBlock *pb)
 {

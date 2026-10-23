@@ -1502,10 +1502,8 @@ done:
 }
 
 
-#ifdef USE_OP_NOTE_MFA_AUTH
 /* defined in ldap/servers/slapd/pblock.c in 389-ds but not exposed via slapi-plugin.h */
 extern void slapi_pblock_set_flag_operation_notes(Slapi_PBlock *pb, uint32_t opflag);
-#endif
 
 /* PRE BIND Operation
  *
@@ -1681,7 +1679,6 @@ static int ipapwd_pre_bind(Slapi_PBlock *pb)
     /* Attempt to write out kerberos keys for the user. */
     ipapwd_write_krb_keys(pb, discard_const(dn), entry, credentials);
 
-#ifdef USE_OP_NOTE_MFA_AUTH
     /* If it was a successful authentication with OTP required, mark it
      * for access log to notice multi-factor authentication has happened
      * https://www.port389.org/docs/389ds/design/mfa-operation-note-design.html
@@ -1690,7 +1687,6 @@ static int ipapwd_pre_bind(Slapi_PBlock *pb)
         ((otpreq != OTP_IS_NOT_REQUIRED) && !notokens)) {
         slapi_pblock_set_flag_operation_notes(pb, SLAPI_OP_NOTE_MFA_AUTH);
     }
-#endif
 
     free_ipapwd_krbcfg(&krbcfg);
     slapi_ch_free_string(&principal_expire);
