@@ -76,33 +76,33 @@ afterEach(() => {
 });
 
 describe("ipaBaseQuery: API version", () => {
-  it("detects the API version with ping and sends it instead of hard-coded ones", async () => {
+  it("sends no version until the server reported it, then the server's version", async () => {
     server = mockIpaServer({
       apiVersion: "2.257",
       handlers: { user_find: () => findOutput([{ uid: ["admin"] }]) },
     });
-    const store = newStore();
-    await store.dispatch(testApi.endpoints.testUserFind.initiate(""));
+    // logged-out store: no env.api_version known yet
+    const store = newStore(false);
+    await store.dispatch(testApi.endpoints.testUserFind.initiate("1"));
+    await store.dispatch(testApi.endpoints.testUserFind.initiate("2"));
 
-    expect(server.calls[0].method).toBe("ping");
-    expect(server.calls[0].options.version).toBeUndefined();
+    const finds = server.callsOf("user_find");
+    // the hard-coded 2.254 of the caller is never sent
+    expect(finds[0].version).toBeUndefined();
     expect(getDetectedApiVersion()).toBe("2.257");
-    const find = server.callsOf("user_find")[0];
-    expect(find.version).toBe("2.257");
-    expect(find.options.pkey_only).toBe(true);
+    expect(finds[1].version).toBe("2.257");
+    expect(finds[1].options.pkey_only).toBe(true);
+    // no extra round trip for the detection
+    expect(server.callsOf("ping")).toHaveLength(0);
   });
 
-  it("pings only once for concurrent requests", async () => {
+  it("uses env.api_version of the initial batch before detection", async () => {
     server = mockIpaServer({
       handlers: { user_find: () => findOutput([]) },
     });
-    const store = newStore();
-    await Promise.all([
-      store.dispatch(testApi.endpoints.testUserFind.initiate("a")),
-      store.dispatch(testApi.endpoints.testUserFind.initiate("b")),
-    ]);
-    expect(server.callsOf("ping")).toHaveLength(1);
-    expect(server.callsOf("user_find")).toHaveLength(2);
+    const store = newStore(); // adminMetadata(): environment.api_version 2.257
+    await store.dispatch(testApi.endpoints.testUserFind.initiate("a"));
+    expect(server.callsOf("user_find")[0].version).toBe("2.257");
   });
 
   it("sets the version of the batch and of every sub-command", async () => {
@@ -110,30 +110,15 @@ describe("ipaBaseQuery: API version", () => {
       apiVersion: "2.300",
       handlers: { user_show: ([uid]) => showOutput({ uid: [uid] }) },
     });
-    const store = newStore();
-    await store.dispatch(testApi.endpoints.testBatch.initiate(["a", "b"]));
-    expect(server.callsOf("batch")[0].version).toBe("2.300");
-    for (const call of server.callsOf("user_show")) {
+    const store = newStore(false);
+    // first batch teaches the version (VersionMissing of the batch)
+    await store.dispatch(testApi.endpoints.testBatch.initiate(["a"]));
+    expect(server.callsOf("batch")[0].version).toBeUndefined();
+    await store.dispatch(testApi.endpoints.testBatch.initiate(["b", "c"]));
+    expect(server.callsOf("batch")[1].version).toBe("2.300");
+    for (const call of server.callsOf("user_show").slice(1)) {
       expect(call.options.version).toBe("2.300");
     }
-  });
-
-  it("probes once and falls back to env.api_version without a parsable ping", async () => {
-    server = mockIpaServer({
-      handlers: {
-        ping: () => ({ summary: "something else" }),
-        user_find: () => findOutput([]),
-      },
-    });
-    const store = newStore();
-    await store.dispatch(testApi.endpoints.testUserFind.initiate("a"));
-    await store.dispatch(testApi.endpoints.testUserFind.initiate("b"));
-    expect(server.callsOf("ping")).toHaveLength(1);
-    // adminMetadata() has environment.api_version 2.257
-    expect(server.callsOf("user_find").map((c) => c.version)).toEqual([
-      "2.257",
-      "2.257",
-    ]);
   });
 
   it("applyApiVersion never mutates the request and removes unknown versions", () => {
@@ -224,8 +209,10 @@ describe("ipaBaseQuery: session expiry", () => {
     );
     expect(result.error).toMatchObject({ originalStatus: 401 });
     expect(store.getState().session.reauthRequired).toBe(false);
-    // short-circuited after the failed ping: no second 401 round trip
-    expect(server.callsOf("user_find")).toHaveLength(0);
+    // one request, no retry
+    expect(
+      server.requests.filter((r) => r.url === "/ipa/session/json")
+    ).toHaveLength(1);
   });
 
   it("does not log in silently after an explicit logout", async () => {
@@ -350,7 +337,7 @@ describe("ipaBaseQuery: results and errors", () => {
         language = request.headers.get("Accept-Language");
         return new Response(
           JSON.stringify({
-            result: { summary: "IPA server version 4.13.4. API version 2.257" },
+            result: { result: [], count: 0, truncated: false },
             error: null,
             principal: "admin@IPA.TEST",
             version: "4.13.4",

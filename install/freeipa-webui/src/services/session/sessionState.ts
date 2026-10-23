@@ -3,8 +3,8 @@
  * (ipaBaseQuery.ts). It lives outside Redux on purpose: it holds promises
  * and callbacks that must be shared by concurrent requests.
  *
- * - API version detected from the server (`ping`), so commands never carry
- *   a hard-coded version
+ * - API version reported by the server, so commands never carry a
+ *   hard-coded version
  * - server version and principal of the first response; a later change
  *   (server upgraded, user switched) reloads the application like the
  *   legacy UI (install/ui/src/freeipa/rpc.js:396-402)
@@ -16,8 +16,6 @@ type ReloadReason = "server-version" | "principal";
 
 interface SessionState {
   apiVersion?: string;
-  /** ping was answered (even if its summary had no parsable version). */
-  apiVersionProbed: boolean;
   serverVersion?: string;
   principal?: string;
   loggingOut: boolean;
@@ -25,7 +23,6 @@ interface SessionState {
 }
 
 const initialState = (): SessionState => ({
-  apiVersionProbed: false,
   loggingOut: false,
   reloading: false,
 });
@@ -44,16 +41,32 @@ export const getDetectedApiVersion = () => state.apiVersion;
 
 export const setDetectedApiVersion = (version: string | undefined) => {
   state.apiVersion = version;
-  state.apiVersionProbed = true;
 };
 
-export const isApiVersionProbed = () => state.apiVersionProbed;
-
-/** "IPA server version 4.13.4. API version 2.257" -> "2.257" */
-export const parseApiVersionFromPing = (summary: unknown) => {
-  if (typeof summary !== "string") return undefined;
-  const match = /API version (\d+\.\d+)/.exec(summary);
-  return match ? match[1] : undefined;
+/**
+ * API version of the server from a JSON-RPC response to a command sent
+ * without version: `result.messages` then contains
+ * `{name: "VersionMissing", data: {server_version: "2.257"}}`.
+ */
+export const parseApiVersionFromMessages = (response: unknown) => {
+  const messages = (response as { result?: { messages?: unknown } })?.result
+    ?.messages;
+  if (!Array.isArray(messages)) return undefined;
+  for (const message of messages) {
+    const m = message as {
+      name?: unknown;
+      data?: { server_version?: unknown };
+    };
+    const version = m?.data?.server_version;
+    if (
+      m?.name === "VersionMissing" &&
+      typeof version === "string" &&
+      /^\d+\.\d+$/.test(version)
+    ) {
+      return version;
+    }
+  }
+  return undefined;
 };
 
 // ---------------------------------------------------------------------------

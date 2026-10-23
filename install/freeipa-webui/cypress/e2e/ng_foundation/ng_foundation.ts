@@ -10,16 +10,26 @@ Given("I record the JSON-RPC requests", () => {
   });
 });
 
+const isBootstrapBatch = (body: { method: string; params?: unknown[] }) =>
+  body.method === "batch" &&
+  Array.isArray(body.params?.[0]) &&
+  (body.params?.[0] as { method?: string }[]).some(
+    (cmd) => cmd.method === "whoami"
+  );
+
 Then("every recorded JSON-RPC request carries the server API version", () => {
   cy.wrap(null).then(() => {
+    // Only the initial batch of a page load is sent without version (the
+    // server then reports its version in a VersionMissing message); all
+    // other commands carry the server's version (4.13.x: 2.257), never the
+    // old hard-coded 2.254.
     const versions = jsonRpcBodies
-      .filter((body) => body.method !== "ping")
+      .filter((body) => !isBootstrapBatch(body))
       .map((body) => {
         const options = (body.params?.[1] ?? {}) as { version?: string };
         return options.version;
       });
     expect(versions.length).to.be.greaterThan(0);
-    // the server's version (4.13.x: 2.257), never the old hard-coded 2.254
     for (const version of versions) {
       expect(version).to.match(/^2\.\d+$/);
       expect(version).not.to.equal("2.254");

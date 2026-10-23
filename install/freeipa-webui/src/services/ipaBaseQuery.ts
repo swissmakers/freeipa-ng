@@ -3,8 +3,11 @@
  *
  * For IPA JSON-RPC requests (POST ipa/session/json) it
  *  1. sets the API `version` of the command (and of every sub-command of a
- *     batch) to the version reported by the server (`ping`, detected once);
- *     callers never need to know the version,
+ *     batch) to the version of the server; callers never need to know it.
+ *     Until the server has reported its version (the `VersionMissing`
+ *     message of the first response, or env.api_version) no version is
+ *     sent, so the server uses its own: a hard-coded or newer version is
+ *     never sent,
  *  2. handles an expired session (HTTP 401): tries a silent Kerberos login,
  *     otherwise asks for credentials in the re-authentication modal while
  *     the request waits, then repeats the request (all concurrent requests
@@ -31,9 +34,8 @@ import { reauthRequested } from "src/store/Global/session-slice";
 import { toIpaRpcQueryError, isIpaRpcErrorObject } from "./rpcErrors";
 import {
   getDetectedApiVersion,
-  isApiVersionProbed,
   isLoggingOut,
-  parseApiVersionFromPing,
+  parseApiVersionFromMessages,
   setDetectedApiVersion,
   trackServerIdentity,
   waitForInteractiveReauth,
@@ -68,7 +70,6 @@ type IpaBaseQuery = BaseQueryFn<
 
 type JsonRpcCommand = { method: string; params?: unknown[] };
 type JsonRpcArgs = FetchArgs & { body: JsonRpcCommand };
-type RawResult = Awaited<ReturnType<ReturnType<typeof fetchBaseQuery>>>;
 
 export const TRUNCATED_ALERT_NAME = "search-result-truncated";
 
@@ -156,19 +157,12 @@ const getStoredApiVersion = (api: BaseQueryApi): string | undefined => {
   return typeof version === "string" && version !== "" ? version : undefined;
 };
 
-const BUILD_API_VERSION: string | undefined =
-  typeof import.meta.env.VITE_IPA_API_VERSION === "string" &&
-  import.meta.env.VITE_IPA_API_VERSION !== ""
-    ? import.meta.env.VITE_IPA_API_VERSION
-    : undefined;
-
 /**
- * Version to send: detected (ping) > env.api_version from the initial batch
- * > build-time VITE_IPA_API_VERSION > none (the server then assumes its own
- * version; never a hard-coded one).
+ * Version to send: the one the server reported, else env.api_version from
+ * the initial batch, else none (the server then assumes its own version).
  */
 const currentApiVersion = (api: BaseQueryApi) =>
-  getDetectedApiVersion() ?? getStoredApiVersion(api) ?? BUILD_API_VERSION;
+  getDetectedApiVersion() ?? getStoredApiVersion(api);
 
 const isLoggedIn = (api: BaseQueryApi) => {
   const state = api.getState() as { global?: { loggedInUser?: unknown } };
@@ -200,51 +194,6 @@ const reauthenticate = (api: BaseQueryApi): Promise<boolean> => {
     });
   }
   return reauthInFlight;
-};
-
-let versionInFlight: Promise<RawResult | undefined> | null = null;
-
-const PING_ARGS: FetchArgs = {
-  url: JSON_RPC_PATH,
-  method: "POST",
-  body: { method: "ping", params: [[], {}] },
-};
-
-/**
- * Detect the server API version once (ping without version). Resolves to
- * the 401 result when the user is not authenticated.
- */
-const ensureApiVersion = (
-  raw: ReturnType<typeof fetchBaseQuery>,
-  api: BaseQueryApi,
-  options: IpaBaseQueryExtraOptions
-): Promise<RawResult | undefined> => {
-  if (getDetectedApiVersion() || isApiVersionProbed()) {
-    return Promise.resolve(undefined);
-  }
-  if (!versionInFlight) {
-    versionInFlight = (async () => {
-      let result = await raw(PING_ARGS, api, {});
-      if (isUnauthorized(result)) {
-        if (options.noReauth || !(await reauthenticate(api))) return result;
-        result = await raw(PING_ARGS, api, {});
-        if (isUnauthorized(result)) return result;
-      }
-      if (isRecord(result.data)) {
-        trackServerIdentity(result.data);
-        const ping = result.data.result;
-        const version = isRecord(ping)
-          ? parseApiVersionFromPing(ping.summary)
-          : undefined;
-        // probe once; without a parsable version the fallbacks apply
-        setDetectedApiVersion(version);
-      }
-      return undefined;
-    })().finally(() => {
-      versionInFlight = null;
-    });
-  }
-  return versionInFlight;
 };
 
 const warnTruncated = (api: BaseQueryApi, count: number) => {
@@ -282,9 +231,6 @@ const createIpaBaseQuery = (
     }
     const options = extraOptions ?? {};
 
-    const unauthorized = await ensureApiVersion(raw, api, options);
-    if (unauthorized) return unauthorized;
-
     let result = await raw(
       applyApiVersion(args, currentApiVersion(api)),
       api,
@@ -292,8 +238,6 @@ const createIpaBaseQuery = (
     );
     if (isUnauthorized(result) && !options.noReauth) {
       if (await reauthenticate(api)) {
-        const again = await ensureApiVersion(raw, api, options);
-        if (again) return again;
         result = await raw(
           applyApiVersion(args, currentApiVersion(api)),
           api,
@@ -304,6 +248,10 @@ const createIpaBaseQuery = (
 
     if (result.data !== undefined && isRecord(result.data)) {
       trackServerIdentity(result.data);
+      if (!getDetectedApiVersion()) {
+        const version = parseApiVersionFromMessages(result.data);
+        if (version) setDetectedApiVersion(version);
+      }
       const truncation = findTruncation(result.data);
       const meta: IpaBaseQueryMeta | undefined = result.meta
         ? { ...result.meta, truncated: truncation !== undefined }

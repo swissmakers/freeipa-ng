@@ -9,7 +9,7 @@ All server communication goes through the RTK Query `api` of
 
 | Concern | Behaviour |
 |---|---|
-| API version | Detected once with `ping` (no version) and written into the command options and into every sub-command of a `batch`. A `version` set by the caller (`API_VERSION_BACKUP`, `state.global.environment.api_version`) is **replaced**. Fallbacks: `env.api_version` from the initial batch, build-time `VITE_IPA_API_VERSION`, else no version (the server uses its own). |
+| API version | The server's API version is written into the command options and into every sub-command of a `batch`. It is learned from the first response (IPA answers a command without version with a `VersionMissing` message carrying `server_version`) or from `env.api_version` of the initial batch; until then no version is sent, so the server uses its own. A `version` set by the caller (`API_VERSION_BACKUP`, `state.global.environment.api_version`) is **replaced**. No extra request is needed. |
 | Session expiry (HTTP 401) | Silent Kerberos login (`/ipa/session/login_kerberos`) unless the user logged out explicitly; otherwise the re-authentication dialog (`ReauthModal`) opens while the request waits; after login the request (and every other request that failed meanwhile) is repeated. Cancelling logs out. Before the first login no dialog is shown (the login page handles it). |
 | Server identity | The `version` and `principal` of the first response are remembered; a later change (server upgraded, other user logged in) reloads the application (legacy `rpc.js` behaviour). |
 | Truncated results | `truncated: true` in a find result (or in a batch item) shows the legacy warning *"Query returned more results than the configured size limit…"* once and sets `meta.truncated`. Opt out per endpoint: `extraOptions: { suppressTruncationWarning: true }`. |
@@ -67,9 +67,12 @@ Rules:
   generic `simpleMutCommand` / `batchMutCommand` invalidate the object of
   their command automatically (`vault_mod` → `vault`). If you need finer
   tags use `api.enhanceEndpoints({ addTagTypes: ["Vault"] })` in your file.
-- Caching: data is kept 60 s and revalidated on mount
-  (stale-while-revalidate). Pages do not need `refetch()` on mount any more
-  (harmless if present).
+- Caching: like upstream, data of unmounted components is dropped
+  (`keepUnusedDataFor: 0`) and mounting does not refetch an entry another
+  component uses. Mounted queries stay fresh through tag invalidation. An
+  endpoint whose tags are complete may cache longer
+  (`keepUnusedDataFor: 300` on the endpoint); `json_metadata` is cached
+  for an hour.
 - Size limits: paginated main pages request `sizelimit: 0` (all primary
   keys, like the legacy search facets) and slice client side. Adders,
   selectors and dropdowns use `useSearchSizeLimit()` (the configured

@@ -193,6 +193,26 @@ export const mockIpaServer = (
           unknown[],
           Record<string, unknown>,
         ];
+        // Like IPA: a command without version runs with the server's version
+        // and reports it in a VersionMissing message
+        const withVersionMessage = (result: unknown) =>
+          opts.version === undefined &&
+          result !== null &&
+          typeof result === "object" &&
+          !isRpcError(result)
+            ? {
+                ...(result as Record<string, unknown>),
+                messages: [
+                  {
+                    type: "warning",
+                    name: "VersionMissing",
+                    code: 13001,
+                    message: `API Version number was not sent, forward compatibility not guaranteed. Assuming server's API version, ${apiVersion}`,
+                    data: { server_version: apiVersion },
+                  },
+                ],
+              }
+            : result;
         const envelope = (result: unknown) => {
           if (isRpcError(result)) {
             return json({
@@ -250,7 +270,9 @@ export const mockIpaServer = (
             }
             return { ...(out as Record<string, unknown>), error: null };
           });
-          return envelope({ count: results.length, results });
+          return envelope(
+            withVersionMessage({ count: results.length, results })
+          );
         }
 
         calls.push({
@@ -260,7 +282,7 @@ export const mockIpaServer = (
           version: opts.version as string | undefined,
           inBatch: false,
         });
-        return envelope(execute(body.method, args, opts));
+        return envelope(withVersionMessage(execute(body.method, args, opts)));
       }
     );
 

@@ -253,12 +253,13 @@ const tagsOfCommands = (commands: Command | Command[] | void) =>
 export const api = createApi({
   reducerPath: "api",
   baseQuery: ipaBaseQuery,
-  // Stale-while-revalidate: cached data is shown immediately when a page is
-  // mounted again and refreshed in the background. Mutations invalidate
-  // the tags of the objects they change. Endpoints that must not refetch on
-  // every mount (json_metadata) are wrapped below.
-  keepUnusedDataFor: 60,
-  refetchOnMountOrArgChange: true,
+  // Cache policy of the existing pages: data of unmounted components is
+  // dropped (they fetch again when mounted) and a new subscriber does not
+  // refetch an entry other components use (a global refetch-on-mount made
+  // open dual lists lose their selection). Freshness while mounted comes
+  // from the tags below: mutations invalidate the IPA objects they change.
+  // Endpoints with correct tags may opt into caching (keepUnusedDataFor).
+  keepUnusedDataFor: 0,
   tagTypes: [
     IPA_OBJECT_TAG,
     "ObjectMetadata",
@@ -855,8 +856,7 @@ export const api = createApi({
 
 /**
  * json_metadata is large and changes only with the server version: it is
- * cached for an hour and NOT refetched on every mount (overrides the global
- * refetchOnMountOrArgChange).
+ * cached for an hour and never refetched just because a component mounts.
  */
 export const useGetObjectMetadataQuery = (
   arg?: void,
