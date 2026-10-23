@@ -19,7 +19,7 @@ import useListPageSearchParams from "src/hooks/useListPageSearchParams";
 import useApiError from "src/hooks/useApiError";
 import useContextualHelpTopic from "src/hooks/useContextualHelpTopic";
 // Redux
-import { useAppDispatch, useAppSelector } from "src/store/hooks";
+import { useAppDispatch } from "src/store/hooks";
 import { toggleHelpPanel } from "src/store/Global/contextual-help-slice";
 // RPC
 import { useGetAutomountLocationsFullDataQuery } from "src/services/rpcAutomountLocations";
@@ -43,21 +43,19 @@ import TitleLayout from "src/components/layouts/TitleLayout";
 import GlobalErrors from "src/components/errors/GlobalErrors";
 import MainTable from "src/components/tables/MainTable";
 import BulkSelectorPrep from "src/components/BulkSelectorPrep";
-import AddAutomountLocationModal from "./AddAutomountLocationModal";
-import DeleteAutomountLocationsModal from "./DeleteAutomountLocationsModal";
+import AddAutomountLocationModal from "src/pages/AutomountLocations/AddAutomountLocationModal";
+import DeleteAutomountLocationsModal from "src/pages/AutomountLocations/DeleteAutomountLocationsModal";
+// i18n
+import { useTranslation } from "src/i18n";
 
 const AutomountLocations = () => {
+  const { t } = useTranslation("automount-selinux");
   const dispatch = useAppDispatch();
   useContextualHelpTopic("automount-locations");
 
   useUpdateRoute({
     pathname: "automount-locations",
   });
-
-  // Retrieve API version from environment data
-  const apiVersion = useAppSelector(
-    (state) => state.global.environment.api_version
-  ) as string;
 
   // URL parameters: page number, page size, search value
   const { page, perPage, searchValue } = useListPageSearchParams();
@@ -73,7 +71,6 @@ const AutomountLocations = () => {
   const locationsResponse = useGetAutomountLocationsFullDataQuery(
     {
       searchValue,
-      apiVersion,
       sizelimit: 0, // all entries (paginated client side)
       startIdx: firstIdx,
       stopIdx: lastIdx,
@@ -86,7 +83,9 @@ const AutomountLocations = () => {
   // Handle auth errors
   React.useEffect(() => {
     if (locationsResponse.isFetching) {
-      globalErrors.clear();
+      // clear() always sets a new list: only call it when there is
+      // something to clear, or the page re-renders in a loop while fetching
+      if (globalErrors.getAll().length > 0) globalErrors.clear();
       return;
     }
 
@@ -103,7 +102,7 @@ const AutomountLocations = () => {
       ) {
         globalErrors.addError(
           locationsResponse.error,
-          "Error when loading data",
+          t("automount.locations.loadError"),
           "error-loading-data"
         );
       }
@@ -232,8 +231,8 @@ const AutomountLocations = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search automount locations"
-          placeholder="Search automount locations"
+          ariaLabel={t("automount.locations.searchLabel")}
+          placeholder={t("automount.locations.searchPlaceholder")}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -251,7 +250,7 @@ const AutomountLocations = () => {
           onClickHandler={refreshData}
           isDisabled={isFetching}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -263,7 +262,7 @@ const AutomountLocations = () => {
           dataCy="automount-locations-button-delete"
           onClickHandler={() => setShowDeleteModal(true)}
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -275,7 +274,7 @@ const AutomountLocations = () => {
           dataCy="automount-locations-button-add"
           onClickHandler={() => setShowAddModal(true)}
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -287,7 +286,7 @@ const AutomountLocations = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("shared.help")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -310,9 +309,9 @@ const AutomountLocations = () => {
     <div>
       <PageSection hasBodyWrapper={false}>
         <TitleLayout
-          id="Automount locations title"
+          id="automount-locations-title"
           headingLevel="h1"
-          text="Automount locations"
+          text={t("automount.locations.title")}
         />
       </PageSection>
       <PageSection hasBodyWrapper={false} isFilled={false}>
@@ -329,15 +328,15 @@ const AutomountLocations = () => {
                   <GlobalErrors errors={globalErrors.getAll()} />
                 ) : (
                   <MainTable
-                    tableTitle="Automount locations table"
+                    tableTitle={t("automount.locations.tableLabel")}
                     shownElementsList={locations}
                     pk="cn"
                     keyNames={["cn"]}
-                    columnNames={["Location name"]}
+                    columnNames={[t("automount.locations.columns.cn")]}
                     hasCheckboxes={true}
                     pathname="automount-locations"
                     showTableRows={!isFetching}
-                    showLink={false}
+                    showLink={true}
                     elementsData={{
                       isElementSelectable: isAutomountLocationSelectable,
                       selectedElements,

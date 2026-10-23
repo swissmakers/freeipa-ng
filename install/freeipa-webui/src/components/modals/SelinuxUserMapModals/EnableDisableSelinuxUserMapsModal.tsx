@@ -1,21 +1,23 @@
 import React from "react";
-// PatternFly
-import { Button } from "@patternfly/react-core";
+// Components
+import ConfirmModal from "src/components/AutomountSelinux/ConfirmModal";
+import {
+  batchOutcome,
+  failureText,
+} from "src/components/AutomountSelinux/batchOutcome";
 // Redux
 import { useAppDispatch } from "src/store/hooks";
-// Hooks
 import { addAlert } from "src/store/Global/alerts-slice";
 // RPC
 import {
   useDisableSelinuxUserMapsMutation,
   useEnableSelinuxUserMapsMutation,
 } from "src/services/rpcSelinuxUserMaps";
-// Components
-import ConfirmationModal from "../ConfirmationModal";
-// Utils
-import capitalizeFirstLetter from "src/utils/utils";
+import { describeError } from "src/services/rpcErrors";
 // Data types
 import { SELinuxUserMap } from "src/utils/datatypes/globalDataTypes";
+// i18n
+import { useTranslation } from "src/i18n";
 
 interface EnableDisableSelinuxUserMapsModalProps {
   isOpen: boolean;
@@ -26,85 +28,70 @@ interface EnableDisableSelinuxUserMapsModalProps {
   onRefresh: () => void;
 }
 
+/** Legacy `batch_enable` / `batch_disable` actions of the search page. */
 const EnableDisableSelinuxUserMapsModal = (
   props: EnableDisableSelinuxUserMapsModalProps
 ) => {
+  const { t } = useTranslation("automount-selinux");
   const dispatch = useAppDispatch();
 
-  const [disableMap] = useDisableSelinuxUserMapsMutation();
-  const [enableMap] = useEnableSelinuxUserMapsMutation();
+  const [disableMaps, disableState] = useDisableSelinuxUserMapsMutation();
+  const [enableMaps, enableState] = useEnableSelinuxUserMapsMutation();
 
   const onEnableDisable = () => {
-    const operation = props.operation === "enable" ? enableMap : disableMap;
+    const names = [...props.elementsList];
+    const operation = props.operation === "enable" ? enableMaps : disableMaps;
 
-    operation(props.elementsList).then((response) => {
-      if ("data" in response) {
-        const { data } = response;
-        if (data?.error) {
-          dispatch(
-            addAlert({ name: "error", title: data.error, variant: "danger" })
-          );
-        }
-        if (data?.result) {
-          dispatch(
-            addAlert({
-              name: "success",
-              title: "SELinux user map status changed",
-              variant: "success",
-            })
-          );
-          props.setElementsList([]);
-          props.onRefresh();
-          onClose();
-        }
+    operation(names).then((response) => {
+      if ("error" in response) {
+        dispatch(
+          addAlert({
+            name: "selinux-user-maps-status-error",
+            title: describeError(response.error),
+            variant: "danger",
+          })
+        );
+        return;
       }
+      const outcome = batchOutcome(names, response.data);
+      if (outcome.succeeded.length > 0) {
+        dispatch(
+          addAlert({
+            name: "selinux-user-maps-status-success",
+            title: t(`selinux.${props.operation}.success`, {
+              count: outcome.succeeded.length,
+            }),
+            variant: "success",
+          })
+        );
+      }
+      if (outcome.failed.length > 0) {
+        dispatch(
+          addAlert({
+            name: "selinux-user-maps-status-error",
+            title: failureText(outcome),
+            variant: "danger",
+          })
+        );
+      }
+      props.setElementsList([]);
+      props.onRefresh();
+      props.onClose();
     });
   };
 
-  const onClose = () => {
-    props.setElementsList([]);
-    props.onClose();
-  };
-
-  const onCloseWithoutClearingElements = () => {
-    props.onClose();
-  };
-
-  const modalActions: JSX.Element[] = [
-    <Button
-      data-cy="modal-button-ok"
-      key={props.operation + "-selinux-user-maps"}
-      variant="primary"
-      type="submit"
-      form="selinux-user-maps-enable-disable-modal"
-    >
-      OK
-    </Button>,
-    <Button
-      data-cy="modal-button-cancel"
-      key={"cancel-" + props.operation + "-selinux-user-maps"}
-      variant="secondary"
-      onClick={onCloseWithoutClearingElements}
-    >
-      Cancel
-    </Button>,
-  ];
-
   return (
-    <ConfirmationModal
+    <ConfirmModal
       dataCy="selinux-user-maps-enable-disable-modal"
-      title={capitalizeFirstLetter(props.operation) + " confirmation"}
+      title={t(`selinux.${props.operation}.title`)}
+      message={t(`selinux.${props.operation}.message`)}
+      items={props.elementsList}
+      confirmLabel={t(`common:actions.${props.operation}`)}
+      variant="primary"
       isOpen={props.isOpen}
-      onClose={onClose}
-      formId="selinux-user-maps-enable-disable-modal"
-      onSubmit={onEnableDisable}
-      actions={modalActions}
-      messageText={
-        "Are you sure you want to " +
-        props.operation +
-        " the following element(s)?"
-      }
-      messageObj={props.elementsList.join(", ")}
+      isSpinning={enableState.isLoading || disableState.isLoading}
+      onConfirm={onEnableDisable}
+      onClose={props.onClose}
     />
   );
 };
