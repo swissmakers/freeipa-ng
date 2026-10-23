@@ -397,6 +397,12 @@ def test_pending_review_approve(env, make_csr):
     golden = web.golden_exchange('certrequests/21-agent-review-pending.json')[
         'response']['body']
     assert list(body) == list(golden)
+    # v1 looks the request up first (404 for unknown ids), then reviews
+    v1_review = env.call('GET', '/ca/rest/agent/certrequests/0x%x'
+                         % request_id)
+    assert v1_review.status == 200, v1_review
+    assert list(v1_review.json()) == list(golden)
+    assert v1_review.json()['requestId'] == body['requestId']
     assert body['requestId'] == '0x%x' % request_id
     assert body['requestStatus'] == 'pending'
     assert body['requestCreationTime'].endswith('UTC 2026')
@@ -761,16 +767,39 @@ def test_not_found_attributes_are_decimal(env):
                         json_body={})
     web.assert_error(response, 404, request_not_found,
                      'Request ID 0x0 not found', [('requestId', '0')])
-    # review of any unknown id, 0 included, is the generic 500
-    response = env.call('GET', '/ca/v2/agent/certrequests/0')
-    web.assert_error(response, 500, PKIEXC, 'Unable to review cert '
-                     'request: error retrieving the request')
+    # v2 review of any unknown id, 0 included, is the generic 500
+    for request_id in ('0', '31'):
+        response = env.call('GET', '/ca/v2/agent/certrequests/'
+                            + request_id)
+        web.assert_error(response, 500, PKIEXC, 'Unable to review cert '
+                         'request: error retrieving the request')
+
+
+def test_v1_review_of_unknown_request_like_the_oracle(env):
+    """v1 ``AgentCertRequestService.reviewRequest`` throws
+    ``RequestNotFoundException`` (404) where the v2 servlet answers 500
+    (oracle: ``/ca/rest/agent/certrequests/31``, ``/0x7fffffff``, ``/0``).
+    """
+    request_not_found = \
+        'com.netscape.certsrv.request.RequestNotFoundException'
+    for segment in ('rest', 'v1'):
+        for raw, hex_id, decimal in (
+                ('31', '0x1f', '31'), ('0x1f', '0x1f', '31'),
+                ('0x7fffffff', '0x7fffffff', '2147483647'),
+                ('0', '0x0', '0'),
+                ('0x%x' % (1 << 127), '0x%x' % (1 << 127),
+                 str(1 << 127))):
+            response = env.call('GET', '/ca/%s/agent/certrequests/%s'
+                                % (segment, raw))
+            web.assert_error(response, 404, request_not_found,
+                             'Request ID %s not found' % hex_id,
+                             [('requestId', decimal)])
 
 
 def test_agent_request_paths_reject_bad_ids_like_the_oracle(env, make_csr):
     """``AgentCertRequestServlet``: ``Invalid request ID: <raw>``."""
     for method, path in (('GET', '/ca/v2/agent/certrequests/xyz'),
-                         ('GET', '/ca/rest/agent/certrequests/0X1g'),
+                         ('GET', '/ca/v2/agent/certrequests/0X1g'),
                          ('POST', '/ca/v2/agent/certrequests/xyz/approve'),
                          ('POST', '/ca/v2/agent/certrequests/xyz/update')):
         response = env.call(method, path, json_body={})
@@ -794,6 +823,31 @@ def test_agent_request_paths_reject_bad_ids_like_the_oracle(env, make_csr):
                         % entry['requestID'], json_body={})
     web.assert_error(response, 400, BADREQ, 'Operation not supported: '
                      'assign')
+
+
+@pytest.mark.parametrize('method,path', [
+    ('GET', '/ca/rest/agent/certrequests/0X1g'),
+    ('GET', '/ca/rest/agent/certrequests/xyz'),
+    ('POST', '/ca/rest/agent/certrequests/xyz/approve'),
+    ('POST', '/ca/rest/agent/certrequests/xyz/update'),
+    ('GET', '/ca/rest/certs/xyz'),
+    ('GET', '/ca/rest/agent/certs/xyz'),
+    ('POST', '/ca/rest/agent/certs/xyz/revoke'),
+    ('POST', '/ca/rest/agent/certs/xyz/unrevoke'),
+    ('GET', '/ca/rest/certrequests/xyz'),
+    ('GET', '/ca/v1/certs/0x1g'),
+])
+def test_v1_bad_path_ids_like_the_oracle(env, method, path):
+    """v1 path ids are ``@PathParam CertId|RequestId``: RESTEasy answers
+    a failed conversion with 404 and an empty body (oracle), not the v2
+    JSON 400 (design 9.5)."""
+    response = env.call(method, path, json_body={'Reason': 'Superseded'})
+    assert response.status == 404, response
+    assert response.body == b''
+    assert response.header('Cache-Control') == 'no-store'
+    v2 = env.call(method, path.replace('/rest/', '/v2/').replace(
+        '/v1/', '/v2/'), json_body={'Reason': 'Superseded'})
+    assert v2.status == 400 and v2.json()['ClassName'] == BADREQ
 
 
 def test_revocation_body_like_the_oracle(env, make_csr):

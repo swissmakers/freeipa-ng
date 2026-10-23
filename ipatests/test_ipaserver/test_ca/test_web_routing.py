@@ -173,8 +173,10 @@ TABLE = [
     ('GET', '/kra/agent/kra/connector', legacy.handle_not_implemented,
      'none', {}),
     ('GET', '/acme/directory', acme_routes.handle_directory, 'none', {}),
+    ('POST', '/acme/directory', acme_routes.handle_directory, 'none', {}),
     ('HEAD', '/acme/new-nonce', acme_routes.handle_new_nonce, 'none', {}),
     ('GET', '/acme/new-nonce', acme_routes.handle_new_nonce, 'none', {}),
+    ('POST', '/acme/new-nonce', acme_routes.handle_new_nonce, 'none', {}),
     ('POST', '/acme/new-account', acme_routes.handle_jws_post, 'none',
      {'operation': 'new_account'}),
     ('POST', '/acme/acct/abc/orders', acme_routes.handle_jws_post, 'none',
@@ -223,8 +225,51 @@ def test_route_method_not_allowed(router):
     with pytest.raises(routing.MethodNotAllowed) as e:
         router.match('PATCH', '/ca/v2/profiles/raw')
     assert e.value.allowed == {'GET', 'HEAD', 'POST', 'DELETE', 'PUT'}
+    assert e.value.flags == frozenset()
     route, _params = router.match('HEAD', '/ca/v2/certs/1')
     assert route.method == 'GET'
+
+
+def test_route_method_not_allowed_acme(router):
+    """The 405 of an ACME protocol resource carries ``FLAG_ACME`` (the
+    application answers a problem document, RFC 8555 6.3); the
+    administration resources keep the plain 405."""
+    for method, path, allowed in (
+            ('GET', '/acme/cert/abc', {'POST'}),
+            ('GET', '/acme/order/abc', {'POST'}),
+            ('GET', '/acme/new-account', {'POST'}),
+            ('PUT', '/acme/directory', {'GET', 'HEAD', 'POST'}),
+            ('DELETE', '/acme/new-nonce', {'GET', 'HEAD', 'POST'})):
+        with pytest.raises(routing.MethodNotAllowed) as e:
+            router.match(method, path)
+        assert e.value.allowed == allowed
+        assert routing.FLAG_ACME in e.value.flags
+    for path in ('/acme/logout', '/acme/enable'):
+        with pytest.raises(routing.MethodNotAllowed) as e:
+            router.match('GET', path)
+        assert routing.FLAG_ACME not in e.value.flags
+
+
+@pytest.mark.parametrize('api', ['v2', 'rest'])
+def test_path_id(api):
+    """Malformed path ids: 400 on v2, RESTEasy's 404 on v1."""
+    assert ca_rest.path_id({'id': '0x1f', 'api': api}) == 31
+    assert ca_rest.path_id({'key_id': '31', 'api': api}, 'key_id') == 31
+    if api == 'rest':
+        with pytest.raises(routing.ParamNotFound) as e:
+            ca_rest.path_id({'id': 'xyz', 'api': api})
+        assert e.value.name == 'id'
+        with pytest.raises(routing.ParamNotFound):
+            ca_rest.path_id({'id': '0X1g', 'api': api},
+                            invalid=ca_rest.MSG_INVALID_REQUEST_ID)
+        return
+    with pytest.raises(errors.BadRequestException) as e:
+        ca_rest.path_id({'id': 'xyz', 'api': api})
+    assert e.value.message == 'Id not valid: xyz'
+    with pytest.raises(errors.BadRequestException) as e:
+        ca_rest.path_id({'id': '0X1g', 'api': api},
+                        invalid=ca_rest.MSG_INVALID_REQUEST_ID)
+    assert e.value.message == 'Invalid request ID: 0X1g'
 
 
 def test_route_flags_and_limits(router):

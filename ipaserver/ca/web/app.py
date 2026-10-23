@@ -5,7 +5,8 @@
 
 ``doc/ng/ca-design.md`` 19.1. Per request:
 
-1. route lookup (404 plain text, 405 with ``Allow``);
+1. route lookup (404 plain text, 405 with ``Allow``; ACME resources: a
+   405 ``malformed`` problem document, RFC 8555 6.3);
 2. plain HTTP is refused for TLS-only routes (403
    ``ForbiddenException("HTTPS required")``);
 3. the per-process runtime is obtained from ``runtime_factory()`` (built
@@ -42,6 +43,7 @@ __all__ = ['CAApplication', 'MSG_HTTPS_REQUIRED']
 MSG_HTTPS_REQUIRED = 'HTTPS required'
 MSG_UNAVAILABLE = 'Service temporarily unavailable'
 MSG_AUTHN_FAILED = 'Authentication failed: Invalid Credential.'
+MSG_ACME_METHOD_NOT_ALLOWED = 'Method not allowed'
 
 
 def _default_runtime_factory():
@@ -141,6 +143,9 @@ class CAApplication:
         except routing.NotFound:
             return resp.not_found()
         except routing.MethodNotAllowed as e:
+            if routing.FLAG_ACME in e.flags:
+                return self._acme_method_not_allowed(request, e.allowed,
+                                                     runtime)
             return resp.method_not_allowed(e.allowed)
         request.route = route
         try:
@@ -200,6 +205,12 @@ class CAApplication:
         """Map an exception raised for *route* to its response."""
         if isinstance(exc, routing.NotFound):
             return resp.not_found()
+        if isinstance(exc, routing.ParamNotFound):
+            # RESTEasy's answer: 404 without a body (design 9.5)
+            logger.debug("%s %s: path parameter %s does not convert",
+                         log_text(request.method), request.log_path,
+                         exc.name)
+            return resp.text_response(b'', 404)
         if routing.FLAG_ACME in route.flags:
             return self._acme_error(request, exc, runtime)
         if isinstance(exc, auth_mod.AuthenticationRequired):
@@ -236,6 +247,24 @@ class CAApplication:
         else:
             logger.info("%s: %s", where, exc)
         return wire
+
+    def _acme_method_not_allowed(self, request, allowed, runtime):
+        """405 of an ACME protocol resource (RFC 8555 6.3, design 9.7).
+
+        A GET of a POST-as-GET resource (or any other method the resource
+        does not serve) is a ``malformed`` problem document with
+        ``Allow``, a fresh ``Replay-Nonce`` and the index link. Plain HTTP
+        is refused first, like on every ACME route.
+        """
+        if not request.is_tls:
+            return self._acme_error(
+                request, errors.ForbiddenException(MSG_HTTPS_REQUIRED),
+                runtime)
+        response = self._acme_error(
+            request, errors.Malformed(MSG_ACME_METHOD_NOT_ALLOWED,
+                                      status=405), runtime)
+        response.add_header('Allow', ', '.join(sorted(set(allowed))))
+        return response
 
     def _acme_error(self, request, exc, runtime):
         """RFC 8555 problem document for errors of the ACME routes."""

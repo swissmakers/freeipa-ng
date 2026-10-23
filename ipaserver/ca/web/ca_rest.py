@@ -161,10 +161,35 @@ def _request_not_found(request_id):
         attributes=[('requestId', str(request_id))])
 
 
+def path_id(params, name='id', invalid=None):
+    """Id of the path capture *name* (syntax: design 4.5).
+
+    A malformed id is a 400 on v2: ``Id not valid: <raw>``, or the
+    servlet's own *invalid* text (``%s`` = the raw id). The v1 resources
+    take the id as ``@PathParam CertId|RequestId|KeyId``, and RESTEasy
+    answers a failed conversion with 404 and an empty body (oracle,
+    design 9.5).
+
+    :raises routing.ParamNotFound: malformed id on v1
+    :raises BadRequestException: malformed id on v2
+    """
+    raw = params[name]
+    try:
+        return ser.parse_id(raw)
+    except errors.BadRequestException:
+        if api_of(params) == constants.API_V1:
+            from ipaserver.ca.web.routing import ParamNotFound
+            raise ParamNotFound(name)
+        if invalid is None:
+            raise
+        raise errors.BadRequestException(
+            invalid % str(raw)[:ser.MAX_ID_ECHO])
+
+
 def _serial(params):
     """Serial of the path; unknown ids are reported with the decimal
     ``certId`` attribute, so no raw id is passed to the engine."""
-    serial = ser.parse_id(params['id'])
+    serial = path_id(params)
     if serial == 0:
         raise _cert_not_found(serial)
     return serial
@@ -172,7 +197,7 @@ def _serial(params):
 
 def _request_id(params):
     """Request id of ``/certrequests/{id}`` (``Id not valid: <raw>``)."""
-    request_id = ser.parse_id(params['id'])
+    request_id = path_id(params)
     if request_id == 0:
         raise _request_not_found(request_id)
     return request_id
@@ -184,12 +209,7 @@ def _agent_request_id(params):
     ``AgentCertRequestServlet`` reports malformed ids as ``Invalid
     request ID: <raw>`` (oracle) instead of ``Id not valid``.
     """
-    raw = params['id']
-    try:
-        return ser.parse_id(raw)
-    except errors.BadRequestException:
-        raise errors.BadRequestException(
-            MSG_INVALID_REQUEST_ID % str(raw)[:ser.MAX_ID_ECHO])
+    return path_id(params, invalid=MSG_INVALID_REQUEST_ID)
 
 
 def request_info(runtime, request, record, api):
@@ -395,11 +415,17 @@ def handle_list_requests(runtime, request, params):
 def handle_review_request(runtime, request, params):
     """Row 14 (CertReviewResponse, ``ProfilePolicySet`` always present).
 
-    Every unknown id, 0 included, is the 500 ``Unable to review cert
-    request`` of the engine (oracle).
+    v2: every unknown id, 0 included, is the 500 ``Unable to review cert
+    request`` of the engine (``AgentCertRequestServlet`` wraps every
+    failure). v1: ``AgentCertRequestService.reviewRequest`` answers 404
+    ``RequestNotFoundException`` for an unknown id, 0 included (oracle).
     """
     api = api_of(params)
     request_id = _agent_request_id(params)
+    if api == constants.API_V1:
+        if request_id == 0:
+            raise _request_not_found(request_id)
+        runtime.ca.get_request(request_id)
     review = runtime.ca.review_request(request_id)
     return json_reply(runtime, ser.cert_review(review,
                                                runtime.config.timezone,

@@ -118,8 +118,80 @@ def test_new_nonce(acme_env):
     get = web.call_app(acme_env.app, 'GET', '/acme/new-nonce')
     assert get.status == 204 and get.body == b''
     assert get.header('Replay-Nonce') != head.header('Replay-Nonce')
-    post = web.call_app(acme_env.app, 'POST', '/acme/new-nonce')
-    assert post.status == 405
+    # POST-as-GET (RFC 8555 6.3) has the semantics of GET
+    client = _client(acme_env)
+    client.register()
+    for body in (b'', client.sign(client.base + '/new-nonce').body):
+        post = web.call_app(acme_env.app, 'POST', '/acme/new-nonce',
+                            body=body, content_type='application/jose+json')
+        assert post.status == 204 and post.body == b''
+        assert post.header('Replay-Nonce') not in (
+            None, head.header('Replay-Nonce'), get.header('Replay-Nonce'))
+        assert post.header('Cache-Control') == 'no-store'
+        assert post.header('Link') == head.header('Link')
+    response = web.call_app(acme_env.app, 'POST', '/acme/new-nonce',
+                            body=b' ' * (64 * 1024 + 1),
+                            content_type='application/jose+json')
+    assert response.status == 413 and response.content_type == PROBLEM
+
+
+def test_directory_post_as_get(acme_env):
+    """RFC 8555 6.3: the directory also answers POST-as-GET, with a
+    ``Replay-Nonce`` like every successful response to a POST."""
+    get = web.call_app(acme_env.app, 'GET', '/acme/directory')
+    client = _client(acme_env)
+    client.register()
+    for body in (b'', client.sign(client.base + '/directory').body):
+        post = web.call_app(acme_env.app, 'POST', '/acme/directory',
+                            body=body, content_type='application/jose+json')
+        assert post.status == 200
+        assert post.content_type == 'application/json'
+        assert post.json() == get.json()
+        assert post.header('Replay-Nonce')
+        assert get.header('Replay-Nonce') is None
+    acme_env.service.set_enabled(False, None)
+    post = web.call_app(acme_env.app, 'POST', '/acme/directory', body=b'')
+    assert post.status == 503 and post.body == b'ACME service is disabled'
+    assert post.header('Replay-Nonce') is None
+
+
+@pytest.mark.parametrize('method,path,allowed', [
+    ('GET', '/acme/cert/hgt-gUgz6_DSwi7RPNcIMw', 'POST'),
+    ('GET', '/acme/cert/abc', 'POST'),
+    ('GET', '/acme/order/abc', 'POST'),
+    ('GET', '/acme/order/abc/finalize', 'POST'),
+    ('GET', '/acme/authz/abc', 'POST'),
+    ('GET', '/acme/chall/abc', 'POST'),
+    ('GET', '/acme/acct/abc', 'POST'),
+    ('GET', '/acme/acct/abc/orders', 'POST'),
+    ('GET', '/acme/new-account', 'POST'),
+    ('GET', '/acme/new-order', 'POST'),
+    ('GET', '/acme/revoke-cert', 'POST'),
+    ('HEAD', '/acme/order/abc', 'POST'),
+    ('PUT', '/acme/directory', 'GET, HEAD, POST'),
+    ('DELETE', '/acme/new-nonce', 'GET, HEAD, POST'),
+    ('PUT', '/acme/new-account', 'POST'),
+])
+def test_method_not_allowed_problem(acme_env, method, path, allowed):
+    """RFC 8555 6.3: a GET of a POST-as-GET resource (and any other
+    method an ACME resource does not serve) is a 405 ``malformed``
+    problem. Dogtag 11.9 serves ``GET /acme/cert/<id>`` without
+    authentication; ng does not (owner check, design 9.7, D-CA-39)."""
+    response = web.call_app(acme_env.app, method, path)
+    assert response.status == 405, response
+    assert response.content_type == PROBLEM
+    assert response.header('Allow') == allowed
+    assert response.header('Replay-Nonce')
+    assert response.header('Link') == \
+        '<https://ca1.ipa.test/acme/directory>;rel="index"'
+    if method != 'HEAD':
+        assert response.json() == {
+            'type': 'urn:ietf:params:acme:error:malformed',
+            'detail': 'Method not allowed', 'status': 405}
+    # plain HTTP is refused first, like on every ACME route
+    response = web.call_app(acme_env.app, method, path, scheme='http')
+    assert response.status == 403 and response.content_type == PROBLEM
+    assert response.header('Allow') is None
 
 
 def test_issue_and_revoke_over_wsgi(acme_env):
@@ -137,6 +209,10 @@ def test_issue_and_revoke_over_wsgi(acme_env):
     cert = client.get(order['certificate'])
     assert cert.status == 200
     assert cert.content_type == constants.CONTENT_TYPE_PEM_CHAIN
+    # only POST-as-GET by the owner, no unauthenticated GET (design 9.7)
+    plain = client.http('GET', order['certificate'])
+    assert plain.status == 405 and plain.content_type == PROBLEM
+    assert plain.json()['type'] == 'urn:ietf:params:acme:error:malformed'
     ders = acme_sup.pem_to_ders(cert.body)
     assert len(ders) >= 1
     revoke = client.revoke(ders[0], reason=4)

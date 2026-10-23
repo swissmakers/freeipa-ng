@@ -19,11 +19,11 @@ from ipaserver.ca import errors
 
 logger = logging.getLogger(__name__)
 
-__all__ = ['Route', 'Router', 'NotFound', 'MethodNotAllowed',
-           'build_routes', 'AUTH_NONE', 'AUTH_AGENT', 'AUTH_CMA', 'AUTH_DRM',
-           'AUTH_ACME_ADMIN', 'AUTH_SDA', 'AUTH_GROUPS', 'AUTH_SUBSYSTEMS',
-           'FLAG_JSON_AUTH_ERROR', 'FLAG_XML_AUTH_ERROR', 'FLAG_ACME',
-           'FLAG_STATUS']
+__all__ = ['Route', 'Router', 'NotFound', 'ParamNotFound',
+           'MethodNotAllowed', 'build_routes', 'AUTH_NONE', 'AUTH_AGENT',
+           'AUTH_CMA', 'AUTH_DRM', 'AUTH_ACME_ADMIN', 'AUTH_SDA',
+           'AUTH_GROUPS', 'AUTH_SUBSYSTEMS', 'FLAG_JSON_AUTH_ERROR',
+           'FLAG_XML_AUTH_ERROR', 'FLAG_ACME', 'FLAG_STATUS']
 
 AUTH_NONE = 'none'
 AUTH_AGENT = 'agent'
@@ -84,12 +84,31 @@ class NotFound(errors.ResourceNotFoundException):
         self.path = path
 
 
-class MethodNotAllowed(errors.CAValueError):
-    """A route exists for the path, but not for the method (405)."""
+class ParamNotFound(errors.ResourceNotFoundException):
+    """A path parameter of a v1 resource does not convert (design 9.5).
 
-    def __init__(self, allowed):
+    The v1 resources declare ``@PathParam("id") CertId|RequestId|KeyId``;
+    RESTEasy answers a failed conversion with 404 and an empty body
+    (oracle), where the v2 servlets say ``Id not valid: <raw>`` (400).
+    """
+
+    def __init__(self, name=''):
+        super().__init__('Not Found')
+        self.name = name
+
+
+class MethodNotAllowed(errors.CAValueError):
+    """A route exists for the path, but not for the method (405).
+
+    :ivar allowed: methods of the routes of the path
+    :ivar flags: union of the ``FLAG_*`` values of those routes (ACME
+        resources answer a problem document, design 9.7)
+    """
+
+    def __init__(self, allowed, flags=()):
         super().__init__('Method Not Allowed')
         self.allowed = frozenset(allowed)
+        self.flags = frozenset(flags)
 
 
 def _compile(pattern):
@@ -251,6 +270,7 @@ class Router:
         parts = path[1:].split('/')
         method = (method or '').upper()
         allowed = set()
+        flags = set()
         fallback = None
         for route in self._candidates(parts):
             params = route.match_path(parts)
@@ -262,12 +282,13 @@ class Router:
                     fallback is None:
                 fallback = (route, params)
             allowed.add(route.method)
+            flags.update(route.flags)
         if fallback is not None:
             return fallback
         if allowed:
             if 'GET' in allowed:
                 allowed.add('HEAD')
-            raise MethodNotAllowed(allowed)
+            raise MethodNotAllowed(allowed, flags)
         raise NotFound(path[:128])
 
 
@@ -516,9 +537,14 @@ def _acme_routes(routes, limits):
                             max_body=limits['acme'], defaults=defaults,
                             flags=flags, name=name or 'acme' + path))
 
+    # RFC 8555 6.3: GET and POST-as-GET for these two (Dogtag 11.9 serves
+    # GET/HEAD only); every other method of an ACME resource is a 405
+    # ``malformed`` problem (design 9.7)
     add('GET', '/directory', acme_routes.handle_directory)
+    add('POST', '/directory', acme_routes.handle_directory)
     add('GET', '/new-nonce', acme_routes.handle_new_nonce)
     add('HEAD', '/new-nonce', acme_routes.handle_new_nonce)
+    add('POST', '/new-nonce', acme_routes.handle_new_nonce)
     for path, operation in (
             ('/new-account', 'new_account'),
             ('/new-order', 'new_order'),
