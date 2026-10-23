@@ -18,9 +18,9 @@ class DsInstance:
 
 
 class TestNSSValidation(BaseTest):
+    """Only the LDAP server certificate is validated with certutil; the
+       native CA has no TLS server certificate of its own."""
     patches = {
-        'ipahealthcheck.ipa.certs.get_dogtag_cert_password':
-        Mock(return_value='foo'),
         'ipaserver.install.dsinstance.DsInstance':
         Mock(return_value=DsInstance()),
     }
@@ -43,12 +43,14 @@ class TestNSSValidation(BaseTest):
 
         self.results = capture_results(f)
 
-        assert len(self.results) == 2
+        assert len(self.results) == 1
 
         for result in self.results.results:
             assert result.result == constants.SUCCESS
             assert result.source == 'ipahealthcheck.ipa.certs'
             assert result.check == 'IPANSSChainValidation'
+            assert 'slapd-' in result.kw.get('key')
+            assert 'Server-Cert cert-pki-ca' not in result.kw.get('key')
 
     @patch('ipaserver.install.cainstance.CAInstance')
     @patch('ipapython.ipautil.run')
@@ -72,7 +74,7 @@ class TestNSSValidation(BaseTest):
 
         self.results = capture_results(f)
 
-        assert len(self.results) == 2
+        assert len(self.results) == 1
 
         for result in self.results.results:
             assert result.result == constants.ERROR

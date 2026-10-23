@@ -27,6 +27,6 @@ class ClusterChecks(RunChecks):
 
 def main():
     clusterchecks = ClusterChecks(['ipaclustercheck.registry'],
-                                   '/etc/ipa/clustercheck.conf',
-                                   output_registry, 'ansible')
+                                  '/etc/ipa/clustercheck.conf',
+                                  output_registry, 'ansible')
     sys.exit(clusterchecks.run_healthcheck())

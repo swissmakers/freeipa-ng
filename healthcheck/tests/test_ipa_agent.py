@@ -247,6 +247,8 @@ class TestNSSAgent(BaseTest):
 class TestKRAAgent(BaseTest):
     cert = IPACertificate()
     patches = {
+        'ipaserver.install.cainstance.CAInstance':
+        Mock(return_value=CAInstance()),
         'ldap.initialize':
         Mock(return_value=mock_ldap_conn()),
         'ipaserver.install.krainstance.KRAInstance':

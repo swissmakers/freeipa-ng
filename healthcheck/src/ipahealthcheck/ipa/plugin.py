@@ -4,15 +4,13 @@
 
 import logging
 from ipalib import api, errors
-try:
-    from ipapython.ipaldap import realm_to_serverid
-except ImportError:
-    from ipaserver.install.installutils import realm_to_serverid
+from ipapython.ipaldap import realm_to_serverid
 from ipaserver.install import cainstance
 from ipaserver.install import dsinstance
 from ipaserver.install import httpinstance
 from ipaserver.install import installutils
 
+from ipahealthcheck.ca.plugin import dogtag_ca_configured
 from ipahealthcheck.core.plugin import Plugin, Registry
 
 logger = logging.getLogger()
@@ -34,6 +32,9 @@ class IPARegistry(Registry):
         self.trust_agent = False
         self.trust_controller = False
         self.ca_configured = False
+        # the Dogtag checks of an idm-pki-server package that is still
+        # installed only make sense for an unconverted Dogtag CA
+        self.pki_configured = False
 
     def has_role(self, roles):
         for role in roles:
@@ -43,13 +44,15 @@ class IPARegistry(Registry):
         return False
 
     def initialize(self, framework, config, options=None):
-        super().initialize(framework, config)
+        super().initialize(framework, config, options)
         # deferred import for mock
         # pylint: disable=import-outside-toplevel
         from ipaserver.servroles import ADtrustBasedRole, ServiceBasedRole
         # pylint: enable=import-outside-toplevel
 
         installutils.check_server_configuration()
+
+        self.pki_configured = dogtag_ca_configured()
 
         if not api.isdone('finalize'):
             if not api.isdone('bootstrap'):

@@ -1,7 +1,7 @@
 .\" A man page for ipahealthcheck.conf
 .\" Copyright (C) 2019  FreeIPA Contributors see COPYING for license
 .\"
-.TH "ipahealthcheckconf" "5" "Apr  5 2019" "FreeIPA" "FreeIPA Manual Pages"
+.TH "ipahealthcheckconf" "5" "Oct 23 2026" "FreeIPA" "FreeIPA Manual Pages"
 .SH "NAME"
 ipahealthcheck.conf \- ipa-healthcheck configuration file
 .SH "SYNOPSIS"
@@ -45,6 +45,8 @@ Results can be suppressed or excluded in three ways:
 \(bu check, e.g. IPADNSSystemRecordsCheck
 .IP
 \(bu report key, e.g. 20210910141457 (certmonger tracking id)
+.PP
+freeipa\-ng keeps the source and check names of freeipa\-healthcheck 0.19, so existing excludes keep working. The check DogtagCertsConfigCheck (source ipahealthcheck.dogtag.ca) no longer exists; remove it from the excludes. Some kept checks now verify the native CA and report other keys, for example IPAProxySecretCheck reports the key ipa_ca_httpd instead of proxy_secrets; see ipa\-healthcheck(8). The checks of the native CA are in the sources ipahealthcheck.ca.native, ipahealthcheck.ca.crl, ipahealthcheck.ca.lwca, ipahealthcheck.ca.kra, ipahealthcheck.ca.acme and ipahealthcheck.ca.ocsp; source=ipahealthcheck.ca excludes all of them.
 .SH "OPTIONS"
 The following options are relevant in each section.
 .TP
@@ -84,23 +86,31 @@ configuration file
 .TP
 7 days left before a certificate expires to start displaying a warning:
 
-.RS L
+.RS
   [default]
   cert_expiration_days=7
 .RE
 
 Exclude all certificate checks:
 
-.RS L
+.RS
   [excludes]
   source=ipahealthcheck.ipa.certs
 .RE
 
 Don't warn about a custom certificate being tracked by certmonger:
 
-.RS L 
+.RS
   [excludes]
   key=20210910141452
+.RE
+
+Skip the OCSP and ACME checks of the native CA:
+
+.RS
+  [excludes]
+  source=ipahealthcheck.ca.ocsp
+  source=ipahealthcheck.ca.acme
 .RE
 
 .SH "SEE ALSO"

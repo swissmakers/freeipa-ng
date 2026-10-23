@@ -22,14 +22,8 @@ except ImportError:
     # agent and controller will be set to False in init, all tests will
     # be skipped
     pass
-try:
-    from ipaserver.masters import ENABLED_SERVICE, HIDDEN_SERVICE
-except ImportError:
-    from ipaserver.install.service import ENABLED_SERVICE, HIDDEN_SERVICE
-try:
-    from ipapython.ipaldap import realm_to_serverid
-except ImportError:
-    from ipaserver.install.installutils import realm_to_serverid
+from ipapython.ipaldap import realm_to_serverid
+from ipaserver.masters import ENABLED_SERVICE, HIDDEN_SERVICE
 
 logger = logging.getLogger()
 

@@ -65,7 +65,7 @@ class ClusterRUVCheck(ClusterPlugin):
             outputs = find_checks(data[fqdn], 'ipahealthcheck.ds.ruv',
                                   'KnownRUVCheck')
             for output in outputs:
-                if not 'suffix' in output.get('kw'):
+                if 'suffix' not in output.get('kw'):
                     continue
                 basedn = DN(output.get('kw').get('suffix'))
 
@@ -92,7 +92,7 @@ class ClusterRUVCheck(ClusterPlugin):
             outputs = find_checks(data[fqdn], 'ipahealthcheck.ds.ruv',
                                   'RUVCheck')
             for output in outputs:
-                if not 'key' in output.get('kw'):
+                if 'key' not in output.get('kw'):
                     continue
                 basedn = DN(output.get('kw').get('key'))
                 ruv = (fqdn, (output.get('kw').get('ruv')))

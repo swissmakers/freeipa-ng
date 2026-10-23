@@ -8,6 +8,7 @@ from ipahealthcheck.core.output import OutputRegistry, Output
 
 output_registry = OutputRegistry()
 
+
 class ClusterOutput(Output):
     """Base class for writing/display output of cluster results
 

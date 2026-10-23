@@ -37,7 +37,7 @@ class mock_ldap:
 
     def get_entry(self, dn, attrs_list=None, time_limit=None,
                   size_limit=None, get_effective_rights=False):
-        if self.results is None:
+        if self.results is None or dn not in self.results:
             raise errors.NotFound(reason='test')
         return self.results[dn]
 
@@ -85,6 +85,8 @@ class mock_CertDB:
 
 class TestIPACertMatch(BaseTest):
     patches = {
+        'ipaserver.install.cainstance.CAInstance':
+        Mock(return_value=CAInstance()),
         'ldap.initialize':
         Mock(return_value=mock_ldap_conn())
     }
@@ -144,6 +146,24 @@ class TestIPACertMatch(BaseTest):
         assert result.result == constants.ERROR
         assert result.source == 'ipahealthcheck.ipa.certs'
         assert result.check == 'IPACertMatchCheck'
+        # the message renders (it used {serial} with kw serial_number)
+        assert 'serial number 1 is in LDAP' in \
+            result.kw.get('msg').format(**result.kw)
+
+    @patch('ipalib.x509.load_certificate_list_from_file')
+    def test_cacert_file_unreadable(self, mock_load_cert):
+        mock_load_cert.side_effect = IOError('Permission denied')
+
+        framework = object()
+        registry.initialize(framework, config.Config())
+        f = IPACertMatchCheck(registry)
+        self.results = capture_results(f)
+
+        assert len(self.results) == 1
+        result = self.results.results[0]
+        assert result.result == constants.ERROR
+        assert result.kw.get('error') == 'Permission denied'
+        result.kw.get('msg').format(**result.kw)
 
     @patch('ipaserver.install.cainstance.CAInstance')
     def test_cacert_caless(self, mock_cainstance):
@@ -176,7 +196,11 @@ custom_subject_base = [{
 
 
 class TestIPADogtagCertMatch(BaseTest):
+    """The system certificates of the native CA token and their LDAP
+       copies (no Server-Cert cert-pki-ca on freeipa-ng)."""
     patches = {
+        'ipaserver.install.cainstance.CAInstance':
+        Mock(return_value=CAInstance()),
         'ipaserver.install.krainstance.KRAInstance':
         Mock(return_value=KRAInstance()),
     }
@@ -185,7 +209,6 @@ class TestIPADogtagCertMatch(BaseTest):
         'caSigningCert cert-pki-ca': 'u,u,u',
         'subsystemCert cert-pki-ca': 'u,u,u',
         'auditSigningCert cert-pki-ca': 'u,u,Pu',
-        'Server-Cert cert-pki-ca': 'u,u,u',
         'transportCert cert-pki-kra': 'u,u,u',
         'storageCert cert-pki-kra': 'u,u,u',
         'auditSigningCert cert-pki-kra': 'u,u,Pu',
@@ -197,11 +220,9 @@ class TestIPADogtagCertMatch(BaseTest):
             f'CN=OCSP Subsystem,{subject_base}',
             f'CN=CA Subsystem,{subject_base}',
             f'CN=CA Audit,{subject_base}',
-            f'CN=%s,{subject_base}',
             f'CN=KRA Transport Certificate,{subject_base}',
             f'CN=KRA Storage Certificate,{subject_base}',
             f'CN=KRA Audit,{subject_base}',
-            f'CN={hostname},{subject_base}',
         )
 
     @patch('ipaserver.install.certs.CertDB')
@@ -382,3 +403,67 @@ class TestIPADogtagCertMatch(BaseTest):
         result = self.results.results[0]
         assert result.result == constants.ERROR
         assert result.source == 'ipahealthcheck.ipa.certs'
+
+    def ng_only_entries(self, fake_conn, subject_base):
+        """LDAP entries of a realm without Dogtag: no uid=pkidbuser"""
+        casignentry = LDAPEntry(fake_conn,
+                                DN('cn=%s IPA CA' % m_api.env.realm,
+                                   'cn=certificates,cn=ipa,cn=etc',
+                                    m_api.env.basedn),
+                                CACertificate=[IPACertificate()],
+                                subjectName=['test'])
+        ldap_entries = [casignentry]
+        for i, subject in enumerate(self.get_dogtag_subjects(
+                m_api.env.host, subject_base)):
+            ldap_entries.append(
+                LDAPEntry(fake_conn,
+                          DN('cn=%i,ou=certificateRepository' % i,
+                             'ou=ca,o=ipaca'),
+                          userCertificate=[IPACertificate()],
+                          subjectName=[subject]))
+        return ldap_entries
+
+    @patch('ipaserver.masters.find_dogtag_ca_servers')
+    @patch('ipaserver.install.certs.CertDB')
+    def test_no_pkidbuser_ng_only(self, mock_certdb, mock_dogtag):
+        """Without Dogtag CA servers uid=pkidbuser is not needed"""
+        m_api.Command.config_show.side_effect = default_subject_base
+        mock_dogtag.return_value = []
+        fake_conn = LDAPClient('ldap://localhost', no_schema=True)
+        mock_certdb.return_value = mock_CertDB(self.trust)
+
+        framework = object()
+        registry.initialize(framework, config.Config())
+        f = IPADogtagCertsMatchCheck(registry)
+        f.conn = mock_ldap(self.ng_only_entries(fake_conn,
+                                                default_subject_base))
+        self.results = capture_results(f)
+
+        assert len(self.results) == 2
+        for result in self.results.results:
+            assert result.result == constants.SUCCESS
+        keys = {result.kw.get('key') for result in self.results.results}
+        assert keys == {'caSigningCert cert-pki-ca',
+                        'ou=certificateRepository,ou=ca,o=ipaca'}
+
+    @patch('ipaserver.masters.find_dogtag_ca_servers')
+    @patch('ipaserver.install.certs.CertDB')
+    def test_no_pkidbuser_with_dogtag(self, mock_certdb, mock_dogtag):
+        """Dogtag CA servers bind as uid=pkidbuser, it must exist"""
+        m_api.Command.config_show.side_effect = default_subject_base
+        mock_dogtag.return_value = ['dogtag.ipa.example']
+        fake_conn = LDAPClient('ldap://localhost', no_schema=True)
+        mock_certdb.return_value = mock_CertDB(self.trust)
+
+        framework = object()
+        registry.initialize(framework, config.Config())
+        f = IPADogtagCertsMatchCheck(registry)
+        f.conn = mock_ldap(self.ng_only_entries(fake_conn,
+                                                default_subject_base))
+        self.results = capture_results(f)
+
+        assert len(self.results) == 3
+        result = self.results.results[0]
+        assert result.result == constants.ERROR
+        assert result.kw.get('key') == 'uid=pkidbuser,ou=people,o=ipaca'
+        assert result.kw.get('servers') == ['dogtag.ipa.example']

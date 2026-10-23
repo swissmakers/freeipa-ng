@@ -1,14 +1,14 @@
 #
 # Copyright (C) 2019 FreeIPA Contributors see COPYING for license
 #
-from __future__ import division
-
 import os
 import shutil
 
 from ipahealthcheck.system.plugin import SystemPlugin, registry
 from ipahealthcheck.core.plugin import duration, Result
 from ipahealthcheck.core import constants
+
+from ipaplatform.paths import paths
 
 
 def in_container():
@@ -46,6 +46,14 @@ class FileSystemSpaceCheck(SystemPlugin):
     if not in_container():
         _pathchecks['/var/log/audit/'] = 512
 
+    # State (token, CRL and audit state) and signed audit log of the
+    # native CA. They are checked where the directories exist, CA-less
+    # installations may not have them.
+    _ca_pathchecks = {
+        paths.IPA_CA_STATE_DIR: 512,
+        paths.IPA_CA_LOG_DIR: 512,
+    }
+
     # File systems reaching 90% capacity risk fragmentation.
     # Defragmentation is never desirable and not available
     # on ext4 anyway. So error out at 20% free space.
@@ -59,9 +67,17 @@ class FileSystemSpaceCheck(SystemPlugin):
         stat = shutil.disk_usage(pathname)
         return int(stat.free * 100 / stat.total)
 
+    def get_pathchecks(self):
+        """Return the directories to check and their MiB thresholds"""
+        pathchecks = dict(self._pathchecks)
+        for store, threshold in self._ca_pathchecks.items():
+            if os.path.isdir(store):
+                pathchecks[store] = threshold
+        return pathchecks
+
     @duration
     def check(self):
-        for store, threshold in self._pathchecks.items():
+        for store, threshold in self.get_pathchecks().items():
             try:
                 percent_free = self.get_fs_free_space_percentage(store)
             except FileNotFoundError:

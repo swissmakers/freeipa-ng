@@ -1,12 +1,19 @@
-from setuptools import find_packages, setup
+#
+# Copyright (C) 2019 FreeIPA Contributors see COPYING for license
+#
+# freeipa-ng ships its own healthcheck (version 5.0.0, the freeipa-ng
+# release it belongs to): the checks of the native CA replace the Dogtag
+# dependent ones (doc/ng/integration-plan.md 4.8, D-INT-17).
+
+from setuptools import setup
 
 
 setup(
     name='ipahealthcheck',
-    version='0.19',
+    version='5.0.0',
     package_dir={'': 'src'},
-    # packages=find_packages(where='src'),
     packages=[
+        'ipahealthcheck.ca',
         'ipahealthcheck.core',
         'ipahealthcheck.dogtag',
         'ipahealthcheck.ds',
@@ -16,10 +23,6 @@ setup(
         'ipaclustercheck.core',
         'ipaclustercheck.ipa',
     ],
-    # Add importlib-metadata for Python < 3.8 compatibility
-    install_requires=[
-        'importlib-metadata>=1.0; python_version<"3.8"',
-    ],
     entry_points={
         # creates bin/ipahealthcheck
         'console_scripts': [
@@ -28,6 +31,7 @@ setup(
         ],
         # subsystem registries
         'ipahealthcheck.registry': [
+            'ipahealthcheck.ca = ipahealthcheck.ca.plugin:registry',
             'ipahealthcheck.dogtag = ipahealthcheck.dogtag.plugin:registry',
             'ipahealthcheck.ipa = ipahealthcheck.ipa.plugin:registry',
             'ipahealthcheck.meta = ipahealthcheck.meta.plugin:registry',
@@ -54,6 +58,16 @@ setup(
             'iparoles = ipahealthcheck.ipa.roles',
             'ipatopology = ipahealthcheck.ipa.topology',
             'ipatrust = ipahealthcheck.ipa.trust',
+            'ipawindows = ipahealthcheck.ipa.windows',
+        ],
+        # plugin modules for ipahealthcheck.ca registry
+        'ipahealthcheck.ca': [
+            'canative = ipahealthcheck.ca.native',
+            'cacrl = ipahealthcheck.ca.crl',
+            'calwca = ipahealthcheck.ca.lwca',
+            'cakra = ipahealthcheck.ca.kra',
+            'caacme = ipahealthcheck.ca.acme',
+            'caocsp = ipahealthcheck.ca.ocsp',
         ],
         # plugin modules for ipahealthcheck.dogtag registry
         'ipahealthcheck.dogtag': [
@@ -85,12 +99,8 @@ setup(
         ],
     },
     classifiers=[
-        'Programming Language :: Python :: 3.6',
-        'Programming Language :: Python :: 3.7',
-        'Programming Language :: Python :: 3.8',
-        'Programming Language :: Python :: 3.9',
-        'Programming Language :: Python :: 3.10',
-        'Programming Language :: Python :: 3.11',
+        'Programming Language :: Python :: 3.12',
+        'Programming Language :: Python :: 3.13',
     ],
-    python_requires='>=3.6',
+    python_requires='>=3.12',
 )

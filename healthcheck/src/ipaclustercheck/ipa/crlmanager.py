@@ -9,6 +9,13 @@ from ipahealthcheck.core import constants
 
 @registry
 class ClusterCRLManagerCheck(ClusterPlugin):
+    """Exactly one server of the topology generates the CRL.
+
+       Reads kw crlgen_enabled of ipahealthcheck.ipa.roles:
+       IPACRLManagerCheck from every server's JSON output. freeipa-ng
+       servers report the LDAP flag crlGenerationMaster, 4.x Dogtag
+       servers their CS.cfg, so mixed topologies are counted correctly.
+    """
 
     @duration
     def check(self):
@@ -16,11 +23,16 @@ class ClusterCRLManagerCheck(ClusterPlugin):
         crlmanagers = []
 
         for fqdn in data.keys():
-             output = find_checks(data[fqdn], 'ipahealthcheck.ipa.roles',
+            # A server without a CA (or with the check excluded) has no
+            # result with crlgen_enabled; it is not a CRL manager.
+            output = find_checks(data[fqdn], 'ipahealthcheck.ipa.roles',
                                  'IPACRLManagerCheck')
-             enabled = output[0].get('kw').get('crlgen_enabled')
-             if enabled:
-                 crlmanagers.append(fqdn)
+            enabled = any(
+                (result.get('kw') or {}).get('crlgen_enabled')
+                for result in output
+            )
+            if enabled:
+                crlmanagers.append(fqdn)
         if len(crlmanagers) == 0:
             yield Result(self, constants.ERROR,
                          name='crlmanager',

@@ -36,12 +36,14 @@ class BaseTest(TestCase):
 
     def setup_class(self):
         # collect the list of patches to be applied for this class of
-        # tests
-        self.default_patches.update(self.patches)
+        # tests (a copy: the patches of one class must not leak into the
+        # classes that run after it)
+        patches = dict(self.default_patches)
+        patches.update(self.patches)
 
         self.applied_patches = [
             mock.patch(patch, data) for patch, data in
-            self.default_patches.items()
+            patches.items()
         ]
 
         for patch in self.applied_patches:

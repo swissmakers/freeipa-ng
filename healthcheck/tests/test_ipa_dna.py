@@ -89,3 +89,20 @@ class TestDNARange(BaseTest):
         assert result.kw.get('range_max') == 100
         assert result.kw.get('next_start') == 101
         assert result.kw.get('next_max') == 200
+
+    @patch('ipaserver.install.replication.ReplicationManager')
+    def test_dnarange_connection_error(self, mock_manager):
+        """A failed connection reports one ERROR and stops (no NameError)"""
+        mock_manager.side_effect = RuntimeError('cannot connect')
+        framework = object()
+        registry.initialize(framework, config.Config)
+        f = IPADNARangeCheck(registry)
+
+        self.results = capture_results(f)
+
+        assert len(self.results) == 1
+
+        result = self.results.results[0]
+        assert result.result == constants.ERROR
+        assert result.kw.get('key') == 'agreement_creation_error_dna'
+        assert result.kw.get('error') == 'cannot connect'

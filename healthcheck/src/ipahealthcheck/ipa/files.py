@@ -47,8 +47,10 @@ class IPAFileNSSDBCheck(IPAPlugin, FileCheck):
         self.files.append(new)
 
         if self.ca.is_configured():
-            self.collect_files(paths.PKI_TOMCAT_ALIAS_DIR, NSS_SQL_FILES,
-                               constants.PKI_USER, constants.PKI_GROUP, '0600')
+            # NSS database of the native CA token (doc/ng/ca-design.md 8.15)
+            self.collect_files(paths.IPA_CA_TOKEN_DIR, NSS_SQL_FILES,
+                               constants.IPA_CA_USER, constants.IPA_CA_GROUP,
+                               '0600')
 
         return FileCheck.check(self)
 
@@ -138,43 +140,15 @@ class IPAFileCheck(IPAPlugin, FileCheck):
         self.files.append((paths.VAR_LOG_HTTPD_ERROR, 'root', 'root',
                            ('0644', '0640')))
 
-        for globpath in glob.glob("%s/debug*.log" % paths.TOMCAT_CA_DIR):
-            self.files.append(
-                (globpath, constants.PKI_USER, constants.PKI_GROUP,
-                 ("0644", "0640"))
-            )
-
+        # Logs of the native CA: the signed audit log and its rotated
+        # copies (logrotate creates them 0640 ipaca:ipaca)
         for globpath in glob.glob(
-            "%s/ca_audit*" % paths.TOMCAT_SIGNEDAUDIT_DIR
+            os.path.join(paths.IPA_CA_LOG_DIR, '*.log*')
         ):
             self.files.append(
-                (globpath, constants.PKI_USER, constants.PKI_GROUP, '0640')
+                (globpath, constants.IPA_CA_USER, constants.IPA_CA_GROUP,
+                 ('0640', '0600'))
             )
-
-        for filename in ('selftests.log', 'system', 'transactions'):
-            self.files.append((
-                os.path.join(paths.TOMCAT_CA_DIR, filename),
-                constants.PKI_USER, constants.PKI_GROUP, '0640'
-            ))
-
-        for globpath in glob.glob("%s/debug*.log" % paths.TOMCAT_KRA_DIR):
-            self.files.append(
-                (globpath, constants.PKI_USER, constants.PKI_GROUP,
-                 ("0644", "0640"))
-            )
-
-        for globpath in glob.glob(
-            "%s/ca_audit*" % paths.TOMCAT_KRA_SIGNEDAUDIT_DIR
-        ):
-            self.files.append(
-                (globpath, constants.PKI_USER, constants.PKI_GROUP, '0640')
-            )
-
-        for filename in ('selftests.log', 'system', 'transactions'):
-            self.files.append((
-                os.path.join(paths.TOMCAT_KRA_DIR, filename),
-                constants.PKI_USER, constants.PKI_GROUP, '0640'
-            ))
 
         self.files.append((paths.IPA_CCACHES,
                            constants.IPAAPI_USER, constants.IPAAPI_GROUP,
@@ -187,18 +161,48 @@ class IPAFileCheck(IPAPlugin, FileCheck):
 
 @registry
 class TomcatFileCheck(IPAPlugin, FileCheck):
+    """Owner, group and permissions of the native CA's files.
+
+       The name is kept for monitoring and [excludes] compatibility; it
+       checked the Dogtag (Tomcat) configuration before freeipa-ng
+       (doc/ng/ca-design.md 8.15, integration plan D-INT-17).
+    """
     def check(self):
         if not self.ca.is_configured():
             logger.debug('CA is not configured, skipping')
             self.files = []
         else:
+            # names of the state files of the native CA; imported here so
+            # that the other file checks do not load the CA modules
+            # pylint: disable=import-outside-toplevel
+            from ipaserver.ca import audit as ca_audit
+            from ipaserver.ca import crl as ca_crl
+            # pylint: enable=import-outside-toplevel
+            ca_user = constants.IPA_CA_USER
+            ca_group = constants.IPA_CA_GROUP
             self.files = [
-                (paths.PKI_TOMCAT_PASSWORD_CONF,
-                 constants.PKI_USER, constants.PKI_GROUP, '0660'),
-                (paths.CA_CS_CFG_PATH,
-                 constants.PKI_USER, constants.PKI_GROUP, '0660'),
-                (os.path.join(paths.PKI_TOMCAT, 'server.xml'),
-                 constants.PKI_USER, constants.PKI_GROUP, '0660'),
+                # directories
+                (paths.IPA_CA_CONF_DIR, 'root', ca_group, '0750'),
+                (paths.IPA_CA_STATE_DIR, ca_user, ca_group, '0750'),
+                (paths.IPA_CA_TOKEN_DIR, ca_user, ca_group, '0750'),
+                (paths.IPA_CA_LOG_DIR, ca_user, ca_group, '0750'),
+                (paths.IPA_CA_RUN_DIR, ca_user, ca_group, '0750'),
+                (paths.PKI_CA_PUBLISH_DIR, 'root', ca_group, '0775'),
+                # configuration and secrets
+                (paths.IPA_CA_CONF, 'root', ca_group, '0640'),
+                (paths.IPA_CA_PASSWORD_CONF, ca_user, ca_group, '0600'),
+                (paths.IPA_CA_KEYTAB, ca_user, ca_group, '0600'),
+                (paths.IPA_CA_CUSTODIA_KEYS, ca_user, ca_group, '0600'),
+                (paths.IPA_CA_TOKEN_GENERATION, 'root', ca_group, '0664'),
+                (os.path.join(paths.IPA_CA_STATE_DIR,
+                              ca_crl.STATE_FILE_NAME),
+                 ca_user, ca_group, '0600'),
+                (os.path.join(paths.IPA_CA_STATE_DIR,
+                              ca_audit.STATE_FILE_NAME),
+                 ca_user, ca_group, '0600'),
+                # httpd front end
+                (paths.HTTPD_IPA_CA_CONF, 'root', 'root', '0640'),
+                (paths.IPA_CA_WSGI, 'root', 'root', '0644'),
             ]
 
         return FileCheck.check(self)

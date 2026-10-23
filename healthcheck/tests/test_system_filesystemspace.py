@@ -1,14 +1,13 @@
 #
 # Copyright (C) 2019 FreeIPA Contributors see COPYING for license
 #
-from __future__ import division
-
 from base import BaseTest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from util import capture_results
 from collections import namedtuple
 
 from ipahealthcheck.core import config, constants
+from ipaplatform.paths import paths
 from ipahealthcheck.system.plugin import registry
 from ipahealthcheck.system.filesystemspace import FileSystemSpaceCheck
 from ipahealthcheck.system.filesystemspace import in_container
@@ -115,3 +114,46 @@ class TestFileSystemEnoughFreeSpace(BaseTest):
                 'free space within limits' in result.kw.get('msg')
             )
         assert len(self.results) == expected_results
+
+
+class TestFileSystemNativeCA(BaseTest):
+
+    usage = namedtuple('usage', ['total', 'used', 'free'])
+    usage.total = 10437140480
+    usage.used = 1523834880
+    usage.free = 8913305600
+
+    patches = {
+        'shutil.disk_usage':
+        Mock(return_value=usage),
+    }
+
+    def test_native_ca_directories(self):
+        """The native CA directories are checked where they exist"""
+        framework = object()
+        registry.initialize(framework, config.Config)
+        f = FileSystemSpaceCheck(registry)
+
+        with patch('ipahealthcheck.system.filesystemspace.os.path.isdir',
+                   Mock(return_value=True)):
+            self.results = capture_results(f)
+
+        expected_results = 14 if in_container() else 16
+        assert len(self.results) == expected_results
+        stores = {result.kw.get('store') for result in self.results.results}
+        assert paths.IPA_CA_STATE_DIR in stores
+        assert paths.IPA_CA_LOG_DIR in stores
+
+    def test_native_ca_directories_absent(self):
+        """A server without the native CA directories skips them"""
+        framework = object()
+        registry.initialize(framework, config.Config)
+        f = FileSystemSpaceCheck(registry)
+
+        with patch('ipahealthcheck.system.filesystemspace.os.path.isdir',
+                   Mock(return_value=False)):
+            self.results = capture_results(f)
+
+        stores = {result.kw.get('store') for result in self.results.results}
+        assert paths.IPA_CA_STATE_DIR not in stores
+        assert paths.IPA_CA_LOG_DIR not in stores
