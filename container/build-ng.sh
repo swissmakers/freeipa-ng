@@ -4,14 +4,19 @@
 #
 # Builds the freeipa-ng server image from this source tree:
 #
-#   container/build-ng.sh [--tag TAG]... [--rpm-repo DIR] [--keep-cache]
-#                         [--no-prune] [--builder IMAGE] [--memory SIZE]
+#   container/build-ng.sh [--tag TAG]... [--rpm-repo DIR | --rpms DIR]
+#                         [--keep-cache] [--no-prune] [--builder IMAGE]
+#                         [--memory SIZE]
 #
 #   --tag TAG        additional tag (default tags:
 #                    localhost/freeipa-ng-server:<version>-<gitsha> and
 #                    localhost/freeipa-ng-server:wave4)
 #   --rpm-repo DIR   also export the dnf repository of the RPMs in the
 #                    image to DIR (for RPM upgrade tests)
+#   --rpms DIR       install the RPMs of the dnf repository DIR (RPMs and
+#                    repodata, for example from --rpm-repo or a build in
+#                    the builder image) instead of building them; the
+#                    image version is the ipa-server version found there
 #   --keep-cache     keep the intermediate build images (layer cache)
 #   --no-prune       keep older images of this script that no container
 #                    uses (default: removed, they are superseded)
@@ -30,6 +35,7 @@ top=$(cd "$here/.." && pwd)
 repository=localhost/freeipa-ng-server
 tags=()
 rpm_repo=
+rpms=
 keep_cache=false
 prune=true
 builder=
@@ -45,6 +51,7 @@ while [ $# -gt 0 ] ; do
 	case "$1" in
 		--tag) tags+=("${2:?}") ; shift 2 ;;
 		--rpm-repo) rpm_repo=${2:?} ; shift 2 ;;
+		--rpms) rpms=$(cd "${2:?}" && pwd) ; shift 2 ;;
 		--keep-cache) keep_cache=true ; shift ;;
 		--no-prune) prune=false ; shift ;;
 		--builder) builder=${2:?} ; shift 2 ;;
@@ -85,6 +92,20 @@ sys.exit(0 if Version(sys.argv[1]) > Version("4.13.4") else 1)' "$version" ; the
 		exit 1
 	fi
 fi
+if [ -n "$rpms" ] ; then
+	if [ -n "$rpm_repo" ] ; then
+		echo "--rpms and --rpm-repo exclude each other." >&2
+		exit 2
+	fi
+	server_rpm=$(ls "$rpms"/ipa-server-[0-9]*.rpm 2> /dev/null | head -n 1)
+	if [ -z "$server_rpm" ] || ! [ -d "$rpms/repodata" ] ; then
+		echo "$rpms is no dnf repository with the ipa-server RPM." >&2
+		exit 1
+	fi
+	version=$(rpm -qp --qf '%{VERSION}' "$server_rpm")
+	version_suffix=
+	tag_version=${version%%+*}
+fi
 tags=("$repository:$tag_version-$git_sha$dirty" "$repository:wave4" "${tags[@]}")
 build_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
@@ -97,8 +118,12 @@ fi
 
 # -- build context ----------------------------------------------------------------
 context=$(mktemp -d "${TMPDIR:-/tmp}/freeipa-ng-context.XXXXXX")
+rpm_context=
 cleanup() {
 	rm -rf "$context"
+	if [ -n "$rpm_context" ] ; then
+		rm -rf "$rpm_context"
+	fi
 	if ! $keep_cache ; then
 		remove_cache
 	fi
@@ -141,6 +166,19 @@ if [ -n "$rpm_repo" ] ; then
 	mv "$rpm_repo.new/repo" "$rpm_repo"
 	rmdir "$rpm_repo.new"
 	echo "RPM repository: $rpm_repo"
+fi
+
+if [ -n "$rpms" ] ; then
+	# the stage "rpms" of the Containerfile is replaced by this directory
+	# (a build context of that name wins over the stage); the RUN steps
+	# bind-mount it, so it needs a label containers may read
+	rpm_context=$(mktemp -d "${TMPDIR:-/tmp}/freeipa-ng-rpms.XXXXXX")
+	mkdir "$rpm_context/repo"
+	cp -a "$rpms"/*.rpm "$rpms/repodata" "$rpm_context/repo/"
+	if command -v selinuxenabled > /dev/null && selinuxenabled ; then
+		chcon -R -t container_file_t "$rpm_context"
+	fi
+	common+=(--build-context "rpms=$rpm_context")
 fi
 
 tag_args=()
