@@ -27,7 +27,6 @@ import dns.exception
 import dns.resolver
 import dns.rdataclass
 import dns.rdatatype
-import dns.reversename
 
 
 from ipapython.ipautil import UnsafeIPAddress
@@ -68,8 +67,7 @@ def reset_default_resolver():
 
 
 class DNSResolver(dns.resolver.Resolver):
-    """DNS stub resolver compatible with both dnspython < 2.0.0
-    and dnspython >= 2.0.0.
+    """DNS stub resolver for dnspython >= 2.0.0.
 
     Set `use_search_by_default` attribute to `True`, which
     determines the default for whether the search list configured
@@ -85,12 +83,6 @@ class DNSResolver(dns.resolver.Resolver):
         self._nameservers = None
         super().__init__(*args, **kwargs)
         self.reset_ipa_defaults()
-        self.resolve = getattr(super(), "resolve", self.query)
-        self.resolve_address = getattr(
-            super(),
-            "resolve_address",
-            self._resolve_address
-        )
 
     def reset_ipa_defaults(self):
         """
@@ -110,19 +102,6 @@ class DNSResolver(dns.resolver.Resolver):
     def reset(self):
         super().reset()
         self.reset_ipa_defaults()
-
-    def _resolve_address(self, ip_address, *args, **kwargs):
-        """Query nameservers for PTR records.
-
-        :param ip_address: IPv4 or IPv6 address
-        :type ip_address: str
-        """
-        return self.resolve(
-            dns.reversename.from_address(ip_address),
-            rdtype=dns.rdatatype.PTR,
-            *args,
-            **kwargs,
-        )
 
     def read_resolv_conf(self, *args, **kwargs):
         """
@@ -181,11 +160,7 @@ class DNSResolver(dns.resolver.Resolver):
             nameservers = _nameservers
 
         # Call dns.resolver.Resolver.nameservers setter
-        if hasattr(dns.resolver.Resolver, "nameservers"):
-            dns.resolver.Resolver.nameservers.__set__(self, nameservers)
-        else:
-            # old dnspython (<2) doesn't have 'nameservers' property
-            self._nameservers = nameservers
+        dns.resolver.Resolver.nameservers.__set__(self, nameservers)
         # Set nameserver_ports after successfull call to setter
         self.nameserver_ports = nameserver_ports
 
