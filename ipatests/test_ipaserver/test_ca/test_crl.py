@@ -955,3 +955,169 @@ def test_corrupt_state_file_ignored(env):
     os.unlink(path)
     os.symlink('/etc/passwd', path)
     assert env.generator._read_state() is None
+
+
+# ---------------------------------------------------------------------------
+# DST end: DateMapper wall times of the repeated hour (R-T2)
+# ---------------------------------------------------------------------------
+
+def _revocation_dates(crl_der):
+    return {e.serial: (e.revocation_date, e.invalidity_date)
+            for e in x509_crl.entries_from_crl(crl_der)}
+
+
+@pytest.mark.ldapserver
+@pytest.mark.parametrize('zone, generated, slot, stored', [
+    # 21:00:05 EDT; the 01:00 slot is the first 01:00 EDT of the day
+    ('America/New_York', _utc(2026, 11, 1, 1, 0, 5),
+     _utc(2026, 11, 1, 5, 0), b'20261101010000Z'),
+    # 22:00:05 BST; the 01:00 slot is 01:00 BST, the start of the overlap
+    ('Europe/London', _utc(2026, 10, 24, 21, 0, 5),
+     _utc(2026, 10, 25, 0, 0), b'20261025010000Z'),
+])
+def test_due_at_slot_in_repeated_hour(make_env, ldap_server, zone,
+                                      generated, slot, stored):
+    """The IPA default 01:00 slot falls on the first pass of the repeated
+    hour. The record's wall time decodes an hour late; the CRL is due at
+    the real slot, the DER nextUpdate (Dogtag's ``mNextUpdate``)."""
+    env = make_env(timezone=zone, clock=clock_mod.FixedClock(generated))
+    result = env.generator.generate()
+    assert result.next_update == slot
+    assert x509.load_der_x509_crl(result.der).next_update_utc == slot
+    assert master_crl_entry(ldap_server)['nextUpdate'] == [stored]
+    hour = datetime.timedelta(hours=1)
+    assert env.generator.current().next_update == slot + hour
+    env.clock.set(slot - datetime.timedelta(seconds=1))
+    assert not env.generator.due()
+    env.clock.set(slot)
+    assert env.generator.due()
+    env.clock.set(slot + datetime.timedelta(seconds=30))
+    assert env.generator.due()
+    status = env.generator.status()
+    assert status['next_update'] == slot and status['stale'] is False
+    env.clock.set(slot + crl_mod.STALE_AFTER + datetime.timedelta(seconds=1))
+    assert env.generator.status()['stale'] is True
+    env.clock.set(slot + datetime.timedelta(seconds=30))
+    assert env.generator.generate().crl_number == 2
+    assert not env.generator.due()
+
+
+@pytest.mark.ldapserver
+def test_due_with_grace_period_in_repeated_hour(make_env, ldap_server):
+    """The record keeps the slot, the DER the slot plus the grace
+    period; the slot is still taken from the DER."""
+    env = make_env(timezone='America/New_York',
+                   crl={'next_update_grace_period': '30m'},
+                   clock=clock_mod.FixedClock(_utc(2026, 11, 1, 1, 0, 5)))
+    result = env.generator.generate()
+    assert result.next_scheduled == _utc(2026, 11, 1, 5, 0)
+    assert result.next_update == _utc(2026, 11, 1, 5, 30)
+    assert master_crl_entry(ldap_server)['nextUpdate'] == \
+        [b'20261101010000Z']
+    env.clock.set(_utc(2026, 11, 1, 5, 0))
+    assert env.generator.due()
+
+
+@pytest.mark.ldapserver
+def test_generate_again_in_repeated_hour(make_env, ldap_server):
+    """A CRL of the first pass of the repeated hour (Europe/Zurich 02:30
+    CEST) does not block the next one with "Future thisUpdate already
+    set", nor trip the foreign-writer guard (the fixture writes as
+    Directory Manager, so only ``crl.state`` identifies this host)."""
+    clock = clock_mod.FixedClock(_utc(2026, 10, 25, 0, 30))
+    env = make_env(timezone='Europe/Zurich', clock=clock)
+    first = env.generator.generate()
+    assert master_crl_entry(ldap_server)['thisUpdate'] == \
+        [b'20261025023000Z']
+    assert env.generator.current().this_update == _utc(2026, 10, 25, 1, 30)
+    assert env.generator.status()['this_update'] == first.this_update
+    clock.set(_utc(2026, 10, 25, 0, 50))
+    assert env.generator.check_foreign_writer() is None
+    second = env.generator.generate()
+    assert second.crl_number == 2
+    assert env.generator.update(wait=True).status == \
+        crl_mod.CRL_UPDATE_SUCCESS
+    # a thisUpdate that is really in the future is still refused
+    clock.set(_utc(2026, 10, 25, 0, 40))
+    with pytest.raises(crl_mod.CRLGenerationRefused) as exc:
+        env.generator.generate()
+    assert 'Future thisUpdate already set' in str(exc.value)
+
+
+@pytest.mark.ldapserver
+def test_release_in_repeated_hour(make_env):
+    """The final CRL of the first pass is recognised as the one just
+    written (no "written after the final CRL")."""
+    when = _utc(2026, 10, 25, 0, 30)
+    env = make_env(timezone='Europe/Zurich',
+                   clock=clock_mod.FixedClock(when))
+    report = env.generator.release()
+    assert report['this_update'] == when
+    assert report['flag_removed'] and report['marked_new']
+    report = env.generator.release(mark_new_only=True)
+    assert report['this_update'] == when
+
+
+@pytest.mark.ldapserver
+def test_revocation_dates_in_repeated_hour(make_env, ldap_server):
+    """``revInfo`` dates of the first pass decode an hour late; Dogtag
+    lists the real date from its cache. A date after the collection is
+    impossible, and a listed date of the same wall time is kept."""
+    clock = clock_mod.FixedClock(_utc(2026, 11, 1, 5, 40))
+    env = make_env(timezone='America/New_York', clock=clock)
+    first_pass = _utc(2026, 11, 1, 5, 30)           # 01:30 EDT
+    second_pass = _utc(2026, 11, 1, 6, 10)          # 01:10 EST
+    env.issue(0x1A1)
+    env.issue(0x1A2)
+    env.revoke(0x1A1, 1, first_pass)
+    raw = env.server.entry('cn=%d,%s' % (0x1A1, constants.CERT_REPOSITORY_DN),
+                           ['revInfo'])
+    assert raw['revInfo'][0].startswith(b'20261101013000Z')
+    first = env.generator.generate()
+    assert _revocation_dates(first.der) == {0x1A1: (first_pass, None)}
+    clock.set(second_pass)
+    env.revoke(0x1A2, 1)
+    for when in (_utc(2026, 11, 1, 6, 45), _utc(2026, 11, 1, 7, 30)):
+        clock.set(when)
+        result = env.generator.generate()
+        assert _revocation_dates(result.der) == {
+            0x1A1: (first_pass, None), 0x1A2: (second_pass, None)}
+
+
+@pytest.mark.ldapserver
+def test_take_over_dogtag_crl_in_repeated_hour(make_env, ldap_server):
+    """A Dogtag CRL of the first pass of the repeated hour: the takeover
+    records its real thisUpdate, and the dates of its entries are kept
+    when ``revInfo`` has the same wall time (Dogtag's cache)."""
+    this_update = _utc(2026, 10, 25, 0, 30)          # 02:30 CEST
+    clock = clock_mod.FixedClock(this_update)
+    env = make_env(timezone='Europe/Zurich', clock=clock)
+    revoked = _utc(2026, 10, 25, 0, 20)              # 02:20 CEST
+    invalid = _utc(2026, 10, 25, 0, 10)              # 02:10 CEST
+    rerevoked = _utc(2026, 10, 25, 1, 25)            # 02:25 CET
+    env.issue(0x1B1)
+    env.issue(0x1B2)
+    env.revoke(0x1B1, 1, revoked, invalidity=invalid)
+    entries = [x509_crl.RevokedEntry(0x1B1, revoked, 1, invalid),
+               x509_crl.RevokedEntry(0x1B2, _utc(2026, 10, 25, 0, 5), 6)]
+    dogtag_der = x509_crl.CRLAssembler().assemble(
+        env.authority.subject, this_update, _utc(2026, 10, 25, 3, 0),
+        entries, 40, verify.subject_key_identifier(env.ca.der),
+        env.token.signer(constants.CA_SIGNING_NICKNAME, 'SHA256withRSA'))
+    repo = env.runtime.repositories.crl
+    record = repo.create()
+    repo.store('MasterCRL', dogtag_der, 40, 2, this_update,
+               _utc(2026, 10, 25, 3, 0), expected_number=record.crl_number)
+    assert master_crl_entry(ldap_server)['thisUpdate'] == \
+        [b'20261025023000Z']
+    # the held certificate was revoked again in the second pass
+    env.revoke(0x1B2, 1, rerevoked)
+    clock.set(_utc(2026, 10, 25, 1, 45))
+    with pytest.raises(crl_mod.ForeignCRLWriter):
+        env.generator.generate()
+    env.generator.take_over()
+    assert _state(env)['this_update'] == '2026-10-25T00:30:00Z'
+    result = env.generator.generate()
+    assert result.crl_number == 41
+    assert _revocation_dates(result.der) == {
+        0x1B1: (revoked, invalid), 0x1B2: (rerevoked, None)}
