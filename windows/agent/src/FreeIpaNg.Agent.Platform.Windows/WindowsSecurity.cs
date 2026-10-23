@@ -8,14 +8,27 @@ using FreeIpaNg.Agent.Core.Common;
 
 namespace FreeIpaNg.Agent.Platform.Windows;
 
-/// <summary>DPAPI, <c>CurrentUser</c> scope under LocalSystem, entropy <c>FreeIPA-ng-Agent-v1</c> (design §13.2).</summary>
+/// <summary>
+/// DPAPI, <c>LocalMachine</c> scope, entropy <c>FreeIPA-ng-Agent-v1</c> (design §13.2, §13.3).
+/// </summary>
+/// <remarks>
+/// The service (LocalSystem) and the elevated CLI (<c>fng-agent enroll</c>, <c>checkin</c>,
+/// <c>rotate-machine-password</c>, which run as the interactive administrator) share <c>state.json</c>.
+/// With <c>CurrentUser</c> scope each of them could only read the secrets the other did not write: an
+/// enrollment from the CLI left a machine password the service could not decrypt, and a CLI rotation could
+/// leave the server re-keyed with a password only the administrator's profile can decrypt. The blobs are
+/// confidential through the data directory ACL (SYSTEM and Administrators only, §13.3); offline, the
+/// <c>LocalMachine</c> key is protected by the same LSA secret (<c>DPAPI_SYSTEM</c>) as SYSTEM's user key.
+/// </remarks>
 public sealed class DpapiSecretProtector : ISecretProtector
 {
+    public const DataProtectionScope Scope = DataProtectionScope.LocalMachine;
+
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("FreeIPA-ng-Agent-v1");
 
-    public byte[] Protect(ReadOnlySpan<byte> plaintext) => ProtectedData.Protect(plaintext.ToArray(), Entropy, DataProtectionScope.CurrentUser);
+    public byte[] Protect(ReadOnlySpan<byte> plaintext) => ProtectedData.Protect(plaintext.ToArray(), Entropy, Scope);
 
-    public byte[] Unprotect(ReadOnlySpan<byte> blob) => ProtectedData.Unprotect(blob.ToArray(), Entropy, DataProtectionScope.CurrentUser);
+    public byte[] Unprotect(ReadOnlySpan<byte> blob) => ProtectedData.Unprotect(blob.ToArray(), Entropy, Scope);
 }
 
 /// <summary>Protected ACL: SYSTEM and Administrators full control, nothing else (design §13.3).</summary>

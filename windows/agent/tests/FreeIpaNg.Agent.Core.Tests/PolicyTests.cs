@@ -62,12 +62,22 @@ public class PolicyValidatorTests
     [InlineData(@"SYSTEM\CurrentControlSet\Services\fng-agent\Parameters")]
     [InlineData(@"SAM\SAM\Domains")]
     [InlineData(@"SECURITY\Policy")]
+    [InlineData(@"SYSTEM\ControlSet001\Control\Lsa\Kerberos\Parameters")]
+    [InlineData(@"system\controlset002\services\FNG-AGENT")]
+    [InlineData(@"HKLM\SYSTEM\ControlSet001\Control\Lsa\Kerberos\Domains")]
     public void Hard_blocklist_is_enforced_locally(string key)
     {
         var item = Items.Reg(key, "x", "set", "REG_DWORD", 1);
         Assert.False(PolicyItemValidator.TryValidate(Items.RegKey(item), item, out _, out var e));
         Assert.Contains("blocklist", e, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData(@"SYSTEM\ControlSet001\Control\Lsa\MSV1_0")]
+    [InlineData(@"SYSTEM\ControlSetX01\Control\Lsa\Kerberos")]
+    [InlineData(@"SOFTWARE\FreeIPA-ngX")]
+    public void Blocklist_is_prefix_exact(string key)
+        => Assert.False(PolicyItemValidator.IsBlockedRegistryKey(key));
 
     [Fact]
     public void Key_prefix_must_match_the_type()

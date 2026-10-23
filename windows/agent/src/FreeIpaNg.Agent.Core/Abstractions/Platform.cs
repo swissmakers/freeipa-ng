@@ -26,7 +26,7 @@ public sealed class CryptoJitter : IJitter
     public double NextFraction() => RandomNumberGenerator.GetInt32(int.MaxValue) / (double)int.MaxValue;
 }
 
-/// <summary>Protects secrets at rest. Windows: DPAPI (LocalSystem user scope, fixed entropy).</summary>
+/// <summary>Protects secrets at rest. Windows: DPAPI (LocalMachine scope, fixed entropy; shared by the service and the elevated CLI).</summary>
 public interface ISecretProtector
 {
     byte[] Protect(ReadOnlySpan<byte> plaintext);

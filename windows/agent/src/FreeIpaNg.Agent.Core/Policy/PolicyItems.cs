@@ -226,9 +226,16 @@ public static partial class PolicyItemValidator
         var k = key.TrimStart('\\') + "\\";
         foreach (var hivePrefix in new[] { string.Empty, @"MACHINE\", @"HKLM\", @"HKEY_LOCAL_MACHINE\" })
         {
+            if (!k.StartsWith(hivePrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            // ControlSetNNN is what CurrentControlSet links to: block it like the server does (§8.3).
+            var rest = ControlSetN().Replace(k[hivePrefix.Length..], @"SYSTEM\CurrentControlSet\");
             foreach (var p in BlockedRegistryPrefixes)
             {
-                if (k.StartsWith(hivePrefix + p, StringComparison.OrdinalIgnoreCase))
+                if (rest.StartsWith(p, StringComparison.OrdinalIgnoreCase))
                 {
                     return true;
                 }
@@ -237,6 +244,9 @@ public static partial class PolicyItemValidator
 
         return false;
     }
+
+    [GeneratedRegex(@"^SYSTEM\\ControlSet\d{3}\\", RegexOptions.IgnoreCase)]
+    private static partial Regex ControlSetN();
 
     private static string? ValidateRegistry(JsonObject item)
     {

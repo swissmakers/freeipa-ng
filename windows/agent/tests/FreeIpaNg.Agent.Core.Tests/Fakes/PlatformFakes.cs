@@ -386,9 +386,9 @@ public sealed class FakeDirectorySecurer : IDirectorySecurer
 {
     public List<(string Path, string Sid)> Grants { get; } = [];
 
-    public void SecureDataDirectory(string path)
-    {
-    }
+    public List<string> Secured { get; } = [];
+
+    public void SecureDataDirectory(string path) => Secured.Add(path);
 
     public void GrantUserRead(string filePath, string sid) => Grants.Add((filePath, sid));
 }

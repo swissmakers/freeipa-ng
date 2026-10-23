@@ -29,10 +29,11 @@ public sealed class CliApp
     private readonly IAgentPaths _paths;
     private readonly IClock _clock;
     private readonly AgentVersionInfo _version;
+    private readonly IDirectorySecurer _securer;
 
     public CliApp(IAgentConsole console, AgentStore store, Func<AgentRuntime> runtime, Func<EnrollmentStateMachine> enrollment,
         Func<UnjoinService> unjoin, Func<UserLogonRunner> userLogon, IAgentLock agentLock, IKsetup ksetup, ISystemInfo system,
-        IAgentPaths paths, IClock clock, AgentVersionInfo version)
+        IAgentPaths paths, IClock clock, AgentVersionInfo version, IDirectorySecurer securer)
     {
         _console = console;
         _store = store;
@@ -46,15 +47,24 @@ public sealed class CliApp
         _paths = paths;
         _clock = clock;
         _version = version;
+        _securer = securer;
     }
 
     public async Task<int> RunAsync(CliCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        if (CliParser.RequiresElevation(command.Verb) && !_console.IsElevated)
+        if (CliParser.RequiresElevation(command.Verb))
         {
-            _console.WriteError($"'{command.Verb}' requires an elevated (administrator) prompt.");
-            return 5;
+            if (!_console.IsElevated)
+            {
+                _console.WriteError($"'{command.Verb}' requires an elevated (administrator) prompt.");
+                return 5;
+            }
+
+            // The CLI may write state.json (DPAPI LocalMachine blobs) before the service ever ran: the data
+            // directory must have its SYSTEM/Administrators-only ACL first (design §13.3), not the
+            // Users-readable ACL inherited from %ProgramData%.
+            _securer.SecureDataDirectory(_paths.DataDirectory);
         }
 
         switch (command.Verb)

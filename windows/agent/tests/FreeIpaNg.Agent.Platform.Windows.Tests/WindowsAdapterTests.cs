@@ -49,6 +49,20 @@ public class ReadOnlyAdapterTests
         Assert.Equal("machine-password-sample", back.Reveal());
     }
 
+    /// <summary>
+    /// Regression: the elevated CLI (an administrator) and the service (LocalSystem) share state.json, so the
+    /// blobs must not be bound to one user profile. A LocalMachine blob decrypts for any local identity.
+    /// </summary>
+    [WindowsFact]
+    public void Dpapi_blobs_are_not_bound_to_the_calling_user()
+    {
+        Assert.Equal(System.Security.Cryptography.DataProtectionScope.LocalMachine, DpapiSecretProtector.Scope);
+        var blob = new DpapiSecretProtector().Protect("shared-secret"u8);
+        var plain = System.Security.Cryptography.ProtectedData.Unprotect(blob, "FreeIPA-ng-Agent-v1"u8.ToArray(),
+            System.Security.Cryptography.DataProtectionScope.LocalMachine);
+        Assert.Equal("shared-secret"u8.ToArray(), plain);
+    }
+
     [WindowsFact]
     public async Task Global_lock_is_exclusive_and_survives_async_hops()
     {

@@ -201,6 +201,23 @@ public class CliTests
         Assert.Equal("1.0.0", h.Console.Out[^1]);
     }
 
+    /// <summary>
+    /// Regression (DPAPI LocalMachine scope): an elevated verb may write state.json before the service ever
+    /// started, so it secures the data directory first; unprivileged verbs never touch the ACL.
+    /// </summary>
+    [Fact]
+    public async Task Elevated_verbs_secure_the_data_directory_first()
+    {
+        using var h = new AgentHarness();
+        h.Console.IsElevated = false;
+        Assert.Equal(5, await h.Cli.RunAsync(CliParser.Parse(["checkin"]), CancellationToken.None));
+        await h.Cli.RunAsync(CliParser.Parse(["status"]), CancellationToken.None);
+        Assert.Empty(h.Securer.Secured);
+        h.Console.IsElevated = true;
+        await h.Cli.RunAsync(CliParser.Parse(["checkin"]), CancellationToken.None);
+        Assert.Equal([h.Paths.DataDirectory], h.Securer.Secured);
+    }
+
     [Fact]
     public async Task Otp_enrollment_prompts_and_status_shows_no_secrets()
     {
@@ -271,6 +288,20 @@ public class UserLogonTests
         Assert.Null(UserLogonRunner.BuildScriptSpec(@"C:\local\x.ps1", domains, "C:"));
         Assert.Null(UserLogonRunner.BuildScriptSpec(@"\\files.corp.example\s\x.exe", domains, "C:"));
     }
+
+    /// <summary>Regression: cmd.exe re-parses <c>/c</c>, so <c>&amp;</c> in the path ran a second command.</summary>
+    [Theory]
+    [InlineData(@"\\files.corp.example\netlogon\x.cmd&calc.exe&.cmd")]
+    [InlineData(@"\\files.corp.example\netlogon\a|b.bat")]
+    [InlineData(@"\\files.corp.example\netlogon\%COMSPEC%.cmd")]
+    [InlineData(@"\\files.corp.example\netlogon\x^y.cmd")]
+    [InlineData(@"\\files.corp.example\net(logon)\x.cmd")]
+    public void Cmd_scripts_with_metacharacters_are_refused(string script)
+        => Assert.Null(UserLogonRunner.BuildScriptSpec(script, ["corp.example"], @"C:\Windows\System32"));
+
+    [Fact]
+    public void Cmd_scripts_with_spaces_still_run()
+        => Assert.NotNull(UserLogonRunner.BuildScriptSpec(@"\\files.corp.example\netlogon\Logon Script.cmd", ["corp.example"], @"C:\Windows\System32"));
 
     [Fact]
     public async Task Runner_maps_drives_and_home_and_runs_script()

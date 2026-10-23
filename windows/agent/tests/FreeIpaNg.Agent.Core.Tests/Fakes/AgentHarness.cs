@@ -95,7 +95,8 @@ public sealed class AgentHarness : IDisposable
         });
         Runtime = new AgentRuntime(Store, Enrollment, Checkin, Unjoin, Policy, Lock, Tasks, Paths, Events, Clock, Jitter);
         Cli = new CliApp(Console, Store, () => Runtime, () => Enrollment, () => Unjoin,
-            () => new UserLogonRunner(LogonData, CurrentUser, Drives, Processes, Paths.SystemDirectory), Lock, Ksetup, System, Paths, Clock, Version);
+            () => new UserLogonRunner(LogonData, CurrentUser, Drives, Processes, Paths.SystemDirectory), Lock, Ksetup, System, Paths, Clock, Version,
+            Securer);
     }
 
     public FakeClock Clock { get; } = new();
@@ -151,6 +152,8 @@ public sealed class AgentHarness : IDisposable
     public FakeCertificateStore Certificates { get; } = new();
 
     public FakeUserLogonDataStore LogonData { get; } = new();
+
+    public FakeDirectorySecurer Securer { get; } = new();
 
     public FakeBitLocker BitLocker { get; } = new();
 

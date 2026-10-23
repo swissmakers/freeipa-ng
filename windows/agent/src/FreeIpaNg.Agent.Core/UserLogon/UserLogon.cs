@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using FreeIpaNg.Agent.Core.Abstractions;
@@ -232,8 +233,14 @@ public sealed class UserLogonRunner
         {
             ".ps1" => new ProcessSpec(Path.Combine(systemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
                 ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "AllSigned", "-File", script], timeout),
-            ".cmd" or ".bat" => new ProcessSpec(Path.Combine(systemDirectory, "cmd.exe"), ["/d", "/c", script], timeout),
+
+            // cmd.exe re-parses the command line after /c (even inside quotes), so a path with & | < > ^ % ! ( )
+            // would run additional commands; such paths are refused.
+            ".cmd" or ".bat" when script.AsSpan().IndexOfAny(CmdMetacharacters) < 0
+                => new ProcessSpec(Path.Combine(systemDirectory, "cmd.exe"), ["/d", "/c", script], timeout),
             _ => null,
         };
     }
+
+    private static readonly SearchValues<char> CmdMetacharacters = SearchValues.Create("&|<>^%!()\r\n");
 }

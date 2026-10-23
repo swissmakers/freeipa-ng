@@ -183,7 +183,8 @@ internal static class AgentServices
             sp.GetRequiredService<ISystemInfo>(),
             sp.GetRequiredService<IAgentPaths>(),
             sp.GetRequiredService<IClock>(),
-            sp.GetRequiredService<AgentVersionInfo>()));
+            sp.GetRequiredService<AgentVersionInfo>(),
+            sp.GetRequiredService<IDirectorySecurer>()));
         return s;
     }
 }
