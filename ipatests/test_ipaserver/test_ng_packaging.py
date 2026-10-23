@@ -147,6 +147,45 @@ def test_spec_rhel_samba_version():
     assert samba == ['%global samba_version 4.23.5']
 
 
+@pytest.mark.parametrize('macros, name', [
+    ({'rhel': '10'}, 'pkcs11-provider'),
+    ({'rhel': '9'}, 'openssl-pkcs11'),
+    ({'fedora': '39'}, 'openssl-pkcs11'),
+    ({'fedora': '43'}, 'pkcs11-provider'),
+])
+def test_spec_bind_pkcs11_package(macros, name, tmp_path):
+    """EL10 has no openssl-pkcs11 (BIND uses the pkcs11 provider); the
+    condition of the engine branch was also true on RHEL 10, where
+    ``0%{?fedora}`` is 0 (IR-P7-1)."""
+    import shutil
+    import subprocess
+    rpmspec = shutil.which('rpmspec')
+    if rpmspec is None:
+        pytest.skip('rpmspec is not available')
+    lines = spec_lines()
+    start = lines.index('# Howevever, Fedora 40+ and RHEL10+ use OpenSSL '
+                        'provider')
+    end = start + lines[start:].index('# The native CA (ipaserver.ca) '
+                                      'replaces Dogtag PKI: no pki, Java or '
+                                      'Tomcat')
+    spec = tmp_path / 'pkcs11.spec'
+    spec.write_text('\n'.join(lines[start:end] + [
+        'Name: pkcs11-test', 'Version: 1', 'Release: 1',
+        'Summary: test', 'License: GPL-3.0-or-later',
+        'Requires: %{openssl_pkcs11_name}',
+        '%description', 'test', '%files', '']))
+    defines = []
+    for macro in ('rhel', 'fedora'):
+        if macro in macros:
+            defines += ['--define', '%s %s' % (macro, macros[macro])]
+        else:
+            defines += ['--undefine', macro]
+    result = subprocess.run(
+        [rpmspec, '-q', '--requires'] + defines + [str(spec)],
+        capture_output=True, text=True, check=True)
+    assert result.stdout.split() == [name]
+
+
 @pytest.mark.parametrize('line', [
     '%dir %attr(0750,root,ipaca) %{_sysconfdir}/ipa/ca',
     '%dir %attr(0750,ipaca,ipaca) %{_localstatedir}/lib/ipa/ca',

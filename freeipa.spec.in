@@ -170,7 +170,8 @@
 # BIND employs 'pkcs11' OpenSSL engine instead of native PKCS11
 # Fedora 31+ uses OpenSSL engine, as well as Fedora ELN (RHEL9)
 # Howevever, Fedora 40+ and RHEL10+ use OpenSSL provider
-%if 0%{?fedora} < 40 || 0%{?rhel} == 9
+# (0%{?fedora} < 40 alone is also true on RHEL, where fedora is undefined)
+%if (0%{?fedora} && 0%{?fedora} < 40) || 0%{?rhel} == 9
     %global openssl_pkcs11_version 0.4.10-6
     %global openssl_pkcs11_name openssl-pkcs11
     %global softhsm_version 2.5.0-4

@@ -167,7 +167,7 @@ p10_wait() {
 
 stop_server() {
 	podman stop -t 300 "$1" > /dev/null 2>&1
-	podman rm "$1" > /dev/null 2>&1
+	podman rm -v "$1" > /dev/null 2>&1
 }
 
 # -- shared assertions ----------------------------------------------------------

@@ -19,9 +19,12 @@ out=${2:?output repository}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# BuildRequires that EL10 does not ship as RPMs; pip provides them in the
-# build stage only (the runtime image never needs them).
-UNAVAILABLE_BUILDREQUIRES='python3-rjsmin'
+# BuildRequires that may be missing from the enabled repositories
+# (python3-rjsmin is in the Rocky Linux devel repository only); pip
+# provides a missing one in the build stage (the runtime image never
+# needs them) and rpmbuild then runs with --nodeps.
+OPTIONAL_BUILDREQUIRES='python3-rjsmin'
+declare -A PIP_REPLACEMENT=([python3-rjsmin]='rjsmin==1.3.0')
 
 mkdir -p "$out"
 cd "$src"
@@ -45,20 +48,29 @@ fi
 version_guess=$(sed -n 's/^define(IPA_VERSION_MAJOR, *\([0-9]*\))/\1/p' VERSION.m4).0.0
 sed -e "s/@VERSION@/$version_guess/g" -e 's/@VENDOR_SUFFIX@//g' \
 	freeipa.spec.in > "$work/freeipa-builddep.spec"
-for name in $UNAVAILABLE_BUILDREQUIRES ; do
-	sed -i "/^BuildRequires:[[:space:]]*$name\\b/d" "$work/freeipa-builddep.spec"
+unavailable=()
+for name in $OPTIONAL_BUILDREQUIRES ; do
+	if [ -z "$(dnf -q repoquery --available "$name" 2> /dev/null)" ] ; then
+		unavailable+=("$name")
+		sed -i "/^BuildRequires:[[:space:]]*$name\\b/d" "$work/freeipa-builddep.spec"
+	fi
 done
 dnf -y --setopt=install_weak_deps=False builddep "$work/freeipa-builddep.spec"
-# --prefix=/usr: the Python of EL10 ignores /usr/local while RPM_BUILD_ROOT
-# is set, that is inside rpmbuild
-pip3 install --no-cache-dir --prefix=/usr 'rjsmin==1.3.0'
+rpmbuild_nodeps=
+for name in "${unavailable[@]}" ; do
+	echo "$name is not available as an RPM, installing ${PIP_REPLACEMENT[$name]} with pip"
+	# --prefix=/usr: the Python of EL10 ignores /usr/local while
+	# RPM_BUILD_ROOT is set, that is inside rpmbuild
+	pip3 install --no-cache-dir --prefix=/usr "${PIP_REPLACEMENT[$name]}"
+	rpmbuild_nodeps=--nodeps
+done
 RPM_BUILD_ROOT=/nonexistent python3 -c 'import rjsmin'
 
 # -- freeipa ------------------------------------------------------------------
 test -s install/freeipa-webui/dist/index.html
 ./autogen.sh --disable-pylint --without-jslint --disable-rpmlint --without-ipatests
-# --nodeps: the unavailable BuildRequires above come from pip
-make rpms RPMBUILD_OPTS="--nodeps --without ipatests --without lint --without doc"
+# --nodeps only when a BuildRequires above came from pip
+make rpms RPMBUILD_OPTS="$rpmbuild_nodeps --without ipatests --without lint --without doc"
 cp dist/rpms/*.rpm "$out/"
 
 # -- freeipa-healthcheck (healthcheck/freeipa-healthcheck.spec) -----------------
