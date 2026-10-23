@@ -1,7 +1,5 @@
 # Copyright (C) 2015  IPA Project Contributors, see COPYING for license
 
-from __future__ import print_function, absolute_import
-
 import contextlib
 import os
 import secrets

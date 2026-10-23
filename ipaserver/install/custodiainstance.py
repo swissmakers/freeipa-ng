@@ -1,11 +1,17 @@
 # Copyright (C) 2015 FreeIPa Project Contributors, see 'COPYING' for license.
 
-from __future__ import print_function, absolute_import
-
 import enum
+import json
 import logging
+import os
+import re
+import stat
+import time
+from base64 import b64decode
 
 from ipalib import api
+from ipalib import x509
+from ipaserver.secrets import pkcs12
 from ipaserver.secrets.kem import IPAKEMKeys, KEMLdap
 from ipaserver.secrets.client import CustodiaClient
 from ipaplatform.paths import paths
@@ -15,13 +21,30 @@ from ipapython import ipautil
 from ipapython import ipaldap
 from ipapython.certdb import NSSDatabase
 from ipaserver.install import sysupgrade
-from base64 import b64decode
-from jwcrypto.common import json_decode
-import os
-import stat
-import time
 
 logger = logging.getLogger(__name__)
+
+#: shared keys of a CA replica (``keys/ca/<nickname>``)
+CA_KEY_NICKNAMES = (
+    'caSigningCert cert-pki-ca',
+    'ocspSigningCert cert-pki-ca',
+    'auditSigningCert cert-pki-ca',
+    'subsystemCert cert-pki-ca',
+)
+#: shared keys of a KRA replica; the KRA uses the prefix ``ca`` as well
+KRA_KEY_NICKNAMES = (
+    'auditSigningCert cert-pki-kra',
+    'storageCert cert-pki-kra',
+    'subsystemCert cert-pki-ca',
+    'transportCert cert-pki-kra',
+)
+
+#: members of a ``keys/ca/<nickname>`` payload (``doc/ng/ca-design.md`` 9.8)
+KEY_EXPORT_PASSWORD = 'export password'
+KEY_PKCS12_DATA = 'pkcs12 data'
+#: upper bound of one Custodia key payload
+MAX_KEY_PAYLOAD = 16 * 1024 * 1024
+_NICKNAME_RE = re.compile(r'^[^\x00-\x1f\x7f/]{1,255}$')
 
 
 class CustodiaModes(enum.Enum):
@@ -90,6 +113,66 @@ def get_custodia_instance(config, mode):
     )
 
 
+def parse_key_payload(nickname, value):
+    """Validate a ``keys/ca/<nickname>`` reply.
+
+    Dogtag masters (``ipaserver/secrets/handlers/nsscert.py`` of 4.x) and
+    ng masters (``ipaserver.ca.custodia``) both send the JSON object
+    ``{"export password": <str>, "pkcs12 data": <base64 PKCS#12>}``.
+
+    :param value: JSON text (str or bytes) or the decoded dict
+    :returns: ``{'export password': str, 'pkcs12 data': base64 str}``
+    :raises RuntimeError: when the payload is malformed
+    """
+    if isinstance(value, (bytes, bytearray)):
+        value = bytes(value).decode('utf-8', 'replace')
+    if isinstance(value, str):
+        if len(value) > MAX_KEY_PAYLOAD:
+            raise RuntimeError(
+                "Custodia payload of '{}' is too large".format(nickname))
+        try:
+            value = json.loads(value)
+        except ValueError:
+            raise RuntimeError(
+                "Custodia payload of '{}' is not JSON".format(nickname))
+    if not isinstance(value, dict):
+        raise RuntimeError(
+            "Custodia payload of '{}' is not a JSON object".format(nickname))
+    password = value.get(KEY_EXPORT_PASSWORD)
+    data = value.get(KEY_PKCS12_DATA)
+    if not isinstance(password, str) or not password:
+        raise RuntimeError(
+            "Custodia payload of '{}' has no export password".format(
+                nickname))
+    if not isinstance(data, str) or not data:
+        raise RuntimeError(
+            "Custodia payload of '{}' has no PKCS#12 data".format(nickname))
+    try:
+        decoded = b64decode(''.join(data.split()), validate=True)
+    except ValueError:
+        raise RuntimeError(
+            "PKCS#12 data of '{}' is not base64".format(nickname))
+    if not decoded:
+        raise RuntimeError(
+            "Custodia payload of '{}' has no PKCS#12 data".format(nickname))
+    return {KEY_EXPORT_PASSWORD: password, KEY_PKCS12_DATA: data}
+
+
+def _check_nickname(nickname):
+    if not isinstance(nickname, str) or not _NICKNAME_RE.match(nickname):
+        raise ValueError("Invalid key nickname {!r}".format(nickname))
+    return nickname
+
+
+def _write_secret(path, data):
+    if isinstance(data, str):
+        data = data.encode('utf-8')
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                 0o600)
+    with os.fdopen(fd, 'wb') as f:
+        f.write(data)
+
+
 class CustodiaInstance(SimpleServiceInstance):
     def __init__(self, host_name=None, realm=None, custodia_peer=None):
         super(CustodiaInstance, self).__init__("ipa-custodia")
@@ -98,6 +181,9 @@ class CustodiaInstance(SimpleServiceInstance):
         self.custodia_peer = custodia_peer
         self.fqdn = host_name
         self.realm = realm
+        if realm is not None:
+            self.suffix = ipautil.realm_to_suffix(realm)
+        self._client = None
 
     @property
     def ldap_uri(self):
@@ -216,8 +302,6 @@ class CustodiaInstance(SimpleServiceInstance):
             except Exception as e:
                 # Print message to console only once for first error.
                 if saved_e is None:
-                    # FIXME: Change once there's better way to show this
-                    # message in installer output,
                     print(
                         "  Waiting for keys to appear on host: {}, please "
                         "wait until this has completed.".format(
@@ -235,39 +319,58 @@ class CustodiaInstance(SimpleServiceInstance):
     def _get_custodia_client(self):
         if self.custodia_peer is None:
             raise ValueError("Can't replicate secrets without Custodia peer")
-        # Before we attempt to fetch keys from this host, make sure our public
-        # keys have been replicated there.
-        self._wait_keys()
+        if self._client is None:
+            # Before we attempt to fetch keys from this host, make sure our
+            # public keys have been replicated there.
+            self._wait_keys()
 
-        return CustodiaClient(
-            client_service='host@{}'.format(self.fqdn),
-            keyfile=self.server_keys, keytab=paths.KRB5_KEYTAB,
-            server=self.custodia_peer, realm=self.realm
-        )
+            self._client = CustodiaClient(
+                client_service='host@{}'.format(self.fqdn),
+                keyfile=self.server_keys, keytab=paths.KRB5_KEYTAB,
+                server=self.custodia_peer, realm=self.realm
+            )
+        return self._client
+
+    def _fetch_payload(self, prefix, nickname):
+        cli = self._get_custodia_client()
+        value = cli.fetch_key('{}/{}'.format(prefix, nickname), False)
+        return parse_key_payload(nickname, value)
+
+    def fetch_ca_key(self, nickname):
+        """Fetch the shared CA or KRA key *nickname* from the Custodia peer.
+
+        Requests ``keys/ca/<nickname>``: 4.13.4 Dogtag masters
+        (``ipa-custodia-pki-tomcat``) and ng masters
+        (``ipa-custodia-ipa-ca``) answer it with the same payload, which
+        ``ipaserver.ca.install.install_replica_keys()`` imports. Waits until
+        the KEM public keys of this host are visible on the peer, like the
+        other key transfers.
+
+        :returns: ``{'export password': str, 'pkcs12 data': base64 str}``
+        :raises RuntimeError: malformed payload
+        :raises requests.HTTPError: the peer refused or does not have the key
+        """
+        return self._fetch_payload('ca', _check_nickname(nickname))
 
     def _get_keys(self, cacerts_file, cacerts_pwd, data):
-        # Fetch all needed certs one by one, then combine them in a single
-        # PKCS12 file
+        # Fetch all needed keys one by one, re-protect them with
+        # cacerts_pwd in a temporary NSS database and combine them in a
+        # single PKCS#12 file (FreeIPA 4.x used Dogtag's PKCS12Export).
         prefix = data['prefix']
-        certlist = data['list']
-        cli = self._get_custodia_client()
+        certlist = [_check_nickname(n) for n in data['list']]
 
         with NSSDatabase(None) as tmpdb:
             tmpdb.create_db()
-            # Cert file password
             crtpwfile = os.path.join(tmpdb.secdir, 'crtpwfile')
-            with open(crtpwfile, 'w+') as f:
-                f.write(cacerts_pwd)
+            _write_secret(crtpwfile, cacerts_pwd)
 
-            for nickname in certlist:
-                value = cli.fetch_key(os.path.join(prefix, nickname), False)
-                v = json_decode(value)
-                pk12pwfile = os.path.join(tmpdb.secdir, 'pk12pwfile')
-                with open(pk12pwfile, 'w+') as f:
-                    f.write(v['export password'])
-                pk12file = os.path.join(tmpdb.secdir, 'pk12file')
-                with open(pk12file, 'wb') as f:
-                    f.write(b64decode(v['pkcs12 data']))
+            for index, nickname in enumerate(certlist):
+                payload = self._fetch_payload(prefix, nickname)
+                pk12pwfile = os.path.join(tmpdb.secdir,
+                                          'pk12pwfile-%d' % index)
+                _write_secret(pk12pwfile, payload[KEY_EXPORT_PASSWORD])
+                pk12file = os.path.join(tmpdb.secdir, 'pk12file-%d' % index)
+                _write_secret(pk12file, b64decode(payload[KEY_PKCS12_DATA]))
                 tmpdb.run_pk12util([
                     '-k', tmpdb.pwd_file,
                     '-n', nickname,
@@ -278,29 +381,38 @@ class CustodiaInstance(SimpleServiceInstance):
             # Add CA certificates
             self.export_ca_certs_nssdb(tmpdb, True)
 
-            # Now that we gathered all certs, re-export
-            ipautil.run([
-                paths.PKCS12EXPORT,
-                '-d', tmpdb.secdir,
-                '-p', tmpdb.pwd_file,
-                '-w', crtpwfile,
-                '-o', cacerts_file
-            ])
+            blobs = []
+            for index, nickname in enumerate(certlist):
+                exported = os.path.join(tmpdb.secdir, 'export-%d.p12' % index)
+                # certificates unencrypted, so that the merge can drop the
+                # CA certificates every export repeats
+                tmpdb.run_pk12util([
+                    '-o', exported,
+                    '-n', nickname,
+                    '-k', tmpdb.pwd_file,
+                    '-w', crtpwfile,
+                    '-C', 'NONE'
+                ])
+                with open(exported, 'rb') as f:
+                    blobs.append(f.read())
+
+            extra_certs = []
+            for nickname, _trust_flags in tmpdb.list_certs():
+                if nickname in certlist:
+                    continue
+                cert = tmpdb.get_cert(nickname)
+                extra_certs.append(
+                    (nickname, cert.public_bytes(x509.Encoding.DER)))
+
+            bundle = pkcs12.merge_pkcs12(blobs, cacerts_pwd, extra_certs)
+        pkcs12.write_pkcs12_file(cacerts_file, bundle)
 
     def get_ca_keys(self, cacerts_file, cacerts_pwd):
-        certlist = ['caSigningCert cert-pki-ca',
-                    'ocspSigningCert cert-pki-ca',
-                    'auditSigningCert cert-pki-ca',
-                    'subsystemCert cert-pki-ca']
         data = {'prefix': 'ca',
-                'list': certlist}
+                'list': CA_KEY_NICKNAMES}
         self._get_keys(cacerts_file, cacerts_pwd, data)
 
     def get_kra_keys(self, cacerts_file, cacerts_pwd):
-        certlist = ['auditSigningCert cert-pki-kra',
-                    'storageCert cert-pki-kra',
-                    'subsystemCert cert-pki-ca',
-                    'transportCert cert-pki-kra']
         data = {'prefix': 'ca',
-                'list': certlist}
+                'list': KRA_KEY_NICKNAMES}
         self._get_keys(cacerts_file, cacerts_pwd, data)

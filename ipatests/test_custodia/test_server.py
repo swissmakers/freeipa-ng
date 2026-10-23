@@ -9,6 +9,8 @@ from ipaserver.custodia.server.config import parse_config
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EMPTY_CONF = os.path.join(HERE, 'empty.conf')
+# the only consumer IPA configures (install/share/custodia.conf.template)
+KEYS_HANDLER = u'ipaserver.custodia.secrets.Secrets'
 
 
 @pytest.fixture()
@@ -36,8 +38,9 @@ def test_args_instance(args_instance):
 def test_parse_config(args):
     parser, config = parse_config(args)
 
-    assert parser.has_section(u'/')
-    assert parser.get(u'/', u'handler') == u'Root'
+    assert parser.has_section(u'/keys')
+    assert parser.get(u'/keys', u'handler') == KEYS_HANDLER
+    assert parser.get(u'/keys', u'allowed_keytypes') == u'kem'
 
     assert config == {
         'auditlog': u'/var/log/custodia/audit.log',
@@ -47,7 +50,7 @@ def test_parse_config(args):
         'configdir': HERE,
         'configfiles': [
             EMPTY_CONF,
-            EMPTY_CONF + u'.d/root.conf'
+            EMPTY_CONF + u'.d/keys.conf'
         ],
         'consumers': {},
         'debug': False,
@@ -68,8 +71,9 @@ def test_parse_config(args):
 def test_parse_config_instance(args_instance):
     parser, config = parse_config(args_instance)
 
-    assert parser.has_section(u'/')
-    assert parser.get(u'/', u'handler') == u'Root'
+    assert parser.has_section(u'/keys')
+    assert parser.get(u'/keys', u'handler') == KEYS_HANDLER
+    assert parser.get(u'/keys', u'allowed_keytypes') == u'kem'
 
     assert config == {
         'auditlog': u'/var/log/custodia/testing/audit.log',
@@ -79,7 +83,7 @@ def test_parse_config_instance(args_instance):
         'configdir': HERE,
         'configfiles': [
             EMPTY_CONF,
-            EMPTY_CONF + u'.d/root.conf'
+            EMPTY_CONF + u'.d/keys.conf'
         ],
         'consumers': {},
         'debug': True,

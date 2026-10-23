@@ -17,29 +17,58 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from __future__ import print_function, absolute_import
-
 import logging
 import sys
-import tempfile
 
 from textwrap import dedent
 from ipalib import api
+from ipalib import errors
 from ipalib.constants import DOMAIN_LEVEL_1
 from ipaplatform.paths import paths
 from ipapython import admintool, config
+from ipapython.dn import DN
 from ipaserver.install import service
 from ipaserver.install import cainstance
 from ipaserver.install import custodiainstance
 from ipaserver.install import krainstance
 from ipaserver.install import dsinstance
 from ipaserver.install import installutils
-from ipaserver.install import dogtaginstance
 from ipaserver.install import kra
 from ipaserver.install.installutils import ReplicaConfig
 from ipaserver.masters import find_providing_server
 
 logger = logging.getLogger(__name__)
+
+
+def kra_servers(conn, exclude=None):
+    """Host names with a ``cn=KRA`` role entry in any state.
+
+    Hidden ng KRAs (phase-in) and KRAs that are still being installed
+    count: they hold the topology's KRA keys, so a new KRA must be a
+    replica that imports them instead of creating new ones.
+    """
+    base = DN(api.env.container_masters, api.env.basedn)
+    flt = conn.make_filter({'objectClass': 'ipaConfigObject', 'cn': 'KRA'},
+                           rules=conn.MATCH_ALL)
+    try:
+        entries, _truncated = conn.find_entries(
+            filter=flt, attrs_list=['cn'], base_dn=base)
+    except errors.NotFound:
+        return []
+    hosts = sorted({entry.dn[1].value.lower() for entry in entries})
+    if exclude is not None:
+        hosts = [h for h in hosts if h != exclude.lower()]
+    return hosts
+
+
+def find_kra_peer(conn, kra_hosts, ca_host=None):
+    """Custodia peer of a KRA replica: an enabled KRA (``ca_host``
+    preferred), else one of the hidden KRAs in *kra_hosts*."""
+    preferred = [ca_host] if ca_host else []
+    peer = find_providing_server('KRA', conn, preferred)
+    if peer is None and kra_hosts:
+        peer = find_providing_server('KRA', conn, list(kra_hosts))
+    return peer
 
 
 class KRAInstall(admintool.AdminTool):
@@ -116,7 +145,7 @@ class KRAInstaller(KRAInstall):
 
     INSTALLER_START_MESSAGE = '''
         ===================================================================
-        This program will setup Dogtag KRA for the IPA Server.
+        This program will set up the KRA for the IPA Server.
 
     '''
 
@@ -171,23 +200,14 @@ class KRAInstaller(KRAInstall):
                 "Directory Manager password is invalid")
 
         if not cainstance.is_ca_installed_locally():
-            raise RuntimeError("Dogtag CA is not installed. "
+            raise RuntimeError("CA is not installed. "
                                "Please install a CA first with the "
                                "`ipa-ca-install` command.")
 
         # check if KRA is not already installed
-        _kra = krainstance.KRAInstance(api)
+        _kra = krainstance.KRAInstance(api.env.realm)
         if _kra.is_installed():
             raise admintool.ScriptError("KRA already installed")
-
-        # this check can be done only when CA is installed
-        self.installing_replica = dogtaginstance.is_installing_replica("KRA")
-
-        if self.installing_replica:
-            domain_level = dsinstance.get_domain_level(api)
-            if domain_level < DOMAIN_LEVEL_1:
-                raise RuntimeError(
-                    "Unsupported domain level %d." % domain_level)
 
         if self.args:
             raise RuntimeError("Too many parameters provided.")
@@ -198,7 +218,17 @@ class KRAInstaller(KRAInstall):
 
         api.Backend.ldap2.connect()
 
+        # Another server with a KRA role entry (enabled, hidden or still
+        # being configured) holds the KRA keys: this is a replica.
+        other_kras = kra_servers(api.Backend.ldap2, exclude=api.env.host)
+        self.installing_replica = bool(other_kras)
+
         if self.installing_replica:
+            domain_level = dsinstance.get_domain_level(api)
+            if domain_level < DOMAIN_LEVEL_1:
+                raise RuntimeError(
+                    "Unsupported domain level %d." % domain_level)
+
             config = ReplicaConfig()
             config.kra_host_name = None
             config.realm_name = api.env.realm
@@ -206,9 +236,6 @@ class KRAInstaller(KRAInstall):
             config.domain_name = api.env.domain
             config.dirman_password = self.options.password
             config.ca_ds_port = 389
-            config.top_dir = tempfile.mkdtemp("ipa")
-            config.dir = config.top_dir
-
             config.setup_kra = True
 
             if config.subject_base is None:
@@ -216,9 +243,8 @@ class KRAInstaller(KRAInstall):
                 config.subject_base = attrs.get('ipacertificatesubjectbase')[0]
 
             if config.kra_host_name is None:
-                config.kra_host_name = find_providing_server(
-                    'KRA', api.Backend.ldap2, [api.env.ca_host]
-                )
+                config.kra_host_name = find_kra_peer(
+                    api.Backend.ldap2, other_kras, api.env.ca_host)
                 if config.kra_host_name is None:
                     # all CA/KRA servers are down or unreachable.
                     raise admintool.ScriptError(
@@ -243,11 +269,11 @@ class KRAInstaller(KRAInstall):
             logger.error('%s', dedent(self.FAIL_MESSAGE))
             raise
 
-        # pki-spawn restarts 389-DS, reconnect
-        api.Backend.ldap2.close()
-        api.Backend.ldap2.connect()
-
-        # Enable configured services and update DNS SRV records
+        # Enable configured services, keep the CA and KRA of an ng server
+        # hidden while Dogtag CA servers exist (hidden phase-in), then
+        # update DNS SRV records
         service.sync_services_state(api.env.host)
+        cainstance.apply_ng_phase_in(api.env.host, conn=api.Backend.ldap2,
+                                     api=api)
         api.Command.dns_update_system_records()
         api.Backend.ldap2.disconnect()

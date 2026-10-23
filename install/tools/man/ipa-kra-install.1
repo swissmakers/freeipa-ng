@@ -16,7 +16,7 @@
 .\"
 .\" Author: Ade Lee <alee@redhat.com>
 .\"
-.TH "ipa-kra-install" "1" "May 10 2017" "IPA" "IPA Manual Pages"
+.TH "ipa-kra-install" "1" "Oct 23 2026" "IPA" "IPA Manual Pages"
 .SH "NAME"
 ipa\-kra\-install \- Install a KRA on a server
 .SH "SYNOPSIS"
@@ -27,9 +27,13 @@ Adds a KRA as an IPA\-managed service. This requires that the IPA server is alre
 
 The KRA (Key Recovery Authority) is a component used to securely store secrets such as passwords, symmetric keys and private asymmetric keys.  It is used as the back-end repository for the IPA Password Vault.
 
+The KRA is part of the IPA CA service (ipa\-ca). Its transport, storage and audit keys are kept in the token of the CA (/var/lib/ipa/ca/alias or the HSM of the CA).
+
 Domain level 0 is not supported anymore.
 
-ipa\-kra\-install can be used to add KRA to the existing CA, or to install the KRA service on a replica.
+ipa\-kra\-install can be used to add KRA to the existing CA, or to install the KRA service on a replica. When another server of the topology already has a KRA, the KRA keys are copied from a KRA server through Custodia; otherwise new KRA keys are created and backed up to /root/kracert.p12, protected by the Directory Manager password (not with an HSM).
+
+While the topology still contains FreeIPA 4.x servers with a CA, the CA and KRA services of the server stay hidden after the installation. Validate them, then unhide them with \fBipa server\-state\fR \fIFQDN\fR \fB\-\-state=enabled\fR. After unhiding, ipa\-ca\-install and ipa\-kra\-install must not be run on a FreeIPA 4.x server again.
 
 KRA can only be removed along with the entire server using ipa\-server\-install \-\-uninstall.
 .SH "OPTIONS"
@@ -53,10 +57,10 @@ Output only errors
 Log to the given file
 .TP
 \fB\-\-pki\-config\-override\fR=\fIFILE\fR
-File containing overrides for KRA installation.
+File containing overrides for KRA installation. The KRA applies the RSA key size of its keys (\fBpki_transport_key_size\fR, \fBpki_storage_key_size\fR, \fBpki_audit_signing_key_size\fR in the [KRA] or [DEFAULT] section; all three keys use one size). Settings that the IPA CA does not support are rejected.
 .SS "HSM OPTIONS"
 The token name and library path are retrieved from the existing
-installation.
+installation. The KRA keys of a replica must already be on the HSM; they are not copied through Custodia.
 .TP 
 \fB\-\-token\-password\fR=\fITOKEN_PASSWORD\fR
 The PKCS#11 token password for the HSM.

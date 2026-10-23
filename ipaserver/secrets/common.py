@@ -1,5 +1,4 @@
 # Copyright (C) 2015  IPA Project Contributors, see COPYING for license
-from __future__ import print_function
 import ldap
 import ldap.sasl
 import ldap.filter

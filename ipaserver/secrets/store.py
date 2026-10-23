@@ -1,16 +1,23 @@
 # Copyright (C) 2015  IPA Project Contributors, see COPYING for license
 
-from __future__ import print_function, absolute_import
+"""Key store of the IPA Custodia server (``/ipa/keys``).
+
+Every key name ``keys/<store>/<name>[/<arg>]`` is mapped to a handler
+script below ``paths.IPA_CUSTODIA_HANDLER`` that exports (or imports) the
+key material as JSON. The CA stores ``ca`` and ``ca_wrapped`` are served by
+the native CA (``ipaserver.ca.custodia.handler_main``) in the payload
+formats of Dogtag (``doc/ng/ca-design.md`` 9.8), so 4.x Dogtag replicas,
+Dogtag's LWCA key retrieval and ng replicas use the same requests.
+"""
+
 import os
 import sys
 
-from ipaserver.custodia.plugin import CSStore
+from ipaserver.custodia.plugin import CSStore, CSStoreUnsupported
 
 from ipaplatform.paths import paths
-from ipaplatform.constants import constants
 from ipapython import ipautil
 from ipaserver.ca import constants as ca_constants
-from ipaserver.ca.config import DEFAULT_CONFIG_PATH as IPA_CA_CONF
 
 
 class UnknownKeyName(Exception):
@@ -38,10 +45,12 @@ class DBMAPHandler:
         self.nickname = nickname
 
     def export_key(self):
-        raise NotImplementedError
+        raise CSStoreUnsupported(
+            "{} cannot export keys".format(type(self).__name__))
 
     def import_key(self, value):
-        raise NotImplementedError
+        raise CSStoreUnsupported(
+            "{} cannot import keys".format(type(self).__name__))
 
 
 class DBMAPCommandHandler(DBMAPHandler):
@@ -84,8 +93,8 @@ def log_error(error):
 
 class NSSWrappedCertDB(DBMAPCommandHandler):
     """
-    Store that extracts private keys from an NSSDB, wrapped with the
-    private key of the primary CA.
+    Store that extracts private keys from the CA token, wrapped with the
+    private key of the primary CA (Dogtag ``PKIArchiveOptions`` format).
     """
     dbtype = 'NSSDB'
     supports_extra_args = True
@@ -101,9 +110,7 @@ class NSSWrappedCertDB(DBMAPCommandHandler):
         #
         # Using either the client's requested algorithm or the
         # default of DES-EDE3-CBC, we pass it along to the handler
-        # via the --algorithm option.  The handler, in turn, passes
-        # it along to the 'pki ca-authority-key-export' program
-        # (which is part of Dogtag).
+        # via the --algorithm option.
         #
         if len(extra_args) > 1:
             raise InvalidKeyArguments("Too many arguments")
@@ -160,18 +167,22 @@ class PEMFileHandler(DBMAPCommandHandler):
         return self.run_handler(stdin=value)
 
 
+# ``ca`` and ``ca_wrapped`` are always the handlers of the native CA
+# (integration decision D-INT-12): freeipa-ng ships no handler for the
+# Dogtag NSS database. A server that still has to be converted from Dogtag
+# answers these requests once ipa-server-upgrade has converted it.
 NAME_DB_MAP = {
     'ca': {
         'type': 'NSSDB',
         'handler': NSSCertDB,
-        'command': 'ipa-custodia-pki-tomcat',
-        'runas': constants.PKI_USER,
+        'command': 'ipa-custodia-ipa-ca',
+        'runas': ca_constants.IPA_CA_UNIX_USER,
     },
     'ca_wrapped': {
         'type': 'NSSDB',
         'handler': NSSWrappedCertDB,
-        'command': 'ipa-custodia-pki-tomcat-wrapped',
-        'runas': constants.PKI_USER,
+        'command': 'ipa-custodia-ipa-ca-wrapped',
+        'runas': ca_constants.IPA_CA_UNIX_USER,
     },
     'ra': {
         'type': 'PEM',
@@ -188,42 +199,11 @@ NAME_DB_MAP = {
 }
 
 
-# The native CA of freeipa-ng serves keys/ca and keys/ca_wrapped with its
-# own handlers (ipaserver.ca.custodia.handler_main, same payload formats;
-# doc/ng/ca-design.md 9.8 and 18.3). A server whose Dogtag instance has not
-# been converted yet keeps the Dogtag handlers of NAME_DB_MAP.
-NG_CA_DB_MAP = {
-    'ca': {
-        'type': 'NSSDB',
-        'handler': NSSCertDB,
-        'command': 'ipa-custodia-ipa-ca',
-        'runas': ca_constants.IPA_CA_UNIX_USER,
-    },
-    'ca_wrapped': {
-        'type': 'NSSDB',
-        'handler': NSSWrappedCertDB,
-        'command': 'ipa-custodia-ipa-ca-wrapped',
-        'runas': ca_constants.IPA_CA_UNIX_USER,
-    },
-}
-
-
-def is_ng_ca_server():
-    """True when this server runs the native CA (``ipa-ca.conf`` exists).
-
-    Evaluated per request, so an in-place conversion takes effect without
-    restarting ipa-custodia.
-    """
-    return os.path.isfile(IPA_CA_CONF)
-
-
 def get_dbmap(name):
     """Return the handler map of the key store *name*.
 
     :raises UnknownKeyName:
     """
-    if name in NG_CA_DB_MAP and is_ng_ca_server():
-        return NG_CA_DB_MAP[name]
     try:
         return NAME_DB_MAP[name]
     except KeyError:
@@ -260,15 +240,6 @@ class IPASecStore(CSStore):
             key_handler.import_key(value)
         except Exception as e:  # pylint: disable=broad-except
             log_error('Error storing key "%s": %s' % (key, str(e)))
-
-    def list(self, keyfilter=None):
-        raise NotImplementedError
-
-    def cut(self, key):
-        raise NotImplementedError
-
-    def span(self, key):
-        raise NotImplementedError
 
 
 # backwards compatibility with FreeIPA 4.3 and 4.4.
