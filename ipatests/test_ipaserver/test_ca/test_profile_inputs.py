@@ -14,7 +14,7 @@ import pytest
 
 from cryptography import x509 as crypto_x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 
 from ipaserver.ca import clock as clock_mod
 from ipaserver.ca import codec, errors
@@ -104,6 +104,41 @@ def test_cert_req_input_uid(ctx, make_csr):
     # lists the most specific RDN first)
     assert ctx.request_ext.get('req_subject_name.uid') == 'bob'
     assert ctx.request_ext.get('req_subject_name.cn') == 'Alice'
+
+
+def test_cert_req_input_rsa_key_without_null(ctx, make_csr):
+    """An RSA key without NULL parameters is stored and issued with them
+    (JSS ``CertificateX509Key`` re-encoding, RFC 3279 2.3.1)."""
+    csr_der, key = make_csr('CN=web1.ipa.test,O=IPA.TEST',
+                            dns_names=['web1.ipa.test'])
+    bare = sup.strip_algid_params(sup.spki_of(key))
+    assert bare != sup.spki_of(key)
+    csr_der = sup.resign_csr(csr_der, key, bare)
+    _apply(_input('certReqInputImpl'), ctx,
+           {'cert_request_type': 'pkcs10',
+            'cert_request': sup.pem_csr(csr_der)})
+    # the request (and the signature verified over it) is unchanged
+    assert ctx.csr.der == csr_der
+    assert ctx.csr.spki == bare
+    assert ctx.request_ext.get_bytes('req_key') == sup.spki_of(key)
+    assert ctx.certinfo.public_key_info == sup.spki_of(key)
+
+
+def test_cert_req_input_ec_key_kept(ctx, make_csr):
+    """Other keys are stored as submitted (a compressed point stays)."""
+    csr_der, key = make_csr('CN=web1.ipa.test,O=IPA.TEST',
+                            key=ec.generate_private_key(ec.SECP256R1()))
+    point = key.public_key().public_bytes(
+        serialization.Encoding.X962,
+        serialization.PublicFormat.CompressedPoint)
+    algid = der.split_sequence(sup.spki_of(key))[0]
+    compressed = der.encode_sequence([algid, der.encode_bit_string(point)])
+    csr_der = sup.resign_csr(csr_der, key, compressed)
+    _apply(_input('certReqInputImpl'), ctx,
+           {'cert_request_type': 'pkcs10',
+            'cert_request': sup.pem_csr(csr_der)})
+    assert ctx.request_ext.get_bytes('req_key') == compressed
+    assert ctx.certinfo.public_key_info == compressed
 
 
 def test_cert_req_input_ambiguous_csr(ctx):

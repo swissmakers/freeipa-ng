@@ -444,7 +444,14 @@ def _substitute_checked(text, values, context, forbidden=''):
 
 
 def _substitute_other_name(text, values):
-    """Substitute an ``OtherName`` pattern component by component."""
+    """Substitute an ``OtherName`` pattern component by component.
+
+    In ``(KerberosName)REALM|nameType|comp1,comp2`` a request value fills
+    at most one principal component: ``,`` (the component separator of
+    :func:`_other_name`) is forbidden in it like ``|``, so request data
+    cannot add components (``host`` + ``,evil.test``); a profile that
+    needs several components writes the ``,`` literally in the pattern.
+    """
     if text.startswith('(KerberosName)'):
         pos0 = text.find(')')
         pos1 = text.find('|')
@@ -458,7 +465,7 @@ def _substitute_other_name(text, values):
         name_type = _substitute_checked(text[pos1 + 1:pos2], values,
                                         pattern.CONTEXT_TEXT, '|,')
         components = _substitute_checked(text[pos2 + 1:], values,
-                                         pattern.CONTEXT_TEXT, '|')
+                                         pattern.CONTEXT_TEXT, '|,')
         return '%s%s|%s|%s' % (head, realm, name_type, components)
     if text.startswith('(') and ')' in text and ',' in text:
         pos0 = text.find(')')

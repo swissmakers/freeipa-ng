@@ -13,6 +13,7 @@ NULL parameters, salt length = hash length, default trailer).
 Owner: W1-token.
 """
 
+import hmac
 import logging
 
 from cryptography.hazmat.primitives import hashes, serialization
@@ -456,6 +457,59 @@ def spki_key_bits(spki_der):
     if unused:
         raise errors.ASN1Error("public key BIT STRING with unused bits")
     return oid, params, data
+
+
+def canonical_key(spki):
+    """Return *spki* as JSS ``CertificateX509Key.encode`` writes it.
+
+    Dogtag never copies a request key: ``EnrollProfile.fillPKCS10``
+    stores ``new CertificateX509Key(key).encode()`` as ``req_key`` and
+    ``UserKeyDefault`` re-parses it into the certificate. JSS
+    ``AlgorithmId.derEncode`` writes NULL for absent parameters, so an
+    ``rsaEncryption`` AlgorithmIdentifier without parameters gains the
+    NULL RFC 3279 2.3.1 requires (Go's ``crypto/x509`` rejects RSA keys
+    without it). Only that case is re-encoded: the BIT STRING is kept as
+    is (EC points stay compressed) and other key types are returned
+    unchanged (DSA keys with inherited parameters and ML-DSA must not
+    get a NULL).
+
+    :raises ASN1Error: for a malformed SubjectPublicKeyInfo
+    """
+    spki = bytes(spki)
+    elements = der.split_sequence(spki)
+    if len(elements) != 2:
+        raise errors.ASN1Error("invalid SubjectPublicKeyInfo")
+    algid = der.split_sequence(elements[0])
+    if len(algid) != 1 or \
+            der.read_oid(algid[0]) != constants.OID_RSA_ENCRYPTION:
+        return spki
+    return der.encode_sequence([
+        der.encode_sequence([algid[0], der.encode_null()]), elements[1]])
+
+
+def same_public_key(first, second):
+    """True if two DER SubjectPublicKeyInfos hold the same key.
+
+    The encodings of one key can differ: RSA with or without NULL
+    parameters, EC points compressed or not. Keys cryptography can load
+    are compared in its encoding, other ones as :func:`canonical_key`
+    bytes (constant time).
+    """
+    first, second = (_comparable_key(k) for k in (first, second))
+    return hmac.compare_digest(first, second)
+
+
+def _comparable_key(spki):
+    spki = bytes(spki)
+    try:
+        key = serialization.load_der_public_key(spki)
+    except Exception:  # malformed or unsupported (UnsupportedAlgorithm)
+        try:
+            return canonical_key(spki)
+        except errors.ASN1Error:
+            return spki
+    return key.public_bytes(serialization.Encoding.DER,
+                            serialization.PublicFormat.SubjectPublicKeyInfo)
 
 
 def public_key_info(spki_der):

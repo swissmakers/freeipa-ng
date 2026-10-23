@@ -190,6 +190,37 @@ def test_user_key_default(make_ctx):
     assert values['KEY'].startswith('30:82:01:0A:02:82:01:01:00:')
 
 
+def test_user_key_default_adds_rsa_null(make_ctx, make_csr):
+    """``req_key`` reaches the certificate in the JSS encoding."""
+    ctx = make_ctx()
+    _csr, key = make_csr()
+    spki = sup.spki_of(key)
+    ctx.request_ext.set_bytes('req_key', sup.strip_algid_params(spki))
+    ctx.certinfo.public_key_info = None
+    run('userKeyDefaultImpl', {}, ctx)
+    assert ctx.certinfo.public_key_info == spki
+
+
+def test_canonical_key(make_csr, ca_keypair_factory):
+    _csr, key = make_csr()
+    spki = sup.spki_of(key)
+    # JSS AlgorithmId.derEncode: NULL for absent rsaEncryption parameters
+    assert defaults.canonical_key(sup.strip_algid_params(spki)) == spki
+    assert defaults.canonical_key(spki) == spki
+    assert defaults.canonical_key(bytearray(spki)) == spki
+    ec_spki = sup.spki_of(ca_keypair_factory('ec').private_key)
+    assert defaults.canonical_key(ec_spki) == ec_spki
+    # keys whose parameters must stay absent are not touched
+    ml_dsa = der.encode_sequence([
+        der.encode_sequence([der.encode_oid(constants.OID_ML_DSA_44)]),
+        der.encode_bit_string(b'\x00' * 1312)])
+    assert defaults.canonical_key(ml_dsa) == ml_dsa
+    for bad in (b'\x30\x00', b'\x04\x00',
+                der.encode_sequence([der.encode_sequence([])])):
+        with pytest.raises(errors.ASN1Error):
+            defaults.canonical_key(bad)
+
+
 def test_certificate_version_default(make_ctx):
     ctx = make_ctx()
     run('certificateVersionDefaultImpl', {'certVersionNum': '1'}, ctx)
@@ -499,6 +530,8 @@ def test_san_default_subnet_fails(make_ctx):
     ('OtherName', '(UTF8String)1.3.6.1.4.1.311.20.2.3,$request.x$',
      'a\nb'),
     ('OtherName', '(KerberosName)IPA.TEST|1|$request.x$', 'x|y'),
+    ('OtherName', '(KerberosName)IPA.TEST|1|$request.x$',
+     'host,evil.ipa.test'),
     ('OtherName', '(IA5String)$request.x$,v', '1.2,3'),
 ])
 def test_san_default_injection(make_ctx, name_type, value_pattern, value):

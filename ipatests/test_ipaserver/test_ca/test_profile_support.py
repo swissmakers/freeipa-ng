@@ -18,7 +18,8 @@ import types
 import pytest
 
 from cryptography import x509 as crypto_x509
-from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
 
 from ipaserver.ca import clock as clock_mod
 from ipaserver.ca import errors
@@ -26,6 +27,7 @@ from ipaserver.ca.profile import context, model
 from ipaserver.ca.storage.base import RawEntry
 from ipaserver.ca.storage.profiles import ProfileRecord
 from ipaserver.ca.storage.requests import ExtData
+from ipaserver.ca.x509 import der as x509_der
 from ipaserver.ca.x509.cert import CertInfo
 
 PROFILE_LDIF = 'ldif/o=ipaca.ldif'
@@ -232,6 +234,38 @@ def pem_csr(der):
     body = base64.encodebytes(der).decode('ascii')
     return ('-----BEGIN CERTIFICATE REQUEST-----\n%s'
             '-----END CERTIFICATE REQUEST-----\n' % body)
+
+
+def spki_of(key):
+    """DER SubjectPublicKeyInfo of a cryptography (private) key."""
+    if hasattr(key, 'public_key'):
+        key = key.public_key()
+    return key.public_bytes(serialization.Encoding.DER,
+                            serialization.PublicFormat.SubjectPublicKeyInfo)
+
+
+def strip_algid_params(spki):
+    """*spki* with the AlgorithmIdentifier parameters left out (an RSA
+    key without the NULL of RFC 3279 2.3.1)."""
+    algid, bits = x509_der.split_sequence(spki)
+    oid = x509_der.split_sequence(algid)[0]
+    return x509_der.encode_sequence([x509_der.encode_sequence([oid]), bits])
+
+
+def resign_csr(csr_der, key, spki):
+    """*csr_der* with the SubjectPublicKeyInfo *spki*, signed again with
+    *key* (RSA PKCS #1 v1.5 or ECDSA, SHA-256; the signature algorithm
+    of the request is kept)."""
+    info, algid, _signature = x509_der.split_sequence(csr_der)
+    fields = x509_der.split_sequence(info)
+    fields[2] = spki
+    info = x509_der.encode_sequence(fields)
+    if isinstance(key, rsa.RSAPrivateKey):
+        signature = key.sign(info, padding.PKCS1v15(), hashes.SHA256())
+    else:
+        signature = key.sign(info, ec.ECDSA(hashes.SHA256()))
+    return x509_der.encode_sequence(
+        [info, algid, x509_der.encode_bit_string(signature)])
 
 
 # ---------------------------------------------------------------------------

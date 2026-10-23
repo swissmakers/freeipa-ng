@@ -257,6 +257,12 @@ def test_dns_name_validation(name, wildcard, valid):
      'a\x00b'),
     ('OtherName', '(KerberosName)$request.x$|1|HTTP', 'EVIL|2|x'),
     ('OtherName', '(KerberosName)IPA.TEST|1|$request.x$', 'a|b'),
+    # a value fills one principal component, it cannot add components
+    ('OtherName', '(KerberosName)IPA.TEST|1|$request.x$',
+     'host,evil.ipa.test'),
+    ('OtherName', '(KerberosName)IPA.TEST|1|$request.x$', 'krbtgt,IPA.TEST'),
+    ('OtherName', '(KerberosName)IPA.TEST|1|HTTP,$request.x$', 'a,b'),
+    ('OtherName', '(KerberosName)IPA.TEST|$request.x$|HTTP', '1,x'),
     ('OtherName', '(PrintableString)$request.x$,v', '1.2.3,7'),
     ('OtherName', '(Any)1.2.3,$request.x$', '0101,ff'),
 ])
@@ -278,3 +284,33 @@ def test_general_name_substitution():
     # an unresolved token stays (the default then skips the name)
     assert gn.substitute_value('DNSName', '$request.missing$', {}) == \
         '$request.missing$'
+
+
+def _principal_components(gn_der):
+    """Principal name components of a KRB5PrincipalName OtherName."""
+    decoded = _decode_gn(gn_der)
+    assert decoded.type_id.dotted_string == constants.OID_KRB5_PRINCIPAL_NAME
+    _realm, principal = der.split_sequence(decoded.value)
+    principal_name = der.read_single(principal).content(principal)
+    _name_type, strings = der.split_sequence(principal_name)
+    sequence = der.read_single(strings).content(strings)
+    return [der.read_single(c).content(c).decode('ascii')
+            for c in der.split_sequence(sequence)]
+
+
+def test_kerberos_name_substitution_components():
+    """Separators written in the pattern still build several components,
+    each request value fills exactly one."""
+    pattern_ = '(KerberosName)IPA.TEST|1|host,$request.h$'
+    value = gn.substitute_value('OtherName', pattern_,
+                                {'h': 'web1.ipa.test'})
+    assert value == '(KerberosName)IPA.TEST|1|host,web1.ipa.test'
+    assert _principal_components(gn.parse_general_name(
+        'OtherName:' + value)) == ['host', 'web1.ipa.test']
+    value = gn.substitute_value(
+        'OtherName', '(KerberosName)IPA.TEST|1|$request.u$', {'u': 'alice'})
+    assert _principal_components(gn.parse_general_name(
+        'OtherName:' + value)) == ['alice']
+    with pytest.raises(errors.PolicyRejected):
+        gn.substitute_value('OtherName', pattern_,
+                            {'h': 'web1.ipa.test,extra'})

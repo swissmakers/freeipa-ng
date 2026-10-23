@@ -200,6 +200,45 @@ def test_allowed_dogtag_semantics():
         algorithms.allowed(None, allowed)
 
 
+def _spki(public_key):
+    return public_key.public_bytes(
+        serialization.Encoding.DER,
+        serialization.PublicFormat.SubjectPublicKeyInfo)
+
+
+def test_canonical_key_and_same_public_key():
+    """``canonical_key``: the JSS encoding (rsaEncryption gains NULL
+    parameters, nothing else changes); ``same_public_key`` compares keys
+    across encodings (CRYPTO-2, shared by profile and ACME)."""
+    rsa_key = rsa.generate_private_key(65537, 2048).public_key()
+    spki = _spki(rsa_key)
+    algid, bits = der.split_sequence(spki)
+    oid = der.split_sequence(algid)[0]
+    bare = der.encode_sequence([der.encode_sequence([oid]), bits])
+    assert algorithms.canonical_key(bare) == spki
+    assert algorithms.canonical_key(memoryview(spki)) == spki
+    ec_key = ec.generate_private_key(ec.SECP256R1()).public_key()
+    ec_algid, _ec_bits = der.split_sequence(_spki(ec_key))
+    compressed = der.encode_sequence([ec_algid, der.encode_bit_string(
+        ec_key.public_bytes(serialization.Encoding.X962,
+                            serialization.PublicFormat.CompressedPoint))])
+    # EC points stay as they are
+    assert algorithms.canonical_key(compressed) == compressed
+    mldsa = der.encode_sequence([
+        der.encode_sequence([der.encode_oid(constants.OID_ML_DSA_65)]),
+        der.encode_bit_string(b'\x01' * 1952)])
+    assert algorithms.canonical_key(mldsa) == mldsa
+    with pytest.raises(errors.ASN1Error):
+        algorithms.canonical_key(b'\x30\x00')
+    assert algorithms.same_public_key(spki, bare)
+    assert algorithms.same_public_key(_spki(ec_key), compressed)
+    assert algorithms.same_public_key(mldsa, bytearray(mldsa))
+    other = _spki(rsa.generate_private_key(65537, 2048).public_key())
+    assert not algorithms.same_public_key(spki, other)
+    assert not algorithms.same_public_key(spki, compressed)
+    assert not algorithms.same_public_key(b'\x30\x00', spki)
+
+
 def test_public_key_info():
     rsa_key = rsa.generate_private_key(65537, 3072).public_key()
     info = algorithms.public_key_info(rsa_key.public_bytes(
