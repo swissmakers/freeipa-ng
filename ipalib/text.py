@@ -134,12 +134,7 @@ forms, see `NGettextFactory` and `NGettext`.
 
 import gettext
 
-import six
-
 from ipalib.request import context
-
-if six.PY3:
-    unicode = str
 
 
 def create_translation(key):
@@ -211,7 +206,6 @@ class LazyText:
         return other + ConcatenatedLazyText(self)
 
 
-@six.python_2_unicode_compatible
 class Gettext(LazyText):
     """
     Deferred translation using ``gettext.ugettext()``.
@@ -287,29 +281,25 @@ class Gettext(LazyText):
             t = context.__dict__[self.key]
         else:
             t = create_translation(self.key)
-        if six.PY2:
-            return t.ugettext(self.msg)
-        else:
-            return t.gettext(self.msg)
+        return t.gettext(self.msg)
 
     def __str__(self):
-        return unicode(self.as_unicode())
+        return str(self.as_unicode())
 
     def __json__(self):
-        return unicode(self)
+        return str(self)
 
     def __mod__(self, kw):
-        return unicode(self) % kw
+        return str(self) % kw
 
     def format(self, *args, **kwargs):
-        return unicode(self).format(*args, **kwargs)
+        return str(self).format(*args, **kwargs)
 
     def expandtabs(self, tabsize=8):
         """Compatibility for sphinx prepare_docstring()"""
         return str(self).expandtabs(tabsize)
 
 
-@six.python_2_unicode_compatible
 class FixMe(Gettext):
     """
     Non-translated place-holder for UI labels.
@@ -480,13 +470,9 @@ class NGettext(LazyText):
             t = context.__dict__[self.key]
         else:
             t = create_translation(self.key)
-        if six.PY2:
-            return t.ungettext(self.singular, self.plural, count)
-        else:
-            return t.ngettext(self.singular, self.plural, count)
+        return t.ngettext(self.singular, self.plural, count)
 
 
-@six.python_2_unicode_compatible
 class ConcatenatedLazyText:
     """Concatenation of multiple strings, or any objects convertible to unicode
 
@@ -503,16 +489,16 @@ class ConcatenatedLazyText:
         return '%s(%r)' % (self.__class__.__name__, self.components)
 
     def __str__(self):
-        return u''.join(unicode(c) for c in self.components)
+        return u''.join(str(c) for c in self.components)
 
     def __json__(self):
-        return unicode(self)
+        return str(self)
 
     def __mod__(self, kw):
-        return unicode(self) % kw
+        return str(self) % kw
 
     def format(self, *args, **kwargs):
-        return unicode(self).format(*args, **kwargs)
+        return str(self).format(*args, **kwargs)
 
     def __add__(self, other):
         if isinstance(other, ConcatenatedLazyText):

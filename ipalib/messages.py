@@ -29,19 +29,13 @@ range, so that it does not clash with PublicError numbers.
 Messages also have the 'type' argument, set to one of 'debug', 'info',
 'warning', 'error'. This determines the severity of the message.
 """
-from __future__ import print_function
 
 from inspect import isclass
-
-import six
 
 from ipalib.constants import TYPE_ERROR
 from ipalib.text import _ as ugettext
 from ipalib.text import Gettext, NGettext
 from ipalib.capabilities import client_has_capability
-
-if six.PY3:
-    unicode = str
 
 def add_message(version, result, message):
     if client_has_capability(version, 'messages'):
@@ -52,7 +46,7 @@ def process_message_arguments(obj, format=None, message=None, **kw):
     for key, value in kw.items():
         if not isinstance(value, int):
             try:
-                kw[key] = unicode(value)
+                kw[key] = str(value)
             except UnicodeError:
                 pass
     obj.kw = kw
@@ -78,18 +72,18 @@ def process_message_arguments(obj, format=None, message=None, **kw):
         if 'instructions' in kw:
             def convert_instructions(value):
                 if isinstance(value, list):
-                    result = u'\n'.join(unicode(line) for line in value)
+                    result = u'\n'.join(str(line) for line in value)
                     return result
                 return value
-            instructions = u'\n'.join((unicode(_('Additional instructions:')),
+            instructions = u'\n'.join((str(_('Additional instructions:')),
                                     convert_instructions(kw['instructions'])))
             obj.strerror = u'\n'.join((obj.strerror, instructions))
     else:
         if isinstance(message, (Gettext, NGettext)):
-            message = unicode(message)
-        elif type(message) is not unicode:
+            message = str(message)
+        elif type(message) is not str:
             raise TypeError(
-                TYPE_ERROR % ('message', unicode, message, type(message))
+                TYPE_ERROR % ('message', str, message, type(message))
             )
         obj.forwarded = True
         obj.msg = message
@@ -122,8 +116,8 @@ class PublicMessage(UserWarning):
     def to_dict(self):
         """Export this message to a dict that can be sent through RPC"""
         return dict(
-            type=unicode(self.type),
-            name=unicode(type(self).__name__),
+            type=str(self.type),
+            name=str(type(self).__name__),
             message=self.strerror,
             code=self.errno,
             data=self.kw,

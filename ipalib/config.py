@@ -28,15 +28,12 @@ of the process.
 
 For the per-request thread-local information, see `ipalib.request`.
 """
-from __future__ import absolute_import
 
 import os
 from os import path
 import sys
 from urllib.parse import urlparse, urlunparse
 from configparser import RawConfigParser, ParsingError
-
-import six
 
 from ipaplatform.tasks import tasks
 from ipapython.dn import DN
@@ -48,9 +45,6 @@ from ipalib.constants import (
     USER_CACHE_PATH
 )
 from ipalib import errors
-
-if six.PY3:
-    unicode = str
 
 
 class Env:
@@ -268,7 +262,7 @@ class Env:
                 value = int(value)
             elif key == 'basedn':
                 value = DN(value)
-        if type(value) not in (unicode, int, float, bool, type(None), DN):
+        if type(value) not in (str, int, float, bool, type(None), DN):
             raise TypeError(key, value)
         object.__setattr__(self, key, value)
         # pylint: disable=no-member

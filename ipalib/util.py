@@ -21,15 +21,11 @@
 Various utility functions.
 """
 
-from __future__ import (
-    absolute_import,
-    print_function,
-)
-
 import logging
 import os
 import socket
 import re
+import reprlib
 import decimal
 import dns
 import encodings
@@ -37,19 +33,13 @@ import sys
 import ssl
 import shutil
 import subprocess
+from http.client import HTTPSConnection
 
 import netaddr
 from dns import rdatatype
 from dns.exception import DNSException
 from dns.resolver import NXDOMAIN
 from netaddr.core import AddrFormatError
-import six
-
-try:
-    from httplib import HTTPSConnection
-except ImportError:
-    # Python 3
-    from http.client import HTTPSConnection
 
 from ipalib import errors, messages
 from ipalib.constants import (
@@ -73,14 +63,6 @@ from ipapython.dnsutil import (
 from ipapython.admintool import ScriptError
 from ipapython.kerberos import Principal
 
-if sys.version_info >= (3, 2):
-    import reprlib
-else:
-    reprlib = None
-
-if six.PY3:
-    unicode = str
-
 _IPA_CLIENT_SYSRESTORE = "/var/lib/ipa-client/sysrestore"
 _IPA_DEFAULT_CONF = "/etc/ipa/default.conf"
 
@@ -92,10 +74,8 @@ def json_serialize(obj):
         return [json_serialize(o) for o in obj]
     if isinstance(obj, dict):
         return {k: json_serialize(v) for (k, v) in obj.items()}
-    if isinstance(obj, (int, bool, float, unicode, type(None))):
+    if isinstance(obj, (int, bool, float, str, type(None))):
         return obj
-    if isinstance(obj, str):
-        return obj.decode('utf-8')
     if isinstance(obj, (decimal.Decimal, DN)):
         return str(obj)
     if not callable(getattr(obj, '__json__', None)):
@@ -137,15 +117,15 @@ def normalize_name(name):
     result = dict()
     components = name.split('@')
     if len(components) == 2:
-        result['domain'] = unicode(components[1]).lower()
-        result['name'] = unicode(components[0]).lower()
+        result['domain'] = str(components[1]).lower()
+        result['name'] = str(components[0]).lower()
     else:
         components = name.split('\\')
         if len(components) == 2:
-            result['flatname'] = unicode(components[0]).lower()
-            result['name'] = unicode(components[1]).lower()
+            result['flatname'] = str(components[0]).lower()
+            result['name'] = str(components[1]).lower()
         else:
-            result['name'] = unicode(name).lower()
+            result['name'] = str(name).lower()
     return result
 
 def isvalid_base64(data):
@@ -1118,7 +1098,7 @@ def hostname_validator(ugettext, value, maxlen=255):
     try:
         validate_hostname(value, maxlen=maxlen)
     except ValueError as e:
-        return _('invalid domain-name: %s') % unicode(e)
+        return _('invalid domain-name: %s') % str(e)
 
     return None
 
@@ -1402,34 +1382,32 @@ def open_in_pager(data, pager):
         pass
 
 
-if reprlib is not None:
-    class APIRepr(reprlib.Repr):
-        builtin_types = {
-            bool, int, float,
-            str, bytes,
-            dict, tuple, list, set, frozenset,
-            type(None),
-        }
+class APIRepr(reprlib.Repr):
+    builtin_types = {
+        bool, int, float,
+        str, bytes,
+        dict, tuple, list, set, frozenset,
+        type(None),
+    }
 
-        def __init__(self):
-            super(APIRepr, self).__init__()
-            # no limitation
-            for k, v in self.__dict__.items():
-                if isinstance(v, int):
-                    setattr(self, k, sys.maxsize)
+    def __init__(self):
+        super(APIRepr, self).__init__()
+        # no limitation
+        for k, v in self.__dict__.items():
+            if isinstance(v, int):
+                setattr(self, k, sys.maxsize)
 
-        def repr_str(self, x, level):
-            """Output with u'' prefix"""
-            return 'u' + repr(x)
+    def repr_str(self, x, level):
+        """Output with u'' prefix"""
+        return 'u' + repr(x)
 
-        def repr_type(self, x, level):
-            if x is str:
-                return "<type 'unicode'>"
-            if x in self.builtin_types:
-                return "<type '{}'>".format(x.__name__)
-            else:
-                return repr(x)
+    def repr_type(self, x, level):
+        if x is str:
+            return "<type 'unicode'>"
+        if x in self.builtin_types:
+            return "<type '{}'>".format(x.__name__)
+        else:
+            return repr(x)
 
-    apirepr = APIRepr().repr
-else:
-    apirepr = repr
+
+apirepr = APIRepr().repr
