@@ -33,7 +33,8 @@ Feature: Login page
     Then I should be on "login" page
 
     When I log in as "jdoe" with password "NewSecret123"
-    Then I should be on "active-users" page
+    # self-service users land on their own user page (legacy on_profile)
+    Then I should be on "active-users/jdoe" page
 
   @cleanup
   Scenario: Delete user "jdoe"

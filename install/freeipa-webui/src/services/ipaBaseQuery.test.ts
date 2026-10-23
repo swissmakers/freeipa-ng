@@ -118,6 +118,24 @@ describe("ipaBaseQuery: API version", () => {
     }
   });
 
+  it("probes once and falls back to env.api_version without a parsable ping", async () => {
+    server = mockIpaServer({
+      handlers: {
+        ping: () => ({ summary: "something else" }),
+        user_find: () => findOutput([]),
+      },
+    });
+    const store = newStore();
+    await store.dispatch(testApi.endpoints.testUserFind.initiate("a"));
+    await store.dispatch(testApi.endpoints.testUserFind.initiate("b"));
+    expect(server.callsOf("ping")).toHaveLength(1);
+    // adminMetadata() has environment.api_version 2.257
+    expect(server.callsOf("user_find").map((c) => c.version)).toEqual([
+      "2.257",
+      "2.257",
+    ]);
+  });
+
   it("applyApiVersion never mutates the request and removes unknown versions", () => {
     const args = {
       url: "ipa/session/json",

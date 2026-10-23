@@ -16,6 +16,8 @@ type ReloadReason = "server-version" | "principal";
 
 interface SessionState {
   apiVersion?: string;
+  /** ping was answered (even if its summary had no parsable version). */
+  apiVersionProbed: boolean;
   serverVersion?: string;
   principal?: string;
   loggingOut: boolean;
@@ -23,6 +25,7 @@ interface SessionState {
 }
 
 const initialState = (): SessionState => ({
+  apiVersionProbed: false,
   loggingOut: false,
   reloading: false,
 });
@@ -41,7 +44,10 @@ export const getDetectedApiVersion = () => state.apiVersion;
 
 export const setDetectedApiVersion = (version: string | undefined) => {
   state.apiVersion = version;
+  state.apiVersionProbed = true;
 };
+
+export const isApiVersionProbed = () => state.apiVersionProbed;
 
 /** "IPA server version 4.13.4. API version 2.257" -> "2.257" */
 export const parseApiVersionFromPing = (summary: unknown) => {

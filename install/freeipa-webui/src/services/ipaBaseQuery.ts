@@ -31,6 +31,7 @@ import { reauthRequested } from "src/store/Global/session-slice";
 import { toIpaRpcQueryError, isIpaRpcErrorObject } from "./rpcErrors";
 import {
   getDetectedApiVersion,
+  isApiVersionProbed,
   isLoggingOut,
   parseApiVersionFromPing,
   setDetectedApiVersion,
@@ -218,7 +219,9 @@ const ensureApiVersion = (
   api: BaseQueryApi,
   options: IpaBaseQueryExtraOptions
 ): Promise<RawResult | undefined> => {
-  if (getDetectedApiVersion()) return Promise.resolve(undefined);
+  if (getDetectedApiVersion() || isApiVersionProbed()) {
+    return Promise.resolve(undefined);
+  }
   if (!versionInFlight) {
     versionInFlight = (async () => {
       let result = await raw(PING_ARGS, api, {});
@@ -233,7 +236,8 @@ const ensureApiVersion = (
         const version = isRecord(ping)
           ? parseApiVersionFromPing(ping.summary)
           : undefined;
-        if (version) setDetectedApiVersion(version);
+        // probe once; without a parsable version the fallbacks apply
+        setDetectedApiVersion(version);
       }
       return undefined;
     })().finally(() => {
