@@ -1,1 +1,262 @@
-{}
+{
+  "types": {
+    "standard": "Standard",
+    "symmetric": "Symmetric",
+    "asymmetric": "Asymmetric"
+  },
+  "containerKinds": {
+    "user": "User",
+    "service": "Service",
+    "shared": "Shared"
+  },
+  "containerLabel": {
+    "own": "My vaults",
+    "shared": "Shared vaults",
+    "user": "User {{name}}",
+    "service": "Service {{name}}"
+  },
+  "fields": {
+    "cn": "Vault name",
+    "container": "Vault container",
+    "containerType": "Vault container",
+    "description": "Description",
+    "type": "Vault type",
+    "username": "User",
+    "service": "Service",
+    "salt": "Salt",
+    "publicKey": "Public key",
+    "password": "Vault password",
+    "passwordVerify": "Verify password"
+  },
+  "list": {
+    "searchAria": "Search vaults",
+    "tableAria": "{{title}} table",
+    "select": "Select",
+    "selectAll": "Select all vaults on this page",
+    "selectRow": "Select {{name}}",
+    "emptyTitle": "No vaults found",
+    "emptyBody": "There are no vaults here yet, or none match the search.",
+    "moreActions": "More actions",
+    "containerAction": "Vault container"
+  },
+  "add": {
+    "title": "Add vault",
+    "usernameHint": "Leave empty to create the vault in your own container.",
+    "nameInvalid": "Use only letters, numbers, \"_\", \".\" and \"-\".",
+    "success": "Vault \"{{name}}\" added",
+    "initialArchiveFailed": "The vault was added, but its initial empty secret could not be stored: {{error}}",
+    "typeInfo": {
+      "standard": "Standard vaults are protected by the server only: administrators with access to the KRA can read their content.",
+      "symmetric": "The secret is encrypted in the browser with a key derived from the vault password. The password is never sent to the server and cannot be recovered.",
+      "asymmetric": "The secret is encrypted in the browser with this public key. Only the holder of the private key can read it."
+    }
+  },
+  "delete": {
+    "title": "Delete vaults",
+    "question_one": "Are you sure you want to delete this vault?",
+    "question_other": "Are you sure you want to delete these {{count}} vaults?",
+    "secretWarning": "The secrets stored in them are deleted as well.",
+    "tableAria": "Vaults to delete",
+    "success_one": "{{count}} vault deleted",
+    "success_other": "{{count}} vaults deleted"
+  },
+  "details": {
+    "titlePrefix": "Vault:",
+    "tabsAria": "Vault details",
+    "notFound": "Vault \"{{name}}\" not found",
+    "tabs": {
+      "settings": "Settings",
+      "members": "Members",
+      "owners": "Owners",
+      "secret": "Secret"
+    }
+  },
+  "settings": {
+    "saved": "Vault \"{{name}}\" modified",
+    "saltHint": "A new salt is set when the vault password is changed.",
+    "publicKeyHint": "Use \"Change key pair\" to replace the key; the secret is stored again with the new key."
+  },
+  "members": {
+    "kinds": {
+      "user": "User",
+      "group": "User group",
+      "service": "Service"
+    },
+    "tabs": {
+      "user": "Users",
+      "group": "User groups",
+      "service": "Services"
+    },
+    "relationsTitle": {
+      "member": "Members",
+      "owner": "Owners"
+    },
+    "search": {
+      "user": "Search users",
+      "group": "Search user groups",
+      "service": "Search services"
+    },
+    "tableAria": {
+      "member": "Members: {{kinds}}",
+      "owner": "Owners: {{kinds}}"
+    },
+    "selectAll": "Select all entries on this page",
+    "empty": {
+      "user": "No users",
+      "group": "No user groups",
+      "service": "No services"
+    },
+    "available": {
+      "user": "Available users",
+      "group": "Available user groups",
+      "service": "Available services"
+    },
+    "chosen": {
+      "user": "Users to add",
+      "group": "User groups to add",
+      "service": "Services to add"
+    },
+    "addTitle": {
+      "member": {
+        "user": "Add users to the members of {{name}}",
+        "group": "Add user groups to the members of {{name}}",
+        "service": "Add services to the members of {{name}}"
+      },
+      "owner": {
+        "user": "Add users to the owners of {{name}}",
+        "group": "Add user groups to the owners of {{name}}",
+        "service": "Add services to the owners of {{name}}"
+      }
+    },
+    "removeTitle": {
+      "member": {
+        "user": "Remove users from the members of {{name}}",
+        "group": "Remove user groups from the members of {{name}}",
+        "service": "Remove services from the members of {{name}}"
+      },
+      "owner": {
+        "user": "Remove users from the owners of {{name}}",
+        "group": "Remove user groups from the owners of {{name}}",
+        "service": "Remove services from the owners of {{name}}"
+      }
+    },
+    "removeQuestion": "Are you sure you want to remove the following entries?",
+    "added_one": "{{count}} entry added",
+    "added_other": "{{count}} entries added",
+    "removed_one": "{{count}} entry removed",
+    "removed_other": "{{count}} entries removed",
+    "failed": "Not changed: {{items}}"
+  },
+  "dualList": {
+    "searchAria": "Search available entries",
+    "searchPlaceholder": "Search",
+    "status": "{{selected}} of {{total}} selected",
+    "addSelected": "Add selected",
+    "addAll": "Add all",
+    "removeAll": "Remove all",
+    "removeSelected": "Remove selected"
+  },
+  "principalInput": {
+    "clear": "Clear",
+    "noResults": "No matching entries"
+  },
+  "keyInput": {
+    "loadFile": "Load from file",
+    "fileTooLarge": "The file is too large for a key.",
+    "fileReadFailed": "The file could not be read.",
+    "privateHint": "The private key is only used in this browser. It is not sent to the server."
+  },
+  "secret": {
+    "typeInfo": {
+      "standard": "Standard vault: the secret is protected by the server only. Administrators with access to the KRA can read it.",
+      "symmetric": "Symmetric vault: the secret is encrypted in this browser with a key derived from the vault password. The password never leaves the browser.",
+      "asymmetric": "Asymmetric vault: the secret is encrypted in this browser with the vault public key. Retrieving it needs the private key, which is used only in this browser."
+    },
+    "transportInfo": "Data sent to or received from the KRA is also encrypted with a one-time session key for the KRA transport certificate. Secrets are compatible with ipa vault-archive and ipa vault-retrieve.",
+    "archiveTitle": "Store a secret",
+    "retrieveTitle": "Retrieve the secret",
+    "source": "Source",
+    "sourceText": "Text",
+    "sourceFile": "File",
+    "data": "Secret",
+    "file": "File",
+    "chooseFile": "Choose file",
+    "noFile": "No file chosen",
+    "fileChosen": "{{name}} ({{size}} bytes)",
+    "archivePasswordHint": "If the vault already holds a secret, the password is checked against it.",
+    "archive": "Archive",
+    "retrieve": "Retrieve",
+    "archived": "Secret stored in vault \"{{name}}\"",
+    "confirmTitle": "Replace the secret?",
+    "confirmBody": "The current secret of vault \"{{name}}\" is replaced and cannot be restored.",
+    "privateKey": "Private key",
+    "retrieved": "Retrieved secret",
+    "empty": "The vault holds an empty secret.",
+    "binary": "Binary data ({{size}} bytes). Download it to use it.",
+    "noData": "This vault holds no secret yet.",
+    "copied": "Secret copied to the clipboard",
+    "hide": "Hide"
+  },
+  "changeKey": {
+    "passwordAction": "Change password",
+    "keyAction": "Change key pair",
+    "passwordTitle": "Change the password of vault {{name}}",
+    "keyTitle": "Change the key pair of vault {{name}}",
+    "oldPassword": "Current password",
+    "newPassword": "New password",
+    "oldPrivateKey": "Current private key",
+    "newPublicKey": "New public key",
+    "discardPassword": "I do not know the current password",
+    "discardKey": "I do not have the current private key",
+    "discardHint": "The stored secret is then replaced by an empty one.",
+    "submit": "Change",
+    "passwordChanged": "Vault password changed",
+    "keyChanged": "Vault key pair changed"
+  },
+  "container": {
+    "titlePrefix": "Vault container:",
+    "tabsAria": "Vault container details",
+    "tabs": {
+      "vaults": "Vaults"
+    },
+    "vaultsAria": "Vaults of {{name}}",
+    "missingTitle": "This container does not exist yet",
+    "missingBody": "A vault container is created together with its first vault.",
+    "delete": "Delete container",
+    "deleteTitle": "Delete vault container",
+    "deleteQuestion": "Are you sure you want to delete the vault container \"{{name}}\"? Only empty containers can be deleted.",
+    "deleted": "Vault container \"{{name}}\" deleted"
+  },
+  "config": {
+    "kraStatus": "Key Recovery Authority",
+    "kraEnabled": "Enabled",
+    "kraDisabled": "Not enabled",
+    "unknown": "Unknown",
+    "kraServers": "IPA KRA servers",
+    "wrappingAlgorithms": "Transport wrapping algorithms",
+    "defaultAlgorithm": "{{name}} (default)",
+    "transportCert": "Transport certificate",
+    "copied": "Transport certificate copied to the clipboard"
+  },
+  "errors": {
+    "loadFailed": "Cannot load the data",
+    "kraDisabledTitle": "Vaults are not available",
+    "kraDisabled": "The Key Recovery Authority (KRA) is not enabled on any IPA server.",
+    "passwordMismatch": "The passwords do not match."
+  },
+  "crypto": {
+    "noWebCrypto": "This browser does not provide WebCrypto here (a secure HTTPS connection is required). Use ipa vault-archive and ipa vault-retrieve instead.",
+    "invalidCertificate": "The KRA transport certificate cannot be read.",
+    "unsupportedKey": "The KRA transport key is not supported (RSA with at least 2048 bits is required).",
+    "invalidPublicKey": "This is not a valid RSA public key in PEM format (at least 2048 bits).",
+    "privateKeyGiven": "This is a private key. Enter the public key; the private key must never be stored on the server.",
+    "invalidPrivateKey": "This is not a valid RSA private key in PEM format.",
+    "encryptedPrivateKey": "Encrypted private keys are not supported. Decrypt the key first or use ipa vault-retrieve.",
+    "invalidCredentials": "Invalid credentials: the password or private key does not match this vault.",
+    "invalidData": "The data received from the KRA cannot be decoded.",
+    "dataTooLarge": "The secret is larger than 1 MiB, the size limit of vaults.",
+    "unsupportedWrapping": "The server does not support AES transport wrapping, which the browser needs. Use the ipa command line tool.",
+    "missingSalt": "The vault has no salt. Use the ipa command line tool for this vault.",
+    "missingPublicKey": "The vault has no public key. Use the ipa command line tool for this vault."
+  }
+}

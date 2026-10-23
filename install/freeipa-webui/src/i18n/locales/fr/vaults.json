@@ -1,1 +1,262 @@
-{}
+{
+  "types": {
+    "standard": "Standard",
+    "symmetric": "Symétrique",
+    "asymmetric": "Asymétrique"
+  },
+  "containerKinds": {
+    "user": "Utilisateur",
+    "service": "Service",
+    "shared": "Partagé"
+  },
+  "containerLabel": {
+    "own": "Mes coffres",
+    "shared": "Coffres partagés",
+    "user": "Utilisateur {{name}}",
+    "service": "Service {{name}}"
+  },
+  "fields": {
+    "cn": "Nom du coffre",
+    "container": "Conteneur de coffres",
+    "containerType": "Conteneur de coffres",
+    "description": "Description",
+    "type": "Type de coffre",
+    "username": "Utilisateur",
+    "service": "Service",
+    "salt": "Sel",
+    "publicKey": "Clé publique",
+    "password": "Mot de passe du coffre",
+    "passwordVerify": "Confirmer le mot de passe"
+  },
+  "list": {
+    "searchAria": "Rechercher des coffres",
+    "tableAria": "Tableau {{title}}",
+    "select": "Sélectionner",
+    "selectAll": "Sélectionner tous les coffres de cette page",
+    "selectRow": "Sélectionner {{name}}",
+    "emptyTitle": "Aucun coffre trouvé",
+    "emptyBody": "Il n'y a pas encore de coffre ici, ou aucun ne correspond à la recherche.",
+    "moreActions": "Plus d'actions",
+    "containerAction": "Conteneur de coffres"
+  },
+  "add": {
+    "title": "Ajouter un coffre",
+    "usernameHint": "Laisser vide pour créer le coffre dans votre propre conteneur.",
+    "nameInvalid": "Utilisez uniquement des lettres, des chiffres, « _ », « . » et « - ».",
+    "success": "Coffre « {{name}} » ajouté",
+    "initialArchiveFailed": "Le coffre a été ajouté, mais son secret initial vide n'a pas pu être enregistré : {{error}}",
+    "typeInfo": {
+      "standard": "Les coffres standard ne sont protégés que par le serveur : les administrateurs ayant accès au KRA peuvent lire leur contenu.",
+      "symmetric": "Le secret est chiffré dans le navigateur avec une clé dérivée du mot de passe du coffre. Le mot de passe n'est jamais envoyé au serveur et ne peut pas être récupéré.",
+      "asymmetric": "Le secret est chiffré dans le navigateur avec cette clé publique. Seul le détenteur de la clé privée peut le lire."
+    }
+  },
+  "delete": {
+    "title": "Supprimer des coffres",
+    "question_one": "Voulez-vous vraiment supprimer ce coffre ?",
+    "question_other": "Voulez-vous vraiment supprimer ces {{count}} coffres ?",
+    "secretWarning": "Les secrets qu'ils contiennent sont également supprimés.",
+    "tableAria": "Coffres à supprimer",
+    "success_one": "{{count}} coffre supprimé",
+    "success_other": "{{count}} coffres supprimés"
+  },
+  "details": {
+    "titlePrefix": "Coffre :",
+    "tabsAria": "Détails du coffre",
+    "notFound": "Coffre « {{name}} » introuvable",
+    "tabs": {
+      "settings": "Paramètres",
+      "members": "Membres",
+      "owners": "Propriétaires",
+      "secret": "Secret"
+    }
+  },
+  "settings": {
+    "saved": "Coffre « {{name}} » modifié",
+    "saltHint": "Un nouveau sel est défini lors du changement du mot de passe du coffre.",
+    "publicKeyHint": "Utilisez « Changer la paire de clés » pour remplacer la clé ; le secret est alors enregistré à nouveau avec la nouvelle clé."
+  },
+  "members": {
+    "kinds": {
+      "user": "Utilisateur",
+      "group": "Groupe d'utilisateurs",
+      "service": "Service"
+    },
+    "tabs": {
+      "user": "Utilisateurs",
+      "group": "Groupes d'utilisateurs",
+      "service": "Services"
+    },
+    "relationsTitle": {
+      "member": "Membres",
+      "owner": "Propriétaires"
+    },
+    "search": {
+      "user": "Rechercher des utilisateurs",
+      "group": "Rechercher des groupes d'utilisateurs",
+      "service": "Rechercher des services"
+    },
+    "tableAria": {
+      "member": "Membres : {{kinds}}",
+      "owner": "Propriétaires : {{kinds}}"
+    },
+    "selectAll": "Sélectionner toutes les entrées de cette page",
+    "empty": {
+      "user": "Aucun utilisateur",
+      "group": "Aucun groupe d'utilisateurs",
+      "service": "Aucun service"
+    },
+    "available": {
+      "user": "Utilisateurs disponibles",
+      "group": "Groupes d'utilisateurs disponibles",
+      "service": "Services disponibles"
+    },
+    "chosen": {
+      "user": "Utilisateurs à ajouter",
+      "group": "Groupes d'utilisateurs à ajouter",
+      "service": "Services à ajouter"
+    },
+    "addTitle": {
+      "member": {
+        "user": "Ajouter des utilisateurs aux membres de {{name}}",
+        "group": "Ajouter des groupes d'utilisateurs aux membres de {{name}}",
+        "service": "Ajouter des services aux membres de {{name}}"
+      },
+      "owner": {
+        "user": "Ajouter des utilisateurs aux propriétaires de {{name}}",
+        "group": "Ajouter des groupes d'utilisateurs aux propriétaires de {{name}}",
+        "service": "Ajouter des services aux propriétaires de {{name}}"
+      }
+    },
+    "removeTitle": {
+      "member": {
+        "user": "Retirer des utilisateurs des membres de {{name}}",
+        "group": "Retirer des groupes d'utilisateurs des membres de {{name}}",
+        "service": "Retirer des services des membres de {{name}}"
+      },
+      "owner": {
+        "user": "Retirer des utilisateurs des propriétaires de {{name}}",
+        "group": "Retirer des groupes d'utilisateurs des propriétaires de {{name}}",
+        "service": "Retirer des services des propriétaires de {{name}}"
+      }
+    },
+    "removeQuestion": "Voulez-vous vraiment retirer les entrées suivantes ?",
+    "added_one": "{{count}} entrée ajoutée",
+    "added_other": "{{count}} entrées ajoutées",
+    "removed_one": "{{count}} entrée retirée",
+    "removed_other": "{{count}} entrées retirées",
+    "failed": "Non modifié : {{items}}"
+  },
+  "dualList": {
+    "searchAria": "Rechercher des entrées disponibles",
+    "searchPlaceholder": "Rechercher",
+    "status": "{{selected}} sur {{total}} sélectionné(s)",
+    "addSelected": "Ajouter la sélection",
+    "addAll": "Tout ajouter",
+    "removeAll": "Tout retirer",
+    "removeSelected": "Retirer la sélection"
+  },
+  "principalInput": {
+    "clear": "Effacer",
+    "noResults": "Aucune entrée correspondante"
+  },
+  "keyInput": {
+    "loadFile": "Charger depuis un fichier",
+    "fileTooLarge": "Le fichier est trop volumineux pour une clé.",
+    "fileReadFailed": "Le fichier n'a pas pu être lu.",
+    "privateHint": "La clé privée n'est utilisée que dans ce navigateur. Elle n'est pas envoyée au serveur."
+  },
+  "secret": {
+    "typeInfo": {
+      "standard": "Coffre standard : le secret n'est protégé que par le serveur. Les administrateurs ayant accès au KRA peuvent le lire.",
+      "symmetric": "Coffre symétrique : le secret est chiffré dans ce navigateur avec une clé dérivée du mot de passe du coffre. Le mot de passe ne quitte jamais le navigateur.",
+      "asymmetric": "Coffre asymétrique : le secret est chiffré dans ce navigateur avec la clé publique du coffre. Pour le récupérer, il faut la clé privée, qui n'est utilisée que dans ce navigateur."
+    },
+    "transportInfo": "Les données échangées avec le KRA sont en outre chiffrées avec une clé de session à usage unique pour le certificat de transport du KRA. Les secrets sont compatibles avec ipa vault-archive et ipa vault-retrieve.",
+    "archiveTitle": "Enregistrer un secret",
+    "retrieveTitle": "Récupérer le secret",
+    "source": "Source",
+    "sourceText": "Texte",
+    "sourceFile": "Fichier",
+    "data": "Secret",
+    "file": "Fichier",
+    "chooseFile": "Choisir un fichier",
+    "noFile": "Aucun fichier choisi",
+    "fileChosen": "{{name}} ({{size}} octets)",
+    "archivePasswordHint": "Si le coffre contient déjà un secret, le mot de passe est vérifié avec celui-ci.",
+    "archive": "Archiver",
+    "retrieve": "Récupérer",
+    "archived": "Secret enregistré dans le coffre « {{name}} »",
+    "confirmTitle": "Remplacer le secret ?",
+    "confirmBody": "Le secret actuel du coffre « {{name}} » est remplacé et ne pourra pas être restauré.",
+    "privateKey": "Clé privée",
+    "retrieved": "Secret récupéré",
+    "empty": "Le coffre contient un secret vide.",
+    "binary": "Données binaires ({{size}} octets). Téléchargez-les pour les utiliser.",
+    "noData": "Ce coffre ne contient encore aucun secret.",
+    "copied": "Secret copié dans le presse-papiers",
+    "hide": "Masquer"
+  },
+  "changeKey": {
+    "passwordAction": "Changer le mot de passe",
+    "keyAction": "Changer la paire de clés",
+    "passwordTitle": "Changer le mot de passe du coffre {{name}}",
+    "keyTitle": "Changer la paire de clés du coffre {{name}}",
+    "oldPassword": "Mot de passe actuel",
+    "newPassword": "Nouveau mot de passe",
+    "oldPrivateKey": "Clé privée actuelle",
+    "newPublicKey": "Nouvelle clé publique",
+    "discardPassword": "Je ne connais pas le mot de passe actuel",
+    "discardKey": "Je n'ai pas la clé privée actuelle",
+    "discardHint": "Le secret enregistré est alors remplacé par un secret vide.",
+    "submit": "Changer",
+    "passwordChanged": "Mot de passe du coffre changé",
+    "keyChanged": "Paire de clés du coffre changée"
+  },
+  "container": {
+    "titlePrefix": "Conteneur de coffres :",
+    "tabsAria": "Détails du conteneur de coffres",
+    "tabs": {
+      "vaults": "Coffres"
+    },
+    "vaultsAria": "Coffres de {{name}}",
+    "missingTitle": "Ce conteneur n'existe pas encore",
+    "missingBody": "Un conteneur de coffres est créé avec son premier coffre.",
+    "delete": "Supprimer le conteneur",
+    "deleteTitle": "Supprimer le conteneur de coffres",
+    "deleteQuestion": "Voulez-vous vraiment supprimer le conteneur de coffres « {{name}} » ? Seuls les conteneurs vides peuvent être supprimés.",
+    "deleted": "Conteneur de coffres « {{name}} » supprimé"
+  },
+  "config": {
+    "kraStatus": "Key Recovery Authority",
+    "kraEnabled": "Activé",
+    "kraDisabled": "Non activé",
+    "unknown": "Inconnu",
+    "kraServers": "Serveurs KRA IPA",
+    "wrappingAlgorithms": "Algorithmes de chiffrement du transport",
+    "defaultAlgorithm": "{{name}} (par défaut)",
+    "transportCert": "Certificat de transport",
+    "copied": "Certificat de transport copié dans le presse-papiers"
+  },
+  "errors": {
+    "loadFailed": "Impossible de charger les données",
+    "kraDisabledTitle": "Les coffres ne sont pas disponibles",
+    "kraDisabled": "La Key Recovery Authority (KRA) n'est activée sur aucun serveur IPA.",
+    "passwordMismatch": "Les mots de passe ne correspondent pas."
+  },
+  "crypto": {
+    "noWebCrypto": "Ce navigateur ne fournit pas WebCrypto ici (une connexion HTTPS sécurisée est requise). Utilisez plutôt ipa vault-archive et ipa vault-retrieve.",
+    "invalidCertificate": "Le certificat de transport du KRA ne peut pas être lu.",
+    "unsupportedKey": "La clé de transport du KRA n'est pas prise en charge (RSA d'au moins 2048 bits requis).",
+    "invalidPublicKey": "Ce n'est pas une clé publique RSA valide au format PEM (au moins 2048 bits).",
+    "privateKeyGiven": "Il s'agit d'une clé privée. Saisissez la clé publique ; la clé privée ne doit jamais être enregistrée sur le serveur.",
+    "invalidPrivateKey": "Ce n'est pas une clé privée RSA valide au format PEM.",
+    "encryptedPrivateKey": "Les clés privées chiffrées ne sont pas prises en charge. Déchiffrez d'abord la clé ou utilisez ipa vault-retrieve.",
+    "invalidCredentials": "Identifiants non valides : le mot de passe ou la clé privée ne correspond pas à ce coffre.",
+    "invalidData": "Les données reçues du KRA ne peuvent pas être décodées.",
+    "dataTooLarge": "Le secret dépasse 1 Mio, la taille maximale des coffres.",
+    "unsupportedWrapping": "Le serveur ne prend pas en charge le chiffrement de transport AES dont le navigateur a besoin. Utilisez l'outil en ligne de commande ipa.",
+    "missingSalt": "Le coffre n'a pas de sel. Utilisez l'outil en ligne de commande ipa pour ce coffre.",
+    "missingPublicKey": "Le coffre n'a pas de clé publique. Utilisez l'outil en ligne de commande ipa pour ce coffre."
+  }
+}

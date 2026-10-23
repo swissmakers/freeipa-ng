@@ -1,8 +1,25 @@
 /**
  * Unit tests of the "vaults" area live in this folder.
- * Route/placeholder smoke test; extend `implemented` as pages replace
- * their placeholders and add page tests next to this file.
+ * Route smoke test: every vault menu entry has a real page now.
  */
 import { describeAreaRoutes } from "src/test/areaRoutes";
 
-describeAreaRoutes("vaults");
+describeAreaRoutes("vaults", {
+  implemented: [
+    "vaults",
+    "user-vaults",
+    "service-vaults",
+    "shared-vaults",
+    "vault-config",
+  ],
+});
+describeAreaRoutes("vaults", {
+  profile: "self-service",
+  implemented: [
+    "vaults",
+    "user-vaults",
+    "service-vaults",
+    "shared-vaults",
+    "vault-config",
+  ],
+});

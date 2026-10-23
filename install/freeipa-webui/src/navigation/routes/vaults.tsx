@@ -1,37 +1,90 @@
 /**
- * Vaults and vault configuration (legacy vault.js); also part of the self-service menu.
+ * Vaults and vault configuration (legacy vault.js); also part of the
+ * self-service menu. Owned by the "vaults" area.
  *
- * Owned by the "vaults" area. Replace the placeholder routes by the real
- * pages (lazyPage + nested routes) as they are implemented; see
- * doc/designs/ng/02-registries.md.
+ *   /vaults[/:cn[/<section>]]                         my vaults
+ *   /user-vaults[/:username/:cn[/<section>]]          user vaults
+ *   /service-vaults[/:service/:cn[/<section>]]        service vaults
+ *   /shared-vaults[/:cn[/<section>]]                  shared vaults
+ *   /vault-config                                     KRA servers, transport cert
+ *   /vault-containers/(own|shared|user/:u|service/:s) container owners
+ *
+ * <section>: member_user, member_group, member_service, owner_user,
+ * owner_group, owner_service, secret. Service principals are encoded twice
+ * in URLs (see vaultUtils.vaultDetailsPath).
  */
-import type { AreaRouteModule } from "../types";
-import { placeholderRoute } from "./routeUtils";
+import React from "react";
+import { Navigate } from "react-router";
+import type { AppRoute, AreaRouteModule } from "../types";
+import { lazyPage } from "./routeUtils";
+import type { VaultSection } from "src/pages/Vaults/VaultTabs";
+import type { VaultScope } from "src/utils/vaultUtils";
+
+const VaultsList = lazyPage(() => import("src/pages/Vaults/VaultsList"));
+const VaultTabs = lazyPage(() => import("src/pages/Vaults/VaultTabs"));
+const VaultConfig = lazyPage(() => import("src/pages/Vaults/VaultConfig"));
+const VaultContainer = lazyPage(
+  () => import("src/pages/Vaults/VaultContainer")
+);
+
+const SECTIONS: VaultSection[] = [
+  "member_user",
+  "member_group",
+  "member_service",
+  "owner_user",
+  "owner_group",
+  "owner_service",
+  "secret",
+];
+
+const detailRoutes = (scope: VaultScope): AppRoute[] => [
+  { path: "", element: <VaultTabs scope={scope} section="settings" /> },
+  ...SECTIONS.map((section) => ({
+    path: section,
+    element: <VaultTabs scope={scope} section={section} />,
+  })),
+];
+
+const searchRoute = (
+  path: string,
+  scope: VaultScope,
+  detailPath: string
+): AppRoute => ({
+  path,
+  feature: "kra",
+  children: [
+    { path: "", element: <VaultsList scope={scope} /> },
+    { path: detailPath, children: detailRoutes(scope) },
+  ],
+});
 
 const routes: AreaRouteModule = {
   area: "vaults",
   defaultProfiles: ["admin", "self-service"],
   routes: [
-    placeholderRoute("vaults", "vaults", {
+    searchRoute("vaults", "my", ":cn"),
+    searchRoute("user-vaults", "user", ":username/:cn"),
+    searchRoute("service-vaults", "service", ":service/:cn"),
+    searchRoute("shared-vaults", "shared", ":cn"),
+    {
+      path: "vault-config",
       feature: "kra",
-      legacyHash: "#/e/vault/search",
-    }),
-    placeholderRoute("user-vaults", "vaults", {
+      children: [{ path: "", element: <VaultConfig /> }],
+    },
+    {
+      path: "vault-containers",
       feature: "kra",
-      legacyHash: "#/e/vault/user_search",
-    }),
-    placeholderRoute("service-vaults", "vaults", {
-      feature: "kra",
-      legacyHash: "#/e/vault/service_search",
-    }),
-    placeholderRoute("shared-vaults", "vaults", {
-      feature: "kra",
-      legacyHash: "#/e/vault/shared_search",
-    }),
-    placeholderRoute("vault-config", "vaults", {
-      feature: "kra",
-      legacyHash: "#/e/vaultconfig/details",
-    }),
+      children: [
+        { path: "", element: <Navigate to="/vaults" replace /> },
+        { path: "own", element: <VaultContainer kind="own" /> },
+        { path: "shared", element: <VaultContainer kind="shared" /> },
+        { path: "user/:username", element: <VaultContainer kind="user" /> },
+        {
+          path: "service/:service",
+          element: <VaultContainer kind="service" />,
+        },
+      ],
+    },
   ],
 };
 
