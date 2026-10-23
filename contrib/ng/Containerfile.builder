@@ -12,3 +12,10 @@ RUN pip3 install --no-cache-dir rjsmin polib && /usr/libexec/platform-python -c 
 RUN pip3 install --no-cache-dir pytest-multihost pytest-sourceorder pytest-timeout pexpect && dnf -y install nss-tools softhsm openssl python3-pyasn1-modules python3-jwcrypto python3-requests python3-dns && dnf clean all
 # makeapi (make apilint / make api) sets the en_US.UTF-8 locale
 RUN dnf -y install glibc-langpack-en && dnf clean all
+# test dependencies of the wave-4 packages: paramiko (ipatests/test_integration
+# test_otp, test_krbtpolicy collect), static checks of ipatests and the
+# acceptance scripts (pyflakes, pycodestyle, shellcheck), faketime for clock
+# dependent unit tests where a package uses it
+RUN dnf -y install --skip-unavailable ShellCheck libfaketime && dnf clean all \
+ && pip3 install --no-cache-dir paramiko pyflakes pycodestyle \
+ && python3 -c "import paramiko, pyflakes, pycodestyle"

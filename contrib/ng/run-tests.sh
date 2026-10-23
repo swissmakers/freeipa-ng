@@ -13,7 +13,9 @@ if [ ! -f "$top/ipapython/version.py" ] || [ ! -f "$top/ipaplatform/override.py"
     podman run --rm --security-opt label=disable -v "$top:/src" -w /src "$image" bash -c \
         './autogen.sh --disable-pylint --without-jslint --disable-rpmlint >/dev/null && make -C ipapython version.py >/dev/null && make -C ipaplatform override.py >/dev/null'
 fi
+# ipatests/ipa-run-tests on PATH (test_ipatests_plugins/test_ipa_run_tests)
 exec podman run --rm --security-opt label=disable ${RUN_TESTS_PODMAN_ARGS:-} \
     -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/src \
+    -e PATH=/src/ipatests:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     -v "$top:/src" -w /src "$image" \
     python3 -m pytest -p no:cacheprovider "$@"

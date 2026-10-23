@@ -10,7 +10,7 @@ from ipalib.constants import IPA_CA_RECORD
 from ipalib import x509
 from ipatests.test_integration.base import IntegrationTest
 from ipatests.pytest_ipa.integration.firewall import Firewall
-from ipatests.pytest_ipa.integration import tasks
+from ipatests.pytest_ipa.integration import ca_backend, tasks
 from ipatests.test_integration.test_caless import CALessBase, ipa_certs_cleanup
 from ipatests.test_integration.test_random_serial_numbers import (
     pki_supports_RSNv3
@@ -27,14 +27,12 @@ from ipatests.test_integration.test_external_ca import (
 IPA_CA = "ipa_ca.crt"
 ROOT_CA = "root_ca.crt"
 
-# RHEL does not have certbot.  EPEL's version is broken with
-# python-cryptography-2.3; likewise recent PyPI releases.
-# So for now, on RHEL we suppress tests that use certbot.
-skip_certbot_tests = osinfo.id not in ['fedora', 'rhel']
-
-# Fedora mod_md package needs some patches before it will work.
-# RHEL version has the patches.
-skip_mod_md_tests = osinfo.id not in ['rhel', 'fedora', ]
+# certbot and mod_md are available on Fedora and on the RHEL family
+# (Rocky Linux and AlmaLinux included: their ID_LIKE contains "rhel").
+_certbot_platforms = ('fedora', 'rhel')
+skip_certbot_tests = not any(
+    platform in osinfo.platform_ids for platform in _certbot_platforms)
+skip_mod_md_tests = skip_certbot_tests
 
 CERTBOT_DNS_IPA_SCRIPT = '/usr/libexec/ipa/acme/certbot-dns-ipa'
 
@@ -44,6 +42,17 @@ ECDSA_CURVE_EXPECTATIONS = {
     'secp384r1': ('Public-Key: (384 bit', 'secp384r1'),
     'secp521r1': ('Public-Key: (521 bit', 'secp521r1'),
 }
+
+
+#: boolean spellings of ipa-ca.conf (ipaserver.ca.config.parse_bool)
+TRUE_VALUES = ('true', 'yes', 'on', '1')
+
+
+def pruning_config_show(host):
+    """``ipa-acme-manage pruning --config-show`` output (the pruning
+    settings in the same format for the native CA and Dogtag)."""
+    return host.run_command(
+        ['ipa-acme-manage', 'pruning', '--config-show']).stdout_text
 
 
 def check_acme_status(host, exp_status, timeout=60):
@@ -547,8 +556,7 @@ class TestACME(CALessBase):
         """BDB install is configured without random serial
            numbers. Verify that we can't enable pruning on it.
         """
-        if (tasks.get_pki_version(self.master)
-           < tasks.parse_version('11.3.0')):
+        if ca_backend.dogtag_older_than(self.master, '11.3.0'):
             raise pytest.skip("Certificate pruning is not available")
         self.master.run_command(['ipa-acme-manage', 'enable'])
 
@@ -831,7 +839,7 @@ class TestACMERenew(IntegrationTest):
 
 
 class TestACMEPrune(IntegrationTest):
-    """Validate that ipa-acme-manage configures dogtag for pruning"""
+    """Validate that ipa-acme-manage configures the CA for pruning"""
 
     random_serial = True
     num_clients = 1
@@ -852,20 +860,27 @@ class TestACMEPrune(IntegrationTest):
         super(TestACMEPrune, cls).uninstall(mh)
 
     def test_enable_pruning(self):
-        if (tasks.get_pki_version(self.master)
-           < tasks.parse_version('11.3.0')):
+        if ca_backend.dogtag_older_than(self.master, '11.3.0'):
             raise pytest.skip("Certificate pruning is not available")
 
         # Pruning is enabled by default when server is installed
         # with --random-serial-numbers
-        cs_cfg = self.master.get_file_contents(paths.CA_CS_CFG_PATH)
-        assert "jobsScheduler.enabled=true".encode() in cs_cfg
-        assert "jobsScheduler.job.pruning.enabled=true".encode() in cs_cfg
-        assert "jobsScheduler.job.pruning.owner=ipara".encode() in cs_cfg
+        result = self.master.run_command(
+            ['ipa-acme-manage', 'pruning', '--config-show'])
+        assert 'Status: enabled' in result.stdout_text
+        backend = ca_backend.get_ca_backend(self.master)
+        if backend.native:
+            assert backend.ca_config_get('pruning.enabled') in TRUE_VALUES
+            assert backend.ca_config_get('pruning.owner') == 'ipara'
+        else:
+            assert backend.ca_config_get('jobsScheduler.enabled') == 'true'
+            assert backend.ca_config_get(
+                'jobsScheduler.job.pruning.enabled') == 'true'
+            assert backend.ca_config_get(
+                'jobsScheduler.job.pruning.owner') == 'ipara'
 
     def test_pruning_options(self):
-        if (tasks.get_pki_version(self.master)
-           < tasks.parse_version('11.3.0')):
+        if ca_backend.dogtag_older_than(self.master, '11.3.0'):
             raise pytest.skip("Certificate pruning is not available")
 
         self.master.run_command(
@@ -875,23 +890,11 @@ class TestACMEPrune(IntegrationTest):
              '--certsearchsizelimit=2000',
              '--certsearchtimelimit=5',]
         )
-        cs_cfg = self.master.get_file_contents(paths.CA_CS_CFG_PATH)
-        assert (
-            "jobsScheduler.job.pruning.certRetentionTime=60".encode()
-            in cs_cfg
-        )
-        assert (
-            "jobsScheduler.job.pruning.certRetentionUnit=minute".encode()
-            in cs_cfg
-        )
-        assert (
-            "jobsScheduler.job.pruning.certSearchSizeLimit=2000".encode()
-            in cs_cfg
-        )
-        assert (
-            "jobsScheduler.job.pruning.certSearchTimeLimit=5".encode()
-            in cs_cfg
-        )
+        shown = pruning_config_show(self.master)
+        assert 'Certificate Retention Time: 60' in shown
+        assert 'Certificate Retention Unit: minute' in shown
+        assert 'Certificate Search Size Limit: 2000' in shown
+        assert 'Certificate Search Time Limit: 5' in shown
 
         self.master.run_command(
             ['ipa-acme-manage', 'pruning',
@@ -900,38 +903,22 @@ class TestACMEPrune(IntegrationTest):
              '--requestsearchsizelimit=2000',
              '--requestsearchtimelimit=5',]
         )
-        cs_cfg = self.master.get_file_contents(paths.CA_CS_CFG_PATH)
-        assert (
-            "jobsScheduler.job.pruning.requestRetentionTime=60".encode()
-            in cs_cfg
-        )
-        assert (
-            "jobsScheduler.job.pruning.requestRetentionUnit=minute".encode()
-            in cs_cfg
-        )
-        assert (
-            "jobsScheduler.job.pruning.requestSearchSizeLimit=2000".encode()
-            in cs_cfg
-        )
-        assert (
-            "jobsScheduler.job.pruning.requestSearchTimeLimit=5".encode()
-            in cs_cfg
-        )
+        shown = pruning_config_show(self.master)
+        assert 'Request Retention Time: 60' in shown
+        assert 'Request Retention Unit: minute' in shown
+        assert 'Request Search Size Limit: 2000' in shown
+        assert 'Request Search Time Limit: 5' in shown
 
         self.master.run_command(
             ['ipa-acme-manage', 'pruning',
              '--cron=0 23 1 * *',]
         )
-        cs_cfg = self.master.get_file_contents(paths.CA_CS_CFG_PATH)
-        assert (
-            "jobsScheduler.job.pruning.cron=0 23 1 * *".encode()
-            in cs_cfg
-        )
+        assert 'cron Schedule: 0 23 1 * *' in pruning_config_show(
+            self.master)
 
     def test_pruning_negative_options(self):
         """Negative option testing for things we directly cover"""
-        if (tasks.get_pki_version(self.master)
-           < tasks.parse_version('11.3.0')):
+        if ca_backend.dogtag_older_than(self.master, '11.3.0'):
             raise pytest.skip("Certificate pruning is not available")
 
         result = self.master.run_command(
@@ -977,8 +964,7 @@ class TestACMEPrune(IntegrationTest):
 
     def test_prune_cert_manual(self, issue_and_expire_acme_cert):
         """Test to prune expired certificate by manual run"""
-        if (tasks.get_pki_version(self.master)
-           < tasks.parse_version('11.3.0')):
+        if ca_backend.dogtag_older_than(self.master, '11.3.0'):
             raise pytest.skip("Certificate pruning is not available")
 
         issue_and_expire_acme_cert(
@@ -1006,8 +992,7 @@ class TestACMEPrune(IntegrationTest):
 
     def test_prune_cert_cron(self, issue_and_expire_acme_cert):
         """Test to prune expired certificate by cron job"""
-        if (tasks.get_pki_version(self.master)
-           < tasks.parse_version('11.3.0')):
+        if ca_backend.dogtag_older_than(self.master, '11.3.0'):
             raise pytest.skip("Certificate pruning is not available")
 
         issue_and_expire_acme_cert(
@@ -1051,8 +1036,7 @@ class TestACMEPrune(IntegrationTest):
 
     def test_prune_cert_retention_unit(self, issue_and_expire_acme_cert):
         """Test to prune expired certificate with retention unit option"""
-        if (tasks.get_pki_version(self.master)
-           < tasks.parse_version('11.3.0')):
+        if ca_backend.dogtag_older_than(self.master, '11.3.0'):
             raise pytest.skip("Certificate pruning is not available")
         issue_and_expire_acme_cert(
             self.master, self.clients[0], self.acme_server)
@@ -1084,8 +1068,7 @@ class TestACMEPrune(IntegrationTest):
 
     def test_prune_cert_search_size_limit(self, issue_and_expire_acme_cert):
         """Test to prune expired certificate with search size limit option"""
-        if (tasks.get_pki_version(self.master)
-           < tasks.parse_version('11.3.0')):
+        if ca_backend.dogtag_older_than(self.master, '11.3.0'):
             raise pytest.skip("Certificate pruning is not available")
         no_of_cert = 10
         search_size_limit = 5
@@ -1121,8 +1104,7 @@ class TestACMEPrune(IntegrationTest):
 
     def test_prune_config_show(self):
         """Test to check config-show command shows set param"""
-        if (tasks.get_pki_version(self.master)
-           < tasks.parse_version('11.3.0')):
+        if ca_backend.dogtag_older_than(self.master, '11.3.0'):
             raise pytest.skip("Certificate pruning is not available")
 
         self.master.run_command(['ipa-acme-manage', 'pruning', '--enable'])
@@ -1162,8 +1144,7 @@ class TestACMEPrune(IntegrationTest):
 
     def test_prune_disable(self):
         """Test prune command throw error after disabling the pruning"""
-        if (tasks.get_pki_version(self.master)
-           < tasks.parse_version('11.3.0')):
+        if ca_backend.dogtag_older_than(self.master, '11.3.0'):
             raise pytest.skip("Certificate pruning is not available")
 
         self.master.run_command(['ipa-acme-manage', 'pruning', '--disable'])

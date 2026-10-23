@@ -1,7 +1,5 @@
 # Copyright (C) 2018  FreeIPA Contributors see COPYING for license
 
-from __future__ import absolute_import
-
 import pytest
 from ipapython.ipachangeconf import IPAChangeConf
 

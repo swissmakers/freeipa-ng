@@ -23,7 +23,7 @@ from ipaserver.install import bindinstance
 from ipaserver.install.sysupgrade import STATEFILE_FILE
 from ipalib.constants import DEFAULT_CONFIG
 from ipatests.test_integration.base import IntegrationTest
-from ipatests.pytest_ipa.integration import tasks
+from ipatests.pytest_ipa.integration import ca_backend, tasks
 
 # old template without comments for testing
 # and "dnssec-validation no"
@@ -421,6 +421,8 @@ class TestUpgrade(IntegrationTest):
         Test for https://codeberg.org/freeipa/freeipa/issues/8596
         When the directory /var/lib/pki/pki-tomcat/kra/ exists, the upgrade
         wrongly assumes that KRA component is installed and crashes.
+        On freeipa-ng the Dogtag directories are migration input only; the
+        KRA is detected from the sysrestore state of the native CA.
         The test creates an empty dir and calls kra.is_installed()
         to make sure that KRA detection is not based on the directory
         presence.
@@ -480,27 +482,35 @@ class TestUpgrade(IntegrationTest):
             assert len(location_krb_rec['tXTRecord']) == 1
             assert location_krb_rec['tXTRecord'][0] == f'"{realm}"'
 
-    def test_pki_dropin_file(self):
-        """Test that upgrade adds the drop-in file if missing
+    def test_ca_httpd_conf_restored(self):
+        """Test that upgrade renders the httpd configuration of the CA
 
-        Test for ticket 9381
-        Simulate an update from a version that didn't provide
-        /etc/systemd/system/pki-tomcatd@pki-tomcat.service.d/ipa.conf,
-        remove one of the certificate profiles from LDAP and check that upgrade
-        completes successfully and adds the missing file.
-        When the drop-in file is missing, the upgrade tries to login to
-        PKI in order to migrate the profile and fails because PKI failed to
-        start.
+        The native CA is served by httpd (/etc/httpd/conf.d/ipa-ca.conf,
+        D-INT-10); every upgrade re-renders it, a missing or modified file
+        is restored. (Dogtag: the upgrade adds the missing pki-tomcatd
+        drop-in file, ticket 9381.)
         """
-        self.master.run_command(["rm", "-f", paths.SYSTEMD_PKI_TOMCAT_IPA_CONF])
-        ldif = textwrap.dedent("""
-             dn: cn=caECServerCertWithSCT,ou=certificateProfiles,ou=ca,o=ipaca
-             changetype: delete
-             """)
-        tasks.ldapmodify_dm(self.master, ldif)
+        backend = ca_backend.get_ca_backend(self.master)
+        if not backend.native:
+            # Dogtag peer: ticket 9381
+            self.master.run_command(
+                ["rm", "-f", paths.SYSTEMD_PKI_TOMCAT_IPA_CONF])
+            self.master.run_command(['ipa-server-upgrade'])
+            assert self.master.transport.file_exists(
+                paths.SYSTEMD_PKI_TOMCAT_IPA_CONF)
+            return
+        self.master.run_command(["rm", "-f", paths.HTTPD_IPA_CA_CONF])
         self.master.run_command(['ipa-server-upgrade'])
-        assert self.master.transport.file_exists(
-            paths.SYSTEMD_PKI_TOMCAT_IPA_CONF)
+        conf = self.master.get_file_contents(paths.HTTPD_IPA_CA_CONF,
+                                             encoding='utf-8')
+        assert conf.startswith('# VERSION ')
+        assert 'WSGIProcessGroup ipa-ca' in conf
+        assert not self.master.transport.file_exists(
+            paths.HTTPD_IPA_PKI_PROXY_CONF)
+        result = self.master.run_command(
+            ['curl', '-sf',
+             'http://{}/ca/admin/ca/getStatus'.format(self.master.hostname)])
+        assert 'running' in result.stdout_text
 
     def test_ssh_config(self):
         """Test that pkg upgrade does not create /etc/ssh/ssh_config.orig

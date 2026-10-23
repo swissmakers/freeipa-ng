@@ -25,8 +25,6 @@ The certificate in cached in a global variable so it only has to be created
 once per test run.
 """
 
-from __future__ import absolute_import
-
 import os
 import tempfile
 import shutil
@@ -42,10 +40,20 @@ from ipaplatform.paths import paths
 _subject_base = None
 
 
+def _server_available():
+    # imported here: xmlrpc_test probes the server when it is imported
+    from ipatests.test_xmlrpc import xmlrpc_test
+    return xmlrpc_test.server_available
+
+
 def subject_base():
     global _subject_base
 
     if _subject_base is None:
+        if not _server_available():
+            # collection without a server: the tests of the module skip,
+            # the installer default is a good enough placeholder
+            return DN(('O', api.env.realm))
         config = api.Command['config_show']()['result']
         _subject_base = DN(config['ipacertificatesubjectbase'][0])
 
@@ -67,7 +75,13 @@ def strip_cert_header(pem):
 
 
 def get_testcert(subject, principal):
-    """Get the certificate, creating it if it doesn't exist"""
+    """Get the certificate, creating it if it doesn't exist
+
+    Without a server (test collection only) an empty placeholder is
+    returned; the tests that use it skip.
+    """
+    if not _server_available():
+        return ''
     reqdir = tempfile.mkdtemp(prefix="tmp-")
     try:
         _testcert = makecert(reqdir, subject,

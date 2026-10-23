@@ -9,8 +9,6 @@ import re
 import string
 import time
 
-from ipalib.constants import KRA_TRACKING_REQS
-from ipapython.ipaldap import realm_to_serverid
 from ipatests.test_integration.base import IntegrationTest
 from ipatests.test_integration.test_acme import (
     prepare_acme_client,
@@ -21,7 +19,6 @@ from ipatests.test_integration.test_acme import (
     skip_mod_md_tests,
 )
 from ipatests.test_integration.test_caless import CALessBase
-from ipatests.test_integration.test_cert import get_certmonger_fs_id
 from ipatests.test_integration.test_external_ca import (
     install_server_external_ca_step1,
     install_server_external_ca_step2,
@@ -29,15 +26,16 @@ from ipatests.test_integration.test_external_ca import (
     verify_caentry
 )
 from ipatests.test_integration.test_ipa_cert_fix import (
+    check_replica_cert_fix,
     check_status,
-    needs_resubmit,
-    get_cert_expiry
+    expired_cert_count,
+    tracked_cert_count,
 )
 from ipatests.test_integration.test_ipahealthcheck import (
     run_healthcheck,
     set_excludes
 )
-from ipatests.pytest_ipa.integration import tasks
+from ipatests.pytest_ipa.integration import ca_backend, tasks
 from ipatests.pytest_ipa.integration.env_config import get_global_config
 from ipalib import x509 as ipa_x509
 from ipaplatform.paths import paths
@@ -49,6 +47,17 @@ if config.token_library:
     hsm_lib_path = config.token_library
 else:
     hsm_lib_path = '/usr/lib64/pkcs11/libsofthsm2.so'
+
+
+def ca_user(host):
+    """Unix account of the CA (owner of HSM token files): ipaca for the
+    native CA, pkiuser for Dogtag."""
+    return ca_backend.get_ca_backend(host).unix_user
+
+
+def allow_ca_user_hsm(host):
+    """Let the CA account read SoftHSM tokens (member of ``ods``)."""
+    host.run_command(['usermod', ca_user(host), '-a', '-G', 'ods'])
 
 
 def get_hsm_token(host):
@@ -71,9 +80,9 @@ def get_hsm_token(host):
         raiseonerr=False
     )
     host.run_command(
-        ['runuser', '-u', 'pkiuser', '--', 'softhsm2-util', '--init-token',
-         '--free', '--pin', token_passwd, '--so-pin', token_passwd,
-         '--label', token_name]
+        ['runuser', '-u', ca_user(host), '--', 'softhsm2-util',
+         '--init-token', '--free', '--pin', token_passwd,
+         '--so-pin', token_passwd, '--label', token_name]
     )
     return (token_name, token_passwd)
 
@@ -91,28 +100,27 @@ def delete_hsm_token(hosts, token_name):
             )
 
 
+def softhsm_token_serial(host, token):
+    """Serial number of the SoftHSM token labelled *token*
+    (``softhsm2-util --show-slots``), formatted like the token
+    directory names (``xxxx-xxxxxxxxxxxx``), or None."""
+    result = host.run_command(['softhsm2-util', '--show-slots'])
+    serial = None
+    for line in result.stdout_text.splitlines():
+        name, _sep, value = line.strip().partition(':')
+        value = value.strip()
+        if name == 'Serial number':
+            serial = value
+        elif name == 'Label' and value == token and serial:
+            return "{}-{}".format(serial[0:4], serial[4:])
+    return None
+
+
 def find_softhsm_token_files(host, token):
-    if not host.transport.file_exists(paths.PKI_TOMCAT_ALIAS_DIR):
+    if not ca_backend.get_ca_backend(host).is_installed():
         return None, []
 
-    result = host.run_command([
-        paths.MODUTIL, '-list', 'libsofthsm2',
-        '-dbdir', paths.PKI_TOMCAT_ALIAS_DIR
-    ])
-
-    serial = None
-    state = 'token_name'
-    for line in result.stdout_text.split('\n'):
-        if state == 'token_name' and 'Token Name:' in line.strip():
-            (_label, tokenname) = line.split(':', 1)
-            if tokenname.strip() == token:
-                state = 'serial'
-        elif state == 'serial' and 'Token Serial Number' in line.strip():
-            (_label, serial) = line.split(':', 1)
-            serial = serial.strip()
-            serial = "{}-{}".format(serial[0:4], serial[4:])
-            break
-
+    serial = softhsm_token_serial(host, token)
     if serial is None:
         raise RuntimeError("can't find softhsm token serial for %s"
                            % token)
@@ -145,14 +153,17 @@ def copy_token_files(src_host, dest_host, token_name):
         if serialdir:
             for host in dest_host:
                 tasks.copy_files(src_host, host, token_files)
-                host.run_command(['usermod', 'pkiuser', '-a', '-G', 'ods'])
+                allow_ca_user_hsm(host)
+                backend = ca_backend.get_ca_backend(host)
                 host.run_command(
-                    ['chown', '-R', 'pkiuser:pkiuser', serialdir]
+                    ['chown', '-R', '{}:{}'.format(backend.unix_user,
+                                                   backend.unix_group),
+                     serialdir]
                 )
 
 
 def check_version(host):
-    if tasks.get_pki_version(host) < tasks.parse_version('11.5.0'):
+    if ca_backend.dogtag_older_than(host, '11.5.0'):
         raise pytest.skip("PKI HSM support is not available")
 
 
@@ -169,8 +180,8 @@ class BaseHSMTest(IntegrationTest):
     @classmethod
     def install(cls, mh):
         check_version(cls.master)
-        # Enable pkiuser to read softhsm tokens
-        cls.master.run_command(['usermod', 'pkiuser', '-a', '-G', 'ods'])
+        # Enable the CA account to read softhsm tokens
+        allow_ca_user_hsm(cls.master)
 
         cls.token_name, cls.token_password = get_hsm_token(cls.master)
         cls.master.put_file_contents(
@@ -320,8 +331,8 @@ class TestHSMInstallPasswordFile(BaseHSMTest):
     @classmethod
     def install(cls, mh):
         check_version(cls.master)
-        # Enable pkiuser to read softhsm tokens
-        cls.master.run_command(['usermod', 'pkiuser', '-a', '-G', 'ods'])
+        # Enable the CA account to read softhsm tokens
+        allow_ca_user_hsm(cls.master)
         cls.token_name, cls.token_password = get_hsm_token(cls.master)
         cls.master.put_file_contents(
             cls.token_password_file, cls.token_password
@@ -401,26 +412,18 @@ class TestHSMcertRenewal(BaseHSMTest):
         Test that the KRA subsystem certificates renew properly
         """
         check_version(self.master)
-        CA_TRACKING_REQS = {
-            'ocspSigningCert cert-pki-ca': 'caocspSigningCert',
-            'subsystemCert cert-pki-ca': 'casubsystemCert',
-            'auditSigningCert cert-pki-ca': 'caauditSigningCert'
-        }
-        CA_TRACKING_REQS.update(KRA_TRACKING_REQS)
-        self.master.put_file_contents(self.token_password_file,
-                                      self.token_password)
-        for nickname in CA_TRACKING_REQS:
-            cert = tasks.certutil_fetch_cert(
-                self.master,
-                paths.PKI_TOMCAT_ALIAS_DIR,
-                self.token_password_file,
-                nickname,
-                token_name=self.token_name,
-            )
+        backend = ca_backend.get_ca_backend(self.master)
+        nicknames = [
+            nickname for nickname in backend.tracking_profiles(kra=True)
+            if nickname not in (ca_backend.CA_SIGNING_NICKNAME,
+                                ca_backend.SERVER_CERT_NICKNAME)
+        ]
+        for nickname in nicknames:
+            cert = backend.fetch_cert(nickname, token_name=self.token_name)
             starting_serial = int(cert.serial_number)
             cmd_arg = [
                 'ipa-getcert', 'resubmit', '-v', '-w',
-                '-d', paths.PKI_TOMCAT_ALIAS_DIR,
+                '-d', backend.token_dir,
                 '-n', nickname,
             ]
             result = self.master.run_command(cmd_arg)
@@ -429,17 +432,10 @@ class TestHSMcertRenewal(BaseHSMTest):
             status = tasks.wait_for_request(self.master, request_id[0], 120)
             assert status == "MONITORING"
 
-            args = ['-L', '-h', self.token_name, '-f',
-                    self.token_password_file,]
-            tasks.run_certutil(self.master, args, paths.PKI_TOMCAT_ALIAS_DIR)
+            backend.certutil(['-L', '-h', self.token_name],
+                             token_name=self.token_name)
 
-            cert = tasks.certutil_fetch_cert(
-                self.master,
-                paths.PKI_TOMCAT_ALIAS_DIR,
-                self.token_password_file,
-                nickname,
-                token_name=self.token_name,
-            )
+            cert = backend.fetch_cert(nickname, token_name=self.token_name)
             assert starting_serial != int(cert.serial_number)
 
 
@@ -452,8 +448,8 @@ class TestHSMCALessToExternalToSelfSignedCA(CALessBase, BaseHSMTest):
     def install(cls, mh):
         check_version(cls.master)
         super(TestHSMCALessToExternalToSelfSignedCA, cls).install(mh)
-        # Enable pkiuser to read softhsm tokens
-        cls.master.run_command(['usermod', 'pkiuser', '-a', '-G', 'ods'])
+        # Enable the CA account to read softhsm tokens
+        allow_ca_user_hsm(cls.master)
 
         cls.token_name, cls.token_password = get_hsm_token(cls.master)
 
@@ -549,8 +545,8 @@ class TestHSMExternalToSelfSignedCA(BaseHSMTest):
     @classmethod
     def install(cls, mh):
         check_version(cls.master)
-        # Enable pkiuser to read softhsm tokens
-        cls.master.run_command(['usermod', 'pkiuser', '-a', '-G', 'ods'])
+        # Enable the CA account to read softhsm tokens
+        allow_ca_user_hsm(cls.master)
 
         cls.token_name, cls.token_password = get_hsm_token(cls.master)
 
@@ -662,11 +658,13 @@ class TestHSMcertFix(BaseHSMTest):
         expire_cert_critical(self.master)
 
         # wait for cert expiry
-        check_status(self.master, 8, "CA_UNREACHABLE")
+        check_status(self.master, expired_cert_count(self.master),
+                     "CA_UNREACHABLE")
 
         self.master.run_command(['ipa-cert-fix', '-v'], stdin_text='yes\n')
 
-        check_status(self.master, 9, "MONITORING", timeout=1000)
+        check_status(self.master, tracked_cert_count(self.master),
+                     "MONITORING", timeout=1000)
 
         # second iteration of ipa-cert-fix
         result = self.master.run_command(
@@ -674,7 +672,8 @@ class TestHSMcertFix(BaseHSMTest):
             stdin_text='yes\n'
         )
         assert "Nothing to do" in result.stdout_text
-        check_status(self.master, 9, "MONITORING")
+        check_status(self.master, tracked_cert_count(self.master),
+                     "MONITORING")
 
 
 class TestHSMcertFixKRA(BaseHSMTest):
@@ -694,12 +693,14 @@ class TestHSMcertFixKRA(BaseHSMTest):
         expire_cert_critical(self.master)
 
         # check if all subsystem cert expired
-        check_status(self.master, 11, "CA_UNREACHABLE")
+        check_status(self.master, expired_cert_count(self.master, kra=True),
+                     "CA_UNREACHABLE")
 
         self.master.run_command(['ipa-cert-fix', '-v'], stdin_text='yes\n')
         self.master.run_command(['systemctl', 'restart', 'certmonger'])
 
-        check_status(self.master, 12, "MONITORING")
+        check_status(self.master, tracked_cert_count(self.master, kra=True),
+                     "MONITORING")
 
 
 class TestHSMcertFixReplica(BaseHSMTest):
@@ -743,104 +744,16 @@ class TestHSMcertFixReplica(BaseHSMTest):
         check_version(self.master)
         # wait for cert expiry
         self.master.run_command(['systemctl', 'restart', 'certmonger'])
-        check_status(self.master, 8, "CA_UNREACHABLE")
+        check_status(self.master, expired_cert_count(self.master),
+                     "CA_UNREACHABLE")
 
         self.master.run_command(['ipa-cert-fix', '-v'], stdin_text='yes\n')
 
-        check_status(self.master, 9, "MONITORING")
+        check_status(self.master, tracked_cert_count(self.master),
+                     "MONITORING")
 
         # replica operations
-        # 'Server-Cert cert-pki-ca' cert will be in CA_UNREACHABLE state
-        cmd = self.replicas[0].run_command(
-            ['getcert', 'list',
-             '-d', paths.PKI_TOMCAT_ALIAS_DIR,
-             '-n', 'Server-Cert cert-pki-ca']
-        )
-        req_id = get_certmonger_fs_id(cmd.stdout_text)
-        tasks.wait_for_certmonger_status(
-            self.replicas[0], ('CA_UNREACHABLE'), req_id, timeout=600
-        )
-        # get initial expiry date to compare later with renewed cert
-        initial_expiry = get_cert_expiry(
-            self.replicas[0],
-            paths.PKI_TOMCAT_ALIAS_DIR,
-            'Server-Cert cert-pki-ca'
-        )
-
-        # check that HTTP,LDAP,PKINIT are renewed and in MONITORING state
-        instance = realm_to_serverid(self.master.domain.realm)
-        dirsrv_cert = paths.ETC_DIRSRV_SLAPD_INSTANCE_TEMPLATE % instance
-        for cert in (paths.KDC_CERT, paths.HTTPD_CERT_FILE):
-            cmd = self.replicas[0].run_command(
-                ['getcert', 'list', '-f', cert]
-            )
-            req_id = get_certmonger_fs_id(cmd.stdout_text)
-            tasks.wait_for_certmonger_status(
-                self.replicas[0], ('MONITORING'), req_id, timeout=600
-            )
-
-        cmd = self.replicas[0].run_command(
-            ['getcert', 'list', '-d', dirsrv_cert]
-        )
-        req_id = get_certmonger_fs_id(cmd.stdout_text)
-        tasks.wait_for_certmonger_status(
-            self.replicas[0], ('MONITORING'), req_id, timeout=600
-        )
-
-        # check if replication working fine
-        testuser = 'testuser1'
-        password = 'Secret@123'
-        stdin = (f"{self.master.config.admin_password}\n"
-                 f"{self.master.config.admin_password}\n"
-                 f"{self.master.config.admin_password}\n")
-        self.master.run_command(['kinit', 'admin'], stdin_text=stdin)
-        tasks.user_add(self.master, testuser, password=password)
-        self.replicas[0].run_command(['kinit', 'admin'], stdin_text=stdin)
-        self.replicas[0].run_command(['ipa', 'user-show', testuser])
-
-        # renew shared certificates by resubmitting to certmonger
-        cmd = self.replicas[0].run_command(
-            ['getcert', 'list', '-f', paths.RA_AGENT_PEM]
-        )
-        req_id = get_certmonger_fs_id(cmd.stdout_text)
-        if needs_resubmit(self.replicas[0], req_id):
-            self.replicas[0].run_command(
-                ['getcert', 'resubmit', '-i', req_id]
-            )
-            tasks.wait_for_certmonger_status(
-                self.replicas[0], ('MONITORING'), req_id, timeout=600
-            )
-        for cert_nick in ('auditSigningCert cert-pki-ca',
-                          'ocspSigningCert cert-pki-ca',
-                          'subsystemCert cert-pki-ca'):
-            cmd = self.replicas[0].run_command(
-                ['getcert', 'list',
-                 '-d', paths.PKI_TOMCAT_ALIAS_DIR,
-                 '-n', cert_nick]
-            )
-            req_id = get_certmonger_fs_id(cmd.stdout_text)
-            if needs_resubmit(self.replicas[0], req_id):
-                self.replicas[0].run_command(
-                    ['getcert', 'resubmit', '-i', req_id]
-                )
-                tasks.wait_for_certmonger_status(
-                    self.replicas[0], ('MONITORING'), req_id, timeout=600
-                )
-
-        self.replicas[0].run_command(
-            ['ipa-cert-fix', '-v'], stdin_text='yes\n'
-        )
-
-        check_status(self.replicas[0], 9, "MONITORING")
-
-        # Sometimes certmonger takes time to update the cert status
-        # So check in nssdb instead of relying on getcert command
-        renewed_expiry = get_cert_expiry(
-            self.replicas[0],
-            paths.PKI_TOMCAT_ALIAS_DIR,
-            'Server-Cert cert-pki-ca'
-        )
-        assert renewed_expiry > initial_expiry
+        check_replica_cert_fix(self.master, self.replicas[0])
 
 
 class TestHSMNegative(IntegrationTest):
@@ -851,8 +764,8 @@ class TestHSMNegative(IntegrationTest):
     @classmethod
     def install(cls, mh):
         check_version(cls.master)
-        # Enable pkiuser to read softhsm tokens
-        cls.master.run_command(['usermod', 'pkiuser', '-a', '-G', 'ods'])
+        # Enable the CA account to read softhsm tokens
+        allow_ca_user_hsm(cls.master)
 
         cls.token_name, cls.token_password = get_hsm_token(cls.master)
 
@@ -902,8 +815,8 @@ class TestHSMNegative(IntegrationTest):
     def test_hsm_negative_bad_token_dir_permissions(self):
         """Create an unreadable softhsm2 token and install should fail.
 
-           This is most often seen on replicas where the pkiuser is not
-           a member of the ods group.
+           This is most often seen on replicas where the CA account
+           (ipaca, pkiuser for Dogtag) is not a member of the ods group.
         """
         check_version(self.master)
         token_name = 'bad_perms'
@@ -912,16 +825,14 @@ class TestHSMNegative(IntegrationTest):
             ['softhsm2-util', '--delete-token', '--token', token_name],
             raiseonerr=False
         )
-        self.master.run_command(
-            ['usermod', 'pkiuser', '-a', '-G', 'ods']
-        )
+        allow_ca_user_hsm(self.master)
         self.master.run_command(
             ['softhsm2-util', '--init-token',
              '--free', '--pin', token_passwd, '--so-pin', token_passwd,
              '--label', token_name]
         )
         self.master.run_command(
-            ['gpasswd', '-d', 'pkiuser', 'ods']
+            ['gpasswd', '-d', ca_user(self.master), 'ods']
         )
         result = tasks.install_master(
             self.master, raiseonerr=False,
@@ -931,9 +842,7 @@ class TestHSMNegative(IntegrationTest):
                 '--token-password', token_passwd
             )
         )
-        self.master.run_command(
-            ['usermod', 'pkiuser', '-a', '-G', 'ods']
-        )
+        allow_ca_user_hsm(self.master)
         self.master.run_command(
             ['softhsm2-util', '--delete-token', '--token', token_name],
             raiseonerr=False
@@ -953,9 +862,9 @@ class TestHSMNegative(IntegrationTest):
             raiseonerr=False
         )
         self.master.run_command(
-            ['runuser', '-u', 'pkiuser', '--', 'softhsm2-util', '--init-token',
-             '--free', '--pin', token_passwd, '--so-pin', token_passwd,
-             '--label', token_name]
+            ['runuser', '-u', ca_user(self.master), '--', 'softhsm2-util',
+             '--init-token', '--free', '--pin', token_passwd,
+             '--so-pin', token_passwd, '--label', token_name]
         )
 
         # special character in token name
@@ -1008,8 +917,8 @@ class TestHSMACME(CALessBase):
         # install packages before client install in case of IPA DNS problems
         cls.acme_server = prepare_acme_client(cls.master, cls.clients[0])
 
-        # Enable pkiuser to read softhsm tokens
-        cls.master.run_command(['usermod', 'pkiuser', '-a', '-G', 'ods'])
+        # Enable the CA account to read softhsm tokens
+        allow_ca_user_hsm(cls.master)
 
         cls.token_name, cls.token_password = get_hsm_token(cls.master)
         tasks.install_master(
@@ -1186,8 +1095,8 @@ class TestHSMACMEPrune(IntegrationTest):
         # install packages before client install in case of IPA DNS problems
         cls.acme_server = prepare_acme_client(cls.master, cls.clients[0])
 
-        # Enable pkiuser to read softhsm tokens
-        cls.master.run_command(['usermod', 'pkiuser', '-a', '-G', 'ods'])
+        # Enable the CA account to read softhsm tokens
+        allow_ca_user_hsm(cls.master)
 
         cls.token_name, cls.token_password = get_hsm_token(cls.master)
         tasks.install_master(
@@ -1209,8 +1118,7 @@ class TestHSMACMEPrune(IntegrationTest):
 
     def test_hsm_prune_cert_manual(self, issue_and_expire_acme_cert):
         """Test to prune expired certificate by manual run"""
-        if (tasks.get_pki_version(self.master)
-           < tasks.parse_version('11.3.0')):
+        if ca_backend.dogtag_older_than(self.master, '11.3.0'):
             raise pytest.skip("Certificate pruning is not available")
 
         issue_and_expire_acme_cert(
@@ -1243,8 +1151,7 @@ class TestHSMACMEPrune(IntegrationTest):
 
     def test_hsm_prune_cert_cron(self, issue_and_expire_acme_cert):
         """Test to prune expired certificate by cron job"""
-        if (tasks.get_pki_version(self.master)
-           < tasks.parse_version('11.3.0')):
+        if ca_backend.dogtag_older_than(self.master, '11.3.0'):
             raise pytest.skip("Certificate pruning is not available")
 
         issue_and_expire_acme_cert(

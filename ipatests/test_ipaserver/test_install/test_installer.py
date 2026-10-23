@@ -1,8 +1,6 @@
 #
 # Copyright (C) 2018  FreeIPA Contributors.  See COPYING for license
 #
-from __future__ import absolute_import
-
 from abc import ABCMeta, abstractmethod
 from collections import namedtuple
 import itertools

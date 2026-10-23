@@ -22,7 +22,7 @@ from cryptography.x509.oid import ExtensionOID
 from cryptography.hazmat.backends import default_backend
 from packaging.version import parse as parse_version
 
-from ipatests.pytest_ipa.integration import tasks
+from ipatests.pytest_ipa.integration import ca_backend, tasks
 from ipatests.test_integration.base import IntegrationTest
 from ipatests.util import xfail_context
 
@@ -181,10 +181,19 @@ class TestInstallMasterClient(IntegrationTest):
             ["getcert", "list", "-f", paths.HTTPD_CERT_FILE]
         )
         assert "profile: caIPAserviceCert" in result.stdout_text
-        result = self.master.run_command(
-            ["getcert", "list", "-n", "Server-Cert cert-pki-ca"]
-        )
-        assert "profile: caServerCert" in result.stdout_text
+        backend = ca_backend.get_ca_backend(self.master)
+        for nickname, profile in backend.tracking_profiles().items():
+            result = self.master.run_command(
+                ["getcert", "list", "-d", backend.token_dir, "-n", nickname]
+            )
+            assert "profile: {}".format(profile) in result.stdout_text
+        if backend.native:
+            # no Server-Cert cert-pki-ca on the native CA (D-CA-10)
+            result = self.master.run_command(
+                ["getcert", "list", "-n", ca_backend.SERVER_CERT_NICKNAME],
+                raiseonerr=False
+            )
+            assert ca_backend.SERVER_CERT_NICKNAME not in result.stdout_text
 
     def test_multiple_user_certificates(self):
         """Test that a user may be issued multiple certificates"""
@@ -558,7 +567,8 @@ class TestCAShowErrorHandling(IntegrationTest):
         """
         Test to verify if the case of a request
         for /ca/rest/authority/{id}/cert (or .../chain)
-        where {id} is an unknown authority ID.
+        where {id} is an authority whose key or certificate is not
+        available on this server yet.
 
         Test Steps:
         1. Setup a freeipa server and a replica
@@ -590,10 +600,10 @@ class TestCAShowErrorHandling(IntegrationTest):
                     '{} is not available on this server.'.format(lwca)
         new_error_msg = 'ipa: ERROR: Certificate for CA ' \
                         '"{}" not available'.format(id)
-        pki_version = tasks.get_pki_version(self.master)
-        # The regression was introduced in 11.5 and fixed in 11.7
-        bad_version = (tasks.parse_version('11.5.0') <= pki_version
-                       < tasks.parse_version('11.7.0'))
+        # The Dogtag regression was introduced in 11.5 and fixed in 11.7
+        bad_version = (
+            ca_backend.dogtag_older_than(self.master, '11.7.0')
+            and not ca_backend.dogtag_older_than(self.master, '11.5.0'))
         with xfail_context(
             bad_version,
             reason="https://codeberg.org/freeipa/freeipa/issues/9606"

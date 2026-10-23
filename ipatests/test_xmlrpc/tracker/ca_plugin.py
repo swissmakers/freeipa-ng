@@ -1,9 +1,6 @@
 #
 # Copyright (C) 2016  FreeIPA Contributors see COPYING for license
 #
-from __future__ import absolute_import
-
-import six
 from lib389.utils import get_default_db_lib
 
 from ipapython.dn import DN
@@ -17,10 +14,6 @@ from ipatests.test_xmlrpc.xmlrpc_test import (
     fuzzy_bytes,
 )
 from ipatests.test_xmlrpc import objectclasses
-
-
-if six.PY3:
-    unicode = str
 
 
 class CATracker(Tracker, EnableTracker):
@@ -73,7 +66,7 @@ class CATracker(Tracker, EnableTracker):
 
     def track_create(self):
         self.attrs = dict(
-            dn=unicode(self.dn),
+            dn=str(self.dn),
             cn=[self.name],
             description=[self.description],
             ipacasubjectdn=[self.ipasubjectdn],

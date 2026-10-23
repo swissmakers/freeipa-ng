@@ -19,24 +19,19 @@
 """
 Test the `ipaserver/plugins/cert.py` module against a RA.
 """
-from __future__ import print_function, absolute_import
-
 import base64
 import os
 
 import pytest
-import six
 from ipalib import api
 from ipalib import errors
+from ipalib.constants import RA_PLUGINS
 from ipaplatform.paths import paths
 from ipapython.certdb import NSSDatabase
 from ipapython.dn import DN
 from ipapython.ipautil import run
 from ipatests.test_xmlrpc.testcert import subject_base
 from ipatests.test_xmlrpc.xmlrpc_test import XMLRPC_test
-
-if six.PY3:
-    unicode = str
 
 # So we can save the cert from issuance and compare it later
 cert = None
@@ -171,7 +166,7 @@ class test_cert(BaseCert):
 
         See https://fedorahosted.org/freeipa/ticket/5881
         """
-        result = api.Command.cert_show(sn, out=unicode(self.certfile))
+        result = api.Command.cert_show(sn, out=str(self.certfile))
         with open(self.certfile, "rb") as f:
             pem_cert = f.read().decode('ascii')
         result = run([paths.OPENSSL, 'x509', '-text'],
@@ -286,8 +281,8 @@ class test_cert_find(XMLRPC_test):
         if 'cert_find' not in api.Command:
             pytest.skip('cert_find not registered')
 
-        if api.env.ra_plugin != 'dogtag':
-            pytest.skip('cert_find for dogtag CA only')
+        if api.env.ra_plugin not in RA_PLUGINS:
+            pytest.skip('cert_find needs a CA (ra_plugin dogtag or ipaca)')
 
         is_db_configured()
 

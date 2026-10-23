@@ -26,7 +26,7 @@ from ipaplatform.constants import constants as platformconstants
 from ipatests.test_xmlrpc import objectclasses
 from ipatests.test_xmlrpc.xmlrpc_test import (Declarative, fuzzy_digits,
                                               fuzzy_set_optional_oc,
-                                              fuzzy_uuid)
+                                              fuzzy_uuid, server_value)
 from ipapython.dn import DN
 from ipatests.util import Fuzzy
 from ipatests.test_xmlrpc.test_user_plugin import get_user_result
@@ -65,7 +65,9 @@ fuzzy_hbacruledn = Fuzzy(
     % (api.env.container_hbac, api.env.basedn)
 )
 
-allow_all_rule_dn = api.Command['hbacrule_show'](u'allow_all')['result']['dn']
+allow_all_rule_dn = server_value(
+    DN(('ipauniqueid', 'allow_all'), api.env.container_hbac, api.env.basedn),
+    lambda: api.Command['hbacrule_show'](u'allow_all')['result']['dn'])
 
 
 @pytest.mark.tier1

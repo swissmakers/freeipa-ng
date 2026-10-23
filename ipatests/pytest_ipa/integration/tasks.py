@@ -61,6 +61,7 @@ from ipalib.constants import (
 from ipapython.ipaldap import realm_to_serverid
 
 from ipatests.create_external_ca import ExternalCA
+from . import ca_backend
 from .env_config import env_to_script
 from .host import Host
 from .firewall import Firewall
@@ -1136,15 +1137,8 @@ def uninstall_master(host, ignore_topology_disconnect=True,
         Firewall(host).disable_services(["freeipa-ldap", "freeipa-ldaps",
                                          "freeipa-trust", "dns"])
 
-    host.run_command(['pkidestroy', '-s', 'CA', '-i', 'pki-tomcat'],
-                     raiseonerr=False)
+    ca_backend.remove_all_leftovers(host)
     host.run_command(['rm', '-rf',
-                      paths.TOMCAT_TOPLEVEL_DIR,
-                      paths.SYSCONFIG_PKI_TOMCAT,
-                      paths.SYSCONFIG_PKI_TOMCAT_PKI_TOMCAT_DIR,
-                      paths.VAR_LIB_PKI_TOMCAT_DIR,
-                      paths.PKI_TOMCAT,
-                      paths.IPA_RENEWAL_LOCK,
                       paths.REPLICA_INFO_GPG_TEMPLATE % host.hostname],
                      raiseonerr=False)
     host.run_command("find %s -name '*.keytab' | "
@@ -3209,16 +3203,10 @@ def get_sssd_version(host):
     return parse_version(version)
 
 
-def get_pki_version(host):
-    """Get pki version on remote host."""
-    data = host.get_file_contents("/usr/share/pki/VERSION", encoding="utf-8")
-
-    groups = re.match(r'.*\nSpecification-Version: ([\d+\.]*)\n.*', data)
-    if groups:
-        version_string = groups.groups(0)[0]
-        return parse_version(version_string)
-    else:
-        raise ValueError("get_pki_version: pki is not installed")
+def get_ca_version(host):
+    """Version of the CA implementation on a remote host: the IPA version
+    for the native CA, the pki version for Dogtag (4.x peers)."""
+    return ca_backend.get_ca_backend(host).version()
 
 
 def get_package_version(host, pkgname):
