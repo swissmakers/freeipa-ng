@@ -27,6 +27,15 @@ interface PropsToToolbar {
   isSticky?: boolean;
 }
 
+/**
+ * PatternFly renders the "label" variant with aria-hidden="true" (it is
+ * meant for a text label next to a control). The pages use it for their
+ * search input, which would then be hidden from screen readers: render it
+ * as a plain item instead.
+ */
+const itemVariant = (variant?: ToolbarItemVariant) =>
+  variant === ToolbarItemVariant.label ? undefined : variant;
+
 const ToolbarLayout = (props: PropsToToolbar) => {
   return (
     <Toolbar className={props.className} isSticky={props.isSticky}>
@@ -34,8 +43,9 @@ const ToolbarLayout = (props: PropsToToolbar) => {
         {props.toolbarItems.map((elem) => (
           <ToolbarItem
             key={elem.key}
-            id={elem.key.toString()}
-            variant={elem.toolbarItemVariant}
+            // no numeric fallback: ids like "0" clash with table rows
+            id={elem.id}
+            variant={itemVariant(elem.toolbarItemVariant)}
             align={elem.toolbarItemAlignment}
             gap={elem.toolbarItemGap}
           >

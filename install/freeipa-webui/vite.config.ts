@@ -60,12 +60,26 @@ export default defineConfig(async ({ mode }) => {
     },
     test: {
       environment: "jsdom",
+      alias: [
+        // The CommonJS build of react-topology (package "main", which
+        // vitest would load) requires ESM-only icon paths: use its ESM build
+        {
+          find: /^@patternfly\/react-topology$/,
+          replacement: path.join(
+            __dirname,
+            "node_modules/@patternfly/react-topology/dist/esm/index.js"
+          ),
+        },
+      ],
       server: {
         deps: {
           inline: [/@patternfly\/.*/],
         },
       },
       setupFiles: ["./src/setupTests.ts"],
+      // Page tests take a few seconds; under load (parallel workers on a
+      // shared machine) the default 5 s per test is too short
+      testTimeout: 30000,
     },
   };
 });

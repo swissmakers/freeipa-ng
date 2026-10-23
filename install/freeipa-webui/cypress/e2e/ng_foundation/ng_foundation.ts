@@ -43,10 +43,6 @@ When("I open the user menu", () => {
   cy.dataCy("toolbar-username").should("have.attr", "aria-expanded", "true");
 });
 
-Then("I should see {string} element", (element: string) => {
-  cy.dataCy(element).should("be.visible");
-});
-
 Then(
   "the {string} element should match {string}",
   (element: string, pattern: string) => {
@@ -128,3 +124,8 @@ When(
     login(newPassword);
   }
 );
+
+Then("I should see a page title", () => {
+  // pages are loaded lazily: wait for the page's heading
+  cy.get("main h1, h1", { timeout: 30000 }).first().should("be.visible");
+});

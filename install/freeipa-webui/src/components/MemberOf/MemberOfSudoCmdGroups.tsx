@@ -69,7 +69,7 @@ const MemberOfSudoCmdGroups = (props: MemberOfSudoCmdGroupsProps) => {
 
   const [sudoGroupNamesToLoad, setSudoGroupNamesToLoad] = React.useState<
     string[]
-  >(getSudoGroupNameToLoad());
+  >(() => getSudoGroupNameToLoad());
 
   // Load Sudo groups
   const fullSudoGroupsQuery = useGetSudoCmdGroupsInfoByNameQuery({

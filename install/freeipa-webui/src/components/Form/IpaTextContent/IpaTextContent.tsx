@@ -18,7 +18,7 @@ export interface IpaTextContentProps extends IPAParamDefinition {
 const IpaTextContent = (props: IpaTextContentProps) => {
   const { required, readOnly, value } = getParamProperties(props);
 
-  const [textValue, setTextValue] = React.useState<string>(
+  const [textValue, setTextValue] = React.useState<string>(() =>
     convertToString(value)
   );
 

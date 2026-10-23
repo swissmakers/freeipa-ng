@@ -1,8 +1,10 @@
 import React from "react";
 import { Icon, Title } from "@patternfly/react-core";
 import { ExclamationTriangleIcon } from "@patternfly/react-icons";
+// i18n
+import { useTranslation } from "src/i18n";
 
-const ErrorPage = (text: string) => {
+const ErrorPage = ({ text }: { text: string }) => {
   return (
     <>
       <div style={{ alignSelf: "center" }}>
@@ -21,9 +23,11 @@ const ErrorPage = (text: string) => {
 
 /** @public */
 export const EmptyPage = () => {
-  return ErrorPage("This page is under construction");
+  const { t } = useTranslation("common");
+  return <ErrorPage text={t("pages.underConstruction")} />;
 };
 
 export const NotFound = () => {
-  return ErrorPage("404: Page not found");
+  const { t } = useTranslation("common");
+  return <ErrorPage text={t("pages.notFound")} />;
 };

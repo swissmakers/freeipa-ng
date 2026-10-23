@@ -627,7 +627,7 @@ const AddModal = (props: PropsToAddModal) => {
   ]);
 
   const [areMandatoryFieldsEmpty, setAreMandatoryFieldsEmpty] = React.useState(
-    checkFieldsAreEmpty()
+    () => checkFieldsAreEmpty()
   );
 
   // Actions

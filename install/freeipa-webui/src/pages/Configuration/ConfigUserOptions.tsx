@@ -24,29 +24,29 @@ interface PropsToSearchOptions {
   onSearch: (value: string) => void;
 }
 
+const AuthTypesMessage = () => (
+  <div>
+    <p>Implicit method (password) will be used if no method is chosen.</p>
+    <p>
+      <strong>Password + Two-factor:</strong> LDAP and Kerberos allow
+      authentication with either one of the authentication types but Kerberos
+      uses pre-authentication method which requires to use armor ccache.
+    </p>
+    <p>
+      <strong>RADIUS with another type:</strong>
+      Kerberos always use RADIUS, but LDAP never does. LDAP only recognize the
+      password and two-factor authentication options.
+    </p>
+  </div>
+);
+
+const DomainMessage = () => (
+  <div>
+    <p>colon-separated list of domains used for short name qualification</p>
+  </div>
+);
+
 const ConfigUserOptions = (props: PropsToSearchOptions) => {
-  const AuthTypesMessage = () => (
-    <div>
-      <p>Implicit method (password) will be used if no method is chosen.</p>
-      <p>
-        <strong>Password + Two-factor:</strong> LDAP and Kerberos allow
-        authentication with either one of the authentication types but Kerberos
-        uses pre-authentication method which requires to use armor ccache.
-      </p>
-      <p>
-        <strong>RADIUS with another type:</strong>
-        Kerberos always use RADIUS, but LDAP never does. LDAP only recognize the
-        password and two-factor authentication options.
-      </p>
-    </div>
-  );
-
-  const DomainMessage = () => (
-    <div>
-      <p>colon-separated list of domains used for short name qualification</p>
-    </div>
-  );
-
   return (
     <Flex
       direction={{ default: "column", lg: "row" }}

@@ -77,4 +77,12 @@ export default defineConfig([
       "@eslint-react/no-nested-component-definitions": "warn",
     },
   },
+  {
+    // vi.mock() factories must name their fakes after the mocked hooks
+    // (useXQuery: () => ...), which this rule reports as false positives
+    files: ["**/*.test.ts", "**/*.test.tsx"],
+    rules: {
+      "@eslint-react/hooks-extra/no-unnecessary-use-prefix": "off",
+    },
+  },
 ]);

@@ -38,17 +38,30 @@ const section = (id: string, children: MenuNode[]): MenuNode => ({
   children,
 });
 
+const VAULT_SEARCH_LINKS = [
+  link("vaults", "vaults", { area: "vaults" }),
+  link("user-vaults", "user-vaults", { area: "vaults" }),
+  link("service-vaults", "service-vaults", { area: "vaults" }),
+  link("shared-vaults", "shared-vaults", { area: "vaults" }),
+];
+
 const VAULTS_GROUP = group(
   "vaults-group",
   [
-    link("vaults", "vaults", { area: "vaults" }),
-    link("user-vaults", "user-vaults", { area: "vaults" }),
-    link("service-vaults", "service-vaults", { area: "vaults" }),
-    link("shared-vaults", "shared-vaults", { area: "vaults" }),
+    ...VAULT_SEARCH_LINKS,
     link("vault-config", "vault-config", { area: "vaults" }),
   ],
   { feature: "kra" }
 );
+
+/**
+ * Self-service users do not get the vault configuration (legacy
+ * vault.config_sidebar_policy hides the tab with IPA.is_selfservice); the
+ * route itself stays available to them.
+ */
+const SELF_SERVICE_VAULTS_GROUP = group("vaults-group", VAULT_SEARCH_LINKS, {
+  feature: "kra",
+});
 
 export const ADMIN_MENU: MenuNode[] = [
   section("identity", [
@@ -176,7 +189,7 @@ export const SELF_SERVICE_MENU: MenuNode[] = [
     labelKey: "items.users",
   }),
   link("otp-tokens", "otp-tokens"),
-  VAULTS_GROUP,
+  SELF_SERVICE_VAULTS_GROUP,
 ];
 
 /** Legacy `ad_self_service` menu: the AD user's ID override ("Profile"). */

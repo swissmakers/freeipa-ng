@@ -107,7 +107,7 @@ const memberOfNetgroups = (props: MemberOfNetgroupsProps) => {
 
   const [netgroupNamesToLoad, setNetgroupNamesToLoad] = React.useState<
     string[]
-  >(getNetgroupsNameToLoad());
+  >(() => getNetgroupsNameToLoad());
 
   // Load netgroups
   const fullNetgroupsQuery = useGetNetgroupInfoByNameQuery({

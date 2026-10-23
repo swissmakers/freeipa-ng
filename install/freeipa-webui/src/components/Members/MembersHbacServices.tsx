@@ -75,7 +75,7 @@ const MembersHBACServices = (props: PropsToMembersHBACServices) => {
   };
 
   const [memberNamesToLoad, setMemberNamesToLoad] = React.useState<string[]>(
-    getServicesNameToLoad()
+    () => getServicesNameToLoad()
   );
 
   // Load services

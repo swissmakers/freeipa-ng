@@ -68,6 +68,19 @@ export const placeholderRoute = (
   ],
 });
 
+/**
+ * Whether a route is a placeholder (`placeholderRoute`) rather than a real
+ * page. The navigation tests use it to check that no menu entry is left on
+ * a placeholder.
+ * @public
+ */
+export const isPlaceholderRoute = (route: AppRoute): boolean =>
+  (route.children ?? []).some(
+    (child) =>
+      React.isValidElement(child.element) &&
+      child.element.type === PlaceholderPage
+  );
+
 export interface RouteContext {
   profile: UiProfile;
   features: FeatureFlags;

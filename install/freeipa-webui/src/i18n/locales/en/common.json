@@ -1,9 +1,12 @@
 {
   "actions": {
     "add": "Add",
+    "addAndAddAnother": "Add and add another",
+    "addAndEdit": "Add and edit",
     "apply": "Apply",
     "back": "Back",
     "cancel": "Cancel",
+    "clearFilters": "Clear all filters",
     "close": "Close",
     "copy": "Copy",
     "delete": "Delete",
@@ -26,10 +29,14 @@
   },
   "labels": {
     "actions": "Actions",
+    "adding": "Adding…",
+    "closeAlert": "Close alert",
+    "deleting": "Deleting…",
     "description": "Description",
     "disabled": "Disabled",
     "enabled": "Enabled",
     "loading": "Loading…",
+    "loadingData": "Loading data",
     "name": "Name",
     "no": "No",
     "none": "None",
@@ -40,6 +47,8 @@
     "yes": "Yes"
   },
   "messages": {
+    "clearFilters": "Clear all filters and try again.",
+    "errorOccurred": "An error has occurred",
     "httpError": "HTTP error {{status}}",
     "ipaError": "IPA error {{code}}: {{name}}",
     "networkError": "Cannot reach the server.",
@@ -51,5 +60,24 @@
   "pages": {
     "notFound": "404: Page not found",
     "underConstruction": "This page is under construction"
+  },
+  "pagination": {
+    "currentPage": "Current page",
+    "itemsPerPage": "Items per page",
+    "ofWord": "of",
+    "optionsToggle": "Items per page",
+    "page": "page",
+    "pages": "pages",
+    "paginationLabel": "Pagination",
+    "perPageSuffix": "per page",
+    "toFirstPage": "Go to first page",
+    "toLastPage": "Go to last page",
+    "toNextPage": "Go to next page",
+    "toPreviousPage": "Go to previous page"
+  },
+  "table": {
+    "loadingRows": "Loading table rows",
+    "selectRow": "Select row",
+    "selectRows": "Select rows"
   }
 }

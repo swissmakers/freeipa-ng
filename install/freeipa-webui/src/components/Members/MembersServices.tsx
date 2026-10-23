@@ -100,7 +100,7 @@ const MembersServices = (props: PropsToMembersServices) => {
   };
 
   const [serviceNamesToLoad, setServiceNamesToLoad] = React.useState<string[]>(
-    getServicesNameToLoad()
+    () => getServicesNameToLoad()
   );
 
   // Load services

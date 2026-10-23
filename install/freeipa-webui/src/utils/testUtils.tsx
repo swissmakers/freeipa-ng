@@ -4,6 +4,7 @@ import type { RenderOptions } from "@testing-library/react";
 import { Provider } from "react-redux";
 import ManagedAlerts from "src/components/ManagedAlerts";
 import { setupStore } from "src/store/store";
+import { MemoryRouter } from "react-router";
 
 export function renderWithAlerts(
   ui: React.ReactElement,
@@ -13,8 +14,10 @@ export function renderWithAlerts(
 
   const Wrapper = ({ children }: PropsWithChildren) => (
     <Provider store={store}>
-      <ManagedAlerts />
-      {children}
+      <MemoryRouter>
+        <ManagedAlerts />
+        {children}
+      </MemoryRouter>
     </Provider>
   );
 

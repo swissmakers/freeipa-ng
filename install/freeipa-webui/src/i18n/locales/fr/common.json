@@ -1,9 +1,12 @@
 {
   "actions": {
     "add": "Ajouter",
+    "addAndAddAnother": "Ajouter et en ajouter un autre",
+    "addAndEdit": "Ajouter et modifier",
     "apply": "Appliquer",
     "back": "Retour",
     "cancel": "Annuler",
+    "clearFilters": "Effacer tous les filtres",
     "close": "Fermer",
     "copy": "Copier",
     "delete": "Supprimer",
@@ -26,10 +29,14 @@
   },
   "labels": {
     "actions": "Actions",
+    "adding": "Ajout…",
+    "closeAlert": "Fermer l'alerte",
+    "deleting": "Suppression…",
     "description": "Description",
     "disabled": "Désactivé",
     "enabled": "Activé",
     "loading": "Chargement…",
+    "loadingData": "Chargement des données",
     "name": "Nom",
     "no": "Non",
     "none": "Aucun",
@@ -40,6 +47,8 @@
     "yes": "Oui"
   },
   "messages": {
+    "clearFilters": "Effacez tous les filtres et réessayez.",
+    "errorOccurred": "Une erreur est survenue",
     "httpError": "Erreur HTTP {{status}}",
     "ipaError": "Erreur IPA {{code}} : {{name}}",
     "networkError": "Le serveur est injoignable.",
@@ -51,5 +60,24 @@
   "pages": {
     "notFound": "404 : page introuvable",
     "underConstruction": "Cette page est en construction"
+  },
+  "pagination": {
+    "currentPage": "Page actuelle",
+    "itemsPerPage": "Éléments par page",
+    "ofWord": "sur",
+    "optionsToggle": "Éléments par page",
+    "page": "page",
+    "pages": "pages",
+    "paginationLabel": "Pagination",
+    "perPageSuffix": "par page",
+    "toFirstPage": "Aller à la première page",
+    "toLastPage": "Aller à la dernière page",
+    "toNextPage": "Aller à la page suivante",
+    "toPreviousPage": "Aller à la page précédente"
+  },
+  "table": {
+    "loadingRows": "Chargement des lignes du tableau",
+    "selectRow": "Sélectionner la ligne",
+    "selectRows": "Sélectionner les lignes"
   }
 }

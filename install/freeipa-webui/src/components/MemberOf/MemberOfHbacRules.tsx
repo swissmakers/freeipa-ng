@@ -99,7 +99,7 @@ const MemberOfHbacRules = (props: MemberOfHbacRulesProps) => {
 
   const [hbacRulesNamesToLoad, setHbacRulesNamesToLoad] = React.useState<
     string[]
-  >(getHbacRulesNameToLoad());
+  >(() => getHbacRulesNameToLoad());
 
   // Load HBAC rules
   const fullHbacRulesQuery = useGetHbacRulesInfoByNameQuery({

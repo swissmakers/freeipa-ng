@@ -72,7 +72,7 @@ const MemberOfHbacServices = (props: MemberOfHbacServicesProps) => {
 
   const [hbacGroupNamesToLoad, setHbacGroupNamesToLoad] = React.useState<
     string[]
-  >(getHbacGroupNameToLoad());
+  >(() => getHbacGroupNameToLoad());
 
   // Load HBAC groups
   const fullHbacGroupsQuery = useGetHbacServiceGroupInfoByNameQuery({

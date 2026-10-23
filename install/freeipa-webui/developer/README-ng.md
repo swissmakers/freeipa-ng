@@ -89,8 +89,14 @@ Environment overrides: `NG_E2E_SERVER_CONTAINER`, `NG_E2E_SERVER_HOST`,
 `NG_E2E_SERVER_IP`, `NG_E2E_NETWORK`, `NG_E2E_SERVER_REALM`,
 `NG_E2E_ADMIN_PASSWORD`, `NG_E2E_TAGS`, `NG_E2E_IMAGE`.
 
-Several agents share `webui1`: test data of concurrent runs can collide,
-and the last deploy wins. Prefer running only your own features and use
+Several agents share `webui1`. Runs against the same server are
+serialized: the script takes the lock
+`cypress/results-ng/.ng-e2e-<server>.lock` before it builds, deploys or runs
+Cypress (`NG_E2E_LOCK_TIMEOUT`, default 7200 s), so a deploy never replaces
+the UI under a running session. A deploy also keeps the hashed `assets/` of
+the previous build (listed in `.ng-build-files`), so a browser that still
+has the previous `index.html` can load its lazy pages. Test data of
+different features can still collide. Prefer running only your own features and use
 unique object names in `@seed` steps. The `cy.ipa()` steps use root's
 Kerberos ticket inside `webui1` (`kinit admin` once per spec): never run
 `kdestroy` in the container while a run is in progress.

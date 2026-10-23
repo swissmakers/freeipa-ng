@@ -1,6 +1,6 @@
 Feature: freeipa-ng foundation
   Cross-cutting behaviour of the freeipa-ng web UI: API version, user menu,
-  customization, theme, translations, placeholders and session expiry
+  customization, theme, translations, former placeholders and session expiry
 
   @test
   Scenario: Commands carry the API version reported by the server
@@ -70,12 +70,32 @@ Feature: freeipa-ng foundation
     When I click on the "toolbar-button-theme" button
     Then the dark theme should not be active
 
+  # Every legacy menu entry has a real page now (the placeholder mechanism
+  # is covered by src/navigation/navigation.test.tsx)
   @test
-  Scenario: Pages that are not implemented yet show a placeholder
+  Scenario Outline: Pages that were placeholders are implemented: <page>
     Given I am logged in as admin
-    When I navigate to "api-browser" page
-    Then I should see "placeholder-page" element
-    And I should see "placeholder-page-button-legacy-ui" element
+    When I navigate to "<page>" page
+    Then I should see a page title
+    And I should not see "placeholder-page" element
+
+    Examples:
+      | page                    |
+      | certificates            |
+      | certificate-profiles    |
+      | ca-acls                 |
+      | certificate-authorities |
+      | vaults                  |
+      | vault-config            |
+      | topology-suffixes       |
+      | servers                 |
+      | server-roles            |
+      | domain-level            |
+      | locations               |
+      | hbac-test               |
+      | realm-domains           |
+      | passkey-configuration   |
+      | api-browser             |
 
   @test
   Scenario: Expired session asks for the password and repeats the request

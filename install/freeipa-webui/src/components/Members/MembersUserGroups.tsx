@@ -104,7 +104,7 @@ const MembersUserGroups = (props: PropsToMembersUsergroups) => {
 
   const [userGroupNamesToLoad, setUserGroupNamesToLoad] = React.useState<
     string[]
-  >(getUserGroupsNameToLoad());
+  >(() => getUserGroupsNameToLoad());
 
   // Load user groups
   const fullUserGroupsQuery = useGetGroupInfoByNameQuery({

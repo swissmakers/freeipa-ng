@@ -95,7 +95,7 @@ const MemberOfSudoRules = (props: MemberOfSudoRulesProps) => {
 
   const [sudoRulesNamesToLoad, setSudoRulesNamesToLoad] = React.useState<
     string[]
-  >(getSudoRulesNameToLoad());
+  >(() => getSudoRulesNameToLoad());
 
   // Load Sudo rules
   const fullSudoRulesQuery = useGetSudoRulesInfoByNameQuery({

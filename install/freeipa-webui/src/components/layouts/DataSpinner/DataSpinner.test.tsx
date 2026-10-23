@@ -11,7 +11,7 @@ describe("DataSpinner Component", () => {
 
   it("renders the spinner with default props", () => {
     render(<DataSpinner />);
-    const spinner = screen.getByLabelText("Loading Data...");
+    const spinner = screen.getByLabelText("Loading data");
     expect(spinner).toBeInTheDocument();
   });
 });

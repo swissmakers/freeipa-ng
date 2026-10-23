@@ -82,6 +82,15 @@ export interface MockIpaServerOptions {
     user: string,
     password: string
   ) => { ok: boolean; reason?: string };
+  /**
+   * Other (non JSON-RPC) endpoints by path, for example the form endpoints
+   * of the login pages ("/ipa/session/change_password"). The handler gets
+   * the urlencoded form of a POST, or the query of a GET.
+   */
+  endpoints?: Record<
+    string,
+    (form: URLSearchParams, request: Request) => Response
+  >;
 }
 
 export interface MockIpaServer {
@@ -174,6 +183,14 @@ export const mockIpaServer = (
               ? { "X-IPA-Rejection-Reason": outcome.reason }
               : {},
           });
+        }
+        const endpoint = options.endpoints?.[url.pathname];
+        if (endpoint) {
+          const form =
+            request.method === "GET"
+              ? url.searchParams
+              : new URLSearchParams(await request.text());
+          return endpoint(form, request);
         }
         if (url.pathname !== "/ipa/session/json") {
           return new Response("Not found", { status: 404 });

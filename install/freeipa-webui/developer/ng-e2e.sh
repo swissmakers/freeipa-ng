@@ -40,6 +40,7 @@ BUILD_UI=1
 RUN_TESTS=1
 VIDEO=false
 TAGS="${NG_E2E_TAGS:-not @ignore}"
+LOCK_TIMEOUT="${NG_E2E_LOCK_TIMEOUT:-7200}"
 KEEP=0
 SPECS=()
 
@@ -70,6 +71,11 @@ Environment (defaults in brackets):
   NG_E2E_SERVER_CONTAINER [${SERVER_CONTAINER}]  NG_E2E_SERVER_HOST [${SERVER_HOST}]
   NG_E2E_SERVER_IP [${SERVER_IP}]  NG_E2E_NETWORK [${NETWORK}]
   NG_E2E_SERVER_REALM [${SERVER_REALM}]  NG_E2E_ADMIN_PASSWORD [***]
+  NG_E2E_LOCK_TIMEOUT [${LOCK_TIMEOUT}] seconds to wait for another run
+
+Runs against the same server are serialized (lock file
+cypress/results-ng/.ng-e2e-<server>.lock): a deploy never replaces the UI
+under a running Cypress session.
 
 Results: cypress/results-ng/<timestamp>/ (cypress.log, junit/, screenshots/,
 videos/, downloads/); cypress/results-ng/latest points to the last run.
@@ -144,6 +150,10 @@ build_image() {
 # UI build and deployment
 # ---------------------------------------------------------------------------
 DIST_DIR="${RESULTS_ROOT}/dist"
+# Files of a build (relative paths), kept next to the deployed UI so that the
+# next deploy can keep the previous build's hashed chunks: a browser that
+# still runs the previous index.html can then load its lazy pages.
+BUILD_MANIFEST=".ng-build-files"
 
 build_ui() {
     log "Building the UI (vite build -> ${DIST_DIR})"
@@ -162,6 +172,17 @@ deploy_ui() {
     podman exec "${SERVER_CONTAINER}" bash -c "
         set -e
         rm -f ${MODERN_UI_DIR}.ng-new/COPYING
+        cd ${MODERN_UI_DIR}.ng-new
+        find assets -type f > ${BUILD_MANIFEST} 2>/dev/null || true
+        # keep the hashed assets of the previous build (only its own files,
+        # so at most two builds are on the server)
+        if [ -f ${MODERN_UI_DIR}/${BUILD_MANIFEST} ]; then
+            (cd ${MODERN_UI_DIR} && cat ${BUILD_MANIFEST} | while read -r f; do
+                [ -f \"\$f\" ] && [ ! -e \"${MODERN_UI_DIR}.ng-new/\$f\" ] &&
+                    cp -p \"\$f\" \"${MODERN_UI_DIR}.ng-new/\$f\"; true
+            done)
+        fi
+        cd /
         chown -R root:root ${MODERN_UI_DIR}.ng-new
         chmod -R u=rwX,go=rX ${MODERN_UI_DIR}.ng-new
         rm -rf ${MODERN_UI_DIR}.ng-old
@@ -220,7 +241,8 @@ run_cypress() {
 
     # Private podman API socket for the restricted client in the runner.
     rm -f "${SOCKET}"
-    podman system service --time=0 "unix://${SOCKET}" &
+    # (9>&-: the background service must not keep the run lock)
+    podman system service --time=0 "unix://${SOCKET}" 9>&- &
     SERVICE_PID=$!
     for _ in $(seq 50); do [ -S "${SOCKET}" ] && break; sleep 0.2; done
     [ -S "${SOCKET}" ] || die "podman API service did not start"
@@ -287,7 +309,21 @@ summarize() {
 }
 
 # ---------------------------------------------------------------------------
+# One run at a time per server: concurrent deploys replaced the UI (and its
+# lazily loaded chunks) under running Cypress sessions, and shared
+# cypress/results-ng/dist.
+lock_server() {
+    mkdir -p "${RESULTS_ROOT}"
+    local lock="${RESULTS_ROOT}/.ng-e2e-${SERVER_CONTAINER}.lock"
+    exec 9>"${lock}"
+    if ! flock -n 9; then
+        log "Waiting for another ng-e2e run against ${SERVER_CONTAINER} (up to ${LOCK_TIMEOUT}s)"
+        flock -w "${LOCK_TIMEOUT}" 9 || die "timed out waiting for ${lock}"
+    fi
+}
+
 check_server
+lock_server
 if [ "${DEPLOY}" -eq 1 ]; then
     [ "${BUILD_UI}" -eq 0 ] || build_ui
     deploy_ui

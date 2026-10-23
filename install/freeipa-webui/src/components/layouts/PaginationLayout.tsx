@@ -2,6 +2,8 @@ import React from "react";
 import { Pagination } from "@patternfly/react-core";
 import { useSearchParams } from "react-router";
 import { parsePage, parsePerPage } from "src/hooks/useListPageSearchParams";
+// i18n
+import { useTranslation } from "src/i18n";
 
 /** Local override for non-list UIs (e.g. SettingsTableLayout). When omitted, uses URL `p`/`size`. */
 export interface PaginationData {
@@ -37,6 +39,7 @@ const SMALL_PER_PAGE_OPTIONS = [
 ];
 
 const PaginationLayout = <T,>(props: PropsToPaginationPrep<T>) => {
+  const { t } = useTranslation("common");
   const [params, setParams] = useSearchParams();
   const page = props.paginationData?.page ?? parsePage(params.get("p"));
   const perPage =
@@ -118,6 +121,20 @@ const PaginationLayout = <T,>(props: PropsToPaginationPrep<T>) => {
           ? SMALL_PER_PAGE_OPTIONS
           : DEFAULT_PER_PAGE_OPTIONS
       }
+      titles={{
+        itemsPerPage: t("pagination.itemsPerPage"),
+        perPageSuffix: t("pagination.perPageSuffix"),
+        ofWord: t("pagination.ofWord"),
+        page: t("pagination.page"),
+        pages: t("pagination.pages"),
+        toFirstPageAriaLabel: t("pagination.toFirstPage"),
+        toPreviousPageAriaLabel: t("pagination.toPreviousPage"),
+        toNextPageAriaLabel: t("pagination.toNextPage"),
+        toLastPageAriaLabel: t("pagination.toLastPage"),
+        currPageAriaLabel: t("pagination.currentPage"),
+        paginationAriaLabel: t("pagination.paginationLabel"),
+        optionsToggleAriaLabel: t("pagination.optionsToggle"),
+      }}
     />
   );
 };

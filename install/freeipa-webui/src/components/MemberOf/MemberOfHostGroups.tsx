@@ -95,7 +95,7 @@ const MemberOfHostGroups = (props: MemberOfHostGroupsProps) => {
 
   const [hostGroupNamesToLoad, setHostGroupNamesToLoad] = React.useState<
     string[]
-  >(getHostGroupsNameToLoad());
+  >(() => getHostGroupsNameToLoad());
 
   // Load Host groups
   const fullHostGroupsQuery = useGetHostGroupInfoByNameQuery({
