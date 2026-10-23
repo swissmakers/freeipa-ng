@@ -28,7 +28,7 @@ from ipaserver.ca.web import ca_rest, kra_rest, legacy, acme_routes
 from ipaserver.ca.web import response as resp
 from ipaserver.ca.web import routing
 from ipaserver.ca.web import serializers as ser
-from ipaserver.ca.web.request import Request, split_host
+from ipaserver.ca.web.request import Request, log_text, split_host
 
 from ipatests.test_ipaserver.test_ca import conftest
 from ipatests.test_ipaserver.test_ca import test_web_support as web
@@ -428,6 +428,16 @@ def test_request_host_and_urls():
     assert request.cookies == {'JSESSIONID': 'ABC'}
 
 
+def test_request_data_in_log_lines():
+    """CWE-117: decoded paths (``%0A``) cannot forge journal lines."""
+    request = _request(path='/ca/v2/certs/1\nINFO forged \x1b[31m\u00e9')
+    assert request.log_path == \
+        '/ca/v2/certs/1\\x0aINFO forged \\x1b[31m\\xe9'
+    assert '\n' not in request.log_path
+    assert log_text('x' * 300) == 'x' * 256 + '...'
+    assert log_text('GET') == 'GET'
+
+
 # ---------------------------------------------------------------------------
 # response
 # ---------------------------------------------------------------------------
@@ -817,7 +827,11 @@ def test_parse_revocation_request_members():
     code, invalidity, comments = ser.parse_revocation_request(golden)
     assert code == 3 and comments == 'golden'
     assert invalidity == datetime.datetime(2026, 10, 23, tzinfo=UTC)
-    for bad in ({}, {'Reason': None}, {'Reason': True}, {'Reason': 'x' * 65},
+    # no Reason is Unspecified (RevocationReason.valueOf(null), oracle)
+    for unspecified in ({}, {'Reason': None}, {'Nonce': None}):
+        assert ser.parse_revocation_request(unspecified) == \
+            (constants.REASON_UNSPECIFIED, None, None)
+    for bad in ({'Reason': True}, {'Reason': 'x' * 65},
                 {'Reason': 1, 'InvalidityDate': 'yesterday'},
                 {'Reason': 1, 'InvalidityDate': -1},
                 {'Reason': 1, 'Comments': 'a\nb'},

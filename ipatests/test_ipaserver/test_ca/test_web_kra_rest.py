@@ -256,17 +256,34 @@ def test_kra_request_validation(env):
                         json_body=request)
     web.assert_error(response, 400, BADREQ,
                      'Invalid base64 in wrappedPrivateData')
+    # oracle: a KRA without realms answers every realm like this
     response = env.call('GET', '/kra/v2/agent/keys', query='realm=x')
-    web.assert_error(response, 400, BADREQ, 'Realms are not supported')
+    web.assert_error(response, 400, BADREQ, 'Unknown realm: Realm not found')
+    request = archival_body(env, b'x')
+    request['Attributes']['Attribute'].append({'name': 'realm',
+                                               'value': 'R1'})
+    response = env.call('POST', '/kra/rest/agent/keyrequests',
+                        json_body=request)
+    web.assert_error(response, 400, BADREQ, 'Unknown realm: R1')
     response = env.call('GET', '/kra/v2/agent/keys/notakey')
     web.assert_error(response, 400, BADREQ, 'Id not valid: notakey')
     response = env.call('POST', '/kra/v2/agent/keys/0x10')
     web.assert_error(response, 400, BADREQ, 'Missing key status')
+    # oracle (KeyProcessor.retrieveKey), also without ClassName
+    for body in ({'ClassName': constants.CLASS_KEY_RECOVERY_REQUEST,
+                  'Attributes': {'Attribute': []}}, {}):
+        response = env.call('POST', '/kra/v2/agent/keys/retrieve',
+                            json_body=body)
+        web.assert_error(response, 400, BADREQ,
+                         'Missing recovery request ID and key ID')
+    # recovery requests are ephemeral: Dogtag's unknown-request answer
     response = env.call('POST', '/kra/v2/agent/keys/retrieve',
                         json_body={'ClassName':
                                    constants.CLASS_KEY_RECOVERY_REQUEST,
-                                   'Attributes': {'Attribute': []}})
-    web.assert_error(response, 400, BADREQ, 'Missing key ID')
+                                   'Attributes': {'Attribute': [
+                                       {'name': 'requestId',
+                                        'value': '0x1f'}]}})
+    web.assert_error(response, 400, BADREQ, 'Request not found: 31')
     # garbage session key: uniform failure, no oracle (design 10.5)
     request = archival_body(env, b'x', client_key_id='ipa:/shared/bad')
     request['Attributes']['Attribute'][3]['value'] = kra_sup.b64(

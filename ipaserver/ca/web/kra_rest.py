@@ -33,6 +33,12 @@ ARCHIVAL_ATTRIBUTES = frozenset((
 RECOVERY_ATTRIBUTES = frozenset((
     'keyId', 'transWrappedSessionKey', 'payloadEncryptionOID',
     'payloadWrappingName', 'requestId'))
+#: ``KeyProcessor`` messages (oracle); ng has no realms, so every realm
+#: is unknown like on a Dogtag KRA without realm configuration
+MSG_UNKNOWN_REALM_LIST = 'Unknown realm: Realm not found'
+MSG_UNKNOWN_REALM = 'Unknown realm: %s'
+MSG_MISSING_KEY_ID = 'Missing recovery request ID and key ID'
+MSG_RECOVERY_REQUEST_NOT_FOUND = 'Request not found: %s'
 
 
 def _key_id(raw):
@@ -66,7 +72,7 @@ def handle_list_keys(runtime, request, params):
     """Row 39 (``clientKeyID``, ``status``, paging, ``ownerName``)."""
     api = ca_rest.api_of(params)
     if request.param('realm'):
-        raise errors.BadRequestException('Realms are not supported')
+        raise errors.BadRequestException(MSG_UNKNOWN_REALM_LIST)
     client_key_id = ca_rest.text_param(request, 'clientKeyID', 1024)
     status = ca_rest.text_param(request, 'status', 64)
     owner = ca_rest.text_param(request, 'ownerName', 255)
@@ -129,15 +135,22 @@ def handle_retrieve_key(runtime, request, params):
     Only the transport-wrapped session key path IPA uses is supported
     (no passphrase or request based recovery).
     """
+    body = request.json()
+    if isinstance(body, dict) and 'ClassName' not in body:
+        # Jackson binds the body to KeyRecoveryRequest whatever it says
+        body = dict(body, ClassName=constants.CLASS_KEY_RECOVERY_REQUEST)
     attributes = ser.parse_resource_message(
-        request.json(), constants.CLASS_KEY_RECOVERY_REQUEST)
+        body, constants.CLASS_KEY_RECOVERY_REQUEST)
     _check_attributes(attributes, RECOVERY_ATTRIBUTES, 'recovery')
     if attributes.get('requestId'):
+        # recovery requests are ephemeral: none can be found (Dogtag's
+        # answer for an unknown request)
         raise errors.BadRequestException(
-            'Recovery through key requests is not supported')
+            MSG_RECOVERY_REQUEST_NOT_FOUND
+            % ser.parse_id(attributes['requestId']))
     raw_key_id = attributes.get('keyId')
     if raw_key_id is None:
-        raise errors.BadRequestException('Missing key ID')
+        raise errors.BadRequestException(MSG_MISSING_KEY_ID)
     key_id = _key_id(raw_key_id)
     if key_id == 0:
         raise _key_not_found(key_id, 'key not found to recover')
@@ -163,7 +176,8 @@ def handle_key_request(runtime, request, params):
         body, constants.CLASS_KEY_ARCHIVAL_REQUEST)
     _check_attributes(attributes, ARCHIVAL_ATTRIBUTES, 'archival')
     if attributes.get('realm'):
-        raise errors.BadRequestException('Realms are not supported')
+        raise errors.BadRequestException(
+            MSG_UNKNOWN_REALM % attributes['realm'][:128])
     result = runtime.kra.archive(
         attributes.get('clientKeyID'), attributes.get('dataType'),
         ser.decode_base64(attributes.get('transWrappedSessionKey'),

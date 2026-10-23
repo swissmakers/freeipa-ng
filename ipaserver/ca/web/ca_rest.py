@@ -26,6 +26,18 @@ MSG_PROFILE_FORMAT = 'Profile format not supported, use the raw format'
 MSG_CLONE_PROTOCOL = ('The freeipa-ng CA does not implement the Dogtag '
                       'clone protocol')
 MSG_INVALID_OPERATION = 'Invalid operation'
+#: ``AgentCertRequestServlet`` (oracle): agent request paths do not say
+#: ``Id not valid``
+MSG_INVALID_REQUEST_ID = 'Invalid request ID: %s'
+#: ``AgentCertServlet.revokeCert`` for a ``null`` body (oracle)
+MSG_INVALID_REVOCATION = 'Unable to revoke cert: invalid request'
+#: ``CertRequestServlet.enrollCert`` messages (oracle)
+MSG_MISSING_ENROLLMENT = ('Unable to create enrollment request: Missing '
+                          'input data')
+MSG_BOTH_ISSUERS = 'Cannot provide both issuer ID and issuer DN'
+MSG_INVALID_DN = 'Invalid DN: %s'
+#: ``SecurityDomainServlet.getHost`` (oracle)
+MSG_HOST_NOT_FOUND = 'Security domain host not found: %s'
 #: requests actions Dogtag offers but IPA never uses (design 9.3 row 16)
 UNSUPPORTED_REQUEST_ACTIONS = frozenset(('update', 'validate', 'assign',
                                          'unassign'))
@@ -133,32 +145,51 @@ def audit(runtime, request, event, outcome, **attrs):
         logger.error("Unable to write audit event %s: %s", event, e)
 
 
-def _cert_not_found(serial, raw):
+def _cert_not_found(serial):
+    """``CertNotFoundException(CertId)``: the ``certId`` attribute is the
+    decimal ``CertId.toString()``, also for hex paths (oracle)."""
     return errors.CertNotFoundException(
         'Certificate ID 0x%x not found' % serial,
-        attributes=[('certId', str(raw)[:ser.MAX_ID_ECHO])])
+        attributes=[('certId', str(serial))])
 
 
-def _request_not_found(request_id, raw):
+def _request_not_found(request_id):
+    """``RequestNotFoundException(RequestId)`` (decimal ``requestId``
+    attribute, oracle)."""
     return errors.RequestNotFoundException(
         'Request ID 0x%x not found' % request_id,
-        attributes=[('requestId', str(raw)[:ser.MAX_ID_ECHO])])
+        attributes=[('requestId', str(request_id))])
 
 
 def _serial(params):
-    raw = params['id']
-    serial = ser.parse_id(raw)
+    """Serial of the path; unknown ids are reported with the decimal
+    ``certId`` attribute, so no raw id is passed to the engine."""
+    serial = ser.parse_id(params['id'])
     if serial == 0:
-        raise _cert_not_found(serial, raw)
-    return serial, raw
+        raise _cert_not_found(serial)
+    return serial
 
 
 def _request_id(params):
-    raw = params['id']
-    request_id = ser.parse_id(raw)
+    """Request id of ``/certrequests/{id}`` (``Id not valid: <raw>``)."""
+    request_id = ser.parse_id(params['id'])
     if request_id == 0:
-        raise _request_not_found(request_id, raw)
-    return request_id, raw
+        raise _request_not_found(request_id)
+    return request_id
+
+
+def _agent_request_id(params):
+    """Request id of ``/agent/certrequests/{id}[/{op}]``.
+
+    ``AgentCertRequestServlet`` reports malformed ids as ``Invalid
+    request ID: <raw>`` (oracle) instead of ``Id not valid``.
+    """
+    raw = params['id']
+    try:
+        return ser.parse_id(raw)
+    except errors.BadRequestException:
+        raise errors.BadRequestException(
+            MSG_INVALID_REQUEST_ID % str(raw)[:ser.MAX_ID_ECHO])
 
 
 def request_info(runtime, request, record, api):
@@ -209,8 +240,8 @@ def handle_account_logout(runtime, request, params):
 def handle_get_cert(runtime, request, params):
     """Rows 4 and 6."""
     api = api_of(params)
-    serial, raw = _serial(params)
-    record = runtime.ca.get_certificate(serial, raw_id=raw)
+    serial = _serial(params)
+    record = runtime.ca.get_certificate(serial)
     chain = runtime.ca.certificate_chain(record)
     return json_reply(runtime, ser.cert_data(record, chain,
                                              runtime.config.timezone, api))
@@ -239,23 +270,24 @@ def handle_search_certs(runtime, request, params):
 def handle_revoke_cert(runtime, request, params):
     """Rows 7 and 8."""
     api = api_of(params)
-    serial, raw = _serial(params)
-    reason, invalidity, comments = ser.parse_revocation_request(
-        request.json(empty={}))
+    serial = _serial(params)
+    body = request.json(empty=None)
+    if body is None:
+        # an empty body or JSON null (Dogtag: Jackson error / this text)
+        raise errors.BadRequestException(MSG_INVALID_REVOCATION)
+    reason, invalidity, comments = ser.parse_revocation_request(body)
     revoke_ca = bool(params.get('revoke_ca'))
     record = runtime.ca.revoke_certificate(
         serial, reason, agent_of(request), invalidity_date=invalidity,
-        comments=comments, allow_ca=revoke_ca, require_ca=revoke_ca,
-        raw_id=raw)
+        comments=comments, allow_ca=revoke_ca, require_ca=revoke_ca)
     return json_reply(runtime, request_info(runtime, request, record, api))
 
 
 def handle_unrevoke_cert(runtime, request, params):
     """Row 9."""
     api = api_of(params)
-    serial, raw = _serial(params)
-    record = runtime.ca.unrevoke_certificate(serial, agent_of(request),
-                                             raw_id=raw)
+    serial = _serial(params)
+    record = runtime.ca.unrevoke_certificate(serial, agent_of(request))
     return json_reply(runtime, request_info(runtime, request, record, api))
 
 
@@ -270,23 +302,26 @@ def handle_enrollment_template(runtime, request, params):
 
 
 def _issuer(runtime, request):
-    """``issuer-id`` (passed to the engine) or ``issuer-dn`` (resolved)."""
+    """``issuer-id`` (passed to the engine) or ``issuer-dn`` (resolved).
+
+    Like ``CertRequestServlet.enrollCert`` a parameter counts when it is
+    present, also with an empty value (``issuer-id=`` is ``Invalid
+    authority ID: ``, oracle).
+    """
     issuer_id = request.param('issuer-id')
     issuer_dn = request.param('issuer-dn')
-    if issuer_id and issuer_dn:
-        raise errors.BadRequestException(
-            'Cannot provide both issuer-id and issuer-dn')
-    if issuer_id:
+    if issuer_id is not None and issuer_dn is not None:
+        raise errors.BadRequestException(MSG_BOTH_ISSUERS)
+    if issuer_id is not None:
         return issuer_id
-    if not issuer_dn:
+    if issuer_dn is None:
         return None
-    if len(issuer_dn) > 4096:
-        raise errors.BadRequestException('Invalid issuer DN')
+    if not issuer_dn or len(issuer_dn) > 4096:
+        raise errors.BadRequestException(MSG_INVALID_DN % issuer_dn[:256])
     try:
         authorities = runtime.authorities.list(dn=issuer_dn)
     except errors.BadRequestException:
-        raise errors.BadRequestException('Invalid issuer DN: %s'
-                                         % issuer_dn[:256])
+        raise errors.BadRequestException(MSG_INVALID_DN % issuer_dn[:256])
     if not authorities:
         raise errors.ResourceNotFoundException('CA not found: %s'
                                                % issuer_dn[:256])
@@ -302,13 +337,25 @@ def handle_enroll(runtime, request, params):
     """
     from ipaserver.ca import engine
     api = api_of(params)
+    body = request.json(empty=None)
+    if body is None:
+        # Dogtag means to answer this and fails with an HTML 500
+        raise errors.BadRequestException(MSG_MISSING_ENROLLMENT)
     profile_id, inputs, renewal, serial = ser.parse_enrollment_request(
-        request.json(empty={}))
+        body)
     authority_id = _issuer(runtime, request)
-    results = runtime.ca.enroll(
-        profile_id, inputs, agent_of(request), authority_id=authority_id,
-        renewal=renewal, serial_number=serial,
-        remote_host=request.remote_host, remote_addr=request.remote_addr)
+    try:
+        results = runtime.ca.enroll(
+            profile_id, inputs, agent_of(request),
+            authority_id=authority_id, renewal=renewal,
+            serial_number=serial, remote_host=request.remote_host,
+            remote_addr=request.remote_addr)
+    except errors.BadRequestException as e:
+        if profile_id is None:
+            # Java's String.valueOf(null) in Dogtag's message (oracle)
+            raise errors.BadRequestException(
+                e.message.replace('Profile None ', 'Profile null '))
+        raise
     triples = [(r.request, engine.request_cert_id(r.request),
                 engine.request_outcome(r.request)) for r in results]
     return json_reply(runtime, ser.cert_request_infos(
@@ -318,8 +365,8 @@ def handle_enroll(runtime, request, params):
 def handle_get_request(runtime, request, params):
     """Row 12."""
     api = api_of(params)
-    request_id, raw = _request_id(params)
-    record = runtime.ca.get_request(request_id, raw_id=raw)
+    request_id = _request_id(params)
+    record = runtime.ca.get_request(request_id)
     return json_reply(runtime, request_info(runtime, request, record, api))
 
 
@@ -340,16 +387,19 @@ def handle_list_requests(runtime, request, params):
                                        request_type=request_type,
                                        start=start, size=size)
     entries = [request_info(runtime, request, r, api) for r in records]
-    body = {'entries': entries}
-    if api == constants.API_V1:
-        body = {'total': len(entries), 'entries': entries}
-    return json_reply(runtime, body)
+    # CertRequestInfos carries "total" in v2 as well (oracle); Dogtag
+    # counts every matching request, the engine returns one page only
+    return json_reply(runtime, {'total': len(entries), 'entries': entries})
 
 
 def handle_review_request(runtime, request, params):
-    """Row 14 (CertReviewResponse, ``ProfilePolicySet`` always present)."""
+    """Row 14 (CertReviewResponse, ``ProfilePolicySet`` always present).
+
+    Every unknown id, 0 included, is the 500 ``Unable to review cert
+    request`` of the engine (oracle).
+    """
     api = api_of(params)
-    request_id, _raw = _request_id(params)
+    request_id = _agent_request_id(params)
     review = runtime.ca.review_request(request_id)
     return json_reply(runtime, ser.cert_review(review,
                                                runtime.config.timezone,
@@ -360,17 +410,22 @@ def handle_request_action(runtime, request, params):
     """Rows 15 and 16.
 
     ``approve`` accepts the CertReviewResponse back; only the path id is
-    used (the body is read, bounded, and ignored).
+    used (the body is read, bounded, and ignored). Like
+    ``AgentCertRequestServlet`` the id is checked first and an unknown
+    request is a 404 for every operation (oracle).
     """
     action = params['action']
-    if action in UNSUPPORTED_REQUEST_ACTIONS:
-        raise errors.BadRequestException('Operation not supported: %s'
-                                         % action)
-    if action not in REQUEST_ACTIONS:
+    if action not in REQUEST_ACTIONS | UNSUPPORTED_REQUEST_ACTIONS:
         from ipaserver.ca.web.routing import NotFound
         raise NotFound(request.path)
-    request_id, _raw = _request_id(params)
+    request_id = _agent_request_id(params)
+    if request_id == 0:
+        raise _request_not_found(request_id)
     request.body()
+    if action in UNSUPPORTED_REQUEST_ACTIONS:
+        runtime.ca.get_request(request_id)
+        raise errors.BadRequestException('Operation not supported: %s'
+                                         % action)
     agent = agent_of(request)
     if action == 'approve':
         runtime.ca.approve_request(request_id, agent)
@@ -672,19 +727,24 @@ def _host_id(params):
 
 
 def handle_security_domain_hosts(runtime, request, params):
-    """Row 35 (list, or one host by id)."""
+    """Row 35 (list, or one host by id).
+
+    An unknown or malformed host id is ``Security domain host not found:
+    <id>`` (404, oracle).
+    """
     repo = runtime.repositories.security_domain
     if 'host_id' not in params:
         return json_reply(runtime, [ser.domain_host(h)
                                     for h in repo.list_hosts()])
-    raw, _parts = _host_id(params)
+    raw = params['host_id']
+    not_found = errors.ResourceNotFoundException(
+        MSG_HOST_NOT_FOUND % raw[:128])
+    if len(raw.split()) != 3 or len(raw) > 512:
+        raise not_found
     try:
         host = repo.get_host(raw)
-    except errors.EntryNotFound:
-        raise errors.ResourceNotFoundException('Host %s not found'
-                                               % raw[:128])
-    except errors.CAValueError:
-        raise errors.BadRequestException('Invalid host ID: %s' % raw[:128])
+    except (errors.EntryNotFound, errors.CAValueError):
+        raise not_found
     return json_reply(runtime, ser.domain_host(host))
 
 

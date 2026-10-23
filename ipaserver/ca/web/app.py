@@ -33,7 +33,7 @@ from ipaserver.ca import errors
 from ipaserver.ca.web import auth as auth_mod
 from ipaserver.ca.web import response as resp
 from ipaserver.ca.web import routing
-from ipaserver.ca.web.request import Request
+from ipaserver.ca.web.request import Request, log_text
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +42,6 @@ __all__ = ['CAApplication', 'MSG_HTTPS_REQUIRED']
 MSG_HTTPS_REQUIRED = 'HTTPS required'
 MSG_UNAVAILABLE = 'Service temporarily unavailable'
 MSG_AUTHN_FAILED = 'Authentication failed: Invalid Credential.'
-_MAX_LOG_PATH = 256
 
 
 def _default_runtime_factory():
@@ -113,13 +112,13 @@ class CAApplication:
         try:
             response = self._dispatch(request)
         except Exception:
-            logger.exception("unhandled error in %s %s", request.method,
-                             request.path[:_MAX_LOG_PATH])
+            logger.exception("unhandled error in %s %s",
+                             log_text(request.method), request.log_path)
             response = resp.error_response(
                 errors.PKIException('Internal server error'))
         token = request.auth_token
-        logger.info("%s %s -> %d (%s, %.1f ms)", request.method,
-                    request.path[:_MAX_LOG_PATH], response.status,
+        logger.info("%s %s -> %d (%s, %.1f ms)", log_text(request.method),
+                    request.log_path, response.status,
                     token.uid if token is not None else '-',
                     (time.monotonic() - started) * 1000)
         return response(start_response, head=request.method == 'HEAD')
@@ -224,7 +223,7 @@ class CAApplication:
     def _wire_exception(request, exc):
         """``to_pki_exception`` with the logging policy of design 4.3."""
         wire = errors.to_pki_exception(exc)
-        where = '%s %s' % (request.method, request.path[:_MAX_LOG_PATH])
+        where = '%s %s' % (log_text(request.method), request.log_path)
         if wire is exc:
             if wire.code >= 500:
                 logger.warning("%s: %s %s", where, wire.code, wire.message)

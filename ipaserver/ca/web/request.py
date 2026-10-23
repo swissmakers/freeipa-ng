@@ -28,7 +28,7 @@ from ipaserver.ca import errors
 logger = logging.getLogger(__name__)
 
 __all__ = ['Request', 'MSG_TOO_LARGE', 'MAX_QUERY_LENGTH',
-           'MAX_QUERY_FIELDS']
+           'MAX_QUERY_FIELDS', 'log_text']
 
 MSG_TOO_LARGE = 'Request entity too large'
 #: longest accepted query string (characters)
@@ -41,6 +41,8 @@ MAX_CLIENT_CERT_PEM = 65536
 MAX_COOKIE_LENGTH = 4096
 #: JSON nesting depth limit (Dogtag documents are at most 7 deep)
 MAX_JSON_DEPTH = 32
+#: longest piece of request data written into a log line
+MAX_LOG_TEXT = 256
 _READ_CHUNK = 65536
 _PEM_RE = re.compile(
     r'\A\s*-----BEGIN CERTIFICATE-----\s*([A-Za-z0-9+/=\s]+?)\s*'
@@ -50,6 +52,18 @@ _HOST_RE = re.compile(
     r'(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*'
     r'|\[[0-9A-Fa-f:.]{2,45}\])\Z', re.ASCII)
 _PORT_RE = re.compile(r'\A[0-9]{1,5}\Z', re.ASCII)
+
+
+def log_text(value, limit=MAX_LOG_TEXT):
+    """*value* for a log line: truncated to *limit* characters, control
+    and non-ASCII characters escaped, so request data cannot forge or
+    split journal lines (CWE-117)."""
+    text = str(value)
+    clipped = len(text) > limit
+    text = text[:limit].encode('ascii', 'backslashreplace').decode('ascii')
+    text = ''.join(c if c.isprintable() else '\\x%02x' % ord(c)
+                   for c in text)
+    return text + '...' if clipped else text
 
 
 def _too_large():
@@ -146,6 +160,11 @@ class Request:
             return text.encode('latin-1').decode('utf-8')
         except (UnicodeEncodeError, UnicodeDecodeError):
             return text
+
+    @property
+    def log_path(self):
+        """:attr:`path` for log lines (:func:`log_text`)."""
+        return log_text(self.path)
 
     @property
     def raw_uri(self):
