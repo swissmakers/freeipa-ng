@@ -13,11 +13,11 @@ from ipaplatform.base.paths import BasePathNamespace
 class SusePathNamespace(BasePathNamespace):
     BIN_HOSTNAMECTL = "/usr/bin/hostnamectl"
     SYSTEMCTL = "/usr/bin/systemctl"
-    ETC_HTTPD_DIR = "/etc/apache2"
     HTTPD_ALIAS_DIR = "/etc/apache2/ipa"
     GSSAPI_SESSION_KEY = "/etc/apache2/ipa/ipasession.key"
-    HTTPD_CONF_D_DIR = "/etc/apache2/conf.d/"
     HTTPD_IPA_KDCPROXY_CONF_SYMLINK = "/etc/apache2/conf.d/ipa-kdc-proxy.conf"
+    HTTPD_IPA_CA_CONF = "/etc/apache2/conf.d/ipa-ca.conf"
+    # migration-only: proxy file of Dogtag servers; removed in 5.1
     HTTPD_IPA_PKI_PROXY_CONF = "/etc/apache2/conf.d/ipa-pki-proxy.conf"
     HTTPD_IPA_REWRITE_CONF = "/etc/apache2/conf.d/ipa-rewrite.conf"
     HTTPD_IPA_CONF = "/etc/apache2/conf.d/ipa.conf"
@@ -50,30 +50,28 @@ class SusePathNamespace(BasePathNamespace):
     BIND_LDAP_DNS_IPA_WORKDIR = "/var/lib/named/dyndb-ldap/ipa/"
     BIND_LDAP_DNS_ZONE_WORKDIR = "/var/lib/named/dyndb-ldap/ipa/master/"
     PAM_KRB5_SO = "/lib/security/pam_krb5.so"
-    PAM_KRB5_SO_64 = PAM_KRB5_SO
     # openSUSE still uses lib for libexec, this will change when we don't
     # anymore
     LIBEXEC_CERTMONGER_DIR = "/usr/lib/certmonger"
+    IPA_CA_RENEW_AGENT_SUBMIT = (
+        "/usr/lib/certmonger/ipa-ca-renew-agent-submit"
+    )
+    # migration-only: Dogtag-era helper path (symlink); removed in 5.1
     DOGTAG_IPA_CA_RENEW_AGENT_SUBMIT = (
         "/usr/lib/certmonger/dogtag-ipa-ca-renew-agent-submit"
     )
     DOGTAG_IPA_RENEW_AGENT_SUBMIT = (
         "/usr/lib/certmonger/dogtag-ipa-renew-agent-submit"
     )
-    CERTMONGER_DOGTAG_SUBMIT = "/usr/lib/certmonger/dogtag-submit"
     IPA_SERVER_GUARD = "/usr/lib/certmonger/ipa-server-guard"
     GENERATE_RNDC_KEY = "/usr/lib/generate-rndc-key.sh"
     LIBEXEC_IPA_DIR = "/usr/lib/ipa"
     IPA_DNSKEYSYNCD_REPLICA = "/usr/lib/ipa/ipa-dnskeysync-replica"
-    IPA_DNSKEYSYNCD = "/usr/lib/ipa/ipa-dnskeysyncd"
     IPA_HTTPD_KDCPROXY = "/usr/lib/ipa/ipa-httpd-kdcproxy"
     IPA_ODS_EXPORTER = "/usr/lib/ipa/ipa-ods-exporter"
-    IPA_PKI_RETRIEVE_KEY = "/usr/lib/ipa/ipa-pki-retrieve-key"
     IPA_HTTPD_PASSWD_READER = "/usr/lib/ipa/ipa-httpd-pwdreader"
-    IPA_PKI_WAIT_RUNNING = "/usr/lib/ipa/ipa-pki-wait-running"
     DNSSEC_KEYFROMLABEL = "/usr/sbin/dnssec-keyfromlabel-pkcs11"
     VAR_KERBEROS_KRB5KDC_DIR = "/var/lib/kerberos/krb5kdc/"
-    VAR_KRB5KDC_K5_REALM = "/var/lib/kerberos/krb5kdc/.k5."
     CACERT_PEM = "/var/lib/kerberos/krb5kdc/cacert.pem"
     KRB5KDC_KADM5_ACL = "/var/lib/kerberos/krb5kdc/kadm5.acl"
     KRB5KDC_KADM5_KEYTAB = "/var/lib/kerberos/krb5kdc/kadm5.keytab"

@@ -22,8 +22,6 @@ This Red Hat OS family base platform module exports default filesystem paths as
 common in Red Hat OS family-based systems.
 '''
 
-from __future__ import absolute_import
-
 import sys
 
 # Fallback to default path definitions
@@ -36,9 +34,9 @@ class RedHatPathNamespace(BasePathNamespace):
     )
     # https://docs.python.org/2/library/platform.html#cross-platform
     if sys.maxsize > 2**32:
-        LIBSOFTHSM2_SO = BasePathNamespace.LIBSOFTHSM2_SO_64
-        PAM_KRB5_SO = BasePathNamespace.PAM_KRB5_SO_64
-        BIND_LDAP_SO = BasePathNamespace.BIND_LDAP_SO_64
+        LIBSOFTHSM2_SO = "/usr/lib64/pkcs11/libsofthsm2.so"
+        PAM_KRB5_SO = "/usr/lib64/security/pam_krb5.so"
+        BIND_LDAP_SO = "/usr/lib64/bind/ldap.so"
     AUTHCONFIG = '/usr/sbin/authconfig'
     AUTHSELECT = '/usr/bin/authselect'
     SYSCONF_NETWORK = '/etc/sysconfig/network'

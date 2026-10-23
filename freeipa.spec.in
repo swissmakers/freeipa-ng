@@ -70,9 +70,10 @@
 %global krb5_kdb_version 9.0
 # 0.7.16: https://github.com/drkjam/netaddr/issues/71
 %global python_netaddr_version 0.7.19
-%global samba_version 4.24.3-1
+# EL10.2 ships samba 4.23.5 (no epoch)
+%global samba_version 4.23.5
 %global slapi_nis_version 0.56.4
-%global python_ldap_version 3.1.0-1
+%global python_ldap_version 3.4.0
 # version supporting Allow Uniqueness plugin to search uniqueness attributes
 # using custom matching rules - 389-ds-base 6857
 %if 0%{?rhel} == 9
@@ -130,8 +131,9 @@
 %global krb5_kdb_version 9.0
 %endif
 
-# fix for segfault in python3-ldap, https://codeberg.org/freeipa/freeipa/issues/7324
-%global python_ldap_version 3.1.0-1
+# python-ldap 3.4 (ipasetup.py.in); 3.1.0-1 fixed a segfault,
+# https://codeberg.org/freeipa/freeipa/issues/7324
+%global python_ldap_version 3.4.0
 
 # Make sure to use 389-ds-base versions that fix https://github.com/389ds/389-ds-base/issues/6857
 %if 0%{?fedora} <= 42
@@ -182,15 +184,13 @@
 %endif
 %endif
 
-%if 0%{?rhel} == 8
-# Make sure to use PKI versions that work with 389-ds fix for https://github.com/389ds/389-ds-base/issues/4609
-%global pki_version 10.10.5
-%else
-# Make sure to use PKI versions that work with 389-ds fix for https://github.com/389ds/389-ds-base/issues/4609
-%global pki_version 11.7.0
-%endif
+# The native CA (ipaserver.ca) replaces Dogtag PKI: no pki, Java or Tomcat
+# package is required. Servers upgraded from FreeIPA 4.x keep their
+# idm-pki packages until the operator removes them after the conversion
+# (doc/ng/migration.md), so there is no Obsoletes or Conflicts on them.
 
-# for PKI-API to function
+# dogtag-ipa-renew-agent-submit --jsonrpc-url (IPA cert_request), used by
+# ipa-ca-renew-agent-submit for system certificate renewal
 %global certmonger_version 0.79.21-1
 
 # RHEL 8.2+, F32+ has 3.58
@@ -408,13 +408,13 @@ BuildRequires:  softhsm
 BuildRequires:  keyutils
 BuildRequires:  python3-augeas
 BuildRequires:  python3-cffi
-BuildRequires:  python3-cryptography >= 1.6
+BuildRequires:  python3-cryptography >= 43
 BuildRequires:  python3-dbus
-BuildRequires:  python3-dns >= 1.15
+BuildRequires:  python3-dns >= 2.6
 BuildRequires:  python3-docker
-BuildRequires:  python3-gssapi >= 1.2.0
+BuildRequires:  python3-gssapi >= 1.7
 BuildRequires:  python3-jinja2
-BuildRequires:  python3-jwcrypto >= 0.4.2
+BuildRequires:  python3-jwcrypto >= 1.5
 BuildRequires:  python3-ldap >= %{python_ldap_version}
 BuildRequires:  python3-ldap >= %{python_ldap_version}
 BuildRequires:  python3-lib389 >= %{ds_version}
@@ -423,7 +423,6 @@ BuildRequires:  python3-libsss_nss_idmap
 BuildRequires:  python3-lxml
 BuildRequires:  python3-netaddr >= %{python_netaddr_version}
 BuildRequires:  python3-ifaddr
-BuildRequires:  python3-pki >= %{pki_version}
 BuildRequires:  python3-polib
 BuildRequires:  python3-pyasn1
 BuildRequires:  python3-pyasn1-modules
@@ -432,7 +431,7 @@ BuildRequires:  python3-pycodestyle
 BuildRequires:  python3-pylint
 BuildRequires:  python3-pytest-multihost
 BuildRequires:  python3-pytest-sourceorder
-BuildRequires:  python3-qrcode-core >= 5.0.0
+BuildRequires:  python3-qrcode-core >= 7.4
 BuildRequires:  python3-samba
 BuildRequires:  python3-six
 BuildRequires:  python3-sss
@@ -479,6 +478,8 @@ Requires: python3-ldap >= %{python_ldap_version}
 Requires: 389-ds-base >= %{ds_version}
 Requires: openldap-clients > 2.4.35-4
 Requires: nss-tools >= %{nss_version}
+# NSS soft token of the native CA (/var/lib/ipa/ca/alias)
+Requires: nss-softokn
 Requires(post): krb5-server >= %{krb5_version}
 Requires(post): krb5-server >= %{krb5_base_version}
 Requires: krb5-kdb-version = %{krb5_kdb_version}
@@ -487,8 +488,9 @@ Requires: chrony
 Requires: httpd >= %{httpd_version}
 Requires(preun): python3
 Requires(postun): python3
-Requires: python3-gssapi >= 1.2.0-5
+Requires: python3-gssapi >= 1.7
 Requires: python3-systemd
+# ipa.wsgi and the native CA (/usr/share/ipa/ng/ipa-ca.wsgi)
 Requires: python3-mod_wsgi
 Requires: mod_auth_gssapi >= 1.5.0
 Requires: mod_ssl >= %{httpd_version}
@@ -505,10 +507,6 @@ Requires(pre): shadow-utils
 Requires: selinux-policy >= %{selinux_policy_version}
 Requires(post): selinux-policy-base >= %{selinux_policy_version}
 Requires: slapi-nis >= %{slapi_nis_version}
-Requires: pki-ca >= %{pki_version}
-Requires: pki-kra >= %{pki_version}
-# pki-acme package was split out in pki-10.10.0
-Requires: (pki-acme >= %{pki_version} if pki-ca >= 10.10.0)
 Requires: policycoreutils >= 2.1.12-5
 Requires: tar
 Requires(pre): certmonger >= %{certmonger_version}
@@ -575,14 +573,19 @@ Requires: %{name}-common = %{version}-%{release}
 Requires(pre): python3-ldap >= %{python_ldap_version}
 Requires: python3-augeas
 Requires: augeas-libs >= %{augeas_version}
+# native CA (ipaserver.ca): X.509, CMS/CRMF, JOSE for ACME, DNS and HTTP
+# for ACME validation and Custodia
+Requires: python3-cryptography >= 43
 Requires: python3-dbus
-Requires: python3-dns >= 1.15
-Requires: python3-gssapi >= 1.2.0
+Requires: python3-dns >= 2.6
+Requires: python3-gssapi >= 1.7
 Requires: python3-ipaclient = %{version}-%{release}
+Requires: python3-jwcrypto >= 1.5
 Requires: python3-kdcproxy >= %{kdcproxy_version}
 Requires: python3-lxml
-Requires: python3-pki >= %{pki_version}
 Requires: python3-pyasn1 >= 0.3.2-2
+Requires: python3-pyasn1-modules >= 0.3.2-2
+Requires: python3-requests
 Requires: python3-sssdconfig >= %{sssd_version}
 Requires: python3-psutil
 Requires: rpm-libs
@@ -608,6 +611,8 @@ BuildArch: noarch
 Requires: %{name}-client-common = %{version}-%{release}
 Requires: httpd >= %{httpd_version}
 Requires: systemd-units >= %{systemd_version}
+# systemd-sysusers creates the ipaca account in %%pre
+Requires(pre): systemd-units >= %{systemd_version}
 %if 0%{?rhel} >= 8 && ! 0%{?eln}
 Requires: system-logos-ipa >= 80.4
 %endif
@@ -846,7 +851,7 @@ dependencies at once.
 Summary: IPA authentication for use on clients
 Requires: %{name}-client-common = %{version}-%{release}
 Requires: %{name}-common = %{version}-%{release}
-Requires: python3-gssapi >= 1.2.0-5
+Requires: python3-gssapi >= 1.7
 Requires: python3-ipaclient = %{version}-%{release}
 Requires: python3-ldap >= %{python_ldap_version}
 Requires: python3-sssdconfig >= %{sssd_version}
@@ -973,7 +978,7 @@ Requires: %{name}-common = %{version}-%{release}
 Requires: python3-ipalib = %{version}-%{release}
 Requires: python3-augeas
 Requires: augeas-libs >= %{augeas_version}
-Requires: python3-dns >= 1.15
+Requires: python3-dns >= 2.6
 Requires: python3-jinja2
 
 %description -n python3-ipaclient
@@ -1051,11 +1056,11 @@ Requires: gnupg2
 Requires: keyutils
 Requires: python3-argcomplete
 Requires: python3-cffi
-Requires: python3-cryptography >= 1.6
+Requires: python3-cryptography >= 43
 Requires: python3-dbus
-Requires: python3-dns >= 1.15
-Requires: python3-gssapi >= 1.2.0
-Requires: python3-jwcrypto >= 0.4.2
+Requires: python3-dns >= 2.6
+Requires: python3-gssapi >= 1.7
+Requires: python3-jwcrypto >= 1.5
 Requires: python3-libipa_hbac
 Requires: python3-netaddr >= %{python_netaddr_version}
 Requires: python3-ifaddr
@@ -1063,7 +1068,7 @@ Requires: python3-packaging
 Requires: python3-pyasn1 >= 0.3.2-2
 Requires: python3-pyasn1-modules >= 0.3.2-2
 Requires: python3-pyusb
-Requires: python3-qrcode-core >= 5.0.0
+Requires: python3-qrcode-core >= 7.4
 Requires: python3-requests
 Requires: python3-six
 Requires: python3-sss-murmur
@@ -1121,7 +1126,7 @@ BuildArch: noarch
 Requires: python3-ipaclient = %{version}-%{release}
 Requires: python3-ipaserver = %{version}-%{release}
 Requires: iptables
-Requires: python3-cryptography >= 1.6
+Requires: python3-cryptography >= 43
 %if 0%{?fedora}
 # These packages do not exist on RHEL and for ipatests use
 # they are installed on the controller through other means
@@ -1321,6 +1326,7 @@ rm %{buildroot}/%{_libdir}/samba/pdb/ipasam.la
 mkdir -p %{buildroot}%{_sysconfdir}/httpd/conf.d/
 /bin/touch %{buildroot}%{_sysconfdir}/httpd/conf.d/ipa.conf
 /bin/touch %{buildroot}%{_sysconfdir}/httpd/conf.d/ipa-kdc-proxy.conf
+/bin/touch %{buildroot}%{_sysconfdir}/httpd/conf.d/ipa-ca.conf
 /bin/touch %{buildroot}%{_sysconfdir}/httpd/conf.d/ipa-pki-proxy.conf
 /bin/touch %{buildroot}%{_sysconfdir}/httpd/conf.d/ipa-rewrite.conf
 /bin/touch %{buildroot}%{_usr}/share/ipa/html/ca.crt
@@ -1357,9 +1363,11 @@ fi
 %tmpfiles_create ipa.conf
 %tmpfiles_create ipa-ca.conf
 %journal_catalog_update
+%systemd_post ipa-ca.service
 
 %postun server
 %journal_catalog_update
+%systemd_postun ipa-ca.service
 
 %posttrans server
 # don't execute upgrade and restart of IPA when server is not installed
@@ -1389,6 +1397,7 @@ fi
 
 
 %preun server
+%systemd_preun ipa-ca.service
 if [ $1 = 0 ]; then
 # NOTE: systemd specific section
     /bin/systemctl --quiet stop ipa.service || :
@@ -1400,6 +1409,12 @@ if [ $1 = 0 ]; then
     fi
 # END
 fi
+
+
+%pre server-common
+# The ipaca account must exist before the files owned by it are installed;
+# the same line is in %%{_sysusersdir}/ipa.conf (init/sysusersd/ipa.conf.in).
+%sysusers_create_inline u! ipaca - "IPA CA" /var/lib/ipa/ca
 
 
 %pre server
@@ -1706,6 +1721,8 @@ fi
 %if 0%{?fedora} >= 38
 %{bash_completions_dir}/ipa-migrate
 %endif
+%{_libexecdir}/certmonger/ipa-ca-renew-agent-submit
+# migration-only: Dogtag-era helper name (symlink) of 4.x tracking requests
 %{_libexecdir}/certmonger/dogtag-ipa-ca-renew-agent-submit
 %{_libexecdir}/certmonger/ipa-server-guard
 %dir %{_libexecdir}/ipa
@@ -1714,8 +1731,6 @@ fi
 %{_libexecdir}/ipa/ipa-custodia-check
 %{_libexecdir}/ipa/ipa-httpd-kdcproxy
 %{_libexecdir}/ipa/ipa-httpd-pwdreader
-%{_libexecdir}/ipa/ipa-pki-retrieve-key
-%{_libexecdir}/ipa/ipa-pki-wait-running
 %{_libexecdir}/ipa/ipa-otpd
 %{_libexecdir}/ipa/ipa-print-pac
 %{_libexecdir}/ipa/ipa-subids
@@ -1723,8 +1738,6 @@ fi
 %attr(755,root,root) %{_libexecdir}/ipa/custodia/ipa-custodia-dmldap
 %attr(755,root,root) %{_libexecdir}/ipa/custodia/ipa-custodia-ipa-ca
 %attr(755,root,root) %{_libexecdir}/ipa/custodia/ipa-custodia-ipa-ca-wrapped
-%attr(755,root,root) %{_libexecdir}/ipa/custodia/ipa-custodia-pki-tomcat
-%attr(755,root,root) %{_libexecdir}/ipa/custodia/ipa-custodia-pki-tomcat-wrapped
 %attr(755,root,root) %{_libexecdir}/ipa/custodia/ipa-custodia-ra-agent
 %dir %{_libexecdir}/ipa/oddjob
 %attr(0755,root,root) %{_libexecdir}/ipa/oddjob/org.freeipa.server.conncheck
@@ -1811,7 +1824,6 @@ fi
 # END
 %{_usr}/share/ipa/wsgi.py*
 %{_usr}/share/ipa/kdcproxy.wsgi
-%{_usr}/share/ipa/ipaca*.ini
 %{_usr}/share/ipa/*.ldif
 %exclude %{_datadir}/ipa/ipa-cldap-conf.ldif
 %{_usr}/share/ipa/*.uldif
@@ -1824,6 +1836,8 @@ fi
 %{_usr}/share/ipa/profiles/*.cfg
 %dir %{_usr}/share/ipa/ng
 %{_usr}/share/ipa/ng/README
+%{_usr}/share/ipa/ng/ipa-ca-httpd.conf.template
+%{_usr}/share/ipa/ng/ipa-ca.wsgi
 %dir %{_usr}/share/ipa/ng/dogtag
 %{_usr}/share/ipa/ng/dogtag/*.ldif
 %dir %{_usr}/share/ipa/ng/profiles
@@ -1873,6 +1887,8 @@ fi
 %ghost %attr(0644,root,root) %config(noreplace) %{_sysconfdir}/httpd/conf.d/ipa-rewrite.conf
 %ghost %attr(0644,root,root) %config(noreplace) %{_sysconfdir}/httpd/conf.d/ipa.conf
 %ghost %attr(0644,root,root) %config(noreplace) %{_sysconfdir}/httpd/conf.d/ipa-kdc-proxy.conf
+%ghost %attr(0640,root,root) %config(noreplace) %{_sysconfdir}/httpd/conf.d/ipa-ca.conf
+# migration-only: owned until the conversion backs it up and removes it
 %ghost %attr(0640,root,root) %config(noreplace) %{_sysconfdir}/httpd/conf.d/ipa-pki-proxy.conf
 %ghost %attr(0644,root,root) %config(noreplace) %{_sysconfdir}/ipa/kdcproxy/ipa-kdc-proxy.conf
 %ghost %attr(0644,root,root) %config(noreplace) %{_usr}/share/ipa/html/ca.crt
@@ -1887,7 +1903,13 @@ fi
 %attr(755,root,root) %dir %{_localstatedir}/lib/ipa/certs
 %attr(700,root,root) %dir %{_localstatedir}/lib/ipa/private
 %attr(700,root,root) %dir %{_localstatedir}/lib/ipa/passwds
-%ghost %attr(775,root,pkiuser) %{_localstatedir}/lib/ipa/pki-ca/publish
+%ghost %dir %attr(0775,root,ipaca) %{_localstatedir}/lib/ipa/pki-ca/publish
+%attr(700,root,root) %dir %{_localstatedir}/lib/ipa/ng-migration
+# native CA (doc/ng/ca-design.md 8.15)
+%dir %attr(0750,root,ipaca) %{_sysconfdir}/ipa/ca
+%dir %attr(0750,ipaca,ipaca) %{_localstatedir}/lib/ipa/ca
+%dir %attr(0750,ipaca,ipaca) %{_localstatedir}/log/ipa-ca
+%config(noreplace) %{_sysconfdir}/logrotate.d/ipa-ca
 %dir %attr(0700,root,root) %{_sysconfdir}/ipa/custodia
 %dir %{_usr}/share/ipa/schema.d
 %attr(0644,root,root) %{_usr}/share/ipa/schema.d/README

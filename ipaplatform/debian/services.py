@@ -6,8 +6,6 @@
 Contains Debian-specific service class implementations.
 """
 
-from __future__ import absolute_import
-
 from ipaplatform.base import services as base_services
 from ipaplatform.redhat import services as redhat_services
 from ipapython import ipautil
@@ -28,6 +26,8 @@ debian_system_units['named-regular'] = 'named.service'
 debian_system_units['named-pkcs11'] = 'bind9-pkcs11.service'
 debian_system_units['named'] = debian_system_units['named-regular']
 debian_system_units['ntpd'] = 'ntp.service'
+# migration-only: Dogtag instance unit (stop/disable/mask during the
+# conversion to the native CA); removed in 5.1
 debian_system_units['pki-tomcatd'] = 'pki-tomcatd.service'
 debian_system_units['pki_tomcatd'] = debian_system_units['pki-tomcatd']
 debian_system_units['ods-enforcerd'] = 'opendnssec-enforcer.service'
@@ -152,8 +152,8 @@ def debian_service_class_factory(name, api=None):
         return DebianNoService(name, api)
     if name == 'ipa':
         return redhat_services.RedHatIPAService(name, api)
-    if name in ('pki-tomcatd', 'pki_tomcatd'):
-        return redhat_services.RedHatCAService(name, api)
+    if name in ('ipa-ca', 'ipa_ca'):
+        return redhat_services.RedHatIPACAService(name, api)
     if name == 'ntpd':
         return DebianSysvService("ntp", api)
     return DebianService(name, api)

@@ -7,8 +7,6 @@ This TencentOS base platform module exports default filesystem paths
 as common in TencentOS-based systems.
 """
 
-from __future__ import absolute_import
-
 from ipaplatform.redhat.paths import RedHatPathNamespace
 
 

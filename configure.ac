@@ -75,25 +75,6 @@ PKG_CHECK_MODULES([KRB5], [krb5])
 PKG_CHECK_MODULES([KRB5_GSSAPI], [krb5-gssapi])
 
 AC_CHECK_HEADER(kdb.h, [], [AC_MSG_ERROR([kdb.h not found])])
-AC_CHECK_MEMBER(
-	[kdb_vftabl.free_principal],
-	[AC_DEFINE([HAVE_KDB_FREEPRINCIPAL], [1],
-		   [KDB driver API has free_principal callback])],
-	[AC_MSG_NOTICE([KDB driver API has no free_principal callback])],
-	[[#include <kdb.h>]])
-AC_CHECK_MEMBER(
-	[kdb_vftabl.free_principal_e_data],
-	[AC_DEFINE([HAVE_KDB_FREEPRINCIPAL_EDATA], [1],
-		   [KDB driver API has free_principal_e_data callback])],
-	[AC_MSG_NOTICE([KDB driver API has no free_principal_e_data callback])],
-	[[#include <kdb.h>]])
-
-if test "x$ac_cv_member_kdb_vftabl_free_principal" = "xno" \
-	-a "x$ac_cv_member_kdb_vftable_free_principal_e_data" = "xno" ; then
-    AC_MSG_WARN([KDB driver API does not allow to free Kerberos principal data.])
-    AC_MSG_WARN([KDB driver will leak memory on Kerberos principal use])
-    AC_MSG_WARN([See https://github.com/krb5/krb5/pull/596 for details])
-fi
 
 dnl ---------------------------------------------------------------------------
 dnl - Check for OpenLDAP SDK
@@ -103,7 +84,7 @@ SAVE_CPPFLAGS=$CPPFLAGS
 CPPFLAGS="$NSPR_CFLAGS $NSS_CFLAGS"
 SAVE_LIBS="$LIBS"
 LIBS=
-AC_SEARCH_LIBS([ldap_search], [ldap_r ldap], [], [AC_MSG_ERROR([libldap or libldap_r not found])])
+AC_SEARCH_LIBS([ldap_search], [ldap], [], [AC_MSG_ERROR([libldap not found])])
 AC_SEARCH_LIBS([ber_peek_tag], [lber], [], [AC_MSG_ERROR([liblber not found])])
 LDAP_LIBS="$LIBS"
 LDAP_CFLAGS=""
@@ -155,7 +136,7 @@ if test \( "x${PLATFORM_PYTHON}" != "x" -a "x${PYTHON}" = "x" \); then
     PYTHON=${PLATFORM_PYTHON}
 fi
 
-AM_PATH_PYTHON(3.6)
+AM_PATH_PYTHON(3.12)
 
 
 dnl ---------------------------------------------------------------------------
@@ -288,7 +269,6 @@ dnl ---------------------------------------------------------------------------
 AM_COND_IF([ENABLE_SERVER], [
     m4_include(server.m4)
 ])
-AM_CONDITIONAL([USE_SSS_NSS_TIMEOUT], [test "x$ac_cv_have_decl_sss_nss_getpwnam_timeout" = xyes])
 
 dnl ---------------------------------------------------------------------------
 dnl - Check if IPA certauth plugin can be build
@@ -306,9 +286,6 @@ AM_COND_IF([BUILD_IPA_CERTAUTH_PLUGIN], [
 
 AM_CONDITIONAL([BUILD_IPA_KDCPOLICY_PLUGIN],
                [test x$have_kdcpolicy_plugin = xyes])
-
-AM_CONDITIONAL([BUILD_IPA_ISSUE_PAC],
-               [test x$have_kdb_issue_pac = xyes])
 
 dnl ---------------------------------------------------------------------------
 dnl - Check for program paths
@@ -670,6 +647,7 @@ AC_CONFIG_FILES([
     init/systemd/Makefile
     init/tmpfilesd/Makefile
     init/sysusersd/Makefile
+    init/logrotate/Makefile
     init/Makefile
     install/Makefile
     install/certmonger/Makefile

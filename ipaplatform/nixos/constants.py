@@ -18,7 +18,6 @@ __all__ = ("constants", "User", "Group")
 
 
 class NixosConstantsNamespace(RedHatConstantsNamespace):
-    MOD_WSGI_PYTHON2 = "modules/mod_wsgi.so"
     MOD_WSGI_PYTHON3 = "modules/mod_wsgi_python3.so"
 
     if HAS_NFS_CONF:

@@ -24,10 +24,16 @@ class RHELContainerPathNamespace(RHELPathNamespace):
         RHELPathNamespace.NAMED_LOGGING_OPTIONS_CONF
     )
     NSSWITCH_CONF = data(RHELPathNamespace.NSSWITCH_CONF)
+    # migration-only: /etc/pki of Dogtag volumes (read by the
+    # conversion); removed in 5.1
     PKI_CONFIGURATION = data(RHELPathNamespace.PKI_CONFIGURATION)
     SAMBA_DIR = data(RHELPathNamespace.SAMBA_DIR)
     HTTPD_IPA_WSGI_MODULES_CONF = None
     HTTPD_PASSWD_FILE_FMT = data(RHELPathNamespace.HTTPD_PASSWD_FILE_FMT)
+    # ipa-backup and ipa-restore logs live on the volume (they describe
+    # the state of /data, not of the image)
+    IPABACKUP_LOG = data(RHELPathNamespace.IPABACKUP_LOG)
+    IPARESTORE_LOG = data(RHELPathNamespace.IPARESTORE_LOG)
 
     # In some contexts, filesystem mounts may be owned by unmapped users
     # (e.g. "emptyDir" mounts in Kubernetes / OpenShift when using user

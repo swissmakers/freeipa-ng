@@ -126,6 +126,12 @@ class BaseConstantsNamespace:
     NAMED_OPENSSL_PROVIDER = None
     NAMED_ZONE_COMMENT = ""
     NOBODY_GROUP = Group("nobody")
+    # native CA: ipa-ca.service worker, ipa-ca mod_wsgi daemon and the
+    # Custodia handlers of the CA keys (init/sysusersd/ipa.conf.in)
+    IPA_CA_USER = User("ipaca")
+    IPA_CA_GROUP = Group("ipaca")
+    # migration-only: owner of the Dogtag files the conversion reads;
+    # removed in 5.1
     PKI_USER = User("pkiuser")
     PKI_GROUP = Group("pkiuser")
     # ntpd init variable used for daemon options
@@ -175,7 +181,6 @@ class BaseConstantsNamespace:
     )
     SSSD_USER = User("sssd")
     # WSGI module override, only used on Fedora
-    MOD_WSGI_PYTHON2 = None
     MOD_WSGI_PYTHON3 = None
     # WSGIDaemonProcess process count. On 64bit platforms, each process
     # consumes about 110 MB RSS, from which are about 35 MB shared.

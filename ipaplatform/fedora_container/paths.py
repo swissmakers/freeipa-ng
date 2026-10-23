@@ -24,10 +24,16 @@ class FedoraContainerPathNamespace(FedoraPathNamespace):
         FedoraPathNamespace.NAMED_LOGGING_OPTIONS_CONF
     )
     NSSWITCH_CONF = data(FedoraPathNamespace.NSSWITCH_CONF)
+    # migration-only: /etc/pki of Dogtag volumes (read by the
+    # conversion); removed in 5.1
     PKI_CONFIGURATION = data(FedoraPathNamespace.PKI_CONFIGURATION)
     SAMBA_DIR = data(FedoraPathNamespace.SAMBA_DIR)
     HTTPD_IPA_WSGI_MODULES_CONF = None
     HTTPD_PASSWD_FILE_FMT = data(FedoraPathNamespace.HTTPD_PASSWD_FILE_FMT)
+    # ipa-backup and ipa-restore logs live on the volume (they describe
+    # the state of /data, not of the image)
+    IPABACKUP_LOG = data(FedoraPathNamespace.IPABACKUP_LOG)
+    IPARESTORE_LOG = data(FedoraPathNamespace.IPARESTORE_LOG)
 
     # In some contexts, filesystem mounts may be owned by unmapped users
     # (e.g. "emptyDir" mounts in Kubernetes / OpenShift when using user

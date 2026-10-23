@@ -23,15 +23,11 @@ This base module contains default implementations of IPA interface for
 interacting with system services.
 '''
 
-from __future__ import absolute_import
-
 import os
 import json
 import time
 import logging
 import warnings
-
-import six
 
 from ipapython import ipautil
 from ipaplatform.paths import paths
@@ -45,6 +41,10 @@ logger = logging.getLogger(__name__)
 # *some* naming, set them as in Red Hat distributions. Actual implementation
 # should make them available through knownservices.<name> and take care of
 # re-mapping internally, if needed
+#
+# 'ipa_ca' is the native CA (ipa-ca.service, the CA and KRA roles of
+# cn=masters); 'pki_tomcatd' is kept only to stop, disable and mask the
+# Dogtag instance of a converted server (migration-only, removed in 5.1).
 wellknownservices = [
     'certmonger', 'dirsrv', 'httpd', 'ipa', 'krb5kdc',
     'dbus', 'nslcd', 'nscd', 'ntpd', 'portmap',
@@ -53,16 +53,15 @@ wellknownservices = [
     'named', 'ods_enforcerd', 'ods_signerd', 'gssproxy',
     'nfs-utils', 'sssd', 'NetworkManager', 'ipa-custodia',
     'ipa-dnskeysyncd', 'ipa-otpd', 'ipa-ods-exporter',
-    'systemd-resolved', 'unbound', 'dnsconfd',
+    'systemd-resolved', 'unbound', 'dnsconfd', 'ipa_ca',
 ]
 
 # The common ports for these services. This is used to wait for the
-# service to become available.
+# service to become available. The native CA has no port of its own (httpd
+# serves it); its readiness is the getStatus probe of the platform's CA
+# service class.
 wellknownports = {
     'dirsrv': [389],  # only used if the incoming instance name is blank
-    'pki-tomcatd@pki-tomcat.service': [8080, 8443],
-    'pki-tomcat': [8080, 8443],
-    'pki-tomcatd': [8080, 8443],  # used if the incoming instance name is blank
 }
 
 SERVICE_POLL_INTERVAL = 0.1 # seconds
@@ -88,7 +87,7 @@ class KnownServices(Mapping):
         return len(self.__d)
 
     def __call__(self):
-        return six.itervalues(self.__d)
+        return iter(self.__d.values())
 
     def __getattr__(self, name):
         try:
@@ -112,6 +111,8 @@ class PlatformService:
         if api is not None:
             self.api = api
         else:
+            # Kept on purpose: ansible-freeipa calls services.service(name)
+            # without an api (ipaclient_configure_dns_resolver).
             self.api = ipalib.api
             warnings.warn(
                 "{s.__class__.__name__}('{s.service_name}', api=None) "
@@ -525,6 +526,73 @@ class SystemdService(PlatformService):
 
     def remove(self):
         self.disable()
+
+
+class IPACAService(SystemdService):
+    """Readiness of the native CA, ``ipa-ca.service`` (roles CA and KRA)
+
+    The unit runs the CA background jobs; requests are served by the
+    ``ipa-ca`` mod_wsgi daemon of httpd. The CA is running when the unit is
+    active and ``getStatus`` of this host (plain HTTP, ``api.env.ca_port``)
+    reports ``running``. No port is probed: the native CA does not listen
+    on its own.
+
+    Platforms derive their CA service from this class and their own
+    service class, this class first.
+    """
+    # getStatus answers that mean "the CA is coming up": the CA runtime is
+    # not ready yet, or httpd answers 503 while the mod_wsgi daemon starts
+    STARTING_STATES = ('starting', 503)
+
+    def ca_status(self):
+        """getStatus of the CA on this host, None when it cannot be read"""
+        # imported here: ipapython.dogtag imports ipalib
+        from ipapython import dogtag
+        try:
+            return dogtag.ca_status(self.api.env.host)
+        except Exception as e:
+            logger.debug('Failed to check CA status: %s', e)
+            return None
+
+    def wait_until_running(self):
+        """Wait up to ``api.env.startup_timeout`` for getStatus "running"
+
+        :raises RuntimeError: the CA did not report "running" in time
+        """
+        logger.debug('Waiting until the CA is running')
+        timeout = float(self.api.env.startup_timeout)
+        deadline = time.monotonic() + timeout
+        while True:
+            status = self.ca_status()
+            logger.debug('The CA status is: %s', status)
+            if status == 'running':
+                return
+            if time.monotonic() >= deadline:
+                raise RuntimeError('CA did not start in %ss' % timeout)
+            logger.debug('Waiting for CA to start...')
+            time.sleep(1)
+
+    def is_running(self, instance_name="", wait=True):
+        """The unit is active and the CA answers getStatus "running"
+
+        With *wait*, a CA that is starting gets ``api.env.startup_timeout``
+        to become ready. False does not mean that the unit is inactive:
+        to make sure the unit does not run, call ``stop()`` (stopping an
+        inactive unit does nothing).
+        """
+        if not super().is_running(instance_name, wait):
+            return False
+        status = self.ca_status()
+        if status == 'running':
+            return True
+        if wait and status in self.STARTING_STATES:
+            try:
+                self.wait_until_running()
+            except RuntimeError as e:
+                logger.debug('%s', e)
+                return False
+            return True
+        return False
 
 
 # Objects below are expected to be exported by platform module

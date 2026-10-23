@@ -6,8 +6,6 @@
 This module contains default Debian-specific implementations of system tasks.
 """
 
-from __future__ import absolute_import
-
 import logging
 import os
 import shutil

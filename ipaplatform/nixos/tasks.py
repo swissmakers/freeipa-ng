@@ -6,8 +6,6 @@
 This module contains default nixos-specific implementations of system tasks.
 '''
 
-from __future__ import absolute_import
-
 from ipapython import directivesetter
 from ipaplatform.redhat.tasks import RedHatTaskNamespace
 from ipaplatform.paths import paths

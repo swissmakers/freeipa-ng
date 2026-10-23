@@ -75,10 +75,8 @@ init_daemon_domain(ipa_custodia_t, ipa_custodia_exec_t)
 type ipa_custodia_dmldap_exec_t;
 init_script_file(ipa_custodia_dmldap_exec_t)
 
-type ipa_custodia_pki_tomcat_exec_t;
-init_script_file(ipa_custodia_pki_tomcat_exec_t)
-
-type ipa_custodia_pki_tomcat_t;
+type ipa_custodia_ipa_ca_exec_t;
+init_script_file(ipa_custodia_ipa_ca_exec_t)
 
 type ipa_custodia_ra_agent_exec_t;
 init_script_file(ipa_custodia_ra_agent_exec_t)
@@ -89,10 +87,34 @@ logging_log_file(ipa_custodia_log_t)
 type ipa_custodia_tmp_t;
 files_tmp_file(ipa_custodia_tmp_t)
 
-type ipa_pki_retrieve_key_exec_t;
-type ipa_pki_retrieve_key_t;
-domain_type(ipa_pki_retrieve_key_t)
-init_script_file(ipa_pki_retrieve_key_exec_t)
+# Native CA. ipa-ca.service enters ipa_ca_t through SELinuxContext= (it
+# runs /usr/bin/python3 -I -m ipaserver.ca.worker with NoNewPrivileges=yes);
+# requests are served by the ipa-ca mod_wsgi daemon, which stays in httpd_t.
+type ipa_ca_t, ipa_domain;
+domain_type(ipa_ca_t)
+role system_r types ipa_ca_t;
+corecmd_bin_entry_type(ipa_ca_t)
+init_nnp_daemon_domain(ipa_ca_t)
+
+# /etc/ipa/ca: ipa-ca.conf
+type ipa_ca_etc_t;
+files_config_file(ipa_ca_etc_t)
+
+# /var/lib/ipa/ca: NSS key token, password.conf, token.generation, the
+# ipa-ca keytab and Custodia KEM keys, CRL and audit state
+type ipa_ca_var_lib_t;
+files_type(ipa_ca_var_lib_t)
+
+# /var/log/ipa-ca: signed audit log
+type ipa_ca_log_t;
+logging_log_file(ipa_ca_log_t)
+
+# /run/ipa-ca: worker lock and health, CRL and LWCA locks, ACME nonces
+type ipa_ca_var_run_t;
+files_pid_file(ipa_ca_var_run_t)
+
+type ipa_ca_tmp_t;
+files_tmp_file(ipa_ca_tmp_t)
 
 # Allow dirsrv to operate with Anonymous PKINIT
 optional_policy(`
@@ -554,8 +576,16 @@ kernel_read_system_state(ipa_custodia_t)
 auth_read_passwd(ipa_custodia_t)
 
 can_exec(ipa_custodia_t, ipa_custodia_dmldap_exec_t)
-can_exec(ipa_custodia_t, ipa_custodia_pki_tomcat_exec_t)
+can_exec(ipa_custodia_t, ipa_custodia_ipa_ca_exec_t)
 can_exec(ipa_custodia_t, ipa_custodia_ra_agent_exec_t)
+
+# The ipa-custodia-ipa-ca{,-wrapped} handlers run in ipa_custodia_t as user
+# ipaca: they open the CA token (export and import of the shared CA keys),
+# read ipa-ca.conf and append to the CA audit log.
+ipa_ca_read_config(ipa_custodia_t)
+ipa_ca_manage_lib(ipa_custodia_t)
+ipa_ca_manage_log(ipa_custodia_t)
+ipa_ca_manage_pid_files(ipa_custodia_t)
 
 corecmd_exec_bin(ipa_custodia_t)
 corecmd_mmap_bin_files(ipa_custodia_t)
@@ -607,12 +637,6 @@ optional_policy(`
 ')
 
 optional_policy(`
-	pki_manage_tomcat_etc_rw(ipa_custodia_t)
-	pki_read_tomcat_cert(ipa_custodia_t)
-	pki_rw_tomcat_cert(ipa_custodia_t)
-')
-
-optional_policy(`
 	sssd_read_public_files(ipa_custodia_t)
 	sssd_run_stream_connect(ipa_custodia_t)
 	sssd_search_lib(ipa_custodia_t)
@@ -625,31 +649,10 @@ optional_policy(`
 
 optional_policy(`
     gen_require(` #selint-disable:S-001
-        type tomcat_t;
-    ')
-    can_exec(tomcat_t, ipa_pki_retrieve_key_exec_t)
-    pki_manage_tomcat_etc_rw(ipa_pki_retrieve_key_t)
-')
-
-optional_policy(`
-    gen_require(` #selint-disable:S-001
         type devlog_t;
     ')
 
     dontaudit ipa_custodia_t devlog_t:lnk_file read_lnk_file_perms;
-')
-
-optional_policy(`
-    java_exec(ipa_custodia_pki_tomcat_t)
-    # allow Java to read system status and RNG
-')
-
-optional_policy(`
-    gen_require(` #selint-disable:S-001
-        type tomcat_t;
-    ')
-    kerberos_read_config(tomcat_t)
-    kerberos_read_keytab(tomcat_t)
 ')
 
 optional_policy(`
@@ -661,30 +664,110 @@ optional_policy(`
 
 optional_policy(`
     gen_require(` #selint-disable:S-001
-        type pki_tomcat_cert_t;
-    ')
-    allow ipa_custodia_t pki_tomcat_cert_t:dir remove_name;
-    allow ipa_custodia_t pki_tomcat_cert_t:file create;
-    allow ipa_custodia_t pki_tomcat_cert_t:file unlink;
-')
-
-optional_policy(`
-    gen_require(` #selint-disable:S-001
         type oddjob_t;
     ')
 	ipa_helper_noatsecure(oddjob_t)
 ')
 
+########################################
+#
+# ipa_ca local policy (native CA worker, ipa-ca.service)
+#
+allow ipa_ca_t self:process { execmem signal_perms };
+allow ipa_ca_t self:fifo_file rw_fifo_file_perms;
+allow ipa_ca_t self:unix_stream_socket create_stream_socket_perms;
+allow ipa_ca_t self:unix_dgram_socket create_socket_perms;
+allow ipa_ca_t self:tcp_socket create_stream_socket_perms;
+allow ipa_ca_t self:udp_socket create_socket_perms;
+allow ipa_ca_t self:netlink_route_socket r_netlink_socket_perms;
+
+ipa_ca_read_config(ipa_ca_t)
+ipa_ca_manage_lib(ipa_ca_t)
+ipa_ca_manage_log(ipa_ca_t)
+ipa_ca_manage_pid_files(ipa_ca_t)
+ipa_ca_manage_publish(ipa_ca_t)
+
+manage_dirs_pattern(ipa_ca_t, ipa_ca_tmp_t, ipa_ca_tmp_t)
+manage_files_pattern(ipa_ca_t, ipa_ca_tmp_t, ipa_ca_tmp_t)
+files_tmp_filetrans(ipa_ca_t, ipa_ca_tmp_t, { dir file })
+
+kernel_read_system_state(ipa_ca_t)
+kernel_read_network_state(ipa_ca_t)
+kernel_read_crypto_sysctls(ipa_ca_t)
+
+corecmd_exec_bin(ipa_ca_t)
+
+# Custodia key synchronisation with the other CA servers (HTTPS)
+corenet_tcp_connect_http_port(ipa_ca_t)
+
+dev_read_urand(ipa_ca_t)
+dev_read_rand(ipa_ca_t)
+dev_read_sysfs(ipa_ca_t)
+
+auth_use_nsswitch(ipa_ca_t)
+
+files_read_etc_files(ipa_ca_t)
+files_read_usr_files(ipa_ca_t)
+libs_read_lib_files(ipa_ca_t)
+
+# sd_notify (Type=notify, WatchdogSec=)
+init_dgram_send(ipa_ca_t)
+init_write_pid_socket(ipa_ca_t)
+
+logging_send_syslog_msg(ipa_ca_t)
+
+miscfiles_read_generic_certs(ipa_ca_t)
+miscfiles_read_localization(ipa_ca_t)
+
+sysnet_dns_name_resolve(ipa_ca_t)
+
 optional_policy(`
-    gen_require(` #selint-disable:S-001
-        type certmonger_t;
-        type pki_tomcat_etc_rw_t;
-        class file getattr;
-        class file ioctl;
-        class file open;
-        class file read;
+    gen_require(`
+        type init_t;
+        attribute daemon;
     ')
-    allow certmonger_t pki_tomcat_etc_rw_t:file { getattr ioctl open read };
+    typeattribute ipa_ca_t daemon;
+    allow init_t ipa_ca_t:process { transition siginh rlimitinh noatsecure };
+')
+
+optional_policy(`
+    dirsrv_stream_connect(ipa_ca_t)
+')
+
+optional_policy(`
+    kerberos_use(ipa_ca_t)
+')
+
+optional_policy(`
+    sssd_stream_connect(ipa_ca_t)
+')
+
+########################################
+#
+# Native CA: mod_wsgi daemon ipa-ca (httpd_t) and certmonger
+#
+optional_policy(`
+    gen_require(`
+        type httpd_t;
+    ')
+    # the ipa-ca WSGI application signs with the CA token, writes the
+    # audit log, the ACME nonce database and the published CRL
+    ipa_ca_read_config(httpd_t)
+    ipa_ca_manage_lib(httpd_t)
+    ipa_ca_manage_log(httpd_t)
+    ipa_ca_manage_pid_files(httpd_t)
+    ipa_ca_manage_publish(httpd_t)
+    dirsrv_stream_connect(httpd_t)
+')
+
+optional_policy(`
+    gen_require(`
+        type certmonger_t;
+    ')
+    # tracking of the CA system certificates in /var/lib/ipa/ca/alias
+    # (PIN from /var/lib/ipa/ca/password.conf) and the renewal helper
+    ipa_ca_read_config(certmonger_t)
+    ipa_ca_manage_lib(certmonger_t)
 ')
 
 # gssproxy needs to read http keytab

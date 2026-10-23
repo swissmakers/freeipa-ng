@@ -19,8 +19,11 @@
 #      define(IPA_VERSION_RELEASE, 0)                  #
 #  ->  "1.0.0"                                         #
 ########################################################
-define(IPA_VERSION_MAJOR, 4)
-define(IPA_VERSION_MINOR, 14)
+dnl freeipa-ng 5.0: PEP 440 and rpm comparable and greater than every
+dnl FreeIPA 4.x release, so that ng replicas can join 4.13.4 masters
+dnl (check_remote_version); distribution tags go to the RPM release field
+define(IPA_VERSION_MAJOR, 5)
+define(IPA_VERSION_MINOR, 0)
 define(IPA_VERSION_RELEASE, 0)
 
 ########################################################
@@ -54,11 +57,11 @@ define(IPA_VERSION_IS_GIT_SNAPSHOT, yes)
 ########################################################
 # git development branch:                              #
 #                                                      #
-# - master: define(IPA_GIT_BRANCH, master)             #
+# - main: define(IPA_GIT_BRANCH, main)                 #
 # - ipa-X-X: define(IPA_GIT_BRANCH,                    #
 #       ipa-IPA_VERSION_MAJOR-IPA_VERSION_MINOR)       #
 ########################################################
-define(IPA_GIT_BRANCH, master)
+define(IPA_GIT_BRANCH, main)
 dnl define(IPA_GIT_BRANCH, ipa-IPA_VERSION_MAJOR-IPA_VERSION_MINOR)
 
 ########################################################

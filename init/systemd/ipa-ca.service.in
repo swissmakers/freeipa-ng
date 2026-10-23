@@ -1,8 +1,9 @@
 [Unit]
 Description=IPA native CA background jobs (ipa-ca worker)
 # The worker reads o=ipaca through the local 389-ds LDAPI socket and
-# opens the key token; requests are served by httpd (mod_wsgi ipa-ca).
-After=network.target dirsrv.target
+# opens the key token; requests are served by httpd (mod_wsgi ipa-ca),
+# and the CA is ready when getStatus on port 80 reports "running".
+After=network.target dirsrv.target httpd.service
 Wants=dirsrv.target
 
 [Service]
@@ -11,6 +12,8 @@ NotifyAccess=main
 User=ipaca
 Group=ipaca
 Environment=LC_ALL=C.UTF-8
+# SELinux domain of the worker (selinux/ipa.te); ignored without SELinux
+SELinuxContext=-system_u:system_r:ipa_ca_t:s0
 ExecStart=/usr/bin/python3 -I -m ipaserver.ca.worker
 ExecReload=/bin/kill -HUP $MAINPID
 Restart=on-failure

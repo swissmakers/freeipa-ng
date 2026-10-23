@@ -12,9 +12,7 @@ GIT_BRANCH = @GIT_BRANCH@
 # Don't use strip-po[t] as a dependency, https://codeberg.org/freeipa/freeipa/issues/8323
 .PHONY: strip-po strip-pot
 strip-pot: $(DOMAIN).pot
-	grep -v '#: ipaclient/remote_plugins/' $(DOMAIN).pot > $(DOMAIN).pot.tmp
-	mv $(DOMAIN).pot.tmp $(DOMAIN).pot
-	if [ "$(GIT_BRANCH)" != "" ]; then \
+	if ["$(GIT_BRANCH)" != "" ]; then \
 		export GIT_DIFF_IPA_POT=`git diff --numstat $(DOMAIN).pot | cut -f1,2 | tr '\t' ,` || :; \
 		if [ "$$GIT_DIFF_IPA_POT" = "2,2" -o "$$GIT_DIFF_IPA_POT" = "1,1" ]; then \
 			echo "No changes in $(DOMAIN).pot, restore the original"; \

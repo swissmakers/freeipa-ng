@@ -22,7 +22,6 @@
 This module contains default platform-specific implementations of system tasks.
 '''
 
-from __future__ import absolute_import
 from functools import total_ordering
 
 import os
@@ -405,10 +404,16 @@ class BaseTaskNamespace:
 
         The p11-kit configuration injects p11-kit-proxy into all NSS
         databases. Amongst other p11-kit loads SoftHSM2 PKCS#11 provider.
-        This interferes with 389-DS, certmonger, Dogtag and other services.
-        For example certmonger tries to open OpenDNSSEC's SoftHSM2 token,
-        although it doesn't use it at all. It also breaks Dogtag HSM support
-        testing with SoftHSM2.
+        This interferes with 389-DS, certmonger, the native CA and other
+        services. For example certmonger tries to open OpenDNSSEC's SoftHSM2
+        token, although it doesn't use it at all.
+
+        The native CA (ipa-ca.service and the ipa-ca mod_wsgi daemon) loads
+        an HSM module itself, from ``[token] module`` of ``ipa-ca.conf``,
+        and opens its NSS soft token in ``/var/lib/ipa/ca/alias``. When the
+        same module is also reachable through p11-kit-proxy, the CA token
+        appears in two slots with the same label, and a SoftHSM2 token used
+        for HSM tests becomes visible to every NSS database on the host.
 
         IPA server does neither need nor use SoftHSM2 proxied by p11-kit.
         """
