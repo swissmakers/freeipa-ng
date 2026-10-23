@@ -1719,6 +1719,8 @@ fi
 %{_libexecdir}/ipa/ipa-subids
 %dir %{_libexecdir}/ipa/custodia
 %attr(755,root,root) %{_libexecdir}/ipa/custodia/ipa-custodia-dmldap
+%attr(755,root,root) %{_libexecdir}/ipa/custodia/ipa-custodia-ipa-ca
+%attr(755,root,root) %{_libexecdir}/ipa/custodia/ipa-custodia-ipa-ca-wrapped
 %attr(755,root,root) %{_libexecdir}/ipa/custodia/ipa-custodia-pki-tomcat
 %attr(755,root,root) %{_libexecdir}/ipa/custodia/ipa-custodia-pki-tomcat-wrapped
 %attr(755,root,root) %{_libexecdir}/ipa/custodia/ipa-custodia-ra-agent

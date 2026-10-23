@@ -1,0 +1,15 @@
+#!/usr/bin/python3
+#
+# Copyright (C) 2026  FreeIPA Contributors see COPYING for license
+#
+"""Custodia handler of the native CA (keys/ca).
+
+The store follows from the program name (``-wrapped``); see
+ipaserver.ca.custodia.handler_main and doc/ng/ca-design.md 18.3.
+"""
+
+import sys
+
+from ipaserver.ca.custodia import handler_main
+
+sys.exit(handler_main())

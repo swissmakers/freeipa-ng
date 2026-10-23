@@ -9,6 +9,8 @@ from ipaserver.custodia.plugin import CSStore
 from ipaplatform.paths import paths
 from ipaplatform.constants import constants
 from ipapython import ipautil
+from ipaserver.ca import constants as ca_constants
+from ipaserver.ca.config import DEFAULT_CONFIG_PATH as IPA_CA_CONF
 
 
 class UnknownKeyName(Exception):
@@ -186,6 +188,48 @@ NAME_DB_MAP = {
 }
 
 
+# The native CA of freeipa-ng serves keys/ca and keys/ca_wrapped with its
+# own handlers (ipaserver.ca.custodia.handler_main, same payload formats;
+# doc/ng/ca-design.md 9.8 and 18.3). A server whose Dogtag instance has not
+# been converted yet keeps the Dogtag handlers of NAME_DB_MAP.
+NG_CA_DB_MAP = {
+    'ca': {
+        'type': 'NSSDB',
+        'handler': NSSCertDB,
+        'command': 'ipa-custodia-ipa-ca',
+        'runas': ca_constants.IPA_CA_UNIX_USER,
+    },
+    'ca_wrapped': {
+        'type': 'NSSDB',
+        'handler': NSSWrappedCertDB,
+        'command': 'ipa-custodia-ipa-ca-wrapped',
+        'runas': ca_constants.IPA_CA_UNIX_USER,
+    },
+}
+
+
+def is_ng_ca_server():
+    """True when this server runs the native CA (``ipa-ca.conf`` exists).
+
+    Evaluated per request, so an in-place conversion takes effect without
+    restarting ipa-custodia.
+    """
+    return os.path.isfile(IPA_CA_CONF)
+
+
+def get_dbmap(name):
+    """Return the handler map of the key store *name*.
+
+    :raises UnknownKeyName:
+    """
+    if name in NG_CA_DB_MAP and is_ng_ca_server():
+        return NG_CA_DB_MAP[name]
+    try:
+        return NAME_DB_MAP[name]
+    except KeyError:
+        raise UnknownKeyName("Unknown DB named '%s'" % name)
+
+
 class IPASecStore(CSStore):
 
     def __init__(self, config=None):
@@ -195,9 +239,7 @@ class IPASecStore(CSStore):
         path = key.split('/', 3)
         if len(path) < 3 or path[0] != 'keys':
             raise ValueError('Invalid name')
-        if path[1] not in NAME_DB_MAP:
-            raise UnknownKeyName("Unknown DB named '%s'" % path[1])
-        dbmap = NAME_DB_MAP[path[1]]
+        dbmap = get_dbmap(path[1])
         handler = dbmap['handler']
         if len(path) > 3 and not handler.supports_extra_args:
             raise InvalidKeyArguments('Handler does not support extra args')
