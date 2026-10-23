@@ -95,10 +95,27 @@ function update_server_ip_address () {
 	done
 }
 
+# True when the DNS server of this container answers authoritatively for
+# NAME (a name in one of the zones it serves)
+function dns_is_authoritative () {
+	dig +norecurse +time=2 +tries=1 -t SOA "$1" @127.0.0.1 2> /dev/null \
+		| grep -Eq '^;; flags:[^;]* aa[ ;]'
+}
+
+# 0: $HOSTNAME resolves; 1: it does not within TIMEOUT seconds; 3: the
+# DNS server of this container serves the IPA domain but not the zone of
+# $HOSTNAME (a server whose name is in a DNS domain IPA does not manage
+# gets its address records elsewhere, there is nothing to update here)
 function wait_for_dns () {
 	local TIMEOUT="$1"
 	local WAIT_UNTIL="$((SECONDS + TIMEOUT))"
+	local DOMAIN
+	DOMAIN=$( sed -n 's/^domain *= *//p' /etc/ipa/default.conf 2> /dev/null | head -n 1 )
 	while ! host -t A "$HOSTNAME" > /dev/null ; do
+		if [ -n "$DOMAIN" ] && dns_is_authoritative "$DOMAIN" \
+				&& ! dns_is_authoritative "$HOSTNAME" ; then
+			return 3
+		fi
 		if [[ "$SECONDS" -lt "$WAIT_UNTIL" ]]; then
 			sleep 1
 			continue
@@ -106,6 +123,25 @@ function wait_for_dns () {
 		return 1
 	done
 	return 0
+}
+
+# wait_for_dns TIMEOUT, then update the address record of $HOSTNAME;
+# fails when the name does not resolve although this DNS server serves it
+function update_self_ip_address () {
+	local rc=0
+	wait_for_dns "$1" || rc=$?
+	case "$rc" in
+		0)
+			update_server_ip_address
+			;;
+		3)
+			echo "The DNS server of this container does not serve the zone of \"${HOSTNAME}\", skipping update-self-ip-address."
+			;;
+		*)
+			echo "Unable to resolve \"${HOSTNAME}\". Is --dns=127.0.0.1 set for the container?" >&2
+			return 2
+			;;
+	esac
 }
 
 if [ "$1" == update-self-ip-address ] ; then
@@ -116,13 +152,8 @@ if [ "$1" == update-self-ip-address ] ; then
 		echo "FreeIPA server IP address update disabled, skipping update-self-ip-address."
 	elif systemctl is-active -q named || [ -n "$IPA_SERVER_IP" ] ; then
 		# Wait until DNS is up and running and resolving
-		if wait_for_dns 60; then
-			update_server_ip_address
-			host "$HOSTNAME"
-		else
-			echo "Unable to resolve \"${HOSTNAME}\". Is --dns=127.0.0.1 set for the container?" >&2
-			exit 2
-		fi
+		update_self_ip_address 60 || exit 2
+		host "$HOSTNAME" || :
 	else
 		echo "FreeIPA server does not run DNS server, skipping update-self-ip-address."
 	fi
@@ -276,12 +307,7 @@ else
 		if [ "$IPA_SERVER_IP" == no-update ] ; then
 			echo "FreeIPA server IP address update disabled, skipping update-self-ip-address."
 		elif systemctl is-active -q named || [ -n "$IPA_SERVER_IP" ] ; then
-			if wait_for_dns 180; then
-				update_server_ip_address
-			else
-				echo "Unable to resolve \"${HOSTNAME}\". Is --dns=127.0.0.1 set for the container?" >&2
-				exit 2
-			fi
+			update_self_ip_address 180 || exit 2
 		else
 			echo "FreeIPA server does not run DNS server, skipping update-self-ip-address."
 		fi

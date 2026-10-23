@@ -108,6 +108,25 @@ assert_eq "the exit code is recorded" 0 "$(cat /run/ipa/exit_code)"
 assert_true "the installer call is logged with masked passwords" grep -q -- '--admin-password=\*\*\*\*\*\*\*\*' "$LOG"
 assert_false "the password is not logged" grep -q 'a b"c' "$LOG"
 
+echo "== first start: a server name outside the IPA DNS domain"
+# host: the name does not resolve; dig: this DNS server is authoritative
+# for the IPA domain only
+printf '#!/bin/bash\nexit 1\n' > "$stubs/host"
+# shellcheck disable=SC2016 # the stub expands it
+printf '#!/bin/bash\ncase " $* " in\n*" ipa.example.test "*) echo ";; flags: qr aa; QUERY: 1, ANSWER: 1" ;;\n*) echo ";; flags: qr ra; QUERY: 1, ANSWER: 0" ;;\nesac\n' > "$stubs/dig"
+chmod +x "$stubs/host" "$stubs/dig"
+reset
+echo ng1.other.test > /data/hostname
+: > /run/ipa/ipa-server-install-options
+echo 10.89.150.30 > /run/ipa/ipa-server-ip
+mkdir -p /data/etc/ipa
+echo 'domain = ipa.example.test' > /data/etc/ipa/default.conf
+rc=0
+run_cf -- || rc=$?
+assert_eq "the installation succeeds" 0 "$rc"
+assert_true "the address update is skipped" grep -q 'does not serve the zone of "ng1.other.test", skipping update-self-ip-address' "$LOG"
+rm -f "$stubs/host" "$stubs/dig"
+
 echo "== first start: replica"
 reset
 printf '%s\0' -U --principal admin > /run/ipa/ipa-replica-install-options

@@ -70,3 +70,21 @@
      echo
      exit $rc
    fi
+#
+# /etc/pki/tls/certs is a symbolic link to the volume: "find DIR" does not
+# descend into a symbolic link, so the old hash links were never removed
+# and every later "ln -s" failed (update-ca-trust exit status 1 in
+# ipa-client-install and ipa-certupdate).
+#
+--- /usr/bin/update-ca-trust
++++ /usr/bin/update-ca-trust
+@@ -78,7 +78,8 @@
+ 
+ 	# Delete all directory hash symlinks from the cert directory
+ 	if [ -z "$USER_DEST" ]; then
+-		find "$DEST_CERTS" -type l -regextype posix-extended \
++		# freeipa-ng image: $DEST_CERTS is a symbolic link to the volume
++		find "$DEST_CERTS/" -type l -regextype posix-extended \
+ 		     -regex '.*/[0-9a-f]{8}\.[0-9]+' -exec rm -f {} \;
+ 	fi
+ 
