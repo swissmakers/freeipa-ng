@@ -13,6 +13,7 @@ parse, validate and serialize. Owner: W3-web.
 """
 
 import logging
+import re
 import secrets
 
 from ipaserver.ca import constants
@@ -43,6 +44,13 @@ UNSUPPORTED_REQUEST_ACTIONS = frozenset(('update', 'validate', 'assign',
                                          'unassign'))
 REQUEST_ACTIONS = frozenset(('approve', 'reject', 'cancel'))
 MAX_QUERY_INT = (1 << 31) - 1
+#: ``Integer.MIN_VALUE`` (v1 ``@QueryParam Integer``)
+JAVA_INT_MIN = -(1 << 31)
+#: longest v1 ``@QueryParam RequestId`` text (a 160-bit id has 49 digits)
+MAX_QUERY_ID_LENGTH = 128
+_JAVA_INT_RE = re.compile(r'[+-]?[0-9]{1,12}', re.ASCII)
+_JAVA_HEX_ID_RE = re.compile(r'0x[0-9a-fA-F]+', re.ASCII)
+_JAVA_DECIMAL_ID_RE = re.compile(r'[+-]?[0-9]+', re.ASCII)
 _SESSION_ID_BYTES = 16
 
 
@@ -390,26 +398,81 @@ def handle_get_request(runtime, request, params):
     return json_reply(runtime, request_info(runtime, request, record, api))
 
 
+def _v1_query_int(request, name):
+    """``@QueryParam Integer`` of a v1 resource, or None.
+
+    RESTEasy converts with ``Integer.valueOf``; text that does not convert
+    is a 404 with an empty body (oracle ``/ca/rest/agent/certrequests?
+    pageSize=abc``, design 9.5).
+
+    :raises routing.ParamNotFound:
+    """
+    raw = request.param(name)
+    if raw is None or raw == '':
+        return None
+    value = None
+    if _JAVA_INT_RE.fullmatch(raw):
+        value = int(raw)
+    if value is None or not JAVA_INT_MIN <= value <= MAX_QUERY_INT:
+        from ipaserver.ca.web.routing import ParamNotFound
+        raise ParamNotFound(name)
+    return value
+
+
+def _v1_query_request_id(request, name):
+    """``@QueryParam RequestId`` of a v1 resource, or None.
+
+    ``new RequestId(text)``: trimmed, ``0x`` + hex or a signed decimal;
+    anything else is RESTEasy's 404 with an empty body (oracle ``start=
+    abc``, ``start=0X1f``).
+
+    :raises routing.ParamNotFound:
+    """
+    raw = request.param(name)
+    if raw is None:
+        return None
+    text = raw.strip()
+    if len(text) <= MAX_QUERY_ID_LENGTH:
+        if _JAVA_HEX_ID_RE.fullmatch(text):
+            return int(text[2:], 16)
+        if _JAVA_DECIMAL_ID_RE.fullmatch(text):
+            return int(text)
+    from ipaserver.ca.web.routing import ParamNotFound
+    raise ParamNotFound(name)
+
+
 def handle_list_requests(runtime, request, params):
-    """Row 13."""
+    """Row 13 (CertRequestInfos with ``total`` in both flavours).
+
+    The flavours page differently (oracle, design 9.4.5): v2 lists in
+    directory order with ``start`` as an offset and ignores
+    ``maxResults``; v1 takes ``start`` as the first request id of a VLV
+    filter, or returns up to ``maxResults`` matches for the other
+    filters (``CertificateAuthority.list_requests``). ``pageSize=0`` is
+    an empty page with the full total.
+    """
+    from ipaserver.ca import engine
     api = api_of(params)
     state = text_param(request, 'requestState', 32)
-    request_type = text_param(request, 'requestType', 32)
-    start = int_param(request, 'start', 0)
-    size = int_param(request, 'pageSize', None, minimum=1)
+    request_type = text_param(request, 'requestType', 64)
+    if api == constants.API_V1:
+        start = _v1_query_request_id(request, 'start')
+        size = _v1_query_int(request, 'pageSize')
+        max_results = _v1_query_int(request, 'maxResults')
+        _v1_query_int(request, 'maxTime')
+        order = engine.ORDER_SERIAL
+    else:
+        start = int_param(request, 'start', 0)
+        size = int_param(request, 'pageSize', None, minimum=-MAX_QUERY_INT)
+        max_results = None
+        order = engine.ORDER_SERVER
     if size is None:
-        size = int_param(request, 'size', constants.DEFAULT_PAGE_SIZE,
-                         minimum=1)
-    max_results = int_param(request, 'maxResults', None, minimum=1)
-    if max_results is not None:
-        size = min(size, max_results)
-    records = runtime.ca.list_requests(state=state,
-                                       request_type=request_type,
-                                       start=start, size=size)
+        size = int_param(request, 'size', None, minimum=0)
+    records, total = runtime.ca.list_requests(
+        state=state, request_type=request_type, start=start, size=size,
+        order=order, max_results=max_results)
     entries = [request_info(runtime, request, r, api) for r in records]
-    # CertRequestInfos carries "total" in v2 as well (oracle); Dogtag
-    # counts every matching request, the engine returns one page only
-    return json_reply(runtime, {'total': len(entries), 'entries': entries})
+    return json_reply(runtime, {'total': total, 'entries': entries})
 
 
 def handle_review_request(runtime, request, params):

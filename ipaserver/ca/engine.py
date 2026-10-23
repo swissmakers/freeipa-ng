@@ -47,6 +47,7 @@ from ipaserver.ca.profile.context import (
     AuthToken, EnrollmentContext, FLAG_BYPASS_CA_NOTAFTER, KNOWN_FLAGS,
     RenewalInfo, SYSTEM_AUTH_TOKEN)
 from ipaserver.ca.storage import filters
+from ipaserver.ca.storage import requests as storage_requests
 from ipaserver.ca.x509 import algorithms, der
 from ipaserver.ca.x509 import csr as csr_mod
 from ipaserver.ca.x509 import verify as x509_verify
@@ -57,10 +58,11 @@ logger = logging.getLogger(__name__)
 
 __all__ = ['EnrollmentResult', 'CertificateAuthority', 'new_serial_number',
            'evaluate_authz_acl', 'request_cert_id', 'request_outcome',
-           'ORDER_SERIAL', 'ORDER_SERVER']
+           'v1_paged_filter', 'ORDER_SERIAL', 'ORDER_SERVER']
 
 #: result orders of :meth:`CertificateAuthority.search_certificates`
-#: (same values as ``storage.certs.ORDER_SERIAL``/``ORDER_SERVER``)
+#: (same values as ``storage.certs.ORDER_SERIAL``/``ORDER_SERVER``) and
+#: of :meth:`CertificateAuthority.list_requests` (v1 / v2 paging)
 ORDER_SERIAL = 'serial'
 ORDER_SERVER = 'server'
 
@@ -92,6 +94,7 @@ KEY_PROFILE = 'profile'
 KEY_PROFILE_ID = 'profileId'
 KEY_PROFILE_APPROVED_BY = 'profileApprovedBy'
 KEY_PROFILE_SET_ID = 'profileSetId'
+KEY_REQUEST_NOTES = 'requestNotes'
 KEY_ORIG_NOT_AFTER = 'origNotAfter'
 KEY_AUTHENTICATED_NAME = 'authenticatedName'
 KEY_RENEWAL_PROFILE_ID = 'rprofileId'
@@ -113,6 +116,13 @@ MSG_ALREADY_REVOKED = 'certificate #%x has already been revoked'
 MSG_CA_SIGNING_CERT = 'Certificate 0x%x is a CA signing certificate'
 MSG_NOT_CA_SIGNING_CERT = 'Certificate 0x%x is not a CA signing certificate'
 MSG_UNREVOKE_FAILED = 'One or more certificates could not be unrevoked'
+MSG_REVOKE_FAILED = 'One or more certificates could not be revoked'
+#: CMS_CA_CERT_ALREADY_REVOKED; Dogtag formats the serial with
+#: ``Long.toHexString(serialno.longValue())`` (its low 64 bits)
+MSG_SERVICE_ALREADY_REVOKED = ('Certificate Serial Number 0x%x is already '
+                               'revoked')
+MSG_REVOCATION_FAILED = ('Unable to revoke certificate: Error encountered '
+                         'while marking certificate revoked.')
 MSG_NOT_ON_HOLD = ('Certificate %d has to be on-hold to perform this '
                    'operation')
 MSG_NOT_PENDING = 'Bad request data: Request Not In Pending State'
@@ -134,9 +144,20 @@ MAX_INPUTS = 256
 MAX_INPUT_NAME = 128
 MAX_REMOTE = 255
 MAX_COMMENTS = 1024
+#: longest request type searched (``filters.request_search_filter``)
+MAX_REQUEST_TYPE = 64
+#: Dogtag ``CMSRequestDAO.vlvFilters``: v1 listings with these states and
+#: types page by request id, the others are bounded by ``maxResults``
+V1_PAGED_STATES = (None, constants.REQUEST_STATE_CANCELED,
+                   constants.REQUEST_STATE_REJECTED,
+                   constants.REQUEST_STATE_COMPLETE)
+V1_PAGED_TYPES = (None, constants.REQUEST_TYPE_ENROLLMENT, 'recovery')
+#: ``AgentCertRequestService.DEFAULT_MAXRESULTS``
+V1_DEFAULT_MAX_RESULTS = 100
 MAX_ACL_LENGTH = 4096
 MAX_ACL_TERMS = 64
 MAX_SERIAL = (1 << 160) - 1
+JAVA_LONG_MASK = (1 << 64) - 1
 #: R-T1: recheck interval and evidence window (design 4.4)
 TZ_CHECK_INTERVAL = 3600
 TZ_EVIDENCE_WINDOW = datetime.timedelta(days=90)
@@ -145,7 +166,7 @@ _STORED_DATE_RE = re.compile(r'^[0-9]{14}Z$', re.ASCII)
 _PKIDBUSER_DN = DN(('uid', constants.PKIDBUSER_UID), ('ou', 'People'),
                    constants.IPACA_SUFFIX)
 
-#: Dogtag ``CertRecord``: statuses whose record may be re-revoked
+#: Dogtag ``CertRecord``: statuses of a revoked certificate
 _REVOKED = (constants.CERT_STATUS_REVOKED,
             constants.CERT_STATUS_REVOKED_EXPIRED)
 
@@ -210,6 +231,65 @@ def _agent_uid(agent):
     if isinstance(agent, AuthToken):
         return agent.uid
     return _check_text(agent, 'agent', allow_empty=False)
+
+
+def _request_state(value):
+    """Stored spelling of a ``requestState`` filter value.
+
+    Directory strings compare case-insensitively, so ``COMPLETE`` lists
+    the complete requests like in Dogtag (oracle).
+
+    :returns: the state, or None when no request can be in it
+    """
+    if isinstance(value, str):
+        value = value.lower()
+        if value in constants.REQUEST_STATES:
+            return value
+    return None
+
+
+def _request_type(value):
+    """``requestType`` filter value.
+
+    Known types get their stored spelling; any other value up to
+    :data:`MAX_REQUEST_TYPE` characters is searched as given (records
+    written by Dogtag can carry further types).
+
+    :returns: the value, or None when no request can carry it
+    """
+    if not isinstance(value, str) or not value or \
+            len(value) > MAX_REQUEST_TYPE:
+        return None
+    if value.lower() in constants.REQUEST_TYPES:
+        return value.lower()
+    return value
+
+
+def v1_paged_filter(state, request_type):
+    """True when a v1 request listing pages with the VLV index.
+
+    Dogtag ``CMSRequestDAO.isVLVSearch``: the filters of ``vlvFilters``
+    (state none, ``canceled``, ``rejected`` or ``complete`` combined with
+    type none, ``enrollment`` or ``recovery``; compared ignoring case).
+    *state* and *request_type* are the stored spellings
+    (:func:`_request_state`, :func:`_request_type`).
+    """
+    if isinstance(request_type, str):
+        request_type = request_type.lower()
+    return state in V1_PAGED_STATES and request_type in V1_PAGED_TYPES
+
+
+def _int_or(value, default):
+    """*value* when it is an int (not a bool), else *default*."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        return default
+    return value
+
+
+def _ext_string(ext, key):
+    """``Request.getExtDataInString``: the string value or None."""
+    value = ext.get(key)
+    return value if isinstance(value, str) else None
 
 
 def _strip_quotes(text):
@@ -324,13 +404,24 @@ def _encode_x509info(assembler, certinfo, algorithm):
 
 
 def _decode_x509info(data):
-    """Template :class:`CertInfo` of a stored ``req_x509info``."""
+    """Template :class:`CertInfo` of a stored ``req_x509info``.
+
+    The key gets the JSS encoding (``algorithms.canonical_key``): a
+    request stored pending before ng re-encoded request keys can hold an
+    RSA key without NULL parameters, which approval would issue as is.
+    """
     fields = der.split_sequence(data)
     index = 1 if fields[0][:1] == b'\xa0' else 0
     algid = fields[index + 1]
     wrapped = der.encode_sequence([data, algid, der.encode_bit_string(b'')])
     info = certinfo_from_certificate(wrapped)
     info.serial_number = None
+    if info.public_key_info:
+        try:
+            info.public_key_info = algorithms.canonical_key(
+                info.public_key_info)
+        except errors.ASN1Error as e:
+            logger.debug("stored template key kept as is: %s", e)
     return info
 
 
@@ -1269,19 +1360,73 @@ class CertificateAuthority:
         return self._get_request(request_id, raw_id)
 
     def list_requests(self, state=None, request_type=None, start=0,
-                      size=20):
-        """List request records (sorted by id, size capped)."""
-        if state is not None and state not in constants.REQUEST_STATES:
-            raise errors.BadRequestException('Invalid request state: %s'
-                                             % str(state)[:32])
-        if request_type is not None and \
-                request_type not in constants.REQUEST_TYPES:
-            raise errors.BadRequestException('Invalid request type: %s'
-                                             % str(request_type)[:32])
-        start, size = self._paging(start, size)
-        return self._repos.requests.find(state=state,
-                                         request_type=request_type,
-                                         start=start, size=size)
+                      size=None, order=ORDER_SERIAL, max_results=None):
+        """List request records: ``(records, total)``.
+
+        State and type are matched like the LDAP filter of Dogtag's
+        ``createSearchFilter`` (case-insensitive); a value no request
+        carries matches nothing, it is not an error (HTTP 200 without
+        entries in both API flavours, oracle). The two flavours page
+        differently (oracle):
+
+        * :data:`ORDER_SERVER` (v2, ``AgentCertRequestServlet``
+          ``pagedSearch``): directory order, *start* is an offset, *size*
+          entries (None: 20, negative: every match), *max_results* is
+          ignored; *total* counts every match.
+        * :data:`ORDER_SERIAL` (v1, ``CMSRequestDAO.listCMSRequests``)
+          with a filter of ``vlvFilters`` (:func:`v1_paged_filter`):
+          ascending request id from the first id >= *start* (past the
+          end: the highest id only), *size* entries (None: 20, 0 or
+          less: none), *max_results* is ignored; *total* counts every
+          match.
+        * :data:`ORDER_SERIAL` with any other filter
+          (``listRequestsByFilter``): every match in directory order up
+          to *max_results* (None: 100, 0 or less: no limit); *start* and
+          *size* are ignored and *total* is the number returned. Dogtag
+          fails with HTTP 500 when more than *max_results* match, ng
+          returns the first *max_results*.
+
+        Every page is capped at ``[ca] search_size_limit``.
+
+        :returns: ``(list of RequestRecord, int)``
+        """
+        if order not in (ORDER_SERIAL, ORDER_SERVER):
+            raise errors.CAValueError("unknown result order %r" % (order,))
+        if state is not None:
+            state = _request_state(state)
+            if state is None:
+                return [], 0
+        if request_type is not None:
+            request_type = _request_type(request_type)
+            if request_type is None:
+                return [], 0
+        repo = self._repos.requests
+        cap = self._config.ca.search_size_limit
+        start = _int_or(start, 0)
+        if order == ORDER_SERVER:
+            size = _int_or(size, constants.DEFAULT_PAGE_SIZE)
+            if size < 0:
+                size = cap
+            records = repo.find(state=state, request_type=request_type,
+                                start=max(start, 0), size=min(size, cap),
+                                order=storage_requests.ORDER_SERVER)
+            return records, repo.count(state=state,
+                                       request_type=request_type)
+        if v1_paged_filter(state, request_type):
+            size = _int_or(size, constants.DEFAULT_PAGE_SIZE)
+            records = repo.find(state=state, request_type=request_type,
+                                size=min(max(size, 0), cap),
+                                order=storage_requests.ORDER_ID,
+                                min_id=start)
+            return records, repo.count(state=state,
+                                       request_type=request_type)
+        limit = _int_or(max_results, V1_DEFAULT_MAX_RESULTS)
+        if limit <= 0:
+            limit = cap
+        records = repo.find(state=state, request_type=request_type,
+                            size=min(limit, cap),
+                            order=storage_requests.ORDER_SERVER)
+        return records, len(records)
 
     def _paging(self, start, size):
         if isinstance(start, bool) or not isinstance(start, int) or \
@@ -1330,22 +1475,31 @@ class CertificateAuthority:
                 raise
             logger.info("review of request %r failed: %s", request_id, e)
             raise errors.PKIException(MSG_REVIEW_FAILED)
+        # CertReviewResponseFactory.create: owner and notes default to
+        # "", the other request values are getExtDataInString() and
+        # omitted (Jackson NON_NULL) when the request has none (oracle:
+        # requests issued without a remote host)
         ext = record.ext
-        return {
+        review = {
             'requestId': record.request_id,
             'requestType': record.request_type,
             'requestStatus': record.request_state,
             'requestOwner': record.owner or '',
             'requestCreationTime': record.created,
             'requestModificationTime': record.modified,
-            'requestNotes': '',
-            'profileApprovedBy': ext.get(KEY_PROFILE_APPROVED_BY) or '',
-            'profileSetId': ext.get(KEY_PROFILE_SET_ID) or '',
-            'profileIsVisible': 'true' if definition.visible else 'false',
-            'profileName': definition.name,
-            'profileDescription': definition.description,
-            'profileRemoteHost': ext.get(KEY_REMOTE_HOST) or '',
-            'profileRemoteAddr': ext.get(KEY_REMOTE_ADDR) or '',
+            'requestNotes': _ext_string(ext, KEY_REQUEST_NOTES) or '',
+        }
+        optional = (
+            ('profileApprovedBy', _ext_string(ext, KEY_PROFILE_APPROVED_BY)),
+            ('profileSetId', _ext_string(ext, KEY_PROFILE_SET_ID)),
+            ('profileIsVisible', 'true' if definition.visible else 'false'),
+            ('profileName', definition.name),
+            ('profileDescription', definition.description),
+            ('profileRemoteHost', _ext_string(ext, KEY_REMOTE_HOST)),
+            ('profileRemoteAddr', _ext_string(ext, KEY_REMOTE_ADDR)),
+        )
+        review.update((k, v) for k, v in optional if v is not None)
+        review.update({
             'ProfileID': definition.profile_id,
             'Renewal': record.request_type ==
             constants.REQUEST_TYPE_RENEWAL,
@@ -1353,7 +1507,8 @@ class CertificateAuthority:
             'Output': [],
             'ProfilePolicySet': policy_sets,
             'Attributes': {'Attribute': []},
-        }
+        })
+        return review
 
     def _pending_request(self, request_id):
         record = self._get_request(request_id)
@@ -1575,6 +1730,9 @@ class CertificateAuthority:
         :param require_ca: refuse anything but the host CA certificate
         :raises CertNotFoundException, BadRequestException,
             UnauthorizedException:
+        :raises PKIException: the certificate is ``REVOKED_EXPIRED``
+            (Dogtag stores the refused request and answers HTTP 500; the
+            certificate record is not changed)
         """
         _check_serial(serial)
         uid = _agent_uid(agent)
@@ -1610,11 +1768,20 @@ class CertificateAuthority:
         request = self._repos.requests.create(
             constants.REQUEST_TYPE_REVOCATION,
             constants.REQUEST_STATE_BEGIN, ext)
+        audit = dict(ReqID='0x%x' % request.request_id,
+                     CertSerialNum='0x%x' % serial,
+                     RequestType='on-hold' if code ==
+                     constants.REASON_CERTIFICATE_HOLD else 'revoke',
+                     RevokeReasonNum=code,
+                     Endpoint='revoke-ca' if allow_ca else 'revoke')
+        if record.status == constants.CERT_STATUS_REVOKED_EXPIRED:
+            # validateCertificateToRevoke lets it through, the service
+            # (CAService.revokeCert) refuses it: the revocation history
+            # of the record stays as it is
+            raise self._revocation_refused(request, serial, uid, audit)
         info = codec.RevocationInfo(now, code, invalidity)
         try:
-            self._repos.certs.mark_revoked(
-                serial, info, uid, now,
-                replace=record.status == constants.CERT_STATUS_REVOKED_EXPIRED)
+            self._repos.certs.mark_revoked(serial, info, uid, now)
         except errors.ConcurrentModification:
             self._finish_service(request, RESULT_ERROR, [
                 'Certificate %d is already revoked' % serial])
@@ -1627,14 +1794,27 @@ class CertificateAuthority:
         logger.info("certificate 0x%x revoked by %s (reason %d)", serial,
                     uid, code)
         self._audit('CERT_STATUS_CHANGE_REQUEST_PROCESSED', uid, 'Success',
-                    required=True, severity=severity,
-                    ReqID='0x%x' % request.request_id,
-                    CertSerialNum='0x%x' % serial,
-                    RequestType='on-hold' if code ==
-                    constants.REASON_CERTIFICATE_HOLD else 'revoke',
-                    RevokeReasonNum=code,
-                    Endpoint='revoke-ca' if allow_ca else 'revoke')
+                    required=True, severity=severity, **audit)
         return request
+
+    def _revocation_refused(self, request, serial, uid, audit):
+        """``ServiceRevoke`` error path.
+
+        The request is completed with ``result: 2`` and the service
+        error; ``RevocationProcessor.processRevocationRequest`` then
+        fails the call (HTTP 500 in both API flavours).
+
+        :returns: the :class:`PKIException` to raise
+        """
+        self._finish_service(
+            request, RESULT_ERROR,
+            [MSG_SERVICE_ALREADY_REVOKED % (serial & JAVA_LONG_MASK)],
+            error=MSG_REVOKE_FAILED)
+        logger.info("certificate 0x%x: revocation refused, the "
+                    "certificate is already revoked", serial)
+        self._audit('CERT_STATUS_CHANGE_REQUEST_PROCESSED', uid, 'Failure',
+                    required=True, **audit)
+        return errors.PKIException(MSG_REVOCATION_FAILED)
 
     def _finish_service(self, record, result, service_errors=(),
                         error=None):

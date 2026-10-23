@@ -1008,3 +1008,63 @@ def test_internal_errors(env, monkeypatch):
     response = env.call('GET', '/ca/v2/certs/1')
     web.assert_error(response, 503, PKIEXC,
                      'Service temporarily unavailable')
+
+
+def test_list_requests_like_the_oracle(env):
+    """W2-6 (oracle ``/ca/{v2,rest}/agent/certrequests``): v2 pages the
+    directory order by offset and ignores ``maxResults``; v1 takes
+    ``start`` as the first request id of a VLV filter and returns every
+    other match up to ``maxResults``; ``total`` counts the matches;
+    ``pageSize=0`` is an empty page; unconvertible v1 parameters are
+    RESTEasy's empty 404."""
+    from ipaserver.ca.storage.requests import ExtData
+    repos = env.runtime.repositories
+    added = [(0x50, 'complete', 'enrollment'),
+             (0x10, 'pending', 'enrollment'),
+             (0x30, 'complete', 'revocation'),
+             (0x20, 'complete', 'enrollment')]
+    for request_id, state, request_type in added:
+        repos.requests.create(request_type, state, ExtData(),
+                              request_id=request_id)
+
+    def listing(api, query):
+        response = env.call('GET', '/ca/%s/agent/certrequests' % api,
+                            query=query)
+        assert response.status == 200, response
+        body = response.json()
+        assert list(body) == ['total', 'entries']
+        return [int(e['requestID'], 16) for e in body['entries']], \
+            body['total']
+
+    assert listing('v2', 'pageSize=2') == ([0x50, 0x10], 4)
+    assert listing('v2', 'pageSize=2&start=2') == ([0x30, 0x20], 4)
+    assert listing('v2', 'pageSize=2&maxResults=1') == ([0x50, 0x10], 4)
+    assert listing('v2', 'pageSize=0') == ([], 4)
+    assert listing('v2', 'pageSize=-1') == ([r[0] for r in added], 4)
+    assert listing('v2', 'requestState=COMPLETE&pageSize=1&start=1') == \
+        ([0x30], 3)
+    assert listing('rest', 'pageSize=2') == ([0x10, 0x20], 4)
+    for start in ('0x11', '17', '%200x11', '%2B17'):
+        assert listing('rest', 'pageSize=2&start=%s' % start) == \
+            ([0x20, 0x30], 4), start
+    assert listing('rest', 'start=99999999999999999999999999999999999999'
+                           '999999') == ([0x50], 4)
+    assert listing('rest', 'pageSize=0') == ([], 4)
+    assert listing('rest', 'pageSize=2&maxResults=1') == ([0x10, 0x20], 4)
+    # not a VLV filter: every match up to maxResults, start ignored
+    assert listing('rest', 'requestType=revocation&pageSize=1&start=99') \
+        == ([0x30], 1)
+    assert listing('rest', 'requestState=pending&maxResults=0') == \
+        ([0x10], 1)
+    for api in ('v2', 'rest'):
+        assert listing(api, 'requestState=bogus') == ([], 0)
+        assert listing(api, 'requestType=bogus') == ([], 0)
+    for query in ('start=abc', 'start=0X11', 'start=0x', 'pageSize=abc',
+                  'maxResults=abc', 'maxTime=1x', 'pageSize=2147483648'):
+        response = env.call('GET', '/ca/rest/agent/certrequests',
+                            query=query)
+        assert response.status == 404, (query, response)
+        assert response.body == b''
+    response = env.call('GET', '/ca/v2/agent/certrequests',
+                        query='start=abc')
+    assert response.status == 400 and response.json()['ClassName'] == BADREQ
