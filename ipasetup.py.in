@@ -57,28 +57,22 @@ class build_py(setuptools_build_py):
             return setuptools_build_py.build_module(self, module,
                                                     module_file, package)
 
-import setuptools
-
 VERSION = '@VERSION@'
 
-SETUPTOOLS_VERSION = tuple(int(v) for v in setuptools.__version__.split("."))
-
 PACKAGE_VERSION = {
-    'cryptography': 'cryptography >= 1.6',
-    'custodia': 'custodia >= 0.3.1',
-    'dnspython': 'dnspython >= 1.15',
-    'gssapi': 'gssapi >= 1.2.0',
+    'cryptography': 'cryptography >= 43',
+    'dnspython': 'dnspython >= 2.6',
+    'gssapi': 'gssapi >= 1.7',
     'ipaclient': 'ipaclient == {}'.format(VERSION),
     'ipalib': 'ipalib == {}'.format(VERSION),
     'ipaplatform': 'ipaplatform == {}'.format(VERSION),
     'ipapython': 'ipapython == {}'.format(VERSION),
     'ipaserver': 'ipaserver == {}'.format(VERSION),
-    'jwcrypto': 'jwcrypto >= 0.4.2',
-    'kdcproxy': 'kdcproxy >= 0.3',
+    'jwcrypto': 'jwcrypto >= 1.5',
     'ifaddr': 'ifaddr >= 0.1.7',
-    'python-ldap': 'python-ldap >= 3.0.0',
+    'python-ldap': 'python-ldap >= 3.4',
     'python-yubico': 'python-yubico >= 1.2.3',
-    'qrcode': 'qrcode >= 5.0',
+    'qrcode': 'qrcode >= 7.4',
 }
 
 
@@ -92,14 +86,15 @@ common_args = dict(
     url="https://www.freeipa.org/",
     download_url="https://www.freeipa.org/page/Downloads",
     platforms=["Linux"],
-    python_requires=">=3.6.0",
+    python_requires=">=3.12",
     classifiers=[
         "Development Status :: 5 - Production/Stable",
         "Intended Audience :: System Administrators",
         "Programming Language :: C",
         "Programming Language :: Python :: 3",
-        "Programming Language :: Python :: 3.6",
-        "Programming Language :: Python :: 3.7",
+        "Programming Language :: Python :: 3.12",
+        "Programming Language :: Python :: 3.13",
+        "Programming Language :: Python :: 3.14",
         "Programming Language :: Python :: Implementation :: CPython",
         "Operating System :: POSIX",
         "Operating System :: POSIX :: Linux",
@@ -136,23 +131,6 @@ def ipasetup(name, doc, **kwargs):
     # exclude NAME.install from wheels
     cmdclass = setup_kwargs.setdefault('cmdclass', {})
     cmdclass['build_py'] = build_py
-
-    # Env markers like ":python_version<'3'" are not supported by
-    # setuptools < 18.0.
-    if 'extras_require' in setup_kwargs and SETUPTOOLS_VERSION < (18, 0, 0):
-        for k in list(setup_kwargs['extras_require']):
-            if not k.startswith(':'):
-                continue
-            values = setup_kwargs['extras_require'].pop(k)
-            req = setup_kwargs.setdefault('install_requires', [])
-            if k == ":python_version<'3'":
-                if sys.version_info.major == 2:
-                    req.extend(values)
-            elif k == ":python_version>='3'":
-                if sys.version_info.major >= 3:
-                    req.extend(values)
-            else:
-                raise ValueError(k, values)
 
     os.chdir(local_path)
     try:
