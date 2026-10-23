@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+#
+# Copyright (C) 2026  FreeIPA Contributors see COPYING for license
+#
+"""ipa-ca: administration tool of the native CA (ipaserver.ca.cli)."""
+
+import sys
+
+from ipaserver.ca.cli import main
+
+sys.exit(main())

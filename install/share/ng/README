@@ -1,0 +1,22 @@
+Data files of the freeipa-ng native CA (ipaserver/ca)
+=====================================================
+
+dogtag/
+    The Dogtag PKI 11.9 database LDIF files that ipaserver.ca.install
+    applies to o=ipaca (schema and ACL resources). Each file is a byte
+    copy of /usr/share/pki/<path> of idm-pki 11.9, named
+    pki-<path with "/" replaced by "_">. They are shipped unmodified so
+    that ng servers and Dogtag 11.9 servers share one replicated schema
+    (ADR-0001 section 4.5); the test suite checks them against the
+    golden capture of a Dogtag 11.9 server. Origin: Dogtag PKI
+    (https://github.com/dogtagpki/pki), GPL-2.0.
+
+profiles/
+    The system certificate profiles the installer imports into
+    ou=certificateProfiles,ou=ca,o=ipaca (caCACert, caOCSPCert,
+    caSubsystemCert, caSignedLogCert, caServerCert, caAuditSigningCert,
+    caTransportCert, caStorageCert, caManualRenewal). The text is the
+    Dogtag 11.9 stock profile text (base/ca/shared/profiles/ca/<id>.cfg),
+    so the stored profiles stay parseable by Dogtag 11.9 peers; the test
+    suite checks that they equal the profiles a Dogtag 11.9 installation
+    stores. Origin: Dogtag PKI, GPL-2.0.

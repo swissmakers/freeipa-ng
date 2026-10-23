@@ -1,0 +1,31 @@
+[Unit]
+Description=IPA native CA background jobs (ipa-ca worker)
+# The worker reads o=ipaca through the local 389-ds LDAPI socket and
+# opens the key token; requests are served by httpd (mod_wsgi ipa-ca).
+After=network.target dirsrv.target
+Wants=dirsrv.target
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=ipaca
+Group=ipaca
+Environment=LC_ALL=C.UTF-8
+ExecStart=/usr/bin/python3 -I -m ipaserver.ca.worker
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=30s
+# SIGTERM lets the current job finish (CRL generation, LWCA renewal)
+TimeoutStopSec=300
+# the worker pings every WatchdogSec/2 from its main thread and stops
+# pinging when a job runs longer than one hour
+WatchdogSec=10min
+UMask=0027
+ProtectSystem=strict
+ReadWritePaths=@localstatedir@/lib/ipa/ca @localstatedir@/lib/ipa/pki-ca/publish @localstatedir@/log/ipa-ca /run/ipa-ca
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

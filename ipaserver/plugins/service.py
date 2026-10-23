@@ -323,7 +323,10 @@ def check_required_principal(ldap, principal):
     try:
         host_is_master(ldap, principal.hostname)
     except errors.ValidationError:
-        service_types = {'http', 'ldap', 'dns', 'dogtag', 'ipa-dnskeysyncd'}
+        # ipa-ca: the freeipa-ng native CA service identity (LDAPI autobind
+        # of ipa-ca.service and the mod_wsgi daemon ipa-ca)
+        service_types = {'http', 'ldap', 'dns', 'dogtag', 'ipa-ca',
+                         'ipa-dnskeysyncd'}
         if principal.service_name.lower() in service_types:
             raise errors.ValidationError(
                 name='principal',

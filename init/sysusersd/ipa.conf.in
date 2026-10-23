@@ -6,3 +6,6 @@ u!  ipaapi      -   "IPA API User"
 
 # - add Apache system account to ipaapi group (platform-specific)
 m   @HTTPD_USER@      ipaapi
+
+# IPA native CA (ipa-ca.service, mod_wsgi daemon ipa-ca) user and group
+u!  ipaca       -   "IPA CA"    /var/lib/ipa/ca

@@ -5,6 +5,7 @@ AUTOMAKE_OPTIONS = 1.7
 NULL =
 
 dist_noinst_DATA = 			\
+	ipa-ca.service.in		\
 	ipa-custodia.service.in		\
 	ipa.service.in			\
 	ipa-ccache-sweep.service.in	\
@@ -12,6 +13,7 @@ dist_noinst_DATA = 			\
 	$(NULL)
 
 systemdsystemunit_DATA = 	\
+	ipa-ca.service		\
 	ipa-custodia.service	\
 	ipa.service				\
 	ipa-ccache-sweep.service	\

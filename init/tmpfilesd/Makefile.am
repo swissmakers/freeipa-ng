@@ -1,10 +1,12 @@
 dist_noinst_DATA =     \
 	ipa.conf.in    \
+	ipa-ca.conf.in \
 	ipaclient.conf.in \
 	ipa-dnssec.conf.in
 
 systemdtmpfiles_DATA =         \
 	ipa.conf \
+	ipa-ca.conf \
 	ipaclient.conf
 
 appdir = $(IPA_DATA_DIR)

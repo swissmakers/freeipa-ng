@@ -1355,6 +1355,7 @@ fi
 /bin/systemctl reload-or-try-restart oddjobd
 
 %tmpfiles_create ipa.conf
+%tmpfiles_create ipa-ca.conf
 %journal_catalog_update
 
 %postun server
@@ -1700,6 +1701,7 @@ fi
 %{_sbindir}/ipa-cert-fix
 %{_sbindir}/ipa-idrange-fix
 %{_sbindir}/ipa-acme-manage
+%{_sbindir}/ipa-ca
 %{_sbindir}/ipa-migrate
 %if 0%{?fedora} >= 38
 %{bash_completions_dir}/ipa-migrate
@@ -1734,6 +1736,8 @@ fi
 %attr(755,root,root) %{_libexecdir}/ipa/certmonger/*
 # NOTE: systemd specific section
 %attr(644,root,root) %{_unitdir}/ipa.service
+%attr(644,root,root) %{_unitdir}/ipa-ca.service
+%{_tmpfilesdir}/ipa-ca.conf
 %attr(644,root,root) %{_unitdir}/ipa-otpd.socket
 %attr(644,root,root) %{_unitdir}/ipa-otpd@.service
 %attr(644,root,root) %{_unitdir}/ipa-ccache-sweep.service
@@ -1818,6 +1822,12 @@ fi
 %dir %{_usr}/share/ipa/profiles
 %{_usr}/share/ipa/profiles/README
 %{_usr}/share/ipa/profiles/*.cfg
+%dir %{_usr}/share/ipa/ng
+%{_usr}/share/ipa/ng/README
+%dir %{_usr}/share/ipa/ng/dogtag
+%{_usr}/share/ipa/ng/dogtag/*.ldif
+%dir %{_usr}/share/ipa/ng/profiles
+%{_usr}/share/ipa/ng/profiles/*.cfg
 %dir %{_usr}/share/ipa/html
 %{_usr}/share/ipa/html/ssbrowser.html
 %{_usr}/share/ipa/html/unauthorized.html

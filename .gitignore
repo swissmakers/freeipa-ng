@@ -103,11 +103,13 @@ doc/workshop/anaconda-ks.cfg
 /util/t_policy
 
 /init/ipa_memcached
+/init/systemd/ipa-ca.service
 /init/systemd/ipa-custodia.service
 /init/systemd/ipa.service
 /init/systemd/ipa-ccache-sweep.service
 /init/systemd/ipa-ccache-sweep.timer
 /init/tmpfilesd/ipa.conf
+/init/tmpfilesd/ipa-ca.conf
 
 !/install/ui/doc/Makefile.in
 /install/ui/node_modules/
@@ -173,6 +175,7 @@ install/tools/ipa-acme-manage
 install/tools/ipa-adtrust-install
 install/tools/ipa-advise
 install/tools/ipa-backup
+install/tools/ipa-ca
 install/tools/ipa-cacert-manage
 install/tools/ipa-ca-install
 install/tools/ipa-cert-fix

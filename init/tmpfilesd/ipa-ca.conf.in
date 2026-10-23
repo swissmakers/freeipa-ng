@@ -1,0 +1,3 @@
+# ipa-ca worker and mod_wsgi daemon: worker.lock, worker.health,
+# lwca-renew.lock, crl.* locks and state, acme-nonces.sqlite
+d /run/ipa-ca 0750 ipaca ipaca

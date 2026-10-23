@@ -5,6 +5,7 @@ SUBDIRS = 			\
         $(NULL)
 
 dist_noinst_DATA =		\
+	ipa-ca.in			\
 	ipa-ca-install.in		\
 	ipa-ccache-sweeper.in	\
 	ipa-dns-install.in		\
@@ -43,6 +44,7 @@ dist_noinst_DATA =		\
 	$(NULL)
 
 nodist_sbin_SCRIPTS =		\
+	ipa-ca			\
 	ipa-ca-install		\
 	ipa-dns-install		\
 	ipa-kra-install		\
