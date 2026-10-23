@@ -42,7 +42,6 @@ from ipalib.util import normalize_name
 
 import os
 import struct
-import random
 
 from samba import param
 from samba import credentials
@@ -51,20 +50,7 @@ from samba.ndr import ndr_pack, ndr_print
 from samba import net
 from samba import ntstatus
 import samba
-
-try:
-    from samba.lsa_utils import CreateTrustedDomainRelax
-except ImportError:
-    try:
-        from samba.trust_utils import CreateTrustedDomainRelax
-    except ImportError:
-        CreateTrustedDomainRelax = None
-
-try:
-    from samba import arcfour_encrypt
-except ImportError:
-    if CreateTrustedDomainRelax is None:
-        raise ImportError("No supported Samba Python bindings")
+from samba.lsa_utils import CreateTrustedDomainRelax
 
 import ldap as _ldap
 from ipapython import ipaldap
@@ -76,10 +62,7 @@ from ipaplatform.paths import paths
 
 from time import sleep
 
-try:
-    from ldap.controls import RequestControl as LDAPControl
-except ImportError:
-    from ldap.controls import LDAPControl
+from ldap.controls import RequestControl as LDAPControl
 
 __doc__ = _("""
 Classes to manage trust joins using DCE-RPC calls
@@ -1046,33 +1029,6 @@ class TrustDomainInstance:
         outgoing.current = authinfo_array
         self.auth_inoutblob = outgoing
 
-        if CreateTrustedDomainRelax is None:
-            # Samba Python bindings with no support for FIPS wrapper
-            # We have to generate AuthInfo ourselves which means
-            # we have to use RC4 encryption directly
-            confounder = [3] * 512
-            for i in range(512):
-                confounder[i] = random.randint(0, 255)
-
-            trustpass = drsblobs.trustDomainPasswords()
-            trustpass.confounder = confounder
-
-            trustpass.outgoing = outgoing
-            trustpass.incoming = outgoing
-
-            trustpass_blob = ndr_pack(trustpass)
-
-            encrypted_trustpass = arcfour_encrypt(self._pipe.session_key,
-                                                  trustpass_blob)
-
-            auth_blob = lsa.DATA_BUF2()
-            auth_blob.size = len(encrypted_trustpass)
-            auth_blob.data = string_to_array(encrypted_trustpass)
-
-            auth_info = lsa.TrustDomainInfoAuthInfoInternal()
-            auth_info.auth_blob = auth_blob
-            self.auth_info = auth_info
-
     def generate_ftinfo(self, another_domain):
         """
         Generates TrustDomainInfoFullInfo2Internal structure
@@ -1394,18 +1350,10 @@ class TrustDomainInstance:
 
         try:
             self.generate_auth(trustdom_secret)
-            if CreateTrustedDomainRelax is not None:
-                trustdom_handle = CreateTrustedDomainRelax(
-                    self._pipe, self._policy_handle, info,
-                    security.SEC_STD_DELETE,
-                    self.auth_inoutblob, self.auth_inoutblob)
-            else:
-                # Samba Python bindings with no support for FIPS wrapper
-                # We keep using older code
-                trustdom_handle = self._pipe.CreateTrustedDomainEx2(
-                    self._policy_handle,
-                    info, self.auth_info,
-                    security.SEC_STD_DELETE)
+            trustdom_handle = CreateTrustedDomainRelax(
+                self._pipe, self._policy_handle, info,
+                security.SEC_STD_DELETE,
+                self.auth_inoutblob, self.auth_inoutblob)
         except RuntimeError as e:
             raise assess_dcerpc_error(e)
 
@@ -1659,10 +1607,7 @@ def fetch_domains(api, mydomain, trustdomain, creds=None, server=None):
 
 
 def enforce_smb_encryption(creds):
-    try:
-        creds.set_smb_encryption(credentials.SMB_ENCRYPTION_REQUIRED)
-    except AttributeError:
-        pass
+    creds.set_smb_encryption(credentials.SMB_ENCRYPTION_REQUIRED)
 
 
 def retrieve_remote_domain(hostname, local_flatname,

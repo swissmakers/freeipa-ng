@@ -6,10 +6,7 @@ import logging
 
 import dns.name
 import re
-try:
-    from xml.etree import cElementTree as etree
-except ImportError:
-    from xml.etree import ElementTree as etree
+from xml.etree import ElementTree as etree
 
 from ipapython import ipa_log_manager, ipautil
 from ipaserver.dnssec.opendnssec import tasks
