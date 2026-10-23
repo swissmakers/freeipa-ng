@@ -36,6 +36,7 @@ import urllib.parse
 import zoneinfo
 
 import ldap
+import ldap.ldapobject
 import ldap.modlist
 import ldif
 import pytest
@@ -111,6 +112,7 @@ _MAIN_CONTAINERS = (
     ('cn=masters,cn=ipa,cn=etc', ('top', 'nsContainer')),
     ('cn=ca_renewal,cn=ipa,cn=etc', ('top', 'nsContainer')),
     ('cn=custodia,cn=ipa,cn=etc', ('top', 'nsContainer')),
+    ('cn=sysaccounts,cn=etc', ('top', 'nsContainer')),
     ('cn=ca', ('top', 'nsContainer')),
     ('cn=cas,cn=ca', ('top', 'nsContainer')),
     ('cn=certprofiles,cn=ca', ('top', 'nsContainer')),
@@ -373,10 +375,16 @@ class _SlapdReaper(threading.Thread):
 
 
 class LDAPServer:
-    """A private 389-ds instance (one per test session)."""
+    """A private 389-ds instance (one per test session).
 
-    def __init__(self, basedn=BASEDN):
-        self.instance = 'ipacatest%d' % os.getpid()
+    :param name: instance name suffix (several instances in one process)
+    :param port: TCP port on localhost (0: LDAPI only); replication
+        agreements need one
+    """
+
+    def __init__(self, basedn=BASEDN, name='', port=0):
+        self.instance = 'ipacatest%s%d' % (name, os.getpid())
+        self.port = port
         self.workdir = tempfile.mkdtemp(prefix='ipa-ca-389ds-')
         os.chmod(self.workdir, 0o755)
         self.socket_dir = os.path.join(self.workdir, 'run')
@@ -439,7 +447,7 @@ class LDAPServer:
                 'instance_name = %s' % self.instance,
                 'root_dn = %s' % self.root_dn,
                 'root_password = %s' % self.root_password,
-                'port = 0',
+                'port = %d' % self.port,
                 'secure_port = 0',
                 'self_sign_cert = False',
                 'ldapi = %s' % self.ldapi_path,
@@ -734,6 +742,25 @@ class _AdminConnection:
             self._conn.unbind_s()
         except ldap.LDAPError:
             pass
+
+
+@pytest.fixture
+def ldap_modifies(monkeypatch):
+    """Record every python-ldap ``modify_ext_s`` of the test.
+
+    Returns the list of ``(dn, [(op, attr, values)])``; the modifies are
+    still sent to the server.
+    """
+    calls = []
+    original = ldap.ldapobject.SimpleLDAPObject.modify_ext_s
+
+    def modify_ext_s(self, dn, modlist, *args, **kwargs):
+        calls.append((str(dn), [tuple(mod) for mod in modlist]))
+        return original(self, dn, modlist, *args, **kwargs)
+
+    monkeypatch.setattr(ldap.ldapobject.SimpleLDAPObject, 'modify_ext_s',
+                        modify_ext_s)
+    return calls
 
 
 @pytest.fixture(scope='session')

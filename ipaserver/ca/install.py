@@ -16,14 +16,20 @@ external CA signed it, :func:`import_ca_certificate`), :func:`install_schema`,
 :func:`import_profiles`, :func:`issue_system_certificates`,
 :func:`issue_ra_agent_certificate`, :func:`create_agent`,
 :func:`setup_acme`, :func:`register_security_domain`,
-:func:`install_service_acis`, :func:`configure_ldapi_autobind`,
-:func:`mark_ng_server`, :func:`setup_crl_publish_dir`, :func:`write_config`.
+:func:`install_service_acis`, :func:`add_ca_server_principal`,
+:func:`configure_ldapi_autobind`, :func:`mark_ng_server`,
+:func:`setup_crl_publish_dir`, :func:`write_config`.
 
 Replicas receive the shared system keys through Custodia
 (:func:`install_replica_keys`) instead of generating them, and must not
 create ``o=ipaca`` entries before the replication of ``o=ipaca`` has been
 initialised (replication conflicts); :func:`detect_dogtag_timezone`
-derives ``[global] dogtag_timezone`` from the stored dates (R-T1).
+derives ``[global] dogtag_timezone`` from the stored dates (R-T1). Every
+CA server, replicas included, adds its own ``ipa-ca/<fqdn>`` principal
+with :func:`add_ca_server_principal` once the principal entry exists (on a
+replica before :func:`install_replica_keys`: its Custodia client reads
+``cn=custodia`` as that principal); ``server-del`` removes it again
+(:func:`remove_ca_server_principal`).
 
 LDAP functions take either an
 :class:`ipaserver.ca.storage.connection.LDAPConnectionPool` or an
@@ -59,7 +65,7 @@ from ldap.controls.libldap import SimplePagedResultsControl
 
 from cryptography import x509 as crypto_x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 
 from ipalib import constants as ipa_constants
 from ipaplatform.paths import paths
@@ -88,7 +94,9 @@ __all__ = [
     'import_profiles', 'issue_system_certificates',
     'issue_ra_agent_certificate', 'create_host_authority',
     'register_security_domain', 'setup_acme', 'configure_ldapi_autobind',
-    'service_acis', 'install_service_acis', 'detect_dogtag_timezone',
+    'service_acis', 'install_service_acis', 'CA_SERVERS_GROUP',
+    'CA_SERVERS_GROUP_CLASSES', 'add_ca_server_principal',
+    'remove_ca_server_principal', 'detect_dogtag_timezone',
     'mark_ng_server', 'write_config', 'setup_crl_publish_dir',
     'system_trust_flags', 'set_system_trust', 'bump_token_generation',
     'shared_nicknames', 'update_people_certificates',
@@ -183,6 +191,16 @@ RA_AGENT_GROUPS = (
 #: ``uid=ipakra`` (``krainstance.__create_kra_agent``, oracle)
 KRA_AGENT_FULL_NAME = 'IPA KRA User'
 
+#: group of the ``ipa-ca/<fqdn>`` principals of the CA servers, relative
+#: to the suffix (design 8.14): the service ACIs grant their rights to its
+#: members only. Its members are changed by the installer and
+#: ``server-del`` (Directory Manager, LDAPI root or an admin); the delegated
+#: system account permissions cover ``simpleSecurityObject`` entries only.
+CA_SERVERS_GROUP = DN(('cn', 'ipa-ca servers'), ('cn', 'sysaccounts'),
+                      ('cn', 'etc'))
+#: objectClasses of :data:`CA_SERVERS_GROUP` (like ``cn=adtrust agents``)
+CA_SERVERS_GROUP_CLASSES = ('top', 'groupOfNames', 'nestedGroup')
+
 #: Dogtag anonymous read ACI on ``ou=people`` (``create.ldif``)
 ANONYMOUS_READ_ACI = (
     '(targetattr!="userPassword")(version 3.0; acl "Enable anonymous '
@@ -210,6 +228,14 @@ KRA_SYSTEM_CERTS = (
     (constants.KRA_AUDIT_SIGNING_NICKNAME,
      constants.PROFILE_KRA_AUDIT_SIGNING_CERT, constants.KRA_AUDIT_CN),
 )
+#: system certificates whose key is RSA whatever key type
+#: :func:`issue_system_certificates` is asked for: ``caSubsystemCert``,
+#: ``caTransportCert`` and ``caStorageCert`` have ``keyType=RSA`` (as on
+#: Dogtag, where IPA's pkispawn configuration makes every system key RSA)
+#: and the KRA wraps with the transport and storage keys (RSA only)
+RSA_SYSTEM_NICKNAMES = frozenset((
+    constants.SUBSYSTEM_NICKNAME, constants.KRA_TRANSPORT_NICKNAME,
+    constants.KRA_STORAGE_NICKNAME))
 
 #: ``caCert.profile`` / ``caCACert``: 20 years
 DEFAULT_CA_VALIDITY_DAYS = 7305
@@ -223,6 +249,12 @@ TZ_SCAN_LIMIT = 100000
 TASK_TIMEOUT = 600
 _PROFILE_FILE_RE = re.compile(r'^([a-zA-Z]\w*)\.cfg$', re.ASCII)
 _LOCALTIME = '/etc/localtime'
+_REALM_RE = re.compile(r'^[A-Z0-9.-]{1,255}$', re.ASCII)
+_FQDN_RE = re.compile(
+    r'^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+'
+    r'[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$', re.ASCII | re.IGNORECASE)
+#: the name of an ACI (``acl "<name>"``)
+_ACL_NAME_RE = re.compile(r'\bacl\s+"([^"]*)"')
 
 
 # ---------------------------------------------------------------------------
@@ -1522,6 +1554,138 @@ def _issue_for_key(runtime, token, nickname, profile_id, subject):
     return record.certificate
 
 
+def _system_key_parameters(key_type, key_size, curve):
+    """Resolve the key parameters of :func:`issue_system_certificates`.
+
+    :returns: ``(wanted type, {key type: (key_type, key_size,
+        curve_oid)})``: always RSA with *key_size* and, for an EC
+        *key_type*, EC with *curve* (default P-256)
+    :raises CAValueError: for an unsupported type, size or curve
+    """
+    from ipaserver.ca.token import token as token_mod
+    wanted = _key_type_name(key_type)
+    if wanted not in (token_mod.KEY_RSA, token_mod.KEY_EC):
+        raise errors.CAValueError("system keys are RSA or EC keys, not %s"
+                                  % wanted)
+    parameters = {token_mod.KEY_RSA: token_mod.resolve_key_parameters(
+        token_mod.KEY_RSA, key_size)}
+    if wanted == token_mod.KEY_EC:
+        parameters[wanted] = token_mod.resolve_key_parameters(
+            wanted, None, curve)
+    return wanted, parameters
+
+
+def _describe_key(parameters):
+    key_type, key_size, curve_oid = parameters
+    if curve_oid is None:
+        return '%s-%d' % (key_type, key_size)
+    return '%s %s' % (key_type, algorithms.CURVE_NAMES[curve_oid][-1])
+
+
+def _probe_spki(parameters):
+    """SubjectPublicKeyInfo with the type, size and curve of
+    *parameters* for :func:`_check_profile_key`.
+
+    No key is generated: the RSA modulus is a placeholder of the right
+    size and the EC point is the generator of the curve.
+    """
+    key_type, key_size, curve_oid = parameters
+    if key_type == algorithms.KEY_RSA:
+        public_key = rsa.RSAPublicNumbers(
+            65537, (1 << (key_size - 1)) | 1).public_key()
+    else:
+        public_key = ec.derive_private_key(
+            1, algorithms.cryptography_curve(curve_oid)).public_key()
+    return _spki(public_key)
+
+
+def _check_profile_key(runtime, profile_id, nickname, spki, what):
+    """Raise unless *profile_id* is enabled and every key constraint
+    (``keyConstraintImpl``) of its first policy set, the one of
+    :meth:`~ipaserver.ca.engine.CertificateAuthority.issue_direct`,
+    accepts *spki*.
+
+    :raises CAValueError: the profile does not accept the key
+    :raises CAError: the profile is not enabled
+    :raises ProfileNotFoundException: the profile is not installed
+    """
+    from ipaserver.ca.profile.constraints import KeyConstraint
+    definition = runtime.profiles.load(profile_id)
+    if not definition.enabled:
+        raise errors.CAError("profile %s is not enabled" % profile_id)
+    compiled = runtime.profiles.compile(definition)
+    probe = _KeyProbe(spki)
+    policy_set = definition.policy_set_for(0)
+    for policy in compiled.policy_sets[policy_set.set_id]:
+        if not isinstance(policy.constraint, KeyConstraint):
+            continue
+        try:
+            policy.constraint.validate(probe)
+        except errors.PolicyRejected as e:
+            raise errors.CAValueError(
+                "profile %s does not accept the %s key of %r: %s"
+                % (profile_id, what, nickname, e)) from None
+
+
+class _KeyProbe:
+    """Enrollment context of :func:`_check_profile_key`: the key
+    constraint reads ``ctx.certinfo.public_key_info`` only."""
+
+    __slots__ = ('certinfo',)
+
+    def __init__(self, spki):
+        self.certinfo = CertInfo(public_key_info=spki)
+
+
+def _plan_system_keys(runtime, token, specs, wanted, parameters):
+    """Check every missing system certificate before a key is generated.
+
+    :returns: ``(present, plan)``: ``{nickname: DER}`` of the present
+        certificates and ``[(nickname, profile, cn, parameters)]`` of the
+        missing ones (*parameters* None: the existing key is reused)
+    :raises CAValueError: an existing key of another type, or a key its
+        profile does not accept
+    """
+    present = {}
+    plan = []
+    for nickname, profile_id, cn in specs:
+        if _token_has(token, nickname):
+            present[nickname] = token.get_certificate(nickname)
+            continue
+        key_type = algorithms.KEY_RSA \
+            if nickname in RSA_SYSTEM_NICKNAMES else wanted
+        planned = parameters[key_type]
+        if token.has_private_key(nickname):
+            key = token.get_private_key(nickname)
+            if key.key_type != key_type:
+                raise errors.CAValueError(
+                    "token key %r exists without certificate with type "
+                    "%s, not %s; delete it and run the installation "
+                    "again" % (nickname, key.key_type, key_type))
+            _check_profile_key(runtime, profile_id, nickname,
+                               _spki(key.public_key), 'existing %s-%s'
+                               % (key.key_type, key.key_size))
+            plan.append((nickname, profile_id, cn, None))
+            continue
+        _check_profile_key(runtime, profile_id, nickname,
+                           _probe_spki(planned), _describe_key(planned))
+        plan.append((nickname, profile_id, cn, planned))
+    return present, plan
+
+
+def _discard_system_key(token, nickname):
+    """Delete the key generated for *nickname* (its certificate could not
+    be issued or imported); a failure is logged, never raised."""
+    try:
+        token.delete_private_key(nickname)
+    except Exception as e:
+        logger.error("cannot delete the key %r after the failed "
+                     "issuance: %s", nickname, e)
+    else:
+        logger.info("deleted the key %r after the failed issuance",
+                    nickname)
+
+
 def issue_system_certificates(runtime, subject_base, key_type='rsa',
                               key_size=2048, kra=False, curve=None):
     """Issue the OCSP signing, subsystem and CA audit (and with *kra* the
@@ -1533,34 +1697,52 @@ def issue_system_certificates(runtime, subject_base, key_type='rsa',
     ``caSignedLogCert``, ``caTransportCert``, ``caStorageCert``,
     ``caAuditSigningCert``), imported under the Dogtag nicknames and get
     pkispawn's NSS trust flags. No ``Server-Cert cert-pki-ca``
-    (D-CA-10). Idempotent: present certificates are kept, a key without
-    certificate (interrupted run) is reused.
+    (D-CA-10).
+
+    The subsystem, KRA transport and KRA storage keys are always RSA
+    with *key_size* (:data:`RSA_SYSTEM_NICKNAMES`); the OCSP and audit
+    signing keys follow *key_type* (EC: *curve*, default P-256). Before
+    the first key is generated every missing certificate is checked: its
+    profile must be enabled and its key constraints must accept the
+    planned key.
+
+    Idempotent: present certificates are kept, a key without certificate
+    (interrupted run) is reused when it has the planned type and its
+    profile accepts it. A key generated here is deleted again when its
+    certificate cannot be issued or imported.
 
     :returns: ``{nickname: DER}``
+    :raises CAValueError: unsupported key parameters, an existing key of
+        another type, or a key a profile does not accept (no key has been
+        generated)
     """
     from ipaserver.ca.token import default_extractable
     token = runtime.token
-    wanted = _key_type_name(key_type)
+    wanted, parameters = _system_key_parameters(key_type, key_size, curve)
     specs = list(CA_SYSTEM_CERTS)
     if kra:
         specs += list(KRA_SYSTEM_CERTS)
-    result = {}
-    for nickname, profile_id, cn in specs:
-        if _token_has(token, nickname):
-            result[nickname] = token.get_certificate(nickname)
-            continue
-        if not token.has_private_key(nickname):
-            if wanted == 'RSA':
+    result, plan = _plan_system_keys(runtime, token, specs, wanted,
+                                     parameters)
+    for nickname, profile_id, cn, planned in plan:
+        if planned is not None:
+            planned_type, planned_size, planned_curve = planned
+            if planned_type == algorithms.KEY_RSA:
                 token.generate_key_pair(
-                    nickname, wanted, key_size=key_size,
+                    nickname, planned_type, key_size=planned_size,
                     extractable=default_extractable(token))
             else:
                 token.generate_key_pair(
-                    nickname, wanted, curve=curve,
+                    nickname, planned_type, curve=planned_curve,
                     extractable=default_extractable(token))
-        cert_der = _issue_for_key(runtime, token, nickname, profile_id,
-                                  _system_subject(cn, subject_base))
-        token.import_certificate(nickname, cert_der)
+        try:
+            cert_der = _issue_for_key(runtime, token, nickname, profile_id,
+                                      _system_subject(cn, subject_base))
+            token.import_certificate(nickname, cert_der)
+        except BaseException:
+            if planned is not None:
+                _discard_system_key(token, nickname)
+            raise
         set_system_trust(token, nickname)
         result[nickname] = cert_der
         logger.info("issued %r through %s", nickname, profile_id)
@@ -1762,10 +1944,33 @@ def configure_ldapi_autobind(conn, uid, gid, principal_dn,
     return dn
 
 
+def _check_realm(realm):
+    if not isinstance(realm, str) or not _REALM_RE.fullmatch(realm):
+        raise errors.CAValueError("invalid realm %r" % (realm,))
+
+
+def _check_fqdn(fqdn):
+    if not isinstance(fqdn, str) or not _FQDN_RE.fullmatch(fqdn):
+        raise errors.CAValueError("invalid host name %r" % (fqdn,))
+
+
 def _principal_userdn(basedn, realm):
     return 'ldap:///krbprincipalname=%s/*@%s,%s' % (
         constants.IPA_CA_SERVICE_NAME, realm,
         DN(constants.SERVICES_CONTAINER, basedn))
+
+
+def _bind_rule(basedn, realm):
+    """Bind rule of the service ACIs: an ``ipa-ca/*`` service principal
+    that is a member of :data:`CA_SERVERS_GROUP`.
+
+    The group limits the rights to the CA servers. The ``ipa-ca/*``
+    wildcard alone would match a principal of that name on any host, and
+    a Service Administrator can create one. The wildcard stays as a second
+    condition, so another kind of entry added to the group gets nothing.
+    """
+    return 'groupdn = "ldap:///%s" and userdn = "%s"' % (
+        DN(CA_SERVERS_GROUP, basedn), _principal_userdn(basedn, realm))
 
 
 def service_acis(basedn, realm):
@@ -1776,64 +1981,167 @@ def service_acis(basedn, realm):
     the search right on filter attributes).
     """
     basedn = DN(basedn)
-    if not isinstance(realm, str) or not re.fullmatch(r'[A-Z0-9.-]{1,255}',
-                                                      realm):
-        raise errors.CAValueError("invalid realm %r" % (realm,))
-    who = _principal_userdn(basedn, realm)
+    _check_realm(realm)
+    who = _bind_rule(basedn, realm)
     custodia_target = 'ldap:///cn=*,%s' % DN(constants.CUSTODIA_CONTAINER,
                                              basedn)
     return [
         (constants.IPACA_SUFFIX,
          '(targetattr = "*")(version 3.0; acl "ipa-ca service access"; '
-         'allow (all) userdn = "%s";)' % who),
+         'allow (all) %s;)' % who),
         (DN(constants.MASTERS_CONTAINER, basedn),
          '(targetfilter = "(|(cn=CA)(cn=KRA))")'
          '(targetattr = "cn || objectClass || ipaConfigString")'
          '(version 3.0; acl "ipa-ca service can read CA and KRA roles"; '
-         'allow (read, search, compare) userdn = "%s";)' % who),
+         'allow (read, search, compare) %s;)' % who),
         (DN(constants.CAS_CONTAINER, basedn),
          '(targetattr = "cn || objectClass || ipaCaId || ipaCaSubjectDN || '
          'ipaCaIssuerDN || ipaCaRandomSerialNumberVersion || '
          'ipaCaHSMConfiguration || description")'
          '(version 3.0; acl "ipa-ca service can read IPA CAs"; '
-         'allow (read, search, compare) userdn = "%s";)' % who),
+         'allow (read, search, compare) %s;)' % who),
         (DN(constants.IPA_CONFIG_DN, basedn),
          '(targetattr = "objectClass || ipaCertificateSubjectBase")'
          '(version 3.0; acl "ipa-ca service can read the certificate '
-         'subject base"; allow (read, search, compare) userdn = "%s";)'
-         % who),
+         'subject base"; allow (read, search, compare) %s;)' % who),
         (DN(constants.CA_RENEWAL_CONTAINER, basedn),
          '(targetattr = "cn || objectClass || userCertificate || '
          'cACertificate")(version 3.0; acl "ipa-ca service can read '
-         'renewed certificates"; allow (read, search, compare) '
-         'userdn = "%s";)' % who),
+         'renewed certificates"; allow (read, search, compare) %s;)'
+         % who),
         (DN(constants.CUSTODIA_CONTAINER, basedn),
          '(target = "%s")(targetattr = "ipaPublicKey || ipaKeyUsage || '
          'memberPrincipal")(version 3.0; acl "ipa-ca service principals '
-         'can search Custodia keys"; allow (read, search, compare) '
-         'userdn = "%s";)' % (custodia_target, who)),
+         'can search Custodia keys"; allow (read, search, compare) %s;)'
+         % (custodia_target, who)),
     ]
+
+
+def _acl_name(aci):
+    match = _ACL_NAME_RE.search(aci)
+    return match.group(1) if match else None
+
+
+def _ca_servers_group(directory, basedn):
+    """Create :data:`CA_SERVERS_GROUP` (empty) when missing; returns its
+    DN.
+
+    :raises StorageError: when the entry exists but is not such a group
+        (for example a system account entry created in its place)
+    """
+    dn = DN(CA_SERVERS_GROUP, basedn)
+    if _ensure_entry(directory, dn, {
+            'objectClass': list(CA_SERVERS_GROUP_CLASSES),
+            'cn': [CA_SERVERS_GROUP[0].value]}):
+        return dn
+    current = directory.get(dn, ['objectClass', 'userPassword'])
+    if current is None:
+        raise errors.EntryNotFound("%s vanished" % dn)
+    classes = {c.lower() for c in _text(current.get('objectclass'))}
+    if 'groupofnames' not in classes or \
+            'simplesecurityobject' in classes or 'userpassword' in current:
+        raise errors.StorageError(
+            "%s is not the group of the CA servers (objectClass %s); "
+            "remove it and run the installation again"
+            % (dn, ', '.join(sorted(classes))))
+    return dn
 
 
 def install_service_acis(conn, basedn, realm):
     """Install exactly the ACI table of design 8.14.
 
-    ``ipa-ca/*`` principals get ``all`` in ``o=ipaca`` (the right of
-    ``uid=pkidbuser``) and attribute-limited read/search/compare on the
-    listed main-suffix entries; nothing writable outside ``o=ipaca``.
+    The ACIs give ``ipa-ca/*`` principals that are members of
+    :data:`CA_SERVERS_GROUP` (:func:`add_ca_server_principal`) ``all``
+    in ``o=ipaca``, the right of ``uid=pkidbuser``, and attribute-limited
+    read/search/compare on the listed main-suffix entries. Nothing outside
+    ``o=ipaca`` is writable. The group is created, empty, before the ACIs.
+    An ACI with the same name and another value on the same target is
+    removed first. Earlier ng builds installed such an ACI for every
+    ``ipa-ca/*`` principal, without the group.
 
     :returns: number of ACIs added (present ones are kept)
     """
+    basedn = DN(basedn)
+    acis = service_acis(basedn, realm)
     directory = _Directory(conn)
+    _ca_servers_group(directory, basedn)
     added = 0
-    for dn, aci in service_acis(basedn, realm):
+    for dn, aci in acis:
         current = directory.get(dn, ['aci'])
         if current is None:
             raise errors.EntryNotFound("ACI target %s does not exist" % dn)
-        if aci in _text(current.get('aci')):
-            continue
-        added += directory.add_values(dn, 'aci', [aci])
+        name = _acl_name(aci)
+        present = False
+        for raw in current.get('aci', ()):
+            value = raw.decode('utf-8', 'replace')
+            if value == aci:
+                present = True
+            elif _acl_name(value) == name:
+                directory.modify(dn, [(ldap.MOD_DELETE, 'aci', [raw])],
+                                 ignore=(ldap.NO_SUCH_ATTRIBUTE,))
+                logger.info("removed the earlier ACI %r of %s", name, dn)
+        if not present:
+            added += directory.add_values(dn, 'aci', [aci])
     return added
+
+
+def _ca_server_principal_dn(basedn, realm, fqdn):
+    _check_realm(realm)
+    _check_fqdn(fqdn)
+    return constants.service_principal_dn(fqdn.lower(), realm, DN(basedn))
+
+
+def add_ca_server_principal(conn, basedn, realm, fqdn):
+    """Make ``ipa-ca/<fqdn>@<realm>`` a member of :data:`CA_SERVERS_GROUP`,
+    which gives it the rights of :func:`service_acis`.
+
+    Only for an IPA server (``cn=<fqdn>,cn=masters`` must exist) whose
+    principal entry exists. The group is created when missing. Run it on
+    every server that hosts the CA, on a replica before
+    :func:`install_replica_keys`. Privileged connection only.
+
+    :returns: True when the membership was added, False when it existed
+    :raises EntryNotFound: no master entry or no principal entry
+    """
+    basedn = DN(basedn)
+    principal_dn = _ca_server_principal_dn(basedn, realm, fqdn)
+    directory = _Directory(conn)
+    master_dn = DN(('cn', fqdn.lower()), constants.MASTERS_CONTAINER, basedn)
+    if not directory.exists(master_dn):
+        raise errors.EntryNotFound("%s is not an IPA server (no %s)"
+                                   % (fqdn, master_dn))
+    if not directory.exists(principal_dn):
+        raise errors.EntryNotFound("principal entry %s does not exist"
+                                   % principal_dn)
+    group_dn = _ca_servers_group(directory, basedn)
+    added = directory.modify(
+        group_dn, [(ldap.MOD_ADD, 'member', [principal_dn])],
+        ignore=(ldap.TYPE_OR_VALUE_EXISTS,))
+    if added:
+        logger.info("added %s to %s", principal_dn, group_dn)
+    return added
+
+
+def remove_ca_server_principal(conn, basedn, realm, fqdn):
+    """Remove ``ipa-ca/<fqdn>@<realm>`` from :data:`CA_SERVERS_GROUP`
+    (``server-del``; the referential integrity plugin also drops the
+    value when the principal entry is deleted).
+
+    :returns: True when a membership was removed
+    """
+    basedn = DN(basedn)
+    principal_dn = _ca_server_principal_dn(basedn, realm, fqdn)
+    directory = _Directory(conn)
+    group_dn = DN(CA_SERVERS_GROUP, basedn)
+    try:
+        removed = directory.modify(
+            group_dn, [(ldap.MOD_DELETE, 'member', [principal_dn])],
+            ignore=(ldap.NO_SUCH_ATTRIBUTE,))
+    except errors.EntryNotFound:
+        return False
+    if removed:
+        logger.info("removed %s from %s", principal_dn, group_dn)
+    return removed
 
 
 def mark_ng_server(conn, basedn, fqdn, services=(constants.SERVICE_CA,)):

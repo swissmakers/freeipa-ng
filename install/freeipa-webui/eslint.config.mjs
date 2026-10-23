@@ -26,6 +26,8 @@ export default defineConfig([
     "doc/**",
     "tests/ipalab/_venv",
     "eslint.config.mjs",
+    "cypress/results-ng/**",
+    "developer/ng-e2e/**",
   ]),
   pluginCypress.configs.recommended,
   reactPlugin.configs.recommended,
@@ -73,6 +75,14 @@ export default defineConfig([
       "cypress/no-unnecessary-waiting": "error",
       // Temporarily set as warn, so we can refactor when needed
       "@eslint-react/no-nested-component-definitions": "warn",
+    },
+  },
+  {
+    // vi.mock() factories must name their fakes after the mocked hooks
+    // (useXQuery: () => ...), which this rule reports as false positives
+    files: ["**/*.test.ts", "**/*.test.tsx"],
+    rules: {
+      "@eslint-react/hooks-extra/no-unnecessary-use-prefix": "off",
     },
   },
 ]);

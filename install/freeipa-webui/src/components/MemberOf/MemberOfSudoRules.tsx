@@ -28,6 +28,7 @@ import {
 import { API_VERSION_BACKUP, paginate } from "src/utils/utils";
 import { apiToSudoRule } from "src/utils/sudoRulesUtils";
 import { ErrorResult } from "src/services/rpc";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface MemberOfSudoRulesProps {
   entity: Partial<User> | Partial<Host>;
@@ -40,6 +41,8 @@ interface MemberOfSudoRulesProps {
 }
 
 const MemberOfSudoRules = (props: MemberOfSudoRulesProps) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   const {
@@ -92,7 +95,7 @@ const MemberOfSudoRules = (props: MemberOfSudoRulesProps) => {
 
   const [sudoRulesNamesToLoad, setSudoRulesNamesToLoad] = React.useState<
     string[]
-  >(getSudoRulesNameToLoad());
+  >(() => getSudoRulesNameToLoad());
 
   // Load Sudo rules
   const fullSudoRulesQuery = useGetSudoRulesInfoByNameQuery({
@@ -169,9 +172,9 @@ const MemberOfSudoRules = (props: MemberOfSudoRulesProps) => {
   const sudoRulesQuery = useGettingSudoRulesQuery({
     searchValue: adderSearchValue,
     apiVersion: API_VERSION_BACKUP,
-    sizeLimit: 100,
+    sizeLimit: searchLimit.sizeLimit,
     startIdx: 0,
-    stopIdx: 100,
+    stopIdx: searchLimit.stopIdx,
   });
 
   // Trigger available Sudo rules search

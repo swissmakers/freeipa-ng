@@ -1,29 +1,48 @@
-# freeipa-ng native CA: rights of the ipa-ca/<fqdn> service principals
-# (the LDAPI autobind identity of ipa-ca.service and the mod_wsgi daemon
-# ipa-ca), doc/ng/ca-design.md section 8.14.
+# freeipa-ng native CA: rights of the ipa-ca/<fqdn> service principals of
+# the CA servers (the LDAPI autobind identity of ipa-ca.service and the
+# mod_wsgi daemon ipa-ca), doc/ng/ca-design.md section 8.14.
 #
 # The ACI values are exactly the strings ipaserver.ca.install.service_acis()
 # returns (install_service_acis() adds the same values during installation;
 # ipatests/test_ipaserver/test_ca/test_install_data.py keeps both equal).
-# ipa-ca/* gets in o=ipaca the right Dogtag's uid=pkidbuser has, and
-# attribute-limited read access to the listed main-suffix entries; nothing
-# outside o=ipaca is writable. Runs after 73-custodia.update (cn=custodia).
+# An ipa-ca/* principal that is a member of cn=ipa-ca servers gets in
+# o=ipaca the right Dogtag's uid=pkidbuser has, and attribute-limited read
+# access to the listed main-suffix entries; nothing outside o=ipaca is
+# writable. The installer adds the principal of each CA server to the group
+# (ipaserver.ca.install.add_ca_server_principal), server-del removes it.
+# Earlier ng builds gave these rights to every ipa-ca/* principal, also to
+# one of a host that is not an IPA server; their ACIs are removed. Runs
+# after 73-custodia.update (cn=custodia).
+
+# the group exists before the ACIs that name it (only Directory Manager and
+# the admins can change it)
+dn: cn=ipa-ca servers,cn=sysaccounts,cn=etc,$SUFFIX
+default: objectClass: top
+default: objectClass: groupOfNames
+default: objectClass: nestedGroup
+default: cn: ipa-ca servers
 
 # o=ipaca exists only on servers that host a CA
 dn: o=ipaca
-addifexist:aci: (targetattr = "*")(version 3.0; acl "ipa-ca service access"; allow (all) userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)
+remove:aci: (targetattr = "*")(version 3.0; acl "ipa-ca service access"; allow (all) userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)
+addifexist:aci: (targetattr = "*")(version 3.0; acl "ipa-ca service access"; allow (all) groupdn = "ldap:///cn=ipa-ca servers,cn=sysaccounts,cn=etc,$SUFFIX" and userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)
 
 dn: cn=masters,cn=ipa,cn=etc,$SUFFIX
-add:aci: (targetfilter = "(|(cn=CA)(cn=KRA))")(targetattr = "cn || objectClass || ipaConfigString")(version 3.0; acl "ipa-ca service can read CA and KRA roles"; allow (read, search, compare) userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)
+remove:aci: (targetfilter = "(|(cn=CA)(cn=KRA))")(targetattr = "cn || objectClass || ipaConfigString")(version 3.0; acl "ipa-ca service can read CA and KRA roles"; allow (read, search, compare) userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)
+add:aci: (targetfilter = "(|(cn=CA)(cn=KRA))")(targetattr = "cn || objectClass || ipaConfigString")(version 3.0; acl "ipa-ca service can read CA and KRA roles"; allow (read, search, compare) groupdn = "ldap:///cn=ipa-ca servers,cn=sysaccounts,cn=etc,$SUFFIX" and userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)
 
 dn: cn=cas,cn=ca,$SUFFIX
-add:aci: (targetattr = "cn || objectClass || ipaCaId || ipaCaSubjectDN || ipaCaIssuerDN || ipaCaRandomSerialNumberVersion || ipaCaHSMConfiguration || description")(version 3.0; acl "ipa-ca service can read IPA CAs"; allow (read, search, compare) userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)
+remove:aci: (targetattr = "cn || objectClass || ipaCaId || ipaCaSubjectDN || ipaCaIssuerDN || ipaCaRandomSerialNumberVersion || ipaCaHSMConfiguration || description")(version 3.0; acl "ipa-ca service can read IPA CAs"; allow (read, search, compare) userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)
+add:aci: (targetattr = "cn || objectClass || ipaCaId || ipaCaSubjectDN || ipaCaIssuerDN || ipaCaRandomSerialNumberVersion || ipaCaHSMConfiguration || description")(version 3.0; acl "ipa-ca service can read IPA CAs"; allow (read, search, compare) groupdn = "ldap:///cn=ipa-ca servers,cn=sysaccounts,cn=etc,$SUFFIX" and userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)
 
 dn: cn=ipaConfig,cn=etc,$SUFFIX
-add:aci: (targetattr = "objectClass || ipaCertificateSubjectBase")(version 3.0; acl "ipa-ca service can read the certificate subject base"; allow (read, search, compare) userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)
+remove:aci: (targetattr = "objectClass || ipaCertificateSubjectBase")(version 3.0; acl "ipa-ca service can read the certificate subject base"; allow (read, search, compare) userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)
+add:aci: (targetattr = "objectClass || ipaCertificateSubjectBase")(version 3.0; acl "ipa-ca service can read the certificate subject base"; allow (read, search, compare) groupdn = "ldap:///cn=ipa-ca servers,cn=sysaccounts,cn=etc,$SUFFIX" and userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)
 
 dn: cn=ca_renewal,cn=ipa,cn=etc,$SUFFIX
-add:aci: (targetattr = "cn || objectClass || userCertificate || cACertificate")(version 3.0; acl "ipa-ca service can read renewed certificates"; allow (read, search, compare) userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)
+remove:aci: (targetattr = "cn || objectClass || userCertificate || cACertificate")(version 3.0; acl "ipa-ca service can read renewed certificates"; allow (read, search, compare) userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)
+add:aci: (targetattr = "cn || objectClass || userCertificate || cACertificate")(version 3.0; acl "ipa-ca service can read renewed certificates"; allow (read, search, compare) groupdn = "ldap:///cn=ipa-ca servers,cn=sysaccounts,cn=etc,$SUFFIX" and userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)
 
 dn: cn=custodia,cn=ipa,cn=etc,$SUFFIX
-add:aci: (target = "ldap:///cn=*,cn=custodia,cn=ipa,cn=etc,$SUFFIX")(targetattr = "ipaPublicKey || ipaKeyUsage || memberPrincipal")(version 3.0; acl "ipa-ca service principals can search Custodia keys"; allow (read, search, compare) userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)
+remove:aci: (target = "ldap:///cn=*,cn=custodia,cn=ipa,cn=etc,$SUFFIX")(targetattr = "ipaPublicKey || ipaKeyUsage || memberPrincipal")(version 3.0; acl "ipa-ca service principals can search Custodia keys"; allow (read, search, compare) userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)
+add:aci: (target = "ldap:///cn=*,cn=custodia,cn=ipa,cn=etc,$SUFFIX")(targetattr = "ipaPublicKey || ipaKeyUsage || memberPrincipal")(version 3.0; acl "ipa-ca service principals can search Custodia keys"; allow (read, search, compare) groupdn = "ldap:///cn=ipa-ca servers,cn=sysaccounts,cn=etc,$SUFFIX" and userdn = "ldap:///krbprincipalname=ipa-ca/*@$REALM,cn=services,cn=accounts,$SUFFIX";)

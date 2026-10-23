@@ -17,6 +17,7 @@ import { paginate } from "src/utils/utils";
 import MemberOfDeleteModal from "../MemberOf/MemberOfDeleteModal";
 import DeletedElementsTable from "./DeletedElementsTable";
 import SettingsTableLayout from "../layouts/SettingsTableLayout";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 export interface TableEntry {
   entry: string;
@@ -44,6 +45,8 @@ interface PropsToKeytabTable {
 }
 
 const KeytabTableWithFilter = (props: PropsToKeytabTable) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   // URL handling
   let entryURL = "";
   if (props.entityType === "user") {
@@ -248,9 +251,9 @@ const KeytabTableWithFilter = (props: PropsToKeytabTable) => {
   React.useEffect(() => {
     retrieveIDs({
       searchValue: "",
-      sizeLimit: 200,
+      sizeLimit: searchLimit.sizeLimit,
       startIdx: 0,
-      stopIdx: 200,
+      stopIdx: searchLimit.stopIdx,
       entryType: props.entityType,
     } as GenericPayload).then((result) => {
       if (result && "data" in result) {

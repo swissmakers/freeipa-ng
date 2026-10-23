@@ -17,6 +17,7 @@ import {
 import { useGettingHostGroupsQuery } from "src/services/rpcHostGroups";
 import { API_VERSION_BACKUP } from "src/utils/utils";
 import { useAppSelector } from "src/store/hooks";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 type HostGroupsRulesDataArgs = {
   searchValue: string;
@@ -41,6 +42,8 @@ const useHostGroupsRulesData = ({
   startIdx,
   stopIdx,
 }: HostGroupsRulesDataArgs): HostGroupsRulesData => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const apiVersion = useAppSelector(
     (state) => state.global.environment.api_version
   ) as string;
@@ -61,10 +64,10 @@ const useHostGroupsRulesData = ({
   // API call: Get all host groups (needed for default selector and add modal)
   const hostGroupsQuery = useGettingHostGroupsQuery({
     searchValue: "",
-    sizeLimit: 0,
+    sizeLimit: searchLimit.sizeLimit,
     apiVersion: apiVersion || API_VERSION_BACKUP,
     startIdx: 0,
-    stopIdx: 100,
+    stopIdx: searchLimit.stopIdx,
   });
   const hostGroupsError = hostGroupsQuery.error;
   const hostGroupsData = hostGroupsQuery.data;

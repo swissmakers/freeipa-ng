@@ -1,0 +1,127 @@
+/* API browser (only PatternFly design tokens, no hard-coded colours) */
+
+/* Long names and docs must not widen the panel or the details */
+.api-browser__sidebar-panel,
+.api-browser__content,
+.api-browser__panel {
+  min-width: 0;
+}
+
+.api-browser__panel {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Next to the details the panel stays visible while they scroll; stacked
+   above them (phones) it scrolls away */
+@media (min-width: 48rem) {
+  .api-browser .pf-v6-c-sidebar__panel.api-browser__sidebar-panel {
+    --pf-v6-c-sidebar__panel--Position: sticky;
+    --pf-v6-c-sidebar__panel--InsetBlockStart: 0;
+    align-self: flex-start;
+  }
+}
+
+.api-browser__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pf-t--global--spacer--xs);
+  margin-block-start: var(--pf-t--global--spacer--sm);
+}
+
+/* The list scrolls on its own; the details stay where they are */
+.api-browser__list {
+  margin-block-start: var(--pf-t--global--spacer--sm);
+  max-height: 40vh;
+  overflow-y: auto;
+  border-block-start: var(--pf-t--global--border--width--regular) solid
+    var(--pf-t--global--border--color--default);
+}
+
+@media (min-width: 48rem) {
+  .api-browser__list {
+    max-height: 65vh;
+  }
+}
+
+/* The nav is on the primary background: use the plain (not "alt") action
+   colours so that hover and the shown item stand out */
+.api-browser__list .pf-v6-c-nav {
+  --pf-v6-c-nav__link--PaddingBlockStart: var(--pf-t--global--spacer--xs);
+  --pf-v6-c-nav__link--PaddingBlockEnd: var(--pf-t--global--spacer--xs);
+  --pf-v6-c-nav__link--hover--BackgroundColor: var(
+    --pf-t--global--background--color--action--plain--hover
+  );
+  --pf-v6-c-nav__link--m-current--BackgroundColor: var(
+    --pf-t--global--background--color--action--plain--clicked
+  );
+}
+
+.api-browser__list .pf-v6-c-nav__link.pf-m-current {
+  font-weight: var(--pf-t--global--font--weight--body--bold);
+}
+
+.api-browser__entry {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.api-browser__entry-secondary {
+  color: var(--pf-t--global--text--color--subtle);
+  font-size: var(--pf-t--global--font--size--sm);
+  font-weight: var(--pf-t--global--font--weight--body--default);
+}
+
+.api-browser__code,
+.api-browser__key {
+  font-family: var(--pf-t--global--font--family--mono);
+  overflow-wrap: anywhere;
+}
+
+.api-browser__key {
+  display: block;
+  overflow-wrap: normal;
+  color: var(--pf-t--global--text--color--subtle);
+  font-size: var(--pf-t--global--font--size--sm);
+  font-weight: var(--pf-t--global--font--weight--body--default);
+}
+
+.api-browser__title-type {
+  color: var(--pf-t--global--text--color--subtle);
+  font-weight: var(--pf-t--global--font--weight--body--default);
+}
+
+/* Server doc strings keep their line breaks and indented examples */
+.api-browser__doc {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-block-start: var(--pf-t--global--spacer--md);
+}
+
+.api-browser__param {
+  margin-block-start: var(--pf-t--global--spacer--lg);
+  padding-block-start: var(--pf-t--global--spacer--md);
+  border-block-start: var(--pf-t--global--border--width--regular) solid
+    var(--pf-t--global--border--color--default);
+}
+
+.api-browser__param .api-browser__doc {
+  margin-block-start: var(--pf-t--global--spacer--sm);
+}
+
+.api-browser__param-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pf-t--global--spacer--sm);
+}
+
+.api-browser__flags {
+  display: inline-flex;
+  margin-inline-start: var(--pf-t--global--spacer--sm);
+}
+
+.api-browser__param-header .api-browser__flags {
+  margin-inline-start: 0;
+}

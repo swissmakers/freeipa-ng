@@ -1,0 +1,269 @@
+{
+  "shared": {
+    "help": "Aide",
+    "jumpToSection": "Aller à la section"
+  },
+  "modals": {
+    "addAndAddAnother": "Ajouter et en ajouter un autre",
+    "addAndEdit": "Ajouter et modifier"
+  },
+  "table": {
+    "select": "Sélection",
+    "selectRow": "Sélectionner {{name}}",
+    "selectAll": "Sélectionner toutes les lignes de cette page"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "itemsPerPage": "Éléments par page",
+    "perPageSuffix": "par page",
+    "ofWord": "sur",
+    "currentPage": "Page actuelle",
+    "toFirstPage": "Aller à la première page",
+    "toPreviousPage": "Aller à la page précédente",
+    "toNextPage": "Aller à la page suivante",
+    "toLastPage": "Aller à la dernière page"
+  },
+  "states": {
+    "notFound": "« {{name}} » n'existe pas ou a été supprimé."
+  },
+  "dualList": {
+    "available": "Disponibles",
+    "chosen": "Sélectionnés",
+    "searchLabel": "Rechercher des entrées",
+    "searchHint": "Cliquez ici ou utilisez le champ de recherche pour trouver des entrées",
+    "searching": "Recherche en cours…",
+    "noResults": "Aucun résultat correspondant",
+    "status": "{{selected}} sur {{total}} sélectionné(s)",
+    "addSelected": "Ajouter la sélection",
+    "addAll": "Tout ajouter",
+    "removeSelected": "Retirer la sélection",
+    "removeAll": "Tout retirer"
+  },
+  "automount": {
+    "locations": {
+      "title": "Emplacements de montage automatique",
+      "searchLabel": "Rechercher des emplacements de montage automatique",
+      "searchPlaceholder": "Rechercher",
+      "tableLabel": "Emplacements de montage automatique",
+      "loadError": "Impossible de charger les emplacements de montage automatique",
+      "backToList": "Retour aux emplacements de montage automatique",
+      "columns": {
+        "cn": "Emplacement"
+      },
+      "add": {
+        "title": "Ajouter un emplacement de montage automatique",
+        "success": "Emplacement de montage automatique « {{name}} » ajouté"
+      },
+      "delete": {
+        "title": "Supprimer des emplacements de montage automatique",
+        "message": "Voulez-vous vraiment supprimer ces emplacements de montage automatique ? Leurs tables et clés sont également supprimées.",
+        "success_one": "{{count}} emplacement de montage automatique supprimé",
+        "success_other": "{{count}} emplacements de montage automatique supprimés"
+      }
+    },
+    "location": {
+      "titlePrefix": "Emplacement de montage automatique :",
+      "tabsLabel": "Détails de l'emplacement de montage automatique",
+      "tabs": {
+        "maps": "Tables de montage automatique",
+        "settings": "Paramètres",
+        "export": "Export"
+      },
+      "settings": {
+        "heading": "Paramètres d'identité"
+      },
+      "loadError": "Impossible de charger l'emplacement de montage automatique « {{name}} »",
+      "deleted": "Emplacement de montage automatique « {{name}} » supprimé"
+    },
+    "maps": {
+      "searchLabel": "Rechercher des tables de montage automatique",
+      "tableLabel": "Tables de montage automatique de {{location}}",
+      "empty": "Aucune table de montage automatique trouvée",
+      "loadError": "Impossible de charger les tables de montage automatique",
+      "columns": {
+        "automountmapname": "Table"
+      },
+      "add": {
+        "title": "Ajouter une table de montage automatique",
+        "mapType": "Type de table",
+        "direct": "Directe",
+        "indirect": "Indirecte",
+        "key": "Point de montage",
+        "keyHelp": "Clé de la table dans sa table parente, p. ex. /home",
+        "parentmap": "Table parente",
+        "parentmapHelp": "Laisser vide pour auto.master",
+        "success": "Table de montage automatique « {{name}} » ajoutée"
+      },
+      "delete": {
+        "title": "Supprimer des tables de montage automatique",
+        "message": "Voulez-vous vraiment supprimer ces tables de montage automatique et leurs clés ?",
+        "success_one": "{{count}} table de montage automatique supprimée",
+        "success_other": "{{count}} tables de montage automatique supprimées"
+      }
+    },
+    "map": {
+      "titlePrefix": "Table de montage automatique :",
+      "tabsLabel": "Détails de la table de montage automatique",
+      "tabs": {
+        "keys": "Clés de montage automatique",
+        "settings": "Paramètres"
+      },
+      "settings": {
+        "heading": "Paramètres d'identité"
+      },
+      "backToLocation": "Retour à l'emplacement de montage automatique {{name}}",
+      "loadError": "Impossible de charger la table de montage automatique « {{name}} »",
+      "saved": "Table de montage automatique « {{name}} » modifiée",
+      "deleted": "Table de montage automatique « {{name}} » supprimée"
+    },
+    "keys": {
+      "searchLabel": "Rechercher des clés de montage automatique",
+      "tableLabel": "Clés de montage automatique de {{map}}",
+      "empty": "Aucune clé de montage automatique trouvée",
+      "loadError": "Impossible de charger les clés de montage automatique",
+      "columns": {
+        "automountkey": "Clé",
+        "automountinformation": "Informations de montage"
+      },
+      "add": {
+        "title": "Ajouter une clé de montage automatique",
+        "infoHelp": "Options de montage et emplacement, p. ex. -rw,soft nfs.example.com:/export/&",
+        "success": "Clé de montage automatique « {{name}} » ajoutée"
+      },
+      "delete": {
+        "title": "Supprimer des clés de montage automatique",
+        "message": "Voulez-vous vraiment supprimer ces clés de montage automatique ?",
+        "success_one": "{{count}} clé de montage automatique supprimée",
+        "success_other": "{{count}} clés de montage automatique supprimées"
+      }
+    },
+    "key": {
+      "titlePrefix": "Clé de montage automatique :",
+      "heading": "Paramètres d'identité",
+      "backToMap": "Retour à la table de montage automatique {{name}}",
+      "loadError": "Impossible de charger la clé de montage automatique « {{name}} »",
+      "saved": "Clé de montage automatique « {{name}} » modifiée",
+      "deleted": "Clé de montage automatique « {{name}} » supprimée"
+    },
+    "export": {
+      "intro": "La configuration de montage automatique de cet emplacement sous forme de fichiers, telle que générée par « ipa automountlocation-tofiles ».",
+      "orphans": "Tables non reliées à /etc/auto.master",
+      "noOrphans": "Toutes les tables sont reliées à /etc/auto.master.",
+      "noKeys": "(aucune clé)",
+      "copyAll": "Tout copier",
+      "copyFile": "Copier {{path}}",
+      "copied": "Copié",
+      "copyFailed": "Impossible de copier dans le presse-papiers",
+      "loadError": "Impossible de générer les fichiers de montage automatique"
+    }
+  },
+  "selinux": {
+    "list": {
+      "title": "Correspondances d'utilisateurs SELinux",
+      "searchLabel": "Rechercher des correspondances d'utilisateurs SELinux",
+      "tableLabel": "Correspondances d'utilisateurs SELinux",
+      "loadError": "Impossible de charger les correspondances d'utilisateurs SELinux",
+      "backToList": "Retour aux correspondances d'utilisateurs SELinux"
+    },
+    "fields": {
+      "cn": "Nom de la règle",
+      "ipaselinuxuser": "Utilisateur SELinux",
+      "seealso": "Règle HBAC",
+      "seealsoNone": "Aucune règle HBAC",
+      "seealsoSearch": "Rechercher des règles HBAC",
+      "seealsoHelp": "Utiliser les utilisateurs et hôtes de cette règle HBAC à la place des catégories d'utilisateurs et d'hôtes ci-dessous.",
+      "openHbacRule": "Ouvrir la règle HBAC"
+    },
+    "add": {
+      "title": "Ajouter une correspondance d'utilisateur SELinux",
+      "selinuxUserHelp": "Format utilisateur:MLS[:MCS], p. ex. xguest_u:s0",
+      "selinuxUserAllowed": "Autorisés par l'ordre des correspondances d'utilisateurs SELinux : {{users}}",
+      "selinuxUserInvalid": "Ne doit contenir ni $, ni %, ni &",
+      "success": "Correspondance d'utilisateur SELinux « {{name}} » ajoutée"
+    },
+    "delete": {
+      "title": "Supprimer des correspondances d'utilisateurs SELinux",
+      "message": "Voulez-vous vraiment supprimer ces correspondances d'utilisateurs SELinux ?",
+      "success_one": "{{count}} correspondance d'utilisateur SELinux supprimée",
+      "success_other": "{{count}} correspondances d'utilisateurs SELinux supprimées"
+    },
+    "enable": {
+      "title": "Activer des correspondances d'utilisateurs SELinux",
+      "message": "Voulez-vous vraiment activer ces correspondances d'utilisateurs SELinux ?",
+      "success_one": "{{count}} correspondance d'utilisateur SELinux activée",
+      "success_other": "{{count}} correspondances d'utilisateurs SELinux activées"
+    },
+    "disable": {
+      "title": "Désactiver des correspondances d'utilisateurs SELinux",
+      "message": "Voulez-vous vraiment désactiver ces correspondances d'utilisateurs SELinux ?",
+      "success_one": "{{count}} correspondance d'utilisateur SELinux désactivée",
+      "success_other": "{{count}} correspondances d'utilisateurs SELinux désactivées"
+    },
+    "sections": {
+      "general": "Général",
+      "user": "Utilisateur",
+      "host": "Hôte"
+    },
+    "usercategory": {
+      "label": "Catégorie d'utilisateurs à laquelle la règle s'applique",
+      "all": "Tout le monde",
+      "specified": "Utilisateurs et groupes spécifiés"
+    },
+    "hostcategory": {
+      "label": "Catégorie d'hôtes à laquelle la règle s'applique",
+      "all": "Tous les hôtes",
+      "specified": "Hôtes et groupes spécifiés"
+    },
+    "memberTypes": {
+      "user": "Utilisateurs",
+      "group": "Groupes d'utilisateurs",
+      "host": "Hôtes",
+      "hostgroup": "Groupes d'hôtes"
+    },
+    "memberColumns": {
+      "user": "Utilisateur",
+      "group": "Groupe d'utilisateurs",
+      "host": "Hôte",
+      "hostgroup": "Groupe d'hôtes"
+    },
+    "members": {
+      "filter": "Filtrer : {{type}}",
+      "tableLabel": "{{type}} de la correspondance d'utilisateur SELinux {{name}}",
+      "empty": "Aucun membre",
+      "addTitle": {
+        "user": "Ajouter des utilisateurs à la correspondance d'utilisateur SELinux {{name}}",
+        "group": "Ajouter des groupes d'utilisateurs à la correspondance d'utilisateur SELinux {{name}}",
+        "host": "Ajouter des hôtes à la correspondance d'utilisateur SELinux {{name}}",
+        "hostgroup": "Ajouter des groupes d'hôtes à la correspondance d'utilisateur SELinux {{name}}"
+      },
+      "removeTitle": {
+        "user": "Retirer des utilisateurs de la correspondance d'utilisateur SELinux {{name}}",
+        "group": "Retirer des groupes d'utilisateurs de la correspondance d'utilisateur SELinux {{name}}",
+        "host": "Retirer des hôtes de la correspondance d'utilisateur SELinux {{name}}",
+        "hostgroup": "Retirer des groupes d'hôtes de la correspondance d'utilisateur SELinux {{name}}"
+      },
+      "removeMessage": "Voulez-vous vraiment retirer ces entrées de la correspondance d'utilisateur SELinux ?",
+      "added_one": "{{count}} entrée ajoutée à la correspondance d'utilisateur SELinux « {{name}} »",
+      "added_other": "{{count}} entrées ajoutées à la correspondance d'utilisateur SELinux « {{name}} »",
+      "removed_one": "{{count}} entrée retirée de la correspondance d'utilisateur SELinux « {{name}} »",
+      "removed_other": "{{count}} entrées retirées de la correspondance d'utilisateur SELinux « {{name}} »"
+    },
+    "details": {
+      "titlePrefix": "Correspondance d'utilisateur SELinux :",
+      "tabsLabel": "Détails de la correspondance d'utilisateur SELinux",
+      "loadError": "Impossible de charger la correspondance d'utilisateur SELinux « {{name}} »",
+      "saved": "Correspondance d'utilisateur SELinux « {{name}} » modifiée",
+      "categoryAllWarning_one": "L'enregistrement retire {{count}} membre de cette catégorie.",
+      "categoryAllWarning_other": "L'enregistrement retire les {{count}} membres de cette catégorie.",
+      "enableTitle": "Activer la correspondance d'utilisateur SELinux",
+      "enableMessage": "Voulez-vous vraiment activer la correspondance d'utilisateur SELinux « {{name}} » ?",
+      "enabled": "Correspondance d'utilisateur SELinux « {{name}} » activée",
+      "disableTitle": "Désactiver la correspondance d'utilisateur SELinux",
+      "disableMessage": "Voulez-vous vraiment désactiver la correspondance d'utilisateur SELinux « {{name}} » ?",
+      "disabled": "Correspondance d'utilisateur SELinux « {{name}} » désactivée",
+      "deleteTitle": "Supprimer la correspondance d'utilisateur SELinux",
+      "deleteMessage": "Voulez-vous vraiment supprimer la correspondance d'utilisateur SELinux « {{name}} » ?",
+      "deleted": "Correspondance d'utilisateur SELinux « {{name}} » supprimée"
+    }
+  }
+}

@@ -1,172 +1,94 @@
 import React from "react";
-// PatternFly
+// Components
+import ConfirmModal from "src/components/AutomountSelinux/ConfirmModal";
 import {
-  Button,
-  Content,
-  ContentVariants,
-  Spinner,
-} from "@patternfly/react-core";
-import useApiError from "src/hooks/useApiErrorModals";
+  batchOutcome,
+  failureText,
+} from "src/components/AutomountSelinux/batchOutcome";
 // Redux
 import { useAppDispatch } from "src/store/hooks";
-// RPC
 import { addAlert } from "src/store/Global/alerts-slice";
+// RPC
 import { useDeleteSelinuxUserMapsMutation } from "src/services/rpcSelinuxUserMaps";
+import { describeError } from "src/services/rpcErrors";
 // Data types
-import { ErrorData, SELinuxUserMap } from "src/utils/datatypes/globalDataTypes";
-import { BatchRPCResponse } from "src/services/rpc";
-import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
-// Components
-import ModalWithFormLayout from "src/components/layouts/ModalWithFormLayout";
-import DeletedElementsTable from "src/components/tables/DeletedElementsTable";
+import { SELinuxUserMap } from "src/utils/datatypes/globalDataTypes";
+// i18n
+import { useTranslation } from "src/i18n";
 
 interface DeleteSelinuxUserMapsModalProps {
   isOpen: boolean;
   onClose: () => void;
   elementsToDelete: SELinuxUserMap[];
   clearSelectedElements: () => void;
-  columnNames: string[];
-  keyNames: string[];
   onRefresh: () => void;
   updateIsDeleteButtonDisabled: (value: boolean) => void;
   updateIsDeletion: (value: boolean) => void;
 }
 
+/** Legacy deleter of `selinuxusermap` (one `selinuxusermap_del` each). */
 const DeleteSelinuxUserMapsModal = (props: DeleteSelinuxUserMapsModalProps) => {
+  const { t } = useTranslation("automount-selinux");
   const dispatch = useAppDispatch();
 
-  const [deleteSelinuxUserMaps] = useDeleteSelinuxUserMapsMutation();
+  const [deleteSelinuxUserMaps, { isLoading }] =
+    useDeleteSelinuxUserMapsMutation();
 
-  const [spinning, setBtnSpinning] = React.useState<boolean>(false);
-  const { handleAPIError, ErrorModalComponent } = useApiError();
+  const names = props.elementsToDelete.map((element) => element.cn);
 
   const onDelete = () => {
-    setBtnSpinning(true);
-
-    const elementsToDelete = props.elementsToDelete.map((element) =>
-      element.cn.toString()
-    );
-
-    deleteSelinuxUserMaps(elementsToDelete)
-      .then((response) => {
-        if ("data" in response) {
-          const data = response.data as BatchRPCResponse;
-          const result = data.result;
-
-          if (result) {
-            if ("error" in result.results[0] && result.results[0].error) {
-              const errorData = {
-                code: result.results[0].error_code,
-                name: result.results[0].error_name,
-                error: result.results[0].error,
-              } as ErrorData;
-
-              const error = {
-                status: "CUSTOM_ERROR",
-                data: errorData,
-              } as FetchBaseQueryError;
-
-              handleAPIError(error);
-            } else {
-              props.clearSelectedElements();
-              props.updateIsDeleteButtonDisabled(true);
-              props.updateIsDeletion(true);
-
-              dispatch(
-                addAlert({
-                  name: "remove-selinux-user-maps-success",
-                  title: "SELinux user maps removed",
-                  variant: "success",
-                })
-              );
-
-              props.onClose();
-              props.onRefresh();
-            }
-          }
-        }
-        if ("error" in response) {
-          const error = response.error as FetchBaseQueryError;
-          handleAPIError(error);
-        }
-      })
-      .finally(() => {
-        setBtnSpinning(false);
-      });
+    deleteSelinuxUserMaps(names).then((response) => {
+      if ("error" in response) {
+        dispatch(
+          addAlert({
+            name: "remove-selinux-user-maps-error",
+            title: describeError(response.error),
+            variant: "danger",
+          })
+        );
+        return;
+      }
+      const outcome = batchOutcome(names, response.data);
+      if (outcome.succeeded.length > 0) {
+        dispatch(
+          addAlert({
+            name: "remove-selinux-user-maps-success",
+            title: t("selinux.delete.success", {
+              count: outcome.succeeded.length,
+            }),
+            variant: "success",
+          })
+        );
+      }
+      if (outcome.failed.length > 0) {
+        dispatch(
+          addAlert({
+            name: "remove-selinux-user-maps-error",
+            title: failureText(outcome),
+            variant: "danger",
+          })
+        );
+      }
+      props.clearSelectedElements();
+      props.updateIsDeleteButtonDisabled(true);
+      props.updateIsDeletion(true);
+      props.onClose();
+      props.onRefresh();
+    });
   };
 
-  const fields = [
-    {
-      id: "question-text",
-      pfComponent: (
-        <Content component={ContentVariants.p}>
-          Are you sure you want to delete the selected entries?
-        </Content>
-      ),
-    },
-    {
-      id: "deleted-elements-table",
-      pfComponent: (
-        <DeletedElementsTable
-          mode="passing_full_data"
-          elementsToDelete={props.elementsToDelete}
-          columnNames={props.columnNames}
-          columnIds={props.keyNames}
-          elementType="SELinux user map"
-          idAttr="cn"
-        />
-      ),
-    },
-  ];
-
-  const modalActionsDelete: JSX.Element[] = [
-    <Button
-      data-cy="modal-button-ok"
-      key="delete-selinux-user-maps"
-      variant="danger"
-      type="submit"
-      form="remove-selinux-user-maps-modal"
-      spinnerAriaValueText="Deleting"
-      spinnerAriaLabel="Deleting"
-      isLoading={spinning}
-      isDisabled={spinning}
-    >
-      {spinning ? (
-        <>
-          <Spinner size="sm" />
-          {"Deleting"}
-        </>
-      ) : (
-        "Delete"
-      )}
-    </Button>,
-    <Button
-      data-cy="modal-button-cancel"
-      key="cancel-delete-selinux-user-maps"
-      variant="link"
-      onClick={props.onClose}
-    >
-      Cancel
-    </Button>,
-  ];
-
   return (
-    <>
-      <ModalWithFormLayout
-        dataCy="selinux-user-maps-delete-modal"
-        variantType="medium"
-        modalPosition="top"
-        offPosition="76px"
-        title="Remove SELinux user maps"
-        formId="remove-selinux-user-maps-modal"
-        fields={fields}
-        show={props.isOpen}
-        onClose={props.onClose}
-        onSubmit={onDelete}
-        actions={modalActionsDelete}
-      />
-      {ErrorModalComponent}
-    </>
+    <ConfirmModal
+      dataCy="selinux-user-maps-delete-modal"
+      title={t("selinux.delete.title")}
+      message={t("selinux.delete.message")}
+      items={names}
+      confirmLabel={t("common:actions.delete")}
+      isOpen={props.isOpen}
+      isSpinning={isLoading}
+      onConfirm={onDelete}
+      onClose={props.onClose}
+    />
   );
 };
 

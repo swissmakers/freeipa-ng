@@ -13,6 +13,8 @@ import {
 } from "@patternfly/react-core";
 // Icons
 import { EllipsisVIcon } from "@patternfly/react-icons";
+// i18n
+import { useTranslation } from "src/i18n";
 
 interface PropsToCardLayout {
   className?: string;
@@ -26,6 +28,7 @@ interface PropsToCardLayout {
 }
 
 const ExpandableCardLayout = (props: PropsToCardLayout) => {
+  const { t } = useTranslation("common");
   const [isExpanded, setIsExpanded] = React.useState<boolean>(false);
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -41,12 +44,12 @@ const ExpandableCardLayout = (props: PropsToCardLayout) => {
   };
 
   // Toggle
-  const KebabToggleWithRef = (toggleRef: React.Ref<MenuToggleElement>) => (
+  const kebabToggleWithRef = (toggleRef: React.Ref<MenuToggleElement>) => (
     <MenuToggle
       data-cy={props.id + "-kebab"}
       ref={toggleRef}
       id={props.id}
-      aria-label="kebab dropdown toggle"
+      aria-label={t("labels.actions")}
       variant="plain"
       isExpanded={isOpen}
       onClick={onSelect}
@@ -60,7 +63,7 @@ const ExpandableCardLayout = (props: PropsToCardLayout) => {
       return (
         <Dropdown
           data-cy={props.id + "-kebab-dropdown"}
-          toggle={KebabToggleWithRef}
+          toggle={kebabToggleWithRef}
           isOpen={isOpen}
         >
           <DropdownList>{props.dropdownItems}</DropdownList>

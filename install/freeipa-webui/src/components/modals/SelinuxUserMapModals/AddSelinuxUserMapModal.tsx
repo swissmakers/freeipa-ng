@@ -1,21 +1,21 @@
 import React from "react";
 // PatternFly
-import { Button, TextInput } from "@patternfly/react-core";
+import { Alert, FormGroup, TextInput } from "@patternfly/react-core";
+// React Router
+import { useNavigate } from "react-router";
 // Components
-import ModalWithFormLayout from "src/components/layouts/ModalWithFormLayout";
-import InputWithValidation from "src/components/layouts/InputWithValidation";
+import FormModal, { AddMode } from "src/components/AutomountSelinux/FormModal";
+import SelinuxUserHelperText from "src/pages/SELinuxUserMaps/SelinuxUserHelperText";
 // Redux
 import { useAppDispatch } from "src/store/hooks";
-// RPC
 import { addAlert } from "src/store/Global/alerts-slice";
-import {
-  SelinuxUserMapAddPayload,
-  useAddSelinuxUserMapMutation,
-} from "src/services/rpcSelinuxUserMaps";
-// Errors
-import { SerializedError } from "@reduxjs/toolkit";
-
-const invalidCharsRegex = /[$%&]/;
+// RPC
+import { useAddSelinuxUserMapMutation } from "src/services/rpcSelinuxUserMaps";
+import { describeError } from "src/services/rpcErrors";
+// Utils
+import { SELINUX_USER_INVALID_CHARS } from "src/utils/selinuxUserMapUtils";
+// i18n
+import { useTranslation } from "src/i18n";
 
 interface PropsToAddSelinuxUserMapModal {
   isOpen: boolean;
@@ -23,76 +23,51 @@ interface PropsToAddSelinuxUserMapModal {
   onRefresh: () => void;
 }
 
+/** Legacy adder of `selinuxusermap` (rule name, SELinux user). */
 const AddSelinuxUserMapModal = (props: PropsToAddSelinuxUserMapModal) => {
+  const { t } = useTranslation("automount-selinux");
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
 
-  const [addSelinuxUserMap] = useAddSelinuxUserMapMutation();
+  const [addSelinuxUserMap, { isLoading }] = useAddSelinuxUserMapMutation();
 
-  const [isAddButtonSpinning, setIsAddButtonSpinning] =
-    React.useState<boolean>(false);
   const [cn, setCn] = React.useState<string>("");
   const [ipaselinuxuser, setIpaselinuxuser] = React.useState<string>("");
+  const [error, setError] = React.useState<string>("");
 
-  const [buttonDisabled, setButtonDisabled] = React.useState(true);
-
-  React.useEffect(() => {
-    if (
-      cn === "" ||
-      ipaselinuxuser === "" ||
-      invalidCharsRegex.test(ipaselinuxuser)
-    ) {
-      setButtonDisabled(true);
-    } else {
-      setButtonDisabled(false);
-    }
-  }, [cn, ipaselinuxuser]);
+  const userInvalid = SELINUX_USER_INVALID_CHARS.test(ipaselinuxuser);
 
   const clearFields = () => {
     setCn("");
     setIpaselinuxuser("");
+    setError("");
   };
 
-  const onAdd = () => {
-    setIsAddButtonSpinning(true);
-
-    const payload: SelinuxUserMapAddPayload = {
-      cn,
-      ipaselinuxuser,
-    };
-
-    addSelinuxUserMap(payload)
-      .then((response) => {
-        if ("data" in response) {
-          const data = response.data?.result;
-          const error = response.data?.error as SerializedError;
-
-          if (error) {
-            dispatch(
-              addAlert({
-                name: "add-selinux-user-map-error",
-                title: error.message!,
-                variant: "danger",
-              })
-            );
-          }
-
-          if (data) {
-            dispatch(
-              addAlert({
-                name: "add-selinux-user-map-success",
-                title: data.summary,
-                variant: "success",
-              })
-            );
-            clearFields();
-            props.onRefresh();
-            props.onClose();
-          }
+  const onAdd = (mode: AddMode) => {
+    const name = cn.trim();
+    setError("");
+    addSelinuxUserMap({ cn: name, ipaselinuxuser: ipaselinuxuser.trim() }).then(
+      (response) => {
+        if ("error" in response) {
+          setError(describeError(response.error));
+          return;
         }
-      })
-      .finally(() => {
-        setIsAddButtonSpinning(false);
-      });
+        dispatch(
+          addAlert({
+            name: "add-selinux-user-map-success",
+            title: t("selinux.add.success", { name }),
+            variant: "success",
+          })
+        );
+        clearFields();
+        props.onRefresh();
+        if (mode === "another") return;
+        props.onClose();
+        if (mode === "edit") {
+          navigate("/selinux-user-maps/" + encodeURIComponent(name));
+        }
+      }
+    );
   };
 
   const cleanAndCloseModal = () => {
@@ -100,82 +75,64 @@ const AddSelinuxUserMapModal = (props: PropsToAddSelinuxUserMapModal) => {
     props.onClose();
   };
 
-  const fields = [
-    {
-      id: "modal-form-selinux-user-map-cn",
-      name: "Rule name",
-      pfComponent: (
+  return (
+    <FormModal
+      dataCy="add-selinux-user-map-modal"
+      formId="add-selinux-user-map-modal"
+      title={t("selinux.add.title")}
+      isOpen={props.isOpen}
+      isSubmitDisabled={
+        cn.trim() === "" || ipaselinuxuser.trim() === "" || userInvalid
+      }
+      isSpinning={isLoading}
+      onSubmit={onAdd}
+      onClose={cleanAndCloseModal}
+      withAddAnother
+      withAddAndEdit
+      variant="medium"
+      alert={
+        error ? (
+          <Alert
+            isInline
+            variant="danger"
+            title={error}
+            data-cy="add-selinux-user-map-error"
+            className="pf-v6-u-mb-md"
+          />
+        ) : undefined
+      }
+    >
+      <FormGroup
+        label={t("selinux.fields.cn")}
+        fieldId="modal-form-selinux-user-map-cn"
+        isRequired
+      >
         <TextInput
           data-cy="modal-textbox-cn"
           id="modal-form-selinux-user-map-cn"
-          name="modal-form-selinux-user-map-cn"
+          name="cn"
           value={cn}
           isRequired
-          aria-label="Rule name text input"
           onChange={(_event, value) => setCn(value)}
         />
-      ),
-      fieldRequired: true,
-    },
-    {
-      id: "modal-form-selinux-user-map-ipaselinuxuser",
-      name: "SELinux User",
-      pfComponent: (
-        <InputWithValidation
-          dataCy="modal-textbox-ipaselinuxuser"
+      </FormGroup>
+      <FormGroup
+        label={t("selinux.fields.ipaselinuxuser")}
+        fieldId="modal-form-selinux-user-map-ipaselinuxuser"
+        isRequired
+      >
+        <TextInput
+          data-cy="modal-textbox-ipaselinuxuser"
           id="modal-form-selinux-user-map-ipaselinuxuser"
-          name="modal-form-selinux-user-map-ipaselinuxuser"
+          name="ipaselinuxuser"
           value={ipaselinuxuser}
-          onChange={setIpaselinuxuser}
           isRequired
-          rules={[
-            {
-              id: "no-invalid-chars",
-              message: "Must not contain $, %, or & characters",
-              validate: (value: string) => !invalidCharsRegex.test(value),
-            },
-          ]}
+          validated={userInvalid ? "error" : "default"}
+          onChange={(_event, value) => setIpaselinuxuser(value)}
         />
-      ),
-      fieldRequired: true,
-    },
-  ];
-
-  const modalActions: JSX.Element[] = [
-    <Button
-      data-cy="modal-button-add"
-      key="add-new-selinux-user-map"
-      isDisabled={buttonDisabled || isAddButtonSpinning}
-      isLoading={isAddButtonSpinning}
-      type="submit"
-      form="add-selinux-user-map-modal"
-    >
-      Add
-    </Button>,
-    <Button
-      data-cy="modal-button-cancel"
-      key="cancel-new-selinux-user-map"
-      variant="link"
-      onClick={cleanAndCloseModal}
-    >
-      Cancel
-    </Button>,
-  ];
-
-  return (
-    <ModalWithFormLayout
-      dataCy="add-selinux-user-map-modal"
-      variantType="small"
-      modalPosition="top"
-      offPosition="76px"
-      title="Add SELinux user map"
-      formId="add-selinux-user-map-modal"
-      fields={fields}
-      show={props.isOpen}
-      onSubmit={onAdd}
-      onClose={cleanAndCloseModal}
-      actions={modalActions}
-    />
+        <SelinuxUserHelperText isInvalid={userInvalid} />
+      </FormGroup>
+    </FormModal>
   );
 };
 

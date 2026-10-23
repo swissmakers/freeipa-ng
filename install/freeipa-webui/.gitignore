@@ -34,3 +34,5 @@ yarn-error.log*
 # Make
 Makefile.in
 Makefile
+# freeipa-ng e2e runner results (developer/ng-e2e.sh)
+/cypress/results-ng

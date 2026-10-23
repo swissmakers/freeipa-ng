@@ -19,3 +19,5 @@ RUN dnf -y install glibc-langpack-en && dnf clean all
 RUN dnf -y install --skip-unavailable ShellCheck libfaketime && dnf clean all \
  && pip3 install --no-cache-dir paramiko pyflakes pycodestyle \
  && python3 -c "import paramiko, pyflakes, pycodestyle"
+# everyday shell tools test scripts and agents expect
+RUN dnf -y install which procps-ng vim-common jq bc file less && dnf clean all

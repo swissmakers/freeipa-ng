@@ -80,8 +80,8 @@ def test_crud(profiles, ldap_server):
     assert not record.enabled
     assert record.class_id == 'caUserCertEnrollImpl'
     profiles.add('aOther', 'caEnrollImpl', 'enable=true\n')
-    assert [r.profile_id for r in profiles.list()] == ['aOther',
-                                                       'caTestProfile']
+    assert [r.profile_id for r in profiles.list()] == ['caTestProfile',
+                                                       'aOther']
     profiles.delete('caTestProfile')
     assert not profiles.exists('caTestProfile')
     with pytest.raises(errors.EntryNotFound):
@@ -101,6 +101,23 @@ def test_dogtag_entries_round_trip(profiles, ldap_server):
             {k.lower(): sorted(v) for k, v in
              strip_operational(attrs).items()}
     assert len(profiles.list()) == 10
+
+
+@pytest.mark.ldapserver
+def test_list_keeps_directory_order(profiles):
+    """W2-1: Dogtag lists its profiles in LDAP load order (a
+    LinkedHashMap filled from the directory search), not by id."""
+    ids = ['zLast', 'caTestProfile', 'AdminCert', 'mid', 'aFirst']
+    for profile_id in ids:
+        profiles.add(profile_id, 'caEnrollImpl', CONFIG)
+    assert [r.profile_id for r in profiles.list()] == ids
+    # an update keeps the position, a re-added profile goes to the end
+    profiles.update('caTestProfile', b'enable=false\n')
+    assert [r.profile_id for r in profiles.list()] == ids
+    profiles.delete('AdminCert')
+    profiles.add('AdminCert', 'caEnrollImpl', CONFIG)
+    assert [r.profile_id for r in profiles.list()] == [
+        'zLast', 'caTestProfile', 'mid', 'aFirst', 'AdminCert']
 
 
 @pytest.mark.ldapserver

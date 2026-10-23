@@ -630,9 +630,10 @@ def parse_revocation_request(obj):
     """Return ``(reason_code, invalidity_date, comments)``.
 
     ``Reason`` is a JSS label (case-insensitive) or an RFC 5280 code;
-    unknown labels count as ``Unspecified`` like ``RevocationReason.
-    valueOf`` (oracle); ``8`` (``Remove_from_CRL``) is returned as is (the
-    engine executes it as unrevoke). ``Nonce`` is ignored (D-CA-2).
+    unknown labels and a missing ``Reason`` count as ``Unspecified`` like
+    ``RevocationReason.valueOf`` (oracle: ``{}`` reaches the certificate
+    lookup); ``8`` (``Remove_from_CRL``) is returned as is (the engine
+    executes it as unrevoke). ``Nonce`` is ignored (D-CA-2).
 
     :returns: ``(int, aware datetime or None, str or None)``
     :raises BadRequestException:
@@ -643,7 +644,7 @@ def parse_revocation_request(obj):
         raise errors.BadRequestException('Invalid revocation request')
     reason = obj.get('Reason')
     if reason is None:
-        raise errors.BadRequestException('Missing revocation reason')
+        reason = constants.REASON_UNSPECIFIED
     if isinstance(reason, bool) or not isinstance(reason, (str, int)) or \
             (isinstance(reason, str) and len(reason) > 64):
         raise errors.BadRequestException('Invalid revocation reason')

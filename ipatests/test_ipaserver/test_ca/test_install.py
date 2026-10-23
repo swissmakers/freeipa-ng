@@ -28,6 +28,7 @@ from cryptography import x509 as crypto_x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.x509 import ocsp as crypto_ocsp
 
+from ipapython import ipaldap
 from ipapython.dn import DN
 
 from ipaserver.ca import config as config_mod
@@ -188,6 +189,8 @@ def run_first_master(server, config, pool, token, profile_dir):
     add_principal(server)
     install.mark_ng_server(pool, BASEDN, FQDN, ('CA', 'KRA'))
     counts['acis'] = install.install_service_acis(pool, BASEDN, REALM)
+    counts['principal'] = install.add_ca_server_principal(pool, BASEDN,
+                                                          REALM, FQDN)
     counts['autobind'] = install.configure_ldapi_autobind(
         pool, 54321, 54321, PRINCIPAL_DN)
     install.setup_crl_publish_dir(config.paths.publish_dir)
@@ -488,6 +491,7 @@ def test_first_master_is_idempotent(first_master):
     assert counts['acls'] == 0
     assert counts['profiles'] == [] and counts['ipa_profiles'] == []
     assert counts['acis'] == 0
+    assert counts['principal'] is False
     assert again.ca_der == first_master.ca_der
     assert again.system == first_master.system
     assert again.ra_der == first_master.ra_der
@@ -562,11 +566,96 @@ def test_engine_operations_on_installed_ca(first_master, make_csr):
 # ACIs and LDAPI autobind
 # ---------------------------------------------------------------------------
 
-def _principal_pool(server):
+#: ``ipa-ca/<host>`` of a host that is not an IPA server: a Service
+#: Administrator can create the principal and set its keys
+EVIL_HOST = 'evil-client.ipa.test'
+EVIL_DN = constants.service_principal_dn(EVIL_HOST, REALM, DN(BASEDN))
+EVIL_PASSWORD = 'Throwaway.Attacker.Keytab.1'
+CA_SERVERS_GROUP_DN = DN(install.CA_SERVERS_GROUP, BASEDN)
+#: the bind rule part an earlier ng build did not have
+_GROUP_RULE = ('groupdn = "ldap:///%s" and ' % CA_SERVERS_GROUP_DN)
+
+
+def _bind_pool(server, dn, password):
     return LDAPConnectionPool(server.uri, size=1, timeout=10,
-                              bind_method=BIND_SIMPLE,
-                              bind_dn=str(PRINCIPAL_DN),
-                              bind_password=PRINCIPAL_PASSWORD)
+                              bind_method=BIND_SIMPLE, bind_dn=str(dn),
+                              bind_password=password)
+
+
+def _principal_pool(server):
+    return _bind_pool(server, PRINCIPAL_DN, PRINCIPAL_PASSWORD)
+
+
+def _add_service_entry(server, dn, password):
+    """A service entry; the password stands in for its keytab."""
+    with server.admin() as conn:
+        conn.add_s(str(dn), [
+            ('objectClass', [b'top', b'nsContainer', b'krbPrincipal',
+                             b'krbPrincipalAux', b'extensibleObject']),
+            ('cn', [b'ipa-ca']),
+            ('krbPrincipalName', [str(DN(dn)[0].value).encode()]),
+            ('userPassword', [password.encode()])])
+
+
+def _delete_entries(server, *dns):
+    with server.admin() as conn:
+        for dn in dns:
+            try:
+                conn.delete_s(str(dn))
+            except ldap.NO_SUCH_OBJECT:
+                pass
+
+
+def _agent_entry(uid):
+    return [('objectClass', [b'top', b'person', b'organizationalPerson',
+                             b'inetOrgPerson', b'cmsuser']),
+            ('uid', [uid.encode()]), ('cn', [uid.encode()]),
+            ('sn', [uid.encode()]), ('usertype', [b'agentType']),
+            ('userstate', [b'1'])]
+
+
+def _assert_no_ca_rights(conn, own_dn):
+    """*conn* can neither make anyone a CA or KRA agent, nor change the RA
+    agent, nor join the CA servers group, nor read the role flags."""
+    people = (DN(('uid', 'evil'), constants.PEOPLE_DN),
+              DN(('uid', 'evilkra'), constants.KRA_PEOPLE_DN))
+    for dn in people:
+        with pytest.raises(ldap.INSUFFICIENT_ACCESS):
+            conn.add_s(str(dn), _agent_entry(dn[0].value))
+    for group, member in (
+            (DN(('cn', constants.GROUP_CERT_MANAGER_AGENTS),
+                constants.GROUPS_DN), people[0]),
+            (DN(('cn', constants.GROUP_REGISTRATION_MANAGER_AGENTS),
+                constants.GROUPS_DN), people[0]),
+            (DN(('cn', constants.GROUP_DRM_AGENTS), constants.KRA_GROUPS_DN),
+             people[1])):
+        with pytest.raises(ldap.INSUFFICIENT_ACCESS):
+            conn.modify_s(str(group), [(ldap.MOD_ADD, 'uniqueMember',
+                                        [str(member).encode()])])
+    with pytest.raises(ldap.INSUFFICIENT_ACCESS):
+        conn.modify_s(str(constants.RA_AGENT_DN), [
+            (ldap.MOD_REPLACE, 'description', [b'2;1;CN=Evil;CN=Evil'])])
+    with pytest.raises(ldap.INSUFFICIENT_ACCESS):
+        conn.modify_s(str(CA_SERVERS_GROUP_DN), [
+            (ldap.MOD_ADD, 'member', [str(own_dn).encode()])])
+    try:
+        roles = conn.search_s(str(DN(constants.MASTERS_CONTAINER, BASEDN)),
+                              ldap.SCOPE_SUBTREE, '(cn=CA)',
+                              ['ipaConfigString'])
+    except ldap.NO_SUCH_OBJECT:
+        roles = []
+    assert roles == []
+
+
+def _assert_ca_rights(conn):
+    """*conn* has the rights of design 8.14 in o=ipaca and o=kra."""
+    for dn in (DN(('uid', 'aci-probe'), constants.PEOPLE_DN),
+               DN(('uid', 'aci-probe'), constants.KRA_PEOPLE_DN)):
+        conn.add_s(str(dn), _agent_entry('aci-probe'))
+        conn.delete_s(str(dn))
+    roles = conn.search_s(str(DN(constants.MASTERS_CONTAINER, BASEDN)),
+                          ldap.SCOPE_SUBTREE, '(cn=CA)', ['ipaConfigString'])
+    assert roles
 
 
 @pytest.mark.ldapserver
@@ -627,6 +716,175 @@ def test_service_acis_allow_ipaca_and_deny_main_suffix_writes(first_master):
         pool.close()
 
 
+@pytest.mark.ldapserver
+def test_service_acis_refuse_ipa_ca_principal_of_other_host(first_master):
+    """``ipa-ca/<host>`` of a host that is not a CA server gets no rights.
+
+    A Service Administrator can create such a principal and get its keys.
+    With a name wildcard in the ACIs it could add a CA agent and a DRM
+    agent and so have a subordinate CA certificate issued. The CA server's
+    own principal keeps its rights.
+    """
+    server = first_master.server
+    _add_service_entry(server, EVIL_DN, EVIL_PASSWORD)
+    pool = _bind_pool(server, EVIL_DN, EVIL_PASSWORD)
+    try:
+        with pool.connection() as client:
+            assert DN(client.conn.whoami_s()[3:]) == EVIL_DN
+            _assert_no_ca_rights(client.conn, EVIL_DN)
+    finally:
+        pool.close()
+        _delete_entries(server, EVIL_DN)
+    assert server.entry(str(DN(('uid', 'evil'), constants.PEOPLE_DN))) is None
+    pool = _principal_pool(server)
+    try:
+        with pool.connection() as client:
+            _assert_ca_rights(client.conn)
+    finally:
+        pool.close()
+
+
+@pytest.mark.ldapserver
+def test_ca_servers_group_holds_the_rights(first_master):
+    """The rights follow the membership in the CA servers group; removing
+    it (server-del) takes them away, adding it again restores them."""
+    server = first_master.server
+    group = server.entry(str(CA_SERVERS_GROUP_DN))
+    assert sorted(c.decode().lower() for c in group['objectClass']) == \
+        sorted(c.lower() for c in install.CA_SERVERS_GROUP_CLASSES)
+    assert [DN(m.decode()) for m in group['member']] == [PRINCIPAL_DN]
+    # server-del removes it through the framework's LDAPClient (ldap2)
+    client = ipaldap.LDAPClient(server.uri)
+    client.external_bind()
+    try:
+        assert install.remove_ca_server_principal(client, BASEDN, REALM,
+                                                  FQDN.upper())
+        assert install.remove_ca_server_principal(
+            client, BASEDN, REALM, FQDN) is False
+        assert 'member' not in server.entry(str(CA_SERVERS_GROUP_DN))
+        pool = _principal_pool(server)
+        try:
+            with pool.connection() as client:
+                _assert_no_ca_rights(client.conn, PRINCIPAL_DN)
+        finally:
+            pool.close()
+    finally:
+        client.close()
+        assert install.add_ca_server_principal(first_master.pool, BASEDN,
+                                               REALM, FQDN)
+    assert install.add_ca_server_principal(first_master.pool, BASEDN,
+                                           REALM, FQDN) is False
+    pool = _principal_pool(server)
+    try:
+        with pool.connection() as client:
+            _assert_ca_rights(client.conn)
+    finally:
+        pool.close()
+
+
+@pytest.mark.ldapserver
+def test_add_ca_server_principal_requires_server_and_entry(first_master):
+    pool = first_master.pool
+    server = first_master.server
+    # not an IPA server: refused even when the principal entry exists
+    _add_service_entry(server, EVIL_DN, EVIL_PASSWORD)
+    try:
+        with pytest.raises(errors.EntryNotFound):
+            install.add_ca_server_principal(pool, BASEDN, REALM, EVIL_HOST)
+    finally:
+        _delete_entries(server, EVIL_DN)
+    # an IPA server whose principal entry does not exist (yet)
+    other = 'ca2.ipa.test'
+    sup.add_master(server, other)
+    master_dn = DN(('cn', other), constants.MASTERS_CONTAINER, BASEDN)
+    try:
+        with pytest.raises(errors.EntryNotFound):
+            install.add_ca_server_principal(pool, BASEDN, REALM, other)
+    finally:
+        _delete_entries(server, DN(('cn', 'CA'), master_dn), master_dn)
+    members = server.entry(str(CA_SERVERS_GROUP_DN))['member']
+    assert [DN(m.decode()) for m in members] == [PRINCIPAL_DN]
+    # removing a principal that is not a member is not an error
+    assert install.remove_ca_server_principal(pool, BASEDN, REALM,
+                                              EVIL_HOST) is False
+
+
+@pytest.mark.ldapserver
+def test_install_service_acis_replaces_wildcard_acis(first_master):
+    """An upgraded host loses the ``ipa-ca/*`` wildcard ACIs of earlier
+    ng builds (the update file removes the same values)."""
+    server = first_master.server
+    pool = first_master.pool
+    acis = install.service_acis(BASEDN, REALM)
+    legacy = []
+    for dn, aci in acis:
+        assert _GROUP_RULE in aci
+        legacy.append((dn, aci.replace(_GROUP_RULE, '')))
+    with server.admin() as conn:
+        for dn, aci in legacy:
+            conn.modify_s(str(dn), [(ldap.MOD_ADD, 'aci', [aci.encode()])])
+    _add_service_entry(server, EVIL_DN, EVIL_PASSWORD)
+    try:
+        assert install.install_service_acis(pool, BASEDN, REALM) == 0
+        for (dn, aci), (_dn, old) in zip(acis, legacy):
+            values = [v.decode() for v in server.entry(
+                str(dn), ['aci']).get('aci', [])]
+            assert aci in values and old not in values
+        evil = _bind_pool(server, EVIL_DN, EVIL_PASSWORD)
+        try:
+            with evil.connection() as client:
+                _assert_no_ca_rights(client.conn, EVIL_DN)
+        finally:
+            evil.close()
+        # a missing ACI is added again
+        dn, aci = acis[0]
+        with server.admin() as conn:
+            conn.modify_s(str(dn), [(ldap.MOD_DELETE, 'aci',
+                                     [aci.encode()])])
+        assert install.install_service_acis(pool, BASEDN, REALM) == 1
+    finally:
+        _delete_entries(server, EVIL_DN)
+        with server.admin() as conn:
+            for dn, aci in legacy:
+                try:
+                    conn.modify_s(str(dn), [(ldap.MOD_DELETE, 'aci',
+                                             [aci.encode()])])
+                except ldap.NO_SUCH_ATTRIBUTE:
+                    pass
+
+
+@pytest.mark.ldapserver
+def test_ca_servers_group_refuses_a_foreign_entry(first_master):
+    """An entry in place of the group that is not such a group (e.g. a
+    system account a System Accounts Administrator created before the
+    group existed) stops the installation instead of being used."""
+    server = first_master.server
+    pool = first_master.pool
+    _delete_entries(server, CA_SERVERS_GROUP_DN)
+    try:
+        with server.admin() as conn:
+            conn.add_s(str(CA_SERVERS_GROUP_DN), [
+                ('objectClass', [b'top', b'groupOfNames',
+                                 b'simpleSecurityObject']),
+                ('cn', [b'ipa-ca servers']),
+                ('userPassword', [b'Throwaway.Sysaccount.1']),
+                ('member', [str(EVIL_DN).encode()])])
+        for call in (lambda: install.install_service_acis(pool, BASEDN,
+                                                          REALM),
+                     lambda: install.add_ca_server_principal(
+                         pool, BASEDN, REALM, FQDN)):
+            with pytest.raises(errors.StorageError) as exc:
+                call()
+            assert exc.type is errors.StorageError
+            assert 'not the group of the CA servers' in str(exc.value)
+    finally:
+        _delete_entries(server, CA_SERVERS_GROUP_DN)
+        install.install_service_acis(pool, BASEDN, REALM)
+        install.add_ca_server_principal(pool, BASEDN, REALM, FQDN)
+    members = server.entry(str(CA_SERVERS_GROUP_DN))['member']
+    assert [DN(m.decode()) for m in members] == [PRINCIPAL_DN]
+
+
 def test_service_acis_table():
     acis = install.service_acis(BASEDN, REALM)
     targets = [str(dn) for dn, _aci in acis]
@@ -635,16 +893,33 @@ def test_service_acis_table():
         'cn=cas,cn=ca,dc=ipa,dc=test', 'cn=ipaConfig,cn=etc,dc=ipa,dc=test',
         'cn=ca_renewal,cn=ipa,cn=etc,dc=ipa,dc=test',
         'cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test']
-    who = ('userdn = "ldap:///krbprincipalname=ipa-ca/*@IPA.TEST,'
-           'cn=services,cn=accounts,dc=ipa,dc=test"')
+    # an ipa-ca/* principal that is a member of the CA servers group; the
+    # wildcard alone matches ipa-ca/<host> of any host
+    who = ('groupdn = "ldap:///cn=ipa-ca servers,cn=sysaccounts,cn=etc,'
+           'dc=ipa,dc=test" and userdn = "ldap:///krbprincipalname='
+           'ipa-ca/*@IPA.TEST,cn=services,cn=accounts,dc=ipa,dc=test";)')
     for _dn, aci in acis:
-        assert who in aci
+        assert aci.endswith(who)
+        assert aci.count('userdn') == 1 and aci.count('groupdn') == 1
     assert 'allow (all)' in acis[0][1]
     for _dn, aci in acis[1:]:
         assert 'allow (read, search, compare)' in aci
         assert 'write' not in aci and '(all)' not in aci
     with pytest.raises(errors.CAValueError):
         install.service_acis(BASEDN, 'ipa.test"; allow (all)')
+    assert install.CA_SERVERS_GROUP == DN(
+        'cn=ipa-ca servers,cn=sysaccounts,cn=etc')
+
+
+@pytest.mark.parametrize('realm, fqdn', [
+    ('ipa.test"; allow (all)', FQDN), (REALM, 'evil,cn=x'),
+    (REALM, '*.ipa.test'), (REALM, ''), (REALM, None), (None, FQDN),
+    (REALM, FQDN + '\n'), (REALM + '\n', FQDN)])
+def test_ca_server_principal_arguments(realm, fqdn):
+    for func in (install.add_ca_server_principal,
+                 install.remove_ca_server_principal):
+        with pytest.raises(errors.CAValueError):
+            func(object(), BASEDN, realm, fqdn)
 
 
 def _ldapi_settings(server):
@@ -971,3 +1246,208 @@ def test_update_people_and_renewal_entries(first_master, ca_keypair_factory):
     with pytest.raises(errors.CAValueError):
         install.store_renewal_certificate(pool, BASEDN, 'a,b', old)
     shutil.rmtree(first_master.config.paths.publish_dir, ignore_errors=True)
+
+
+# ---------------------------------------------------------------------------
+# system certificate key types (after every first-master test: the
+# fixtures below reset the directory)
+# ---------------------------------------------------------------------------
+
+#: the profiles of the CA and KRA system certificates
+SYSTEM_PROFILE_IDS = sorted({p for _n, p, _c in install.CA_SYSTEM_CERTS +
+                             install.KRA_SYSTEM_CERTS})
+SYSTEM_NICKNAMES = [n for n, _p, _c in install.CA_SYSTEM_CERTS +
+                    install.KRA_SYSTEM_CERTS]
+
+
+def _public_spki(public_key):
+    return public_key.public_bytes(
+        serialization.Encoding.DER,
+        serialization.PublicFormat.SubjectPublicKeyInfo)
+
+
+def system_runtime(ipaca_conn, ipaca_config_factory, ca, profile_ids=None,
+                   profile_dir=None):
+    """Runtime on a SoftToken holding the host CA *ca*, with the shipped
+    system profiles imported."""
+    from ipaserver.ca.token.softtoken import SoftToken
+    require_tree()
+    token = SoftToken.from_keys({constants.CA_SIGNING_NICKNAME:
+                                 (ca.private_key, ca.der)})
+    runtime = sup.make_runtime(sup.make_config(ipaca_config_factory),
+                               ipaca_conn, token, FixedClock(NOW))
+    install.create_host_authority(runtime)
+    install.import_profiles(runtime, profile_dir or NG_PROFILE_DIR, None,
+                            profile_ids=profile_ids or SYSTEM_PROFILE_IDS)
+    return runtime, token
+
+
+def assert_untouched(token):
+    """Only the CA key and certificate are on the token."""
+    assert token.list_private_keys() == [constants.CA_SIGNING_NICKNAME]
+    assert [n for n, _der in token.list_certificates()] == [
+        constants.CA_SIGNING_NICKNAME]
+
+
+@pytest.mark.ldapserver
+@pytest.mark.parametrize('ca_curve, curve, name', [
+    ('secp256r1', 'P-256', 'secp256r1'),
+    ('secp384r1', 'P-384', 'secp384r1'),
+    ('secp256r1', 'P-521', 'secp521r1')])
+def test_system_certificates_with_ec_keys(ipaca_conn, ipaca_config_factory,
+                                          ca_keypair_factory, ca_curve,
+                                          curve, name):
+    """CRYPTO-3: ``key_type='ec'`` gives the OCSP and audit signing
+    certificates EC keys and the RSA-only ones (subsystem, KRA transport
+    and storage) RSA keys of *key_size* under an EC host CA."""
+    ca = ca_keypair_factory('ec', curve=ca_curve)
+    runtime, token = system_runtime(ipaca_conn, ipaca_config_factory, ca)
+    system = install.issue_system_certificates(
+        runtime, SUBJECT_BASE, key_type='ec', curve=curve, kra=True)
+    assert sorted(system) == sorted(SYSTEM_NICKNAMES)
+    assert token.list_private_keys() == sorted(
+        SYSTEM_NICKNAMES + [constants.CA_SIGNING_NICKNAME])
+    for nickname in SYSTEM_NICKNAMES:
+        cert = crypto_x509.load_der_x509_certificate(system[nickname])
+        cert.verify_directly_issued_by(ca.certificate)
+        public = cert.public_key()
+        assert _public_spki(public) == _public_spki(
+            token.get_private_key(nickname).public_key)
+        assert token.get_certificate(nickname) == system[nickname]
+        if nickname in install.RSA_SYSTEM_NICKNAMES:
+            assert public.key_size == 2048, nickname
+        else:
+            assert public.curve.name == name, nickname
+    assert install.RSA_SYSTEM_NICKNAMES == {
+        constants.SUBSYSTEM_NICKNAME, constants.KRA_TRANSPORT_NICKNAME,
+        constants.KRA_STORAGE_NICKNAME}
+    # idempotent
+    assert install.issue_system_certificates(
+        runtime, SUBJECT_BASE, key_type='ec', curve=curve,
+        kra=True) == system
+
+
+@pytest.mark.ldapserver
+@pytest.mark.parametrize('kwargs, message', [
+    ({'key_type': 'ml-dsa'}, 'RSA or EC'),
+    ({'key_type': 'dsa'}, 'unsupported key type'),
+    ({'key_type': 'ec', 'curve': 'P-192'}, 'curve'),
+    ({'key_size': 1024}, 'RSA key size'),
+    # every profile caps RSA at 4096 bits (keyParameters)
+    ({'key_size': 8192}, 'profile caOCSPCert does not accept the RSA-8192'),
+    # the EC OCSP and audit keys would be accepted; the RSA-only
+    # subsystem key is checked before the OCSP key is generated
+    ({'key_type': 'ec', 'curve': 'P-256', 'key_size': 8192},
+     'profile caSubsystemCert does not accept the RSA-8192'),
+])
+def test_system_certificates_checked_before_any_key(
+        ipaca_conn, ipaca_config_factory, ca_keypair_factory, kwargs,
+        message):
+    """CRYPTO-3: unsupported parameters raise CAValueError before a key
+    is generated or a request is stored."""
+    ca = ca_keypair_factory('ec', curve='secp256r1')
+    runtime, token = system_runtime(ipaca_conn, ipaca_config_factory, ca)
+    with pytest.raises(errors.CAValueError, match=message):
+        install.issue_system_certificates(runtime, SUBJECT_BASE, kra=True,
+                                          **kwargs)
+    assert_untouched(token)
+    assert runtime.repositories.requests.find(size=10) == []
+
+
+@pytest.mark.ldapserver
+def test_system_certificates_follow_the_stored_profile(
+        ipaca_conn, ipaca_config_factory, ca_keypair_factory, ca_tmpdir):
+    """CRYPTO-3: the key constraints of the stored profiles are checked
+    for every certificate before the first key is generated."""
+    with open(os.path.join(NG_PROFILE_DIR, 'caSignedLogCert.cfg')) as f:
+        text = f.read()
+    prefix = 'policyset.caLogSigningSet.3.constraint.params.'
+    assert prefix + 'keyType=-\n' in text
+    text = text.replace(prefix + 'keyType=-\n', prefix + 'keyType=EC\n')
+    text = text.replace(
+        prefix + 'keyParameters=1024,2048,3072,4096,nistp256,nistp521\n',
+        prefix + 'keyParameters=nistp521\n')
+    with open(os.path.join(ca_tmpdir, 'caSignedLogCert.cfg'), 'w') as f:
+        f.write(text)
+    ca = ca_keypair_factory('ec', curve='secp256r1')
+    runtime, token = system_runtime(
+        ipaca_conn, ipaca_config_factory, ca,
+        profile_ids=[p for p in SYSTEM_PROFILE_IDS
+                     if p != 'caSignedLogCert'])
+    install.import_profiles(runtime, ca_tmpdir, None)
+    # caOCSPCert (first) accepts P-256, caSignedLogCert (third) does not
+    with pytest.raises(errors.CAValueError,
+                       match='caSignedLogCert does not accept the EC P-256'):
+        install.issue_system_certificates(runtime, SUBJECT_BASE,
+                                          key_type='ec', curve='P-256')
+    assert_untouched(token)
+    system = install.issue_system_certificates(
+        runtime, SUBJECT_BASE, key_type='ec', curve='P-521')
+    audit = crypto_x509.load_der_x509_certificate(
+        system[constants.CA_AUDIT_SIGNING_NICKNAME])
+    assert audit.public_key().curve.name == 'secp521r1'
+
+
+@pytest.mark.ldapserver
+def test_system_certificates_existing_keys(ipaca_conn, ipaca_config_factory,
+                                           ca_keypair_factory):
+    """CRYPTO-3: a key without certificate is reused only with the
+    planned type; an EC subsystem key (left by an earlier build) is
+    refused before another key is generated."""
+    ca = ca_keypair_factory('ec', curve='secp256r1')
+    runtime, token = system_runtime(ipaca_conn, ipaca_config_factory, ca)
+    token.generate_key_pair(constants.SUBSYSTEM_NICKNAME, 'EC',
+                            curve='P-256', extractable=True)
+    with pytest.raises(errors.CAValueError,
+                       match="'subsystemCert cert-pki-ca' exists without "
+                             "certificate with type EC, not RSA"):
+        install.issue_system_certificates(runtime, SUBJECT_BASE,
+                                          key_type='ec')
+    assert token.list_private_keys() == sorted(
+        [constants.CA_SIGNING_NICKNAME, constants.SUBSYSTEM_NICKNAME])
+    token.delete_private_key(constants.SUBSYSTEM_NICKNAME)
+    # an interrupted run left an RSA-3072 OCSP key: it is reused
+    ocsp_key = token.generate_key_pair(constants.OCSP_SIGNING_NICKNAME,
+                                       'RSA', key_size=3072,
+                                       extractable=True)
+    system = install.issue_system_certificates(runtime, SUBJECT_BASE)
+    ocsp = crypto_x509.load_der_x509_certificate(
+        system[constants.OCSP_SIGNING_NICKNAME])
+    assert _public_spki(ocsp.public_key()) == _public_spki(
+        ocsp_key.public_key)
+    subsystem = crypto_x509.load_der_x509_certificate(
+        system[constants.SUBSYSTEM_NICKNAME])
+    assert subsystem.public_key().key_size == 2048
+
+
+@pytest.mark.ldapserver
+def test_system_certificates_discard_key_of_failed_issuance(
+        ipaca_conn, ipaca_config_factory, ca_keypair_factory, monkeypatch):
+    """CRYPTO-3: a key generated for a certificate that cannot be issued
+    is deleted; the certificates issued before it are kept and reused."""
+    ca = ca_keypair_factory('ec', curve='secp256r1')
+    runtime, token = system_runtime(ipaca_conn, ipaca_config_factory, ca)
+    engine = runtime.ca
+    issue_direct = engine.issue_direct
+
+    def failing(profile_id, csr, **kwargs):
+        if profile_id == constants.PROFILE_SUBSYSTEM_CERT:
+            raise errors.PolicyRejected('injected failure')
+        return issue_direct(profile_id, csr, **kwargs)
+
+    monkeypatch.setattr(engine, 'issue_direct', failing)
+    with pytest.raises(errors.PolicyRejected, match='injected failure'):
+        install.issue_system_certificates(runtime, SUBJECT_BASE,
+                                          key_type='ec')
+    assert token.list_private_keys() == sorted(
+        [constants.CA_SIGNING_NICKNAME, constants.OCSP_SIGNING_NICKNAME])
+    ocsp_der = token.get_certificate(constants.OCSP_SIGNING_NICKNAME)
+    with pytest.raises(errors.KeyNotFound):
+        token.get_certificate(constants.SUBSYSTEM_NICKNAME)
+    monkeypatch.undo()
+    system = install.issue_system_certificates(runtime, SUBJECT_BASE,
+                                               key_type='ec')
+    assert system[constants.OCSP_SIGNING_NICKNAME] == ocsp_der
+    assert token.list_private_keys() == sorted(
+        [constants.CA_SIGNING_NICKNAME] +
+        [n for n, _p, _c in install.CA_SYSTEM_CERTS])

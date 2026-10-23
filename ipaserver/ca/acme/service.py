@@ -23,7 +23,12 @@ Behaviour compared with Dogtag (all RFC 8555 conformant):
 
 * challenge validation is synchronous; the response already carries
   ``valid`` or ``invalid`` (D-CA-21); a process-local guard keeps one
-  validation per challenge at a time;
+  validation per challenge at a time, and at most ``[acme]
+  max_concurrent_validations`` run at once per process (each holds a
+  request thread for up to the validator timeout); a challenge POST
+  beyond that is ``rateLimited`` with ``Retry-After`` and the challenge
+  stays ``pending`` (Dogtag validates in an unbounded background thread
+  per challenge);
 * every authorization has its own token; wildcard authorizations offer
   only ``dns-01`` (RFC 8555 8.3);
 * identifiers are lower-cased and de-duplicated; ``notBefore``/
@@ -72,6 +77,7 @@ from ipaserver.ca.profile.context import AuthToken
 from ipaserver.ca.storage.acme import (
     ACMEAccountRecord, ACMEAuthorizationRecord, ACMEChallengeRecord,
     ACMEOrderRecord)
+from ipaserver.ca.x509 import algorithms
 from ipaserver.ca.x509 import csr as csr_mod
 from ipaserver.ca.x509 import names
 
@@ -418,6 +424,15 @@ class ACMEService:
             seconds=int(acme.valid_authorization_retention))
         self.order_retention = datetime.timedelta(
             seconds=int(acme.order_retention))
+        # validation runs in the request thread (D-CA-21): bound how many
+        # threads of this process it may hold (design 10.6)
+        self.max_concurrent_validations = int(
+            acme.max_concurrent_validations)
+        self._validation_slots = threading.BoundedSemaphore(
+            self.max_concurrent_validations)
+        # a slot is held for about the longer validator timeout at most
+        self.validation_retry_after = max(int(acme.http01_timeout),
+                                          int(acme.dns01_timeout))
         self._nonce_store = nonce_store
         self._nonces = None
         self._validators = dict(validators or {})
@@ -1220,8 +1235,10 @@ class ACMEService:
         if missing:
             raise errors.BadCSR("Missing DNS names from order: %s"
                                 % ', '.join(sorted(missing)))
+        # compared as keys: the CSR may encode the account key otherwise
+        # (RSA without NULL parameters, a compressed EC point)
         account_spki = _spki_der(protocol.jwk_public_key(jwk))
-        if hmac.compare_digest(account_spki, info.spki):
+        if algorithms.same_public_key(account_spki, info.spki):
             raise errors.BadCSR("The certificate key must differ from the "
                                 "account key")
         return info
@@ -1307,7 +1324,9 @@ class ACMEService:
         """``chall/<id>``: owner only; run the validator, update state.
 
         An empty payload (POST-as-GET) only reads the challenge; a JSON
-        object (``{}``) asks for validation (RFC 8555 7.5.1).
+        object (``{}``) asks for validation (RFC 8555 7.5.1), which is
+        ``rateLimited`` while ``[acme] max_concurrent_validations``
+        validations run in this process.
         """
         return self._run('chall', self._challenge_resource, jws,
                          challenge_id)
@@ -1336,21 +1355,41 @@ class ACMEService:
                 challenge.challenge_type != constants.ACME_CHALLENGE_DNS01:
             raise errors.Malformed("A wildcard identifier can only be "
                                    "validated with dns-01")
-        if not self._claim('challenge', challenge.id):
-            return self._json(
-                200, self._challenge_json(challenge, _STATUS_PROCESSING),
-                [protocol.retry_after_header(PROCESSING_RETRY_AFTER)],
-                links=links)
+        # a validation slot first: when none is free nothing has touched
+        # the challenge yet, it stays pending and the client retries
+        if not self._validation_slots.acquire(blocking=False):
+            return self._validation_rate_limited(challenge)
         try:
-            self._process_challenge(account, authz, challenge, jwk)
+            if not self._claim('challenge', challenge.id):
+                return self._json(
+                    200, self._challenge_json(challenge, _STATUS_PROCESSING),
+                    [protocol.retry_after_header(PROCESSING_RETRY_AFTER)],
+                    links=links)
+            try:
+                self._process_challenge(account, authz, challenge, jwk)
+            finally:
+                self._release('challenge', challenge.id)
         finally:
-            self._release('challenge', challenge.id)
+            self._validation_slots.release()
         headers = []
         if challenge.status == _STATUS_PROCESSING:
             headers.append(protocol.retry_after_header(
                 PROCESSING_RETRY_AFTER))
         return self._json(200, self._challenge_json(challenge), headers,
                           links=links)
+
+    def _validation_rate_limited(self, challenge):
+        """``rateLimited`` (429, RFC 8555 6.6) with ``Retry-After``: every
+        validation slot of this process is taken. The challenge is left
+        ``pending`` and unchanged."""
+        logger.warning("ACME chall: %d validations in progress, challenge "
+                       "%s rate limited", self.max_concurrent_validations,
+                       challenge.id)
+        response = self._problem(errors.RateLimited(
+            "Too many challenge validations in progress, retry later"))
+        response.headers.append(protocol.retry_after_header(
+            self.validation_retry_after))
+        return response
 
     def _run_validator(self, authz, challenge, jwk):
         from ipaserver.ca.acme import validators as validators_mod

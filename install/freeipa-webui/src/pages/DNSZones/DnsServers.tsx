@@ -74,7 +74,7 @@ const DnsServers = () => {
   const dnsServersResponse = useDnsServersFindQuery({
     searchValue,
     pkeyOnly: true,
-    sizeLimit: 100,
+    sizeLimit: 0, // all entries (paginated client side)
     version: apiVersion,
   });
 

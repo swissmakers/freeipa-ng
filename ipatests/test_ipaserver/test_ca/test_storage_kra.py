@@ -17,7 +17,7 @@ from ipaserver.ca.clock import FixedClock
 from ipaserver.ca.storage.base import RawEntry
 from ipaserver.ca.storage.kra import KeyRecord, KeyRepository
 from ipatests.test_ipaserver.test_ca.ldapserver import (  # noqa: F401
-    golden_records, ipaca_config_factory, record_zone,
+    golden_records, ipaca_config_factory, ldap_modifies, record_zone,
     strip_operational)
 
 UTC = datetime.timezone.utc
@@ -133,6 +133,32 @@ def test_find_and_status(keys, clock, ldap_server):
     # Dogtag stores any status value; readers report it
     keys.set_status(first.key_id, 'bogus')
     assert keys.get(first.key_id).status == 'bogus'
+
+
+@pytest.mark.ldapserver
+def test_status_compare_and_swap_and_delete(keys, ldap_modifies):
+    """``set_status(expected=)`` changes only the expected status and
+    converges with a MOD_REPLACE (``status`` is multi-valued, design
+    13.4); ``delete`` removes a withdrawn archival record (SEC2-4)."""
+    record = _archive(keys, 'ipa:/users/admin/cas')
+    keys.set_status(record.key_id, 'inactive', expected='active')
+    assert keys.get(record.key_id).status == 'inactive'
+    swap, replace = [m for _dn, m in ldap_modifies[-2:]]
+    assert (ldap.MOD_DELETE, 'status', [b'active']) in swap
+    assert (ldap.MOD_ADD, 'status', [b'inactive']) in swap
+    assert replace == [(ldap.MOD_REPLACE, 'status', [b'inactive'])]
+    with pytest.raises(errors.ConcurrentModification):
+        keys.set_status(record.key_id, 'active', expected='active')
+    assert keys.get(record.key_id).status == 'inactive'
+    with pytest.raises(errors.CAValueError):
+        keys.set_status(record.key_id, 'active', expected='')
+    keys.delete(record.key_id)
+    with pytest.raises(errors.EntryNotFound):
+        keys.get(record.key_id)
+    with pytest.raises(errors.EntryNotFound):
+        keys.delete(record.key_id)
+    with pytest.raises(errors.EntryNotFound):
+        keys.set_status(record.key_id, 'active', expected='inactive')
 
 
 @pytest.mark.ldapserver

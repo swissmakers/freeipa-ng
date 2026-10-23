@@ -150,6 +150,15 @@ def test_archive_list_retrieve(env, api):
                   % (segment, body['keyId']),
         'clientKeyID': CLIENT_KEY_ID, 'status': 'active',
         'ownerName': 'ipakra'}
+    # the owner filter is "owner" (KeyResource/KeyServlet, oracle);
+    # "ownerName" is no parameter and is ignored
+    everything = env.call('GET', '/kra/%s/agent/keys' % api).json()['total']
+    assert everything >= 1
+    for query, total in (('owner=nobody', 0), ('owner=ipakra', everything),
+                         ('ownerName=nobody', everything)):
+        response = env.call('GET', '/kra/%s/agent/keys' % api, query=query)
+        assert response.status == 200, response
+        assert response.json()['total'] == total, query
     # duplicate active archival refused (GOLD/rest/kra/15)
     response = env.call('POST', '/kra/%s/agent/keyrequests' % api,
                         json_body=archival_body(env, plaintext))
@@ -183,6 +192,11 @@ def test_archive_list_retrieve(env, api):
     assert env.call('GET', path).json()['status'] == 'inactive'
     response = env.call('POST', path, query='status=bogus')
     web.assert_error(response, 400, BADREQ, 'Invalid key status: bogus')
+    # an existing key without status
+    for query in ('', 'status='):
+        response = env.call('POST', path, query=query)
+        web.assert_error(response, 400, BADREQ, 'Missing key status')
+    assert env.call('GET', path).json()['status'] == 'inactive'
     events = {r[0] for r in env.audit.records}
     assert {'SECURITY_DATA_ARCHIVAL_REQUEST',
             'SECURITY_DATA_RECOVERY_REQUEST', 'KEY_STATUS_CHANGE'} <= events
@@ -256,17 +270,32 @@ def test_kra_request_validation(env):
                         json_body=request)
     web.assert_error(response, 400, BADREQ,
                      'Invalid base64 in wrappedPrivateData')
+    # oracle: a KRA without realms answers every realm like this
     response = env.call('GET', '/kra/v2/agent/keys', query='realm=x')
-    web.assert_error(response, 400, BADREQ, 'Realms are not supported')
+    web.assert_error(response, 400, BADREQ, 'Unknown realm: Realm not found')
+    request = archival_body(env, b'x')
+    request['Attributes']['Attribute'].append({'name': 'realm',
+                                               'value': 'R1'})
+    response = env.call('POST', '/kra/rest/agent/keyrequests',
+                        json_body=request)
+    web.assert_error(response, 400, BADREQ, 'Unknown realm: R1')
     response = env.call('GET', '/kra/v2/agent/keys/notakey')
     web.assert_error(response, 400, BADREQ, 'Id not valid: notakey')
-    response = env.call('POST', '/kra/v2/agent/keys/0x10')
-    web.assert_error(response, 400, BADREQ, 'Missing key status')
+    # oracle (KeyProcessor.retrieveKey), also without ClassName
+    for body in ({'ClassName': constants.CLASS_KEY_RECOVERY_REQUEST,
+                  'Attributes': {'Attribute': []}}, {}):
+        response = env.call('POST', '/kra/v2/agent/keys/retrieve',
+                            json_body=body)
+        web.assert_error(response, 400, BADREQ,
+                         'Missing recovery request ID and key ID')
+    # recovery requests are ephemeral: Dogtag's unknown-request answer
     response = env.call('POST', '/kra/v2/agent/keys/retrieve',
                         json_body={'ClassName':
                                    constants.CLASS_KEY_RECOVERY_REQUEST,
-                                   'Attributes': {'Attribute': []}})
-    web.assert_error(response, 400, BADREQ, 'Missing key ID')
+                                   'Attributes': {'Attribute': [
+                                       {'name': 'requestId',
+                                        'value': '0x1f'}]}})
+    web.assert_error(response, 400, BADREQ, 'Request not found: 31')
     # garbage session key: uniform failure, no oracle (design 10.5)
     request = archival_body(env, b'x', client_key_id='ipa:/shared/bad')
     request['Attributes']['Attribute'][3]['value'] = kra_sup.b64(
@@ -274,6 +303,41 @@ def test_kra_request_validation(env):
     response = env.call('POST', '/kra/rest/agent/keyrequests',
                         json_body=request)
     web.assert_error(response, 400, BADREQ, 'Unable to unwrap session key')
+
+
+@pytest.mark.parametrize('api', ['v2', 'rest'])
+@pytest.mark.parametrize('query', ['', 'status=', 'status=bogus'])
+def test_modify_status_of_unknown_key_like_the_oracle(env, api, query):
+    """``modifyKeyStatus`` reads the record before it looks at the
+    status: an unknown key is a 404 also without a status (oracle
+    ``POST /kra/v2/agent/keys/0x7fffffff`` with an empty body)."""
+    for raw, decimal in (('0x7fffffff', '2147483647'), ('16', '16'),
+                         ('0', '0')):
+        response = env.call('POST', '/kra/%s/agent/keys/%s' % (api, raw),
+                            query=query, body=b'',
+                            content_type='application/json')
+        web.assert_error(response, 404, KEYNF, 'key not found to modify',
+                         [('KeyId', decimal)])
+
+
+@pytest.mark.parametrize('method,path', [
+    ('GET', '/kra/rest/agent/keys/xyz'),
+    ('GET', '/kra/v1/agent/keys/0x1g'),
+    ('POST', '/kra/rest/agent/keys/xyz'),
+    ('GET', '/kra/rest/agent/keyrequests/xyz'),
+    ('POST', '/kra/rest/agent/keyrequests/xyz/approve'),
+])
+def test_v1_bad_path_ids_like_the_oracle(env, method, path):
+    """v1 ``@PathParam KeyId|RequestId``: a failed conversion is a 404
+    with an empty body (RESTEasy, oracle ``/kra/rest/agent/keys/xyz``);
+    v2 keeps ``Id not valid: <raw>`` (design 9.5)."""
+    response = env.call(method, path, query='status=active')
+    assert response.status == 404, response
+    assert response.body == b''
+    raw = path.split('/')[5]
+    v2 = env.call(method, path.replace('/rest/', '/v2/').replace(
+        '/v1/', '/v2/'), query='status=active')
+    web.assert_error(v2, 400, BADREQ, 'Id not valid: %s' % raw)
 
 
 def test_kra_body_limit(env):

@@ -23,7 +23,7 @@ from ipaserver.ca.profile._base import (
     SYNTAX_CERT_REQUEST, SYNTAX_CERT_REQUEST_TYPE, SYNTAX_STRING,
     descriptor)
 from ipaserver.ca.profile.defaults import (
-    PopulateError, REQ_EXTENSIONS, REQ_KEY, REQ_SUBJECT_NAME)
+    PopulateError, REQ_EXTENSIONS, REQ_KEY, REQ_SUBJECT_NAME, canonical_key)
 from ipaserver.ca.x509 import csr as csr_mod
 from ipaserver.ca.x509 import names
 
@@ -236,10 +236,18 @@ def fill_pkcs10(ctx, info):
     Writes ``req_key``, ``req_subject_name``, ``req_subject_name.cn`` (the
     **last** CN, the name the IPA framework authorised, design 10.4),
     ``req_subject_name.uid``, ``req_extensions`` and the template key.
+
+    Like Dogtag (``new CertificateX509Key(key).encode()``) ``req_key`` and
+    the template key are the JSS encoding of the request key
+    (:func:`~ipaserver.ca.profile.defaults.canonical_key`: an RSA key
+    without NULL parameters gains them); ``ctx.csr`` keeps the request as
+    submitted, its signature was verified over those bytes.
     """
     ctx.csr = info
     ext = ctx.request_ext
-    ext.set_bytes(REQ_KEY, info.spki)
+    # parse_csr validated the SubjectPublicKeyInfo
+    spki = canonical_key(info.spki)
+    ext.set_bytes(REQ_KEY, spki)
     ext.set_bytes(REQ_SUBJECT_NAME, info.subject)
     cns = list(info.common_names)
     if cns and cns[-1]:
@@ -254,7 +262,7 @@ def fill_pkcs10(ctx, info):
     ext_ders = [_ext.extension_der(e.oid, e.critical, e.value)
                 for e in info.extensions]
     ext.set_bytes(REQ_EXTENSIONS, codec.request_extensions_to_db(ext_ders))
-    ctx.certinfo.public_key_info = info.spki
+    ctx.certinfo.public_key_info = spki
 
 
 def _first_uid(subject):

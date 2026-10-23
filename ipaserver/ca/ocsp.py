@@ -18,7 +18,8 @@ Reproduces ``OCSPServlet.process`` (request decoding),
   algorithm, mismatch or unsupported hash -> ``unknown``; record
   ``VALID`` -> ``good``; ``REVOKED``/``REVOKED_EXPIRED`` -> ``revoked``
   with ``revocationTime = revokedOn`` and no reason; anything else, a
-  missing record or an LDAP error -> ``unknown``.
+  missing record, a serial outside 1..2**160-1 (not looked up) or an
+  LDAP error -> ``unknown``.
 * No ``nextUpdate`` unless configured, the request nonce extension is
   copied verbatim, ``producedAt = thisUpdate = now``.
 * Malformed requests get a ``malformedRequest`` OCSPResponse (Dogtag:
@@ -44,6 +45,7 @@ from ipaserver.ca import codec
 from ipaserver.ca import constants
 from ipaserver.ca import errors
 from ipaserver.ca.storage.cache import TTLCache
+from ipaserver.ca.storage.certs import MAX_SERIAL
 from ipaserver.ca.x509 import algorithms
 from ipaserver.ca.x509 import ocsp as x509_ocsp
 
@@ -280,7 +282,16 @@ class OCSPResponder:
             self.runtime.clock.now()).replace(microsecond=0)
 
     def _lookup(self, serial):
-        """Record of *serial* or None; storage errors propagate."""
+        """Record of *serial* or None; storage errors propagate.
+
+        A serial no certificate can carry (outside 1..2**160-1: zero,
+        negative or oversized CertID INTEGERs) has no record and is not
+        looked up; the CertID is answered ``unknown`` like Dogtag does
+        (oracle: serials -1, 0, 2**160 and a 200-octet INTEGER).
+        """
+        if not 0 < serial <= MAX_SERIAL:
+            logger.debug("OCSP: CertID serial out of range, no record")
+            return None
         try:
             return self.runtime.repositories.certs.get(serial)
         except errors.EntryNotFound:

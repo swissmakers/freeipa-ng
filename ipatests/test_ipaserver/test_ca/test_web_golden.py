@@ -17,8 +17,8 @@ Documented deviations are normalised per case only:
   (D-CA-24);
 * 204 responses carry no ``Content-Type``; authentication failures are
   plain text instead of Tomcat's HTML page (D-CA-23);
-* profile listings are sorted by id (Dogtag: hash order) and only
-  profiles ng can load are listed;
+* profile listings list only the profiles ng can load (in Dogtag's
+  order, the directory's entry order);
 * ``ready`` is false for authorities whose key is not in the test token.
 """
 
@@ -270,7 +270,7 @@ def test_replay_authorities(golden_env, name):
 
 @pytest.mark.parametrize('name', [
     'profiles/01-list-default.json', 'profiles/02-list-start0-size100.json',
-    'profiles/30-v1-list.json',
+    'profiles/03-list-start20-size20.json', 'profiles/30-v1-list.json',
 ])
 def test_replay_profile_listing(golden_env, name):
     response, exchange = replay(golden_env, name)
@@ -292,15 +292,17 @@ def test_replay_profile_listing(golden_env, name):
         if profile_id in theirs:
             assert entry == theirs[profile_id]
             compared += 1
-    assert compared >= len(ours) - 2
-    assert len(ours) == min(len(golden['entries']), body['total'])
+    assert compared == len(ours) == len(golden['entries'])
     # every stored profile can be loaded by ng: the LDIF was captured
     # after the REST phase, when the time-zone probe had added tzProbe7d
     records, total = golden_env.runtime.profiles.list(size=1000)
     assert total == body['total'] == golden['total'] + 1
     assert 'tzProbe7d' in [r.profile_id for r in records]
-    ids = [e['profileId'] for e in body['entries']]
-    assert ids == sorted(ids)
+    # Dogtag pages the profiles in LDAP load order, so each page lists
+    # the same profiles as the oracle's (W2-1: the unmodified IPA
+    # 4.13.4 certprofile-find shows only the default first page)
+    assert [e['profileId'] for e in body['entries']] == \
+        [e['profileId'] for e in golden['entries']]
 
 
 def test_replay_profile_json(golden_env):

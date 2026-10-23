@@ -318,10 +318,12 @@ class ProfileEngine:
 
     def list(self, start=0, size=20, visible=None, enabled=None,
              enabled_by=None):
-        """Return ``(records, total)`` sorted by profile id.
+        """Return ``(records, total)`` in the repository's directory order.
 
-        Filters reproduce ``ProfileBase.listProfiles``; profiles whose
-        text cannot be parsed are skipped (Dogtag cannot load them).
+        Dogtag pages its profiles in LDAP load order, and the order
+        decides which profiles the first page shows. Filters reproduce
+        ``ProfileBase.listProfiles``; profiles whose text cannot be
+        parsed are skipped (Dogtag cannot load them).
         """
         for value, what in ((start, 'start'), (size, 'size')):
             if isinstance(value, bool) or not isinstance(value, int) or \

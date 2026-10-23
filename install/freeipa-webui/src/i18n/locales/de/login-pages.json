@@ -1,0 +1,159 @@
+{
+  "browserSetup": {
+    "chrome": {
+      "advanced": "Klicken Sie auf <em>Erweiterte Einstellungen anzeigen</em>, um weitere Optionen anzuzeigen, und klicken Sie dann unter HTTPS/SSL auf <em>Zertifikate verwalten</em>.",
+      "authorities": "Klicken Sie im Register «Zertifizierungsstellen» unten auf <em>Importieren</em>.",
+      "chromium": "Hinweis: Verwenden Sie für Chromium <code>/etc/chromium/policies/managed/</code> anstelle von <code>/etc/opt/chrome/policies/managed/</code> in den beiden SPNEGO-Schritten oben.",
+      "download": "Laden Sie das <ca>CA-Zertifikat</ca> herunter. Ist der Rechner auch ein IdM-Client, finden Sie das Zertifikat alternativ unter <code>/etc/ipa/ca.crt</code>.",
+      "heading": "Chrome",
+      "importHeading": "CA-Zertifikat importieren",
+      "intro": "Sie können Chrome so einrichten, dass es Kerberos für Single Sign-on verwendet. Die folgende Anleitung zeigt, wie Ihr Webbrowser Ihre Kerberos-Anmeldedaten an das zuständige Key Distribution Center sendet, was Single Sign-on ermöglicht.",
+      "mkdir": "Stellen Sie sicher, dass das benötigte Verzeichnis existiert:",
+      "policyFile": "Erstellen Sie die Datei <code>/etc/opt/chrome/policies/managed/mydomain.json</code>, die nur der Systemadministrator bzw. root schreiben darf, mit folgender Zeile:",
+      "select": "Wählen Sie die CA-Zertifikatsdatei aus, die Sie im ersten Schritt heruntergeladen haben.",
+      "settings": "Klicken Sie auf die Menüschaltfläche mit dem Tooltip <em>Google Chrome anpassen und einstellen</em>, standardmässig oben rechts in Chrome, und dann auf <em>Einstellungen</em>.",
+      "spnegoHeading": "SPNEGO (Simple and Protected GSSAPI Negotiation Mechanism) aktivieren, um die Kerberos-Authentifizierung in Chrome zu verwenden"
+    },
+    "firefox": {
+      "aboutConfig": "Geben Sie in der Adressleiste von Firefox <code>about:config</code> ein, um die aktuellen Konfigurationsoptionen anzuzeigen.",
+      "back": "Kehren Sie zur <login>Web-UI</login> zurück.",
+      "domain": "Geben Sie den Namen der Domäne ein, bei der Sie sich authentifizieren möchten, zum Beispiel <code>.example.com</code>.",
+      "filter": "Geben Sie im Suchfeld <code>negotiate</code> ein, um die Liste der Optionen einzuschränken.",
+      "heading": "Firefox",
+      "importCa": "Importieren Sie das <ca>Zertifikat der Zertifizierungsstelle</ca>.",
+      "intro": "Sie können Firefox so einrichten, dass es Kerberos für Single Sign-on verwendet. Die folgende Anleitung zeigt, wie Ihr Webbrowser Ihre Kerberos-Anmeldedaten an das zuständige Key Distribution Center sendet, was Single Sign-on ermöglicht.",
+      "trustedUris": "Doppelklicken Sie auf den Eintrag <code>network.negotiate-auth.trusted-uris</code>, um den Dialog zur Eingabe des Werts zu öffnen."
+    },
+    "ie": {
+      "addDomain": "Fügen Sie Ihre Domäne der Liste hinzu.",
+      "advanced": "Klicken Sie auf <em>Erweitert</em>.",
+      "automaticLogon": "Wählen Sie <em>Automatische Anmeldung nur in der Intranetzone</em>.",
+      "customLevel": "Klicken Sie auf <em>Stufe anpassen</em>.",
+      "done": "<strong>Fertig.</strong>",
+      "heading": "Internet Explorer",
+      "localIntranet": "Klicken Sie auf <em>Lokales Intranet</em>.",
+      "login": "<strong>Melden Sie sich mit einem Konto Ihres Kerberos-Realms (administrative Domäne) am Windows-Rechner an.</strong>",
+      "options": "<strong>Klicken Sie im Internet Explorer auf Extras und dann auf Internetoptionen.</strong>",
+      "security": "Klicken Sie auf das Register <em>Sicherheit</em>.",
+      "sites": "Klicken Sie auf <em>Sites</em>.",
+      "ticket": "Sobald Sie sich mit Ihrem Kerberos-Schlüssel am Arbeitsplatzrechner anmelden können, können Sie dieses Ticket im Internet Explorer verwenden.",
+      "visit": "Öffnen Sie mit dem Internet Explorer eine Website mit Kerberos-Anmeldung (die URL muss den vollqualifizierten Domänennamen enthalten).",
+      "warning": "<strong>Warnung:</strong> Internet Explorer wird nicht mehr unterstützt."
+    },
+    "showLess": "Weniger anzeigen",
+    "showMore": "Mehr anzeigen",
+    "title": "Kerberos-Einrichtung des Browsers"
+  },
+  "fields": {
+    "capsLock": "Die Feststelltaste ist aktiviert.",
+    "currentPassword": "Aktuelles Passwort",
+    "firstOtp": "Erstes OTP",
+    "hidePassword": "Passwort verbergen",
+    "newPassword": "Neues Passwort",
+    "otp": "OTP",
+    "otpLong": "Einmalpasswort",
+    "password": "Passwort",
+    "passwordOrOtp": "Passwort oder Passwort + Einmalpasswort",
+    "passwordsMustMatch": "Die Passwörter müssen übereinstimmen.",
+    "secondOtp": "Zweites OTP",
+    "showPassword": "Passwort anzeigen",
+    "tokenId": "Token-ID",
+    "username": "Benutzername",
+    "verifyPassword": "Passwort bestätigen"
+  },
+  "layout": {
+    "browserSetup": "Kerberos-Einrichtung des Browsers",
+    "classicUi": "Klassische Web-UI",
+    "language": "Sprache",
+    "website": "Projekt-Website"
+  },
+  "login": {
+    "certificateLogin": "Mit Zertifikat anmelden",
+    "errors": {
+      "accountDisabled": "Ihr Konto ist deaktiviert. Wenden Sie sich an den Administrator.",
+      "certificate": "Die Authentifizierung mit dem persönlichen Zertifikat ist fehlgeschlagen.",
+      "denied": "Anmeldung verweigert. Prüfen Sie den Benutzernamen.",
+      "invalidPassword": "Der eingegebene Benutzername oder das Passwort ist falsch.",
+      "kerberos": "Die Kerberos-Authentifizierung ist fehlgeschlagen.",
+      "kerberosHint": "Stellen Sie sicher, dass Sie gültige Kerberos-Tickets haben (erhältlich mit kinit) und den <link>Browser richtig eingerichtet</link> haben.",
+      "metadata": "Sie sind angemeldet, aber die Benutzerdaten konnten nicht geladen werden. Versuchen Sie es erneut.",
+      "network": "Der Server ist nicht erreichbar. Versuchen Sie es später erneut.",
+      "passwordRequired": "Geben Sie das Passwort ein.",
+      "principalExpired": "Der eingegebene Kerberos-Principal ist abgelaufen.",
+      "sessionDenied": "Ihre Anmeldedaten sind gültig, aber der Server akzeptiert diese Identität nicht. Benutzer einer vertrauenswürdigen Domäne benötigen eine ID-Überschreibung in der Default Trust View.",
+      "unknown": "Die Anmeldung ist aus unbekanntem Grund fehlgeschlagen.",
+      "userLocked": "Das eingegebene Benutzerkonto ist gesperrt.",
+      "usernameRequired": "Geben Sie den Benutzernamen ein."
+    },
+    "help": {
+      "certificate": "Für die Anmeldung mit <strong>Zertifikat</strong> benötigen Sie ein gültiges persönliches Zertifikat. Klicken Sie dann auf «Mit Zertifikat anmelden».",
+      "kerberos": "Für die Anmeldung mit <strong>Kerberos</strong> benötigen Sie gültige Tickets (erhältlich mit kinit) und einen <link>richtig eingerichteten Browser</link>. Lassen Sie die Felder leer und klicken Sie auf «Anmelden».",
+      "password": "Für die Anmeldung mit <strong>Benutzername und Passwort</strong> geben Sie diese in die Felder ein und klicken auf «Anmelden»."
+    },
+    "notices": {
+      "migrated": "Die Passwortmigration war erfolgreich. Sie können sich jetzt anmelden.",
+      "otpSynced": "Das OTP-Token wurde synchronisiert.",
+      "passwordChanged": "Passwort geändert. Melden Sie sich mit dem neuen Passwort an.",
+      "passwordChangedOtp": "Passwort geändert. Melden Sie sich mit dem neuen Passwort und einem neuen Einmalpasswort an."
+    },
+    "otherOptions": "Weitere Anmeldeoptionen",
+    "submit": "Anmelden",
+    "subtitle": "Geben Sie Ihre Anmeldedaten ein.",
+    "syncOtp": "OTP-Token synchronisieren",
+    "title": "Bei Ihrem Konto anmelden"
+  },
+  "migration": {
+    "errors": {
+      "failed": "Die Passwortmigration war nicht erfolgreich.",
+      "invalidPassword": "Der eingegebene Benutzername oder das Passwort ist falsch.",
+      "network": "Der Server ist nicht erreichbar. Versuchen Sie es später erneut.",
+      "server": "Bei Ihrer Anfrage ist ein Problem aufgetreten. Versuchen Sie es später erneut."
+    },
+    "info": "Wenn Ihr Administrator Sie hierher geschickt hat, werden Ihre persönlichen Daten in eine neue Identitätsverwaltung (IPA) übernommen.",
+    "instructions": "Geben Sie Ihre Anmeldedaten in das Formular ein, um den Vorgang abzuschliessen. Nach der erfolgreichen Anmeldung wird Ihr Kerberos-Konto aktiviert.",
+    "loginNow": "Jetzt anmelden",
+    "redirecting": "Sie werden gleich zur Anmeldeseite weitergeleitet.",
+    "submit": "Migrieren",
+    "subtitle": "Geben Sie das Passwort Ihres bisherigen Kontos ein.",
+    "success": "Die Passwortmigration war erfolgreich",
+    "title": "Passwortmigration"
+  },
+  "reset": {
+    "errors": {
+      "failed": "Das Passwort konnte nicht geändert werden.",
+      "invalidPassword": "Das aktuelle Passwort oder der Benutzername ist falsch.",
+      "network": "Der Server ist nicht erreichbar. Versuchen Sie es später erneut.",
+      "policy": "Die Passwortrichtlinie hat das neue Passwort abgelehnt."
+    },
+    "expired": "Ihr Passwort ist abgelaufen. Bitte geben Sie ein neues Passwort ein.",
+    "otpInfo": "<strong>OTP (Einmalpasswort):</strong> leer lassen, wenn Sie keine OTP-Token für die Anmeldung verwenden.",
+    "otpNoLogin": "Ein Einmalpasswort kann nur einmal verwendet werden: Melden Sie sich nach der Änderung mit einem neuen an.",
+    "reset": "Passwort zurücksetzen",
+    "resetAndLogin": "Passwort zurücksetzen und anmelden",
+    "subtitle": "Ändern Sie das Passwort Ihres Kontos.",
+    "subtitleExpired": "Ihr Passwort ist abgelaufen.",
+    "title": "Passwort zurücksetzen"
+  },
+  "syncOtp": {
+    "errors": {
+      "failed": "Das Token konnte nicht synchronisiert werden.",
+      "invalidCredentials": "Synchronisation abgelehnt. Benutzername, Passwort oder Token-Codes sind falsch.",
+      "network": "Der Server ist nicht erreichbar. Versuchen Sie es später erneut."
+    },
+    "otpInfo": "<strong>OTP (Einmalpasswort):</strong> Erzeugen Sie für jedes OTP-Feld einen neuen Code.",
+    "submit": "OTP-Token synchronisieren",
+    "success": "Das OTP-Token wurde synchronisiert.",
+    "title": "OTP-Token synchronisieren",
+    "tokenIdHelp": "Optional. Ohne Token-ID werden alle Token des Benutzers versucht."
+  },
+  "unauthorized": {
+    "body": "Stellen Sie sicher, dass Sie gültige Kerberos-Tickets haben (erhältlich mit <strong>kinit</strong>) und Ihr Browser richtig eingerichtet ist.",
+    "browserHeading": "Browser-Konfiguration",
+    "continue": "Weiter zur Anwendung",
+    "firstTime": "Sind Sie zum ersten Mal hier? Dann <link>richten Sie Ihren Browser ein</link>.",
+    "loggedIn": "Sie sind angemeldet.",
+    "passwordLogin": "Mit Passwort anmelden",
+    "retry": "Kerberos erneut versuchen",
+    "title": "Kerberos-Anmeldedaten konnten nicht überprüft werden"
+  }
+}

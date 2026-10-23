@@ -1,0 +1,137 @@
+{
+  "page": {
+    "title": "HBAC test",
+    "wizardNavLabel": "HBAC test steps"
+  },
+  "steps": {
+    "user": "User",
+    "targethost": "Target host",
+    "service": "Service",
+    "rules": "Rules",
+    "run": "Run test"
+  },
+  "intro": {
+    "user": "Who: select the user whose access is tested, or specify an external user (for example a user of a trusted domain).",
+    "targethost": "Accessing: select the host the user accesses, or specify an external host.",
+    "service": "Via service: select the HBAC service used for the access, or specify an external service.",
+    "rules": "Select the HBAC rules to test. Without a selection, all enabled rules are tested. The include options apply only when no rule is selected.",
+    "run": "Check the test request and run the test."
+  },
+  "search": {
+    "user": "Search users",
+    "targethost": "Search hosts",
+    "service": "Search HBAC services",
+    "rules": "Search HBAC rules"
+  },
+  "external": {
+    "user": "Specify external user",
+    "targethost": "Specify external host",
+    "service": "Specify external service",
+    "userPlaceholder": "e.g. user@ad.example.com",
+    "targethostPlaceholder": "e.g. host.example.com",
+    "servicePlaceholder": "e.g. sshd"
+  },
+  "selection": {
+    "selected": "Selected: {{value}}",
+    "selectedExternal": "Selected (external): {{value}}",
+    "nothingSelected": "Nothing selected",
+    "selectRow": "Select {{name}}",
+    "selectPage": "Select all rules on this page",
+    "rulesSelected_one": "{{count}} rule selected",
+    "rulesSelected_other": "{{count}} rules selected",
+    "clearRules": "Clear selection"
+  },
+  "columns": {
+    "uid": "User login",
+    "givenname": "First name",
+    "sn": "Last name",
+    "status": "Status",
+    "fqdn": "Host name",
+    "description": "Description",
+    "enrolled": "Enrolled",
+    "service": "Service name",
+    "rule": "Rule name",
+    "matched": "Matched"
+  },
+  "tables": {
+    "user": "Users",
+    "targethost": "Hosts",
+    "service": "HBAC services",
+    "rules": "HBAC rules",
+    "results": "Test results",
+    "loading": "Loading…",
+    "empty": "No entries found"
+  },
+  "rules": {
+    "includeEnabled": "Include enabled",
+    "includeDisabled": "Include disabled",
+    "includeEnabledHelp": "Include all enabled rules in the test (default)",
+    "includeDisabledHelp": "Include all disabled rules in the test",
+    "scopeSelected": "Selected rules: {{rules}}",
+    "scopeEnabled": "All enabled rules",
+    "scopeDisabled": "All disabled rules",
+    "scopeAll": "All enabled and disabled rules"
+  },
+  "run": {
+    "requestTitle": "Test request",
+    "notSelected": "Not selected",
+    "external": "{{value}} (external)",
+    "editStep": "Change {{step}}",
+    "runButton": "Run test",
+    "running": "Running test…",
+    "newTest": "New test",
+    "accessGranted": "Access granted",
+    "accessDenied": "Access denied",
+    "testedRequest": "User {{user}} accessing {{targethost}} via {{service}}",
+    "failed": "The test could not be run",
+    "errorRules": "Non-existent or invalid rules: {{rules}}",
+    "warningRules": "Rules with warnings: {{rules}}",
+    "serverMessage": "Server message",
+    "resultsTitle": "Rules",
+    "showMatched": "Matched",
+    "showUnmatched": "Unmatched",
+    "noRules": "No rules to show",
+    "noRulesBody": "No rule was evaluated, or the filters hide all rules.",
+    "matchedYes": "Yes",
+    "matchedNo": "No",
+    "expandRow": "Details of {{name}}",
+    "detailsColumn": "Details"
+  },
+  "details": {
+    "who": "Who",
+    "accessing": "Accessing",
+    "viaService": "Via service",
+    "anyone": "Anyone",
+    "anyHost": "Any host",
+    "anyService": "Any service",
+    "users": "Users: {{names}}",
+    "userGroups": "User groups: {{names}}",
+    "hosts": "Hosts: {{names}}",
+    "hostGroups": "Host groups: {{names}}",
+    "services": "Services: {{names}}",
+    "serviceGroups": "Service groups: {{names}}",
+    "nobody": "Nobody",
+    "noHost": "No host",
+    "noService": "No service",
+    "unavailable": "The details of this rule are not available."
+  },
+  "validation": {
+    "title": "Validation error",
+    "message": "Input form contains invalid or missing values.",
+    "missingValues": "Missing values:"
+  },
+  "pagination": {
+    "itemsPerPage": "Items per page",
+    "perPageSuffix": "per page",
+    "ofWord": "of",
+    "page": "page",
+    "pages": "pages",
+    "toFirstPage": "Go to first page",
+    "toPreviousPage": "Go to previous page",
+    "toNextPage": "Go to next page",
+    "toLastPage": "Go to last page",
+    "currentPage": "Current page",
+    "paginationLabel": "Pagination",
+    "optionsToggle": "Items per page"
+  }
+}

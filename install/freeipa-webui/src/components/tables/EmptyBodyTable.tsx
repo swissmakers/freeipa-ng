@@ -11,6 +11,8 @@ import {
 } from "@patternfly/react-core";
 // Icons
 import { SearchIcon } from "@patternfly/react-icons";
+// i18n
+import { useTranslation } from "src/i18n";
 
 interface EmptyBodyTableProps {
   colSpan?: number;
@@ -18,6 +20,7 @@ interface EmptyBodyTableProps {
 }
 
 const EmptyBodyTable = (props: EmptyBodyTableProps) => {
+  const { t } = useTranslation("common");
   return (
     <Tr>
       <Td colSpan={props.colSpan || 8}>
@@ -25,10 +28,10 @@ const EmptyBodyTable = (props: EmptyBodyTableProps) => {
           <EmptyState
             headingLevel="h2"
             icon={SearchIcon}
-            titleText="No results found"
+            titleText={t("messages.noResults")}
             variant={EmptyStateVariant.sm}
           >
-            <EmptyStateBody>Clear all filters and try again.</EmptyStateBody>
+            <EmptyStateBody>{t("messages.clearFilters")}</EmptyStateBody>
             {props.onClickFilter && (
               <EmptyStateFooter>
                 <Button
@@ -36,7 +39,7 @@ const EmptyBodyTable = (props: EmptyBodyTableProps) => {
                   variant="link"
                   onClick={props.onClickFilter}
                 >
-                  Clear all filters
+                  {t("actions.clearFilters")}
                 </Button>
               </EmptyStateFooter>
             )}

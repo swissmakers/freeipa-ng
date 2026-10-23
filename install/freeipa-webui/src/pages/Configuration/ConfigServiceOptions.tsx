@@ -1,10 +1,19 @@
 import React from "react";
 // PatternFly
-import { Form, FormGroup } from "@patternfly/react-core";
+import {
+  Form,
+  FormGroup,
+  FormHelperText,
+  HelperText,
+  HelperTextItem,
+} from "@patternfly/react-core";
 // Data types
 import { Metadata } from "src/utils/datatypes/globalDataTypes";
 // Form
 import IpaCheckboxes from "src/components/Form/IpaCheckboxes";
+import IpaTextInput from "src/components/Form/IpaTextInput";
+// i18n
+import { useTranslation } from "src/i18n";
 
 interface PropsToServiceOptions {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -15,6 +24,7 @@ interface PropsToServiceOptions {
 }
 
 const ConfigServiceOptions = (props: PropsToServiceOptions) => {
+  const { t } = useTranslation("misc-config");
   return (
     <Form className="pf-v6-u-mt-md" isHorizontal>
       <FormGroup
@@ -44,6 +54,27 @@ const ConfigServiceOptions = (props: PropsToServiceOptions) => {
           objectName="config"
           metadata={props.metadata}
         />
+      </FormGroup>
+      <FormGroup
+        label={t("config.serviceKeyTypeSize")}
+        fieldId="ipaservicekeytypesize"
+      >
+        <IpaTextInput
+          dataCy="configuration-textbox-ipaservicekeytypesize"
+          name="ipaservicekeytypesize"
+          ariaLabel={t("config.serviceKeyTypeSize")}
+          ipaObject={props.ipaObject}
+          onChange={props.recordOnChange}
+          objectName="config"
+          metadata={props.metadata}
+        />
+        <FormHelperText>
+          <HelperText>
+            <HelperTextItem>
+              {t("config.serviceKeyTypeSizeHelp")}
+            </HelperTextItem>
+          </HelperText>
+        </FormHelperText>
       </FormGroup>
     </Form>
   );

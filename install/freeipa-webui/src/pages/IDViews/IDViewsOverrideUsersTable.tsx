@@ -1,6 +1,8 @@
 import React, { useEffect } from "react";
 // PatternFly
 import { Td, Th, Tr } from "@patternfly/react-table";
+// React Router
+import { Link } from "react-router";
 // Tables
 import TableLayout from "../../components/layouts/TableLayout";
 // Data types
@@ -9,6 +11,9 @@ import { IDViewOverrideUser } from "src/utils/datatypes/globalDataTypes";
 import SkeletonOnTableLayout from "../../components/layouts/Skeleton/SkeletonOnTableLayout";
 // Hooks
 import useShifting from "src/hooks/useShifting";
+// Utils
+import { idOverridePath } from "src/utils/idOverrideUtils";
+import { ipaPrimaryKey } from "src/utils/selectedPerPage";
 
 interface IDViewsOverrideData {
   isSelectable: (view: IDViewOverrideUser) => boolean;
@@ -30,6 +35,8 @@ interface PaginationData {
 }
 
 interface PropsToTable {
+  /** ID view of the overrides (for the links to the override details). */
+  idView: string;
   elementsList: IDViewOverrideUser[];
   shownElementsList: IDViewOverrideUser[];
   showTableRows: boolean;
@@ -103,7 +110,17 @@ const IDViewsOverrideUsersTable = (props: PropsToTable) => {
           isDisabled: !props.overrideEntryData.isSelectable(user),
         }}
       />
-      <Td dataLabel={userColumnNames.ipaanchoruuid}>{user.ipaanchoruuid}</Td>
+      <Td dataLabel={userColumnNames.ipaanchoruuid}>
+        <Link
+          to={idOverridePath(
+            props.idView,
+            ipaPrimaryKey(user.ipaanchoruuid),
+            "user"
+          )}
+        >
+          {user.ipaanchoruuid}
+        </Link>
+      </Td>
       <Td dataLabel={userColumnNames.uid}>{user.uid}</Td>
       <Td dataLabel={userColumnNames.uidnumber}>{user.uidnumber}</Td>
       <Td dataLabel={userColumnNames.homedirectory}>{user.homedirectory}</Td>

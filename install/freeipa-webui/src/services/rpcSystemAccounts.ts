@@ -70,7 +70,6 @@ const extendedApi = api.injectEndpoints({
             [searchValue],
             {
               version: API_VERSION_BACKUP,
-              sizelimit: 100,
               all: true,
             },
           ],

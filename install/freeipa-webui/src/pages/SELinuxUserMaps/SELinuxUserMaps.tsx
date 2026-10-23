@@ -20,7 +20,7 @@ import useApiError from "src/hooks/useApiError";
 import useContextualHelpTopic from "src/hooks/useContextualHelpTopic";
 import { toggleHelpPanel } from "src/store/Global/contextual-help-slice";
 // Redux
-import { useAppSelector, useAppDispatch } from "src/store/hooks";
+import { useAppDispatch } from "src/store/hooks";
 // RPC
 import { useGetSelinuxUserMapsFullDataQuery } from "src/services/rpcSelinuxUserMaps";
 // Utils
@@ -31,7 +31,6 @@ import {
   ipaPrimaryKey,
 } from "src/utils/selectedPerPage";
 // React router
-import { useNavigate } from "react-router";
 // Components
 import ToolbarLayout, {
   ToolbarItem,
@@ -48,10 +47,11 @@ import BulkSelectorPrep from "src/components/BulkSelectorPrep";
 import AddSelinuxUserMapModal from "src/components/modals/SelinuxUserMapModals/AddSelinuxUserMapModal";
 import DeleteSelinuxUserMapsModal from "src/components/modals/SelinuxUserMapModals/DeleteSelinuxUserMapsModal";
 import EnableDisableSelinuxUserMapsModal from "src/components/modals/SelinuxUserMapModals/EnableDisableSelinuxUserMapsModal";
+// i18n
+import { useTranslation } from "src/i18n";
 
 const SELinuxUserMaps = () => {
-  const navigate = useNavigate();
-
+  const { t } = useTranslation("automount-selinux");
   // Contextual help panel
 
   const dispatch = useAppDispatch();
@@ -60,10 +60,6 @@ const SELinuxUserMaps = () => {
   useUpdateRoute({
     pathname: "selinux-user-maps",
   });
-
-  const apiVersion = useAppSelector(
-    (state) => state.global.environment.api_version
-  ) as string;
 
   const { page, perPage, searchValue } = useListPageSearchParams();
 
@@ -74,8 +70,7 @@ const SELinuxUserMaps = () => {
 
   const mapsResponse = useGetSelinuxUserMapsFullDataQuery({
     searchValue,
-    apiVersion,
-    sizelimit: 100,
+    sizelimit: 0, // all entries (paginated client side)
     startIdx: firstIdx,
     stopIdx: lastIdx,
   });
@@ -84,7 +79,9 @@ const SELinuxUserMaps = () => {
 
   React.useEffect(() => {
     if (mapsResponse.isFetching) {
-      globalErrors.clear();
+      // clear() always sets a new list: only call it when there is
+      // something to clear, or the page re-renders in a loop while fetching
+      if (globalErrors.getAll().length > 0) globalErrors.clear();
       return;
     }
 
@@ -93,10 +90,19 @@ const SELinuxUserMaps = () => {
       mapsResponse.isError &&
       mapsResponse.error !== undefined
     ) {
-      navigate("/login");
-      window.location.reload();
+      // Expired sessions are handled by the central baseQuery (login
+      // dialog + retry); anything else is shown as an error.
+      if (
+        globalErrors.get("error-loading-data")?.error !== mapsResponse.error
+      ) {
+        globalErrors.addError(
+          mapsResponse.error,
+          t("selinux.list.loadError"),
+          "error-loading-data"
+        );
+      }
     }
-  }, [mapsResponse, navigate, globalErrors]);
+  }, [mapsResponse, globalErrors]);
 
   const selinuxUserMaps = React.useMemo(() => {
     if (mapsResponse.isSuccess && mapsResponse.data && data !== undefined) {
@@ -206,7 +212,12 @@ const SELinuxUserMaps = () => {
     setShowEnableDisableModal(true);
   };
 
-  const columnNames = ["Rule name", "SELinux User", "Status", "Description"];
+  const columnNames = [
+    t("selinux.fields.cn"),
+    t("selinux.fields.ipaselinuxuser"),
+    t("common:labels.status"),
+    t("common:labels.description"),
+  ];
   const keyNames = ["cn", "ipaselinuxuser", "ipaenabledflag", "description"];
 
   const toolbarItems: ToolbarItem[] = [
@@ -230,8 +241,8 @@ const SELinuxUserMaps = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search SELinux user maps"
-          placeholder="Search"
+          ariaLabel={t("selinux.list.searchLabel")}
+          placeholder={t("common:actions.search")}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -249,7 +260,7 @@ const SELinuxUserMaps = () => {
           onClickHandler={refreshData}
           isDisabled={isFetching}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -261,7 +272,7 @@ const SELinuxUserMaps = () => {
           dataCy="selinux-user-maps-button-delete"
           onClickHandler={() => setShowDeleteModal(true)}
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -273,7 +284,7 @@ const SELinuxUserMaps = () => {
           dataCy="selinux-user-maps-button-add"
           onClickHandler={() => setShowAddModal(true)}
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -285,7 +296,7 @@ const SELinuxUserMaps = () => {
           onClickHandler={onDisableOperation}
           dataCy="selinux-user-maps-button-disable"
         >
-          Disable
+          {t("common:actions.disable")}
         </SecondaryButton>
       ),
     },
@@ -297,7 +308,7 @@ const SELinuxUserMaps = () => {
           onClickHandler={onEnableOperation}
           dataCy="selinux-user-maps-button-enable"
         >
-          Enable
+          {t("common:actions.enable")}
         </SecondaryButton>
       ),
     },
@@ -309,7 +320,7 @@ const SELinuxUserMaps = () => {
       key: 9,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("shared.help")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -333,9 +344,9 @@ const SELinuxUserMaps = () => {
       <div>
         <PageSection hasBodyWrapper={false}>
           <TitleLayout
-            id="SELinux user maps title"
+            id="selinux-user-maps-title"
             headingLevel="h1"
-            text="SELinux user maps"
+            text={t("selinux.list.title")}
           />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>
@@ -352,7 +363,7 @@ const SELinuxUserMaps = () => {
                     <GlobalErrors errors={globalErrors.getAll()} />
                   ) : (
                     <MainTable
-                      tableTitle="SELinux user maps table"
+                      tableTitle={t("selinux.list.tableLabel")}
                       shownElementsList={selinuxUserMaps}
                       pk="cn"
                       keyNames={keyNames}
@@ -360,7 +371,7 @@ const SELinuxUserMaps = () => {
                       hasCheckboxes={true}
                       pathname="selinux-user-maps"
                       showTableRows={!isFetching}
-                      showLink={false}
+                      showLink={true}
                       elementsData={{
                         isElementSelectable: isSelinuxUserMapSelectable,
                         selectedElements,
@@ -408,8 +419,6 @@ const SELinuxUserMaps = () => {
           onClose={() => setShowDeleteModal(false)}
           elementsToDelete={selectedElements}
           clearSelectedElements={() => setSelectedElements([])}
-          columnNames={columnNames}
-          keyNames={keyNames}
           onRefresh={refreshData}
           updateIsDeleteButtonDisabled={setIsDeleteButtonDisabled}
           updateIsDeletion={setIsDeletion}

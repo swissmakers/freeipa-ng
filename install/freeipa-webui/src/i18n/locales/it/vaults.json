@@ -1,0 +1,262 @@
+{
+  "types": {
+    "standard": "Standard",
+    "symmetric": "Simmetrico",
+    "asymmetric": "Asimmetrico"
+  },
+  "containerKinds": {
+    "user": "Utente",
+    "service": "Servizio",
+    "shared": "Condiviso"
+  },
+  "containerLabel": {
+    "own": "I miei vault",
+    "shared": "Vault condivisi",
+    "user": "Utente {{name}}",
+    "service": "Servizio {{name}}"
+  },
+  "fields": {
+    "cn": "Nome del vault",
+    "container": "Contenitore di vault",
+    "containerType": "Contenitore di vault",
+    "description": "Descrizione",
+    "type": "Tipo di vault",
+    "username": "Utente",
+    "service": "Servizio",
+    "salt": "Salt",
+    "publicKey": "Chiave pubblica",
+    "password": "Password del vault",
+    "passwordVerify": "Conferma password"
+  },
+  "list": {
+    "searchAria": "Cerca vault",
+    "tableAria": "Tabella {{title}}",
+    "select": "Seleziona",
+    "selectAll": "Seleziona tutti i vault di questa pagina",
+    "selectRow": "Seleziona {{name}}",
+    "emptyTitle": "Nessun vault trovato",
+    "emptyBody": "Non ci sono ancora vault qui, oppure nessuno corrisponde alla ricerca.",
+    "moreActions": "Altre azioni",
+    "containerAction": "Contenitore di vault"
+  },
+  "add": {
+    "title": "Aggiungi vault",
+    "usernameHint": "Lasciare vuoto per creare il vault nel proprio contenitore.",
+    "nameInvalid": "Usare solo lettere, cifre, «_», «.» e «-».",
+    "success": "Vault «{{name}}» aggiunto",
+    "initialArchiveFailed": "Il vault è stato aggiunto, ma non è stato possibile salvare il suo segreto iniziale vuoto: {{error}}",
+    "typeInfo": {
+      "standard": "I vault standard sono protetti solo dal server: gli amministratori con accesso al KRA possono leggerne il contenuto.",
+      "symmetric": "Il segreto viene cifrato nel browser con una chiave derivata dalla password del vault. La password non viene mai inviata al server e non può essere recuperata.",
+      "asymmetric": "Il segreto viene cifrato nel browser con questa chiave pubblica. Solo chi possiede la chiave privata può leggerlo."
+    }
+  },
+  "delete": {
+    "title": "Elimina vault",
+    "question_one": "Eliminare davvero questo vault?",
+    "question_other": "Eliminare davvero questi {{count}} vault?",
+    "secretWarning": "Anche i segreti che contengono vengono eliminati.",
+    "tableAria": "Vault da eliminare",
+    "success_one": "{{count}} vault eliminato",
+    "success_other": "{{count}} vault eliminati"
+  },
+  "details": {
+    "titlePrefix": "Vault:",
+    "tabsAria": "Dettagli del vault",
+    "notFound": "Vault «{{name}}» non trovato",
+    "tabs": {
+      "settings": "Impostazioni",
+      "members": "Membri",
+      "owners": "Proprietari",
+      "secret": "Segreto"
+    }
+  },
+  "settings": {
+    "saved": "Vault «{{name}}» modificato",
+    "saltHint": "Quando si cambia la password del vault viene impostato un nuovo salt.",
+    "publicKeyHint": "Usare «Cambia coppia di chiavi» per sostituire la chiave; il segreto viene salvato di nuovo con la nuova chiave."
+  },
+  "members": {
+    "kinds": {
+      "user": "Utente",
+      "group": "Gruppo di utenti",
+      "service": "Servizio"
+    },
+    "tabs": {
+      "user": "Utenti",
+      "group": "Gruppi di utenti",
+      "service": "Servizi"
+    },
+    "relationsTitle": {
+      "member": "Membri",
+      "owner": "Proprietari"
+    },
+    "search": {
+      "user": "Cerca utenti",
+      "group": "Cerca gruppi di utenti",
+      "service": "Cerca servizi"
+    },
+    "tableAria": {
+      "member": "Membri: {{kinds}}",
+      "owner": "Proprietari: {{kinds}}"
+    },
+    "selectAll": "Seleziona tutte le voci di questa pagina",
+    "empty": {
+      "user": "Nessun utente",
+      "group": "Nessun gruppo di utenti",
+      "service": "Nessun servizio"
+    },
+    "available": {
+      "user": "Utenti disponibili",
+      "group": "Gruppi di utenti disponibili",
+      "service": "Servizi disponibili"
+    },
+    "chosen": {
+      "user": "Utenti da aggiungere",
+      "group": "Gruppi di utenti da aggiungere",
+      "service": "Servizi da aggiungere"
+    },
+    "addTitle": {
+      "member": {
+        "user": "Aggiungi utenti ai membri di {{name}}",
+        "group": "Aggiungi gruppi di utenti ai membri di {{name}}",
+        "service": "Aggiungi servizi ai membri di {{name}}"
+      },
+      "owner": {
+        "user": "Aggiungi utenti ai proprietari di {{name}}",
+        "group": "Aggiungi gruppi di utenti ai proprietari di {{name}}",
+        "service": "Aggiungi servizi ai proprietari di {{name}}"
+      }
+    },
+    "removeTitle": {
+      "member": {
+        "user": "Rimuovi utenti dai membri di {{name}}",
+        "group": "Rimuovi gruppi di utenti dai membri di {{name}}",
+        "service": "Rimuovi servizi dai membri di {{name}}"
+      },
+      "owner": {
+        "user": "Rimuovi utenti dai proprietari di {{name}}",
+        "group": "Rimuovi gruppi di utenti dai proprietari di {{name}}",
+        "service": "Rimuovi servizi dai proprietari di {{name}}"
+      }
+    },
+    "removeQuestion": "Rimuovere davvero le voci seguenti?",
+    "added_one": "{{count}} voce aggiunta",
+    "added_other": "{{count}} voci aggiunte",
+    "removed_one": "{{count}} voce rimossa",
+    "removed_other": "{{count}} voci rimosse",
+    "failed": "Non modificato: {{items}}"
+  },
+  "dualList": {
+    "searchAria": "Cerca voci disponibili",
+    "searchPlaceholder": "Cerca",
+    "status": "{{selected}} di {{total}} selezionati",
+    "addSelected": "Aggiungi selezionati",
+    "addAll": "Aggiungi tutti",
+    "removeAll": "Rimuovi tutti",
+    "removeSelected": "Rimuovi selezionati"
+  },
+  "principalInput": {
+    "clear": "Cancella",
+    "noResults": "Nessuna voce corrispondente"
+  },
+  "keyInput": {
+    "loadFile": "Carica da file",
+    "fileTooLarge": "Il file è troppo grande per una chiave.",
+    "fileReadFailed": "Impossibile leggere il file.",
+    "privateHint": "La chiave privata viene usata solo in questo browser e non viene inviata al server."
+  },
+  "secret": {
+    "typeInfo": {
+      "standard": "Vault standard: il segreto è protetto solo dal server. Gli amministratori con accesso al KRA possono leggerlo.",
+      "symmetric": "Vault simmetrico: il segreto viene cifrato in questo browser con una chiave derivata dalla password del vault. La password non lascia mai il browser.",
+      "asymmetric": "Vault asimmetrico: il segreto viene cifrato in questo browser con la chiave pubblica del vault. Per recuperarlo serve la chiave privata, usata solo in questo browser."
+    },
+    "transportInfo": "I dati scambiati con il KRA sono inoltre cifrati con una chiave di sessione monouso per il certificato di trasporto del KRA. I segreti sono compatibili con ipa vault-archive e ipa vault-retrieve.",
+    "archiveTitle": "Salva un segreto",
+    "retrieveTitle": "Recupera il segreto",
+    "source": "Origine",
+    "sourceText": "Testo",
+    "sourceFile": "File",
+    "data": "Segreto",
+    "file": "File",
+    "chooseFile": "Scegli file",
+    "noFile": "Nessun file scelto",
+    "fileChosen": "{{name}} ({{size}} byte)",
+    "archivePasswordHint": "Se il vault contiene già un segreto, la password viene verificata con questo.",
+    "archive": "Archivia",
+    "retrieve": "Recupera",
+    "archived": "Segreto salvato nel vault «{{name}}»",
+    "confirmTitle": "Sostituire il segreto?",
+    "confirmBody": "Il segreto attuale del vault «{{name}}» viene sostituito e non potrà essere ripristinato.",
+    "privateKey": "Chiave privata",
+    "retrieved": "Segreto recuperato",
+    "empty": "Il vault contiene un segreto vuoto.",
+    "binary": "Dati binari ({{size}} byte). Scaricali per usarli.",
+    "noData": "Questo vault non contiene ancora alcun segreto.",
+    "copied": "Segreto copiato negli appunti",
+    "hide": "Nascondi"
+  },
+  "changeKey": {
+    "passwordAction": "Cambia password",
+    "keyAction": "Cambia coppia di chiavi",
+    "passwordTitle": "Cambia la password del vault {{name}}",
+    "keyTitle": "Cambia la coppia di chiavi del vault {{name}}",
+    "oldPassword": "Password attuale",
+    "newPassword": "Nuova password",
+    "oldPrivateKey": "Chiave privata attuale",
+    "newPublicKey": "Nuova chiave pubblica",
+    "discardPassword": "Non conosco la password attuale",
+    "discardKey": "Non ho la chiave privata attuale",
+    "discardHint": "Il segreto salvato viene allora sostituito da uno vuoto.",
+    "submit": "Cambia",
+    "passwordChanged": "Password del vault cambiata",
+    "keyChanged": "Coppia di chiavi del vault cambiata"
+  },
+  "container": {
+    "titlePrefix": "Contenitore di vault:",
+    "tabsAria": "Dettagli del contenitore di vault",
+    "tabs": {
+      "vaults": "Vault"
+    },
+    "vaultsAria": "Vault di {{name}}",
+    "missingTitle": "Questo contenitore non esiste ancora",
+    "missingBody": "Un contenitore di vault viene creato insieme al suo primo vault.",
+    "delete": "Elimina contenitore",
+    "deleteTitle": "Elimina contenitore di vault",
+    "deleteQuestion": "Eliminare davvero il contenitore di vault «{{name}}»? Si possono eliminare solo contenitori vuoti.",
+    "deleted": "Contenitore di vault «{{name}}» eliminato"
+  },
+  "config": {
+    "kraStatus": "Key Recovery Authority",
+    "kraEnabled": "Attivato",
+    "kraDisabled": "Non attivato",
+    "unknown": "Sconosciuto",
+    "kraServers": "Server KRA IPA",
+    "wrappingAlgorithms": "Algoritmi di cifratura del trasporto",
+    "defaultAlgorithm": "{{name}} (predefinito)",
+    "transportCert": "Certificato di trasporto",
+    "copied": "Certificato di trasporto copiato negli appunti"
+  },
+  "errors": {
+    "loadFailed": "Impossibile caricare i dati",
+    "kraDisabledTitle": "I vault non sono disponibili",
+    "kraDisabled": "La Key Recovery Authority (KRA) non è attivata su nessun server IPA.",
+    "passwordMismatch": "Le password non corrispondono."
+  },
+  "crypto": {
+    "noWebCrypto": "Questo browser non mette a disposizione WebCrypto qui (è necessaria una connessione HTTPS sicura). Usare invece ipa vault-archive e ipa vault-retrieve.",
+    "invalidCertificate": "Impossibile leggere il certificato di trasporto del KRA.",
+    "unsupportedKey": "La chiave di trasporto del KRA non è supportata (è richiesta una chiave RSA di almeno 2048 bit).",
+    "invalidPublicKey": "Non è una chiave pubblica RSA valida in formato PEM (almeno 2048 bit).",
+    "privateKeyGiven": "Questa è una chiave privata. Inserire la chiave pubblica; la chiave privata non deve mai essere salvata sul server.",
+    "invalidPrivateKey": "Non è una chiave privata RSA valida in formato PEM.",
+    "encryptedPrivateKey": "Le chiavi private cifrate non sono supportate. Decifrare prima la chiave o usare ipa vault-retrieve.",
+    "invalidCredentials": "Credenziali non valide: la password o la chiave privata non corrisponde a questo vault.",
+    "invalidData": "Impossibile decodificare i dati ricevuti dal KRA.",
+    "dataTooLarge": "Il segreto supera 1 MiB, la dimensione massima dei vault.",
+    "unsupportedWrapping": "Il server non supporta la cifratura di trasporto AES necessaria al browser. Usare lo strumento da riga di comando ipa.",
+    "missingSalt": "Il vault non ha un salt. Usare lo strumento da riga di comando ipa per questo vault.",
+    "missingPublicKey": "Il vault non ha una chiave pubblica. Usare lo strumento da riga di comando ipa per questo vault."
+  }
+}

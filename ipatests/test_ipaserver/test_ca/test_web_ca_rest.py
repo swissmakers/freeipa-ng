@@ -397,6 +397,12 @@ def test_pending_review_approve(env, make_csr):
     golden = web.golden_exchange('certrequests/21-agent-review-pending.json')[
         'response']['body']
     assert list(body) == list(golden)
+    # v1 looks the request up first (404 for unknown ids), then reviews
+    v1_review = env.call('GET', '/ca/rest/agent/certrequests/0x%x'
+                         % request_id)
+    assert v1_review.status == 200, v1_review
+    assert list(v1_review.json()) == list(golden)
+    assert v1_review.json()['requestId'] == body['requestId']
     assert body['requestId'] == '0x%x' % request_id
     assert body['requestStatus'] == 'pending'
     assert body['requestCreationTime'].endswith('UTC 2026')
@@ -407,7 +413,9 @@ def test_pending_review_approve(env, make_csr):
                        query='requestState=pending').json()
     assert ['0x%x' % request_id] == [e['requestID']
                                      for e in listing['entries']]
-    assert 'total' not in listing
+    # oracle: v2 CertRequestInfos carry "total" too ({"total": 178, ...})
+    assert listing['total'] == 1
+    assert list(listing) == ['total', 'entries']
     v1 = env.call('GET', '/ca/rest/agent/certrequests',
                   query='requestState=pending&pageSize=5').json()
     assert v1['total'] == 1
@@ -702,7 +710,167 @@ def test_issuer_dn_enrollment(env, make_csr):
     response = enroll(env, make_csr, query='issuer-dn=CN%3DNone%2CO%3DX')
     web.assert_error(response, 404, NOTFOUND, 'CA not found: CN=None,O=X')
     response = enroll(env, make_csr, query='issuer-dn=CN%3DNone&issuer-id=x')
-    web.assert_error(response, 400, BADREQ)
+    web.assert_error(response, 400, BADREQ,
+                     'Cannot provide both issuer ID and issuer DN')
+
+
+# Answers of the oracle to requests the golden captures do not contain
+# (dogtag1, Dogtag 11.9, queried with the RA certificate, 2026-10-23).
+
+def test_enrollment_parameter_errors_like_the_oracle(env, make_csr):
+    response = enroll(env, make_csr, query='issuer-dn=garbage')
+    web.assert_error(response, 400, BADREQ, 'Invalid DN: garbage')
+    # a present but empty parameter counts (Dogtag tests != null)
+    response = enroll(env, make_csr, query='issuer-id=')
+    web.assert_error(response, 400, BADREQ, 'Invalid authority ID: ')
+    response = enroll(env, make_csr, query='issuer-id=&issuer-dn=')
+    web.assert_error(response, 400, BADREQ,
+                     'Cannot provide both issuer ID and issuer DN')
+    response = env.call('POST', '/ca/v2/certrequests', json_body={})
+    web.assert_error(response, 400, BADREQ,
+                     'Bad request data: Profile null Not Found')
+    # Dogtag fails with an HTML 500 here; ng sends the message it means
+    for body in (b'', b'null'):
+        response = env.call('POST', '/ca/v2/certrequests', body=body,
+                            content_type='application/json')
+        web.assert_error(response, 400, BADREQ,
+                         'Unable to create enrollment request: Missing '
+                         'input data')
+
+
+def test_not_found_attributes_are_decimal(env):
+    """``CertNotFoundException(CertId)``/``RequestNotFoundException``
+    carry ``id.toString()`` (decimal) also for hex paths (oracle)."""
+    cert_not_found = 'com.netscape.certsrv.cert.CertNotFoundException'
+    request_not_found = \
+        'com.netscape.certsrv.request.RequestNotFoundException'
+    for method, path, body in (
+            ('GET', '/ca/v2/certs/0x1f', None),
+            ('GET', '/ca/v2/agent/certs/0x1f', None),
+            ('POST', '/ca/v2/agent/certs/0x1f/unrevoke', None),
+            ('POST', '/ca/v2/agent/certs/0x1f/revoke',
+             {'Reason': 'Superseded'}),
+            ('GET', '/ca/rest/certs/0x1f', None)):
+        response = env.call(method, path, json_body=body)
+        web.assert_error(response, 404, cert_not_found,
+                         'Certificate ID 0x1f not found', [('certId', '31')])
+    web.assert_error(env.call('GET', '/ca/v2/certs/0'), 404, cert_not_found,
+                     'Certificate ID 0x0 not found', [('certId', '0')])
+    for method, path in (('GET', '/ca/v2/certrequests/0x1f'),
+                         ('POST', '/ca/v2/agent/certrequests/0x1f/approve'),
+                         ('POST', '/ca/v2/agent/certrequests/31/reject'),
+                         ('POST', '/ca/v2/agent/certrequests/31/update')):
+        response = env.call(method, path, json_body={})
+        web.assert_error(response, 404, request_not_found,
+                         'Request ID 0x1f not found', [('requestId', '31')])
+    response = env.call('POST', '/ca/v2/agent/certrequests/0/approve',
+                        json_body={})
+    web.assert_error(response, 404, request_not_found,
+                     'Request ID 0x0 not found', [('requestId', '0')])
+    # v2 review of any unknown id, 0 included, is the generic 500
+    for request_id in ('0', '31'):
+        response = env.call('GET', '/ca/v2/agent/certrequests/'
+                            + request_id)
+        web.assert_error(response, 500, PKIEXC, 'Unable to review cert '
+                         'request: error retrieving the request')
+
+
+def test_v1_review_of_unknown_request_like_the_oracle(env):
+    """v1 ``AgentCertRequestService.reviewRequest`` throws
+    ``RequestNotFoundException`` (404) where the v2 servlet answers 500
+    (oracle: ``/ca/rest/agent/certrequests/31``, ``/0x7fffffff``, ``/0``).
+    """
+    request_not_found = \
+        'com.netscape.certsrv.request.RequestNotFoundException'
+    for segment in ('rest', 'v1'):
+        for raw, hex_id, decimal in (
+                ('31', '0x1f', '31'), ('0x1f', '0x1f', '31'),
+                ('0x7fffffff', '0x7fffffff', '2147483647'),
+                ('0', '0x0', '0'),
+                ('0x%x' % (1 << 127), '0x%x' % (1 << 127),
+                 str(1 << 127))):
+            response = env.call('GET', '/ca/%s/agent/certrequests/%s'
+                                % (segment, raw))
+            web.assert_error(response, 404, request_not_found,
+                             'Request ID %s not found' % hex_id,
+                             [('requestId', decimal)])
+
+
+def test_agent_request_paths_reject_bad_ids_like_the_oracle(env, make_csr):
+    """``AgentCertRequestServlet``: ``Invalid request ID: <raw>``."""
+    for method, path in (('GET', '/ca/v2/agent/certrequests/xyz'),
+                         ('GET', '/ca/v2/agent/certrequests/0X1g'),
+                         ('POST', '/ca/v2/agent/certrequests/xyz/approve'),
+                         ('POST', '/ca/v2/agent/certrequests/xyz/update')):
+        response = env.call(method, path, json_body={})
+        web.assert_error(response, 400, BADREQ, 'Invalid request ID: %s'
+                         % path.split('/')[5])
+    # the non-agent resource keeps CertRequestServlet's text (golden 30)
+    web.assert_error(env.call('GET', '/ca/v2/certrequests/xyz'), 400,
+                     BADREQ, 'Id not valid: xyz')
+    # an existing request: the unsupported operation is refused
+    agent2 = env.add_agent_certificate(subject='CN=agent2,O=IPA.TEST',
+                                       key=web.rsa_key(6))
+    users = env.runtime.repositories.users
+    user = users.add_user('agent2', constants.USER_TYPE_AGENT,
+                          cert_der=agent2)
+    users.add_member(constants.GROUP_REGISTRATION_MANAGER_AGENTS, user.dn)
+    response = enroll(env, make_csr, profile_id='caServerCert',
+                      cert=agent2)
+    entry = response.json()['entries'][0]
+    assert entry['requestStatus'] == 'pending'
+    response = env.call('POST', '/ca/v2/agent/certrequests/%s/assign'
+                        % entry['requestID'], json_body={})
+    web.assert_error(response, 400, BADREQ, 'Operation not supported: '
+                     'assign')
+
+
+@pytest.mark.parametrize('method,path', [
+    ('GET', '/ca/rest/agent/certrequests/0X1g'),
+    ('GET', '/ca/rest/agent/certrequests/xyz'),
+    ('POST', '/ca/rest/agent/certrequests/xyz/approve'),
+    ('POST', '/ca/rest/agent/certrequests/xyz/update'),
+    ('GET', '/ca/rest/certs/xyz'),
+    ('GET', '/ca/rest/agent/certs/xyz'),
+    ('POST', '/ca/rest/agent/certs/xyz/revoke'),
+    ('POST', '/ca/rest/agent/certs/xyz/unrevoke'),
+    ('GET', '/ca/rest/certrequests/xyz'),
+    ('GET', '/ca/v1/certs/0x1g'),
+])
+def test_v1_bad_path_ids_like_the_oracle(env, method, path):
+    """v1 path ids are ``@PathParam CertId|RequestId``: RESTEasy answers
+    a failed conversion with 404 and an empty body (oracle), not the v2
+    JSON 400 (design 9.5)."""
+    response = env.call(method, path, json_body={'Reason': 'Superseded'})
+    assert response.status == 404, response
+    assert response.body == b''
+    assert response.header('Cache-Control') == 'no-store'
+    v2 = env.call(method, path.replace('/rest/', '/v2/').replace(
+        '/v1/', '/v2/'), json_body={'Reason': 'Superseded'})
+    assert v2.status == 400 and v2.json()['ClassName'] == BADREQ
+
+
+def test_revocation_body_like_the_oracle(env, make_csr):
+    """``AgentCertServlet.revoke``: a ``null`` body is refused, ``{}``
+    is a revocation with reason Unspecified (``RevocationReason.valueOf
+    (null)``; the oracle answers ``{}`` for an unknown serial with 404)."""
+    response = env.call('POST', '/ca/v2/agent/certs/31/revoke', json_body={})
+    web.assert_error(response, 404,
+                     'com.netscape.certsrv.cert.CertNotFoundException',
+                     'Certificate ID 0x1f not found')
+    for body in (b'null', b''):
+        response = env.call('POST', '/ca/v2/agent/certs/31/revoke',
+                            body=body, content_type='application/json')
+        web.assert_error(response, 400, BADREQ,
+                         'Unable to revoke cert: invalid request')
+    serial = issued_serial(enroll(env, make_csr))
+    response = env.call('POST', '/ca/v2/agent/certs/%d/revoke' % serial,
+                        json_body={})
+    assert response.status == 200, response
+    assert response.json()['operationResult'] == 'success'
+    record = env.runtime.repositories.certs.get(serial)
+    assert record.status == constants.CERT_STATUS_REVOKED
+    assert record.revocation_reason == constants.REASON_UNSPECIFIED
 
 
 # ---------------------------------------------------------------------------
@@ -725,9 +893,12 @@ def test_security_domain(env):
     assert [h['id'] for h in hosts] == ['CA ca1.ipa.test 443']
     one = env.call('GET', '/ca/v2/securityDomain/hosts/CA ca1.ipa.test 443')
     assert one.json() == hosts[0]
-    response = env.call('GET', '/ca/v2/securityDomain/hosts/'
-                        'CA nohost.ipa.test 443')
-    web.assert_error(response, 404, NOTFOUND)
+    # oracle: unknown and malformed ids alike
+    for host_id in ('CA nohost.ipa.test 443', 'garbage', 'CA x.test 99999'):
+        response = env.call('GET', '/ca/v2/securityDomain/hosts/'
+                            + host_id)
+        web.assert_error(response, 404, NOTFOUND,
+                         'Security domain host not found: ' + host_id)
     response = env.call('DELETE', '/ca/v2/securityDomain/hosts/'
                         'kra web9.ipa.test 443')
     assert response.status == 204
@@ -837,3 +1008,63 @@ def test_internal_errors(env, monkeypatch):
     response = env.call('GET', '/ca/v2/certs/1')
     web.assert_error(response, 503, PKIEXC,
                      'Service temporarily unavailable')
+
+
+def test_list_requests_like_the_oracle(env):
+    """W2-6 (oracle ``/ca/{v2,rest}/agent/certrequests``): v2 pages the
+    directory order by offset and ignores ``maxResults``; v1 takes
+    ``start`` as the first request id of a VLV filter and returns every
+    other match up to ``maxResults``; ``total`` counts the matches;
+    ``pageSize=0`` is an empty page; unconvertible v1 parameters are
+    RESTEasy's empty 404."""
+    from ipaserver.ca.storage.requests import ExtData
+    repos = env.runtime.repositories
+    added = [(0x50, 'complete', 'enrollment'),
+             (0x10, 'pending', 'enrollment'),
+             (0x30, 'complete', 'revocation'),
+             (0x20, 'complete', 'enrollment')]
+    for request_id, state, request_type in added:
+        repos.requests.create(request_type, state, ExtData(),
+                              request_id=request_id)
+
+    def listing(api, query):
+        response = env.call('GET', '/ca/%s/agent/certrequests' % api,
+                            query=query)
+        assert response.status == 200, response
+        body = response.json()
+        assert list(body) == ['total', 'entries']
+        return [int(e['requestID'], 16) for e in body['entries']], \
+            body['total']
+
+    assert listing('v2', 'pageSize=2') == ([0x50, 0x10], 4)
+    assert listing('v2', 'pageSize=2&start=2') == ([0x30, 0x20], 4)
+    assert listing('v2', 'pageSize=2&maxResults=1') == ([0x50, 0x10], 4)
+    assert listing('v2', 'pageSize=0') == ([], 4)
+    assert listing('v2', 'pageSize=-1') == ([r[0] for r in added], 4)
+    assert listing('v2', 'requestState=COMPLETE&pageSize=1&start=1') == \
+        ([0x30], 3)
+    assert listing('rest', 'pageSize=2') == ([0x10, 0x20], 4)
+    for start in ('0x11', '17', '%200x11', '%2B17'):
+        assert listing('rest', 'pageSize=2&start=%s' % start) == \
+            ([0x20, 0x30], 4), start
+    assert listing('rest', 'start=99999999999999999999999999999999999999'
+                           '999999') == ([0x50], 4)
+    assert listing('rest', 'pageSize=0') == ([], 4)
+    assert listing('rest', 'pageSize=2&maxResults=1') == ([0x10, 0x20], 4)
+    # not a VLV filter: every match up to maxResults, start ignored
+    assert listing('rest', 'requestType=revocation&pageSize=1&start=99') \
+        == ([0x30], 1)
+    assert listing('rest', 'requestState=pending&maxResults=0') == \
+        ([0x10], 1)
+    for api in ('v2', 'rest'):
+        assert listing(api, 'requestState=bogus') == ([], 0)
+        assert listing(api, 'requestType=bogus') == ([], 0)
+    for query in ('start=abc', 'start=0X11', 'start=0x', 'pageSize=abc',
+                  'maxResults=abc', 'maxTime=1x', 'pageSize=2147483648'):
+        response = env.call('GET', '/ca/rest/agent/certrequests',
+                            query=query)
+        assert response.status == 404, (query, response)
+        assert response.body == b''
+    response = env.call('GET', '/ca/v2/agent/certrequests',
+                        query='start=abc')
+    assert response.status == 400 and response.json()['ClassName'] == BADREQ

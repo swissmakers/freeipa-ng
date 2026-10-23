@@ -33,6 +33,7 @@ import {
   AddGroupPayload,
 } from "src/services/rpcIdOverrides";
 import { EMPTY_OR_NUMBER_MESSAGE, isEmptyOrNumber } from "src/utils/utils";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface PropsToAddGroup {
   show: boolean;
@@ -45,6 +46,8 @@ interface PropsToAddGroup {
 }
 
 const AddIDOverrideGroupModal = (props: PropsToAddGroup) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   // Define 'executeCommand' to add group data to IPA server
@@ -69,9 +72,9 @@ const AddIDOverrideGroupModal = (props: PropsToAddGroup) => {
     setLoading(true);
     retrieveGroups({
       searchValue: "",
-      sizeLimit: 200,
+      sizeLimit: searchLimit.sizeLimit,
       startIdx: 0,
-      stopIdx: 199,
+      stopIdx: searchLimit.stopIdx,
       entryType: "group",
     } as GenericPayload).then((result) => {
       if (result && "data" in result) {

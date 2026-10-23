@@ -6,47 +6,47 @@ import {
   AlertGroup,
 } from "@patternfly/react-core";
 // Alerts
-import {
-  AlertInfo,
-  removeAlert,
-  removeAllAlerts,
-} from "src/store/Global/alerts-slice";
-import store from "src/store/store";
+import { removeAlert, removeAllAlerts } from "src/store/Global/alerts-slice";
 // Redux
-import { useAppSelector } from "src/store/hooks";
+import { useAppDispatch, useAppSelector } from "src/store/hooks";
+// i18n
+import { useTranslation } from "src/i18n";
 
+/**
+ * Toast area of the alerts in the store (`addAlert`). Each alert is keyed by
+ * its id, so an alert that replaced one of the same name starts a new
+ * timeout.
+ */
 const ManagedAlerts = () => {
+  const { t } = useTranslation("common");
+  const dispatch = useAppDispatch();
   const alerts = useAppSelector((state) => state.alerts);
-
-  const toAlertElements = (alerts: AlertInfo[]): JSX.Element[] => {
-    return alerts.map((alert) => (
-      <Alert
-        key={alert.name}
-        data-cy={alert.name}
-        variant={alert.variant}
-        title={alert.title}
-        role="alert"
-        timeout
-        isLiveRegion
-        onTimeout={() => store.dispatch(removeAlert({ name: alert.name }))}
-        actionClose={
-          <AlertActionCloseButton
-            data-cy={"alert-button-close"}
-            variantLabel={`${alert.variant} alert`}
-            onClose={() => store.dispatch(removeAlert({ name: alert.name }))}
-          />
-        }
-      />
-    ));
-  };
 
   return (
     <AlertGroup
       isToast
       isLiveRegion
-      onOverflowClick={() => store.dispatch(removeAllAlerts())}
+      onOverflowClick={() => dispatch(removeAllAlerts())}
     >
-      {toAlertElements(alerts)}
+      {alerts.map((alert) => (
+        <Alert
+          key={alert.id}
+          data-cy={alert.name}
+          variant={alert.variant}
+          title={alert.title}
+          role="alert"
+          timeout
+          isLiveRegion
+          onTimeout={() => dispatch(removeAlert({ name: alert.name }))}
+          actionClose={
+            <AlertActionCloseButton
+              data-cy={"alert-button-close"}
+              aria-label={t("labels.closeAlert")}
+              onClose={() => dispatch(removeAlert({ name: alert.name }))}
+            />
+          }
+        />
+      ))}
     </AlertGroup>
   );
 };

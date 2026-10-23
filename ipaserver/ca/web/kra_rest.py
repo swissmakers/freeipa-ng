@@ -33,10 +33,20 @@ ARCHIVAL_ATTRIBUTES = frozenset((
 RECOVERY_ATTRIBUTES = frozenset((
     'keyId', 'transWrappedSessionKey', 'payloadEncryptionOID',
     'payloadWrappingName', 'requestId'))
+#: ``KeyProcessor`` messages (oracle); ng has no realms, so every realm
+#: is unknown like on a Dogtag KRA without realm configuration
+MSG_UNKNOWN_REALM_LIST = 'Unknown realm: Realm not found'
+MSG_UNKNOWN_REALM = 'Unknown realm: %s'
+MSG_MISSING_KEY_ID = 'Missing recovery request ID and key ID'
+MSG_RECOVERY_REQUEST_NOT_FOUND = 'Request not found: %s'
+MSG_MISSING_KEY_STATUS = 'Missing key status'
+#: ``KeyNotFoundException`` text of ``modifyKeyStatus`` (oracle)
+MSG_KEY_NOT_FOUND_MODIFY = 'key not found to modify'
 
 
-def _key_id(raw):
-    return ser.parse_id(raw)
+def _key_id(params):
+    """Key id of the path (v1: RESTEasy 404 when malformed)."""
+    return ca_rest.path_id(params, 'key_id')
 
 
 def _key_not_found(key_id, message):
@@ -44,8 +54,9 @@ def _key_not_found(key_id, message):
                                        attributes=[('KeyId', str(key_id))])
 
 
-def _request_not_found(raw):
-    request_id = ser.parse_id(raw)
+def _request_not_found(params):
+    """``RequestNotFoundException`` of the path's key request id."""
+    request_id = ca_rest.path_id(params, 'request_id')
     return errors.RequestNotFoundException(
         'Request ID 0x%x not found' % request_id,
         attributes=[('requestId', str(request_id))])
@@ -63,13 +74,18 @@ def handle_transport_cert(runtime, request, params):
 
 
 def handle_list_keys(runtime, request, params):
-    """Row 39 (``clientKeyID``, ``status``, paging, ``ownerName``)."""
+    """Row 39 (``clientKeyID``, ``status``, paging, ``owner``).
+
+    The owner filter is the ``owner`` parameter (``KeyResource``
+    ``@QueryParam("owner")``, ``KeyServlet``; ``pki kra-key-find
+    --owner``); it matches the records' ``ownerName``.
+    """
     api = ca_rest.api_of(params)
     if request.param('realm'):
-        raise errors.BadRequestException('Realms are not supported')
+        raise errors.BadRequestException(MSG_UNKNOWN_REALM_LIST)
     client_key_id = ca_rest.text_param(request, 'clientKeyID', 1024)
     status = ca_rest.text_param(request, 'status', 64)
-    owner = ca_rest.text_param(request, 'ownerName', 255)
+    owner = ca_rest.text_param(request, 'owner', 255)
     start = ca_rest.int_param(request, 'start', 0)
     size = ca_rest.int_param(request, 'pageSize', None, minimum=1)
     if size is None:
@@ -96,7 +112,7 @@ def handle_get_key(runtime, request, params):
             raise errors.BadRequestException('Invalid client key ID')
         record = runtime.kra.get_active_key_info(client_key_id)
     else:
-        key_id = _key_id(params['key_id'])
+        key_id = _key_id(params)
         if key_id == 0:
             raise _key_not_found(key_id, 'key not found')
         record = runtime.kra.get_key_info(key_id)
@@ -105,13 +121,24 @@ def handle_get_key(runtime, request, params):
 
 
 def handle_modify_key_status(runtime, request, params):
-    """Row 41 (``?status=active|inactive``; D-CA-26 for other values)."""
-    key_id = _key_id(params['key_id'])
-    status = request.param('status')
-    if status is None or status == '':
-        raise errors.BadRequestException('Missing key status')
+    """Row 41 (``?status=active|inactive``; D-CA-26 for other values).
+
+    Like ``KeyProcessor.modifyKeyStatus`` (v2) and
+    ``KeyService.modifyKeyStatus`` (v1) the record is read before the
+    status is looked at: an unknown key is ``key not found to modify``
+    (404) also without ``status`` (oracle) or with an invalid one.
+    """
+    key_id = _key_id(params)
     if key_id == 0:
-        raise _key_not_found(key_id, 'key not found to modify')
+        raise _key_not_found(key_id, MSG_KEY_NOT_FOUND_MODIFY)
+    status = request.param('status')
+    if status not in constants.KEY_STATUSES:
+        try:
+            runtime.kra.get_key_info(key_id)
+        except errors.KeyNotFoundException:
+            raise _key_not_found(key_id, MSG_KEY_NOT_FOUND_MODIFY)
+        if status is None or status == '':
+            raise errors.BadRequestException(MSG_MISSING_KEY_STATUS)
     runtime.kra.set_key_status(key_id, status, ca_rest.agent_of(request))
     return resp.empty_response(204)
 
@@ -129,16 +156,24 @@ def handle_retrieve_key(runtime, request, params):
     Only the transport-wrapped session key path IPA uses is supported
     (no passphrase or request based recovery).
     """
+    body = request.json()
+    if isinstance(body, dict) and 'ClassName' not in body:
+        # Jackson binds the body to KeyRecoveryRequest whatever it says
+        body = dict(body, ClassName=constants.CLASS_KEY_RECOVERY_REQUEST)
     attributes = ser.parse_resource_message(
-        request.json(), constants.CLASS_KEY_RECOVERY_REQUEST)
+        body, constants.CLASS_KEY_RECOVERY_REQUEST)
     _check_attributes(attributes, RECOVERY_ATTRIBUTES, 'recovery')
     if attributes.get('requestId'):
+        # recovery requests are ephemeral: none can be found (Dogtag's
+        # answer for an unknown request)
         raise errors.BadRequestException(
-            'Recovery through key requests is not supported')
+            MSG_RECOVERY_REQUEST_NOT_FOUND
+            % ser.parse_id(attributes['requestId']))
     raw_key_id = attributes.get('keyId')
     if raw_key_id is None:
-        raise errors.BadRequestException('Missing key ID')
-    key_id = _key_id(raw_key_id)
+        raise errors.BadRequestException(MSG_MISSING_KEY_ID)
+    # a member of the body, not a path parameter: 400 on both flavours
+    key_id = ser.parse_id(raw_key_id)
     if key_id == 0:
         raise _key_not_found(key_id, 'key not found to recover')
     session_key = ser.decode_base64(attributes.get('transWrappedSessionKey'),
@@ -163,7 +198,8 @@ def handle_key_request(runtime, request, params):
         body, constants.CLASS_KEY_ARCHIVAL_REQUEST)
     _check_attributes(attributes, ARCHIVAL_ATTRIBUTES, 'archival')
     if attributes.get('realm'):
-        raise errors.BadRequestException('Realms are not supported')
+        raise errors.BadRequestException(
+            MSG_UNKNOWN_REALM % attributes['realm'][:128])
     result = runtime.kra.archive(
         attributes.get('clientKeyID'), attributes.get('dataType'),
         ser.decode_base64(attributes.get('transWrappedSessionKey'),
@@ -183,7 +219,7 @@ def handle_key_request(runtime, request, params):
 def handle_list_key_requests(runtime, request, params):
     """Row 44: no request records exist (ephemeral requests)."""
     if 'request_id' in params:
-        raise _request_not_found(params['request_id'])
+        raise _request_not_found(params)
     for name in ('start', 'pageSize', 'maxResults', 'maxTime'):
         ca_rest.int_param(request, name, None)
     return ca_rest.json_reply(runtime, {'entries': [], 'total': 0})
@@ -194,4 +230,4 @@ def handle_key_request_action(runtime, request, params):
     if params['action'] not in KEY_REQUEST_ACTIONS:
         from ipaserver.ca.web.routing import NotFound
         raise NotFound(request.path)
-    raise _request_not_found(params['request_id'])
+    raise _request_not_found(params)

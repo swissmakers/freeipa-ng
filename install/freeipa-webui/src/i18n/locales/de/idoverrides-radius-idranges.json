@@ -1,0 +1,169 @@
+{
+  "shared": {
+    "backToView": "Zurück zur ID-Ansicht {{name}}",
+    "invalidNumber": "Geben Sie eine ganze Zahl ein (0 oder grösser).",
+    "loadFailed": "{{name}} kann nicht geladen werden",
+    "loading": "Wird geladen",
+    "moreActions": "Weitere Aktionen",
+    "required": "Dieses Feld ist erforderlich.",
+    "saving": "Wird gespeichert",
+    "settingsTab": "Einstellungen",
+    "tabsLabel": "Bereiche von {{name}}",
+    "working": "In Bearbeitung"
+  },
+  "overrideFields": {
+    "cn": "Gruppenname",
+    "description": "Beschreibung",
+    "gecos": "GECOS",
+    "gidnumber": "GID",
+    "homedirectory": "Home-Verzeichnis",
+    "loginshell": "Login-Shell",
+    "uid": "Benutzer-Login",
+    "uidnumber": "UID"
+  },
+  "overrideUser": {
+    "anchorLabel": "Zu überschreibender Benutzer",
+    "deleteQuestion": "Die ID-Überschreibung des Benutzers «{{name}}» in der ID-Ansicht «{{view}}» löschen?",
+    "deleteTitle": "Benutzer-ID-Überschreibung löschen",
+    "deleted": "Benutzer-ID-Überschreibung «{{name}}» gelöscht",
+    "notFoundBody": "Die ID-Ansicht «{{view}}» enthält keine Überschreibung des Benutzers «{{name}}».",
+    "notFoundTitle": "Benutzer-ID-Überschreibung nicht gefunden",
+    "saved": "Benutzer-ID-Überschreibung «{{name}}» geändert",
+    "titlePrefix": "Benutzer-ID-Überschreibung:"
+  },
+  "overrideGroup": {
+    "anchorLabel": "Zu überschreibende Gruppe",
+    "deleteQuestion": "Die ID-Überschreibung der Gruppe «{{name}}» in der ID-Ansicht «{{view}}» löschen?",
+    "deleteTitle": "Gruppen-ID-Überschreibung löschen",
+    "deleted": "Gruppen-ID-Überschreibung «{{name}}» gelöscht",
+    "notFoundBody": "Die ID-Ansicht «{{view}}» enthält keine Überschreibung der Gruppe «{{name}}».",
+    "notFoundTitle": "Gruppen-ID-Überschreibung nicht gefunden",
+    "saved": "Gruppen-ID-Überschreibung «{{name}}» geändert",
+    "titlePrefix": "Gruppen-ID-Überschreibung:"
+  },
+  "sshKeys": {
+    "add": "Schlüssel hinzufügen",
+    "addTitle": "Öffentlichen SSH-Schlüssel hinzufügen",
+    "empty": "Keine öffentlichen SSH-Schlüssel",
+    "keyLabel": "Öffentlicher SSH-Schlüssel",
+    "label": "Öffentliche SSH-Schlüssel",
+    "notSaved": "Nicht gespeichert",
+    "remove": "Entfernen",
+    "removeKeyLabel": "Öffentlichen SSH-Schlüssel {{index}} entfernen",
+    "set": "Übernehmen",
+    "show": "Schlüssel anzeigen",
+    "showKeyLabel": "Öffentlichen SSH-Schlüssel {{index}} anzeigen",
+    "title": "Öffentlicher SSH-Schlüssel"
+  },
+  "certificates": {
+    "actionsLabel": "Aktionen für Zertifikat {{name}}",
+    "add": "Zertifikat hinzufügen",
+    "addTitle": "Neues Zertifikat",
+    "added": "Zertifikat zu «{{name}}» hinzugefügt",
+    "certificateFor": "Zertifikat {{name}}",
+    "download": "Herunterladen",
+    "empty": "Keine Zertifikate",
+    "get": "Abrufen",
+    "invalid": "Der Text ist kein Zertifikat im Base64- oder PEM-Format.",
+    "issuedBy": "Ausgestellt von",
+    "issuer": "Aussteller",
+    "label": "Zertifikate",
+    "pemHelp": "Zertifikat im Base64- oder PEM-Format",
+    "pemLabel": "Zertifikat",
+    "remove": "Entfernen",
+    "removeHold": "Sperre aufheben",
+    "removeQuestion": "Das Zertifikat mit der Seriennummer {{serial}} von «{{name}}» entfernen?",
+    "removeQuestionUnknown": "Dieses Zertifikat von «{{name}}» entfernen?",
+    "removeTitle": "Zertifikat entfernen",
+    "removed": "Zertifikat von «{{name}}» entfernt",
+    "revoke": "Widerrufen",
+    "revoked": "Widerrufen",
+    "serial": "Seriennummer",
+    "serialHex": "Seriennummer (hex)",
+    "sha1": "SHA1-Fingerabdruck",
+    "sha256": "SHA256-Fingerabdruck",
+    "status": "Status",
+    "subject": "Antragsteller",
+    "unnamed": "Zertifikat {{index}}",
+    "validFrom": "Gültig ab",
+    "validTo": "Gültig bis",
+    "view": "Anzeigen"
+  },
+  "members": {
+    "addToGroupTitle": "Benutzer-ID-Überschreibungen zur Benutzergruppe {{name}} hinzufügen",
+    "addToRoleTitle": "Benutzer-ID-Überschreibungen der Rolle {{name}} zuweisen",
+    "addedToGroup": "Benutzer-ID-Überschreibungen zur Benutzergruppe «{{name}}» hinzugefügt",
+    "addedToRole": "Benutzer-ID-Überschreibungen der Rolle «{{name}}» zugewiesen",
+    "column": "Benutzer-ID-Überschreibung",
+    "noTrustView": "Nur Überschreibungen von Active-Directory-Benutzern in «{{view}}» können Mitglieder sein. Diese Ansicht existiert nicht: Richten Sie zuerst die Unterstützung für Active-Directory-Vertrauensstellungen ein.",
+    "removeFromGroupTitle": "Benutzer-ID-Überschreibungen aus der Benutzergruppe {{name}} entfernen",
+    "removeFromRoleTitle": "Benutzer-ID-Überschreibungen aus der Rolle {{name}} entfernen",
+    "removedFromGroup": "Benutzer-ID-Überschreibungen aus der Benutzergruppe «{{name}}» entfernt",
+    "removedFromRole": "Benutzer-ID-Überschreibungen aus der Rolle «{{name}}» entfernt",
+    "search": "Benutzer-ID-Überschreibungen suchen",
+    "tabTitle": "Benutzer-ID-Überschreibungen"
+  },
+  "secret": {
+    "mismatch": "Die Geheimnisse stimmen nicht überein.",
+    "newSecret": "Neues Geheimnis",
+    "verifySecret": "Geheimnis bestätigen"
+  },
+  "radius": {
+    "backToList": "Zurück zu den RADIUS-Servern",
+    "changeSecret": "Geheimnis ändern",
+    "changeSecretTitle": "Geheimnis des RADIUS-Servers {{name}} ändern",
+    "deleteQuestion": "RADIUS-Server «{{name}}» löschen?",
+    "deleteTitle": "RADIUS-Server löschen",
+    "deleted": "RADIUS-Server «{{name}}» gelöscht",
+    "fields": {
+      "description": "Beschreibung",
+      "name": "Name des RADIUS-Proxy-Servers",
+      "retries": "Wiederholungen",
+      "server": "Server",
+      "timeout": "Zeitlimit",
+      "userAttribute": "Benutzerattribut"
+    },
+    "help": {
+      "retries": "Gesamtzahl der Wiederholungsversuche",
+      "server": "Hostname oder IP-Adresse, optional mit Port",
+      "timeout": "Gesamtes Zeitlimit über alle Wiederholungen, in Sekunden",
+      "userAttribute": "Attribut des Benutzereintrags, das als Benutzername gesendet wird"
+    },
+    "notFoundBody": "Der RADIUS-Server «{{name}}» existiert nicht.",
+    "notFoundTitle": "RADIUS-Server nicht gefunden",
+    "saved": "RADIUS-Server «{{name}}» geändert",
+    "secretChanged": "Geheimnis des RADIUS-Servers «{{name}}» geändert",
+    "titlePrefix": "RADIUS-Server:"
+  },
+  "idRange": {
+    "autoPrivateGroups": {
+      "false": "Nein (false)",
+      "hybrid": "Hybrid (hybrid)",
+      "true": "Ja (true)",
+      "unset": "Nicht gesetzt"
+    },
+    "backToList": "Zurück zu den ID-Bereichen",
+    "fields": {
+      "autoPrivateGroups": "Automatische private Gruppen",
+      "baseId": "Basis-ID",
+      "baseRid": "Primäre RID-Basis",
+      "cn": "Bereichsname",
+      "domainSid": "Domänen-SID",
+      "effectiveRange": "Effektiver Bereich",
+      "rangeType": "Bereichstyp",
+      "secondaryBaseRid": "Sekundäre RID-Basis",
+      "size": "Bereichsgrösse"
+    },
+    "help": {
+      "baseId": "Erste POSIX-ID des Bereichs",
+      "baseRid": "Erste RID des zugehörigen RID-Bereichs",
+      "secondaryBaseRid": "Erste RID des sekundären RID-Bereichs",
+      "size": "Anzahl IDs im Bereich"
+    },
+    "localReadOnly": "Die ID-Bereiche der lokalen IPA-Domäne können hier nicht geändert werden. Wie die ID-Vergabe geändert wird, beschreibt «ipa help idrange».",
+    "notFoundBody": "Der ID-Bereich «{{name}}» existiert nicht.",
+    "notFoundTitle": "ID-Bereich nicht gefunden",
+    "saved": "ID-Bereich «{{name}}» geändert",
+    "titlePrefix": "ID-Bereich:"
+  }
+}

@@ -38,6 +38,7 @@ from ipaserver.ca import constants
 from ipaserver.ca import errors
 from ipaserver.ca.profile.context import AuthToken
 from ipaserver.ca.storage.cache import TTLCache
+from ipaserver.ca.web.request import log_text
 from ipaserver.ca.x509 import verify as x509_verify
 
 logger = logging.getLogger(__name__)
@@ -123,7 +124,7 @@ class AgentAuthenticator:
             attrs['CertSerialNum'] = _serial_text(cert)
             attrs['AttemptedCred'] = codec.dn_string(cert.subject)[:256]
         logger.info("agent authentication failed (%s %s): %s",
-                    request.method, request.path, reason)
+                    log_text(request.method), request.log_path, reason)
         self._audit('AUTH', subject, 'Failure', request, **attrs)
         if forbidden:
             return errors.ForbiddenException(MSG_AUTHORIZATION_ERROR)

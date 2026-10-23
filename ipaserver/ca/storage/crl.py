@@ -19,7 +19,7 @@ from ipaserver.ca import codec
 from ipaserver.ca import constants
 from ipaserver.ca import errors
 from ipaserver.ca.storage.base import (
-    RawEntry, Repository, raw_first, raw_text)
+    RawEntry, Repository, raw_first, raw_text, raw_texts)
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +37,27 @@ def _check_issuing_point(issuing_point):
         raise errors.CAValueError("invalid CRL issuing point %r"
                                   % (issuing_point,))
     return issuing_point
+
+
+def _crl_number(entry):
+    """``crlNumber``; the highest of several values (replication conflict).
+
+    ``crlNumber`` is not SINGLE-VALUE: two writers within the replication
+    delay can leave two values. The highest keeps the number monotonic.
+    It is not repaired on read, because a repair would make this server
+    the record's last writer, and the foreign-writer guard R-C3 reads
+    that (design 8.5). The next :meth:`CRLRepository.store` collapses the
+    values.
+    """
+    texts = raw_texts(entry, 'crlNumber')
+    if not texts:
+        return None
+    numbers = [codec.bigint_from_db(text) for text in texts]
+    if len(numbers) > 1:
+        logger.warning("crlNumber of %s holds %d values %s (concurrent "
+                       "writers on two servers); using the highest",
+                       entry.dn, len(numbers), sorted(numbers))
+    return max(numbers)
 
 
 def _check_number(value, what):
@@ -88,7 +109,7 @@ class CRLIssuingPointRecord:
         modifiers = raw_text(entry, 'modifiersName')
         stamp = raw_text(entry, 'modifyTimestamp')
         issuing_point = raw_text(entry, 'cn') or entry.dn[0].value
-        crl_number = number('crlNumber', codec.bigint_from_db)
+        crl_number = _crl_number(entry)
         if crl_number is None:
             raise errors.CodecError("CRL record %s has no crlNumber"
                                     % entry.dn)
@@ -162,7 +183,9 @@ class CRLRepository(Repository):
         One modify: MOD_DELETE ``crlNumber: <expected>`` + MOD_ADD
         ``crlNumber: <new>``, REPLACE of the CRL attributes,
         ``firstUnsaved: -2`` and removal of the Java cache attributes
-        (design 8.5). ``deltaNumber``/``deltaSize`` stay unchanged.
+        (design 8.5). ``deltaNumber``/``deltaSize`` stay unchanged. A
+        second modify, MOD_REPLACE ``crlNumber: <new>``, lets replication
+        converge to one value (``Repository._modify_cas``).
 
         :param expected_number: number currently in LDAP
         :param next_update: aware datetime or None (no nextUpdate)
@@ -193,14 +216,17 @@ class CRLRepository(Repository):
         ]
         for attr in constants.CRL_JAVA_CACHE_ATTRIBUTES:
             modlist.append((ldap.MOD_REPLACE, attr, None))
-        self._modify(self._dn(issuing_point), modlist)
+        self._modify_cas(self._dn(issuing_point), modlist, 'crlNumber',
+                         codec.bigint_to_db(crl_number))
         return self.get(issuing_point)
 
     def mark_new_cache(self, issuing_point, expected_number):
         """Write only ``firstUnsaved: -2`` (design 8.5, R-C1 step 3).
 
         The ``crlNumber`` compare-and-set guarantees that no newer CRL was
-        written since the final ng CRL.
+        written on this server since the final ng CRL. It changes no
+        value, so no MOD_REPLACE follows (a replace would let replication
+        prefer this number over a higher one written concurrently).
 
         :raises ConcurrentModification: if ``crlNumber`` changed
         """

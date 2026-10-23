@@ -5,7 +5,8 @@
 
 ``doc/ng/ca-design.md`` 19.1. Per request:
 
-1. route lookup (404 plain text, 405 with ``Allow``);
+1. route lookup (404 plain text, 405 with ``Allow``; ACME resources: a
+   405 ``malformed`` problem document, RFC 8555 6.3);
 2. plain HTTP is refused for TLS-only routes (403
    ``ForbiddenException("HTTPS required")``);
 3. the per-process runtime is obtained from ``runtime_factory()`` (built
@@ -33,7 +34,7 @@ from ipaserver.ca import errors
 from ipaserver.ca.web import auth as auth_mod
 from ipaserver.ca.web import response as resp
 from ipaserver.ca.web import routing
-from ipaserver.ca.web.request import Request
+from ipaserver.ca.web.request import Request, log_text
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +43,7 @@ __all__ = ['CAApplication', 'MSG_HTTPS_REQUIRED']
 MSG_HTTPS_REQUIRED = 'HTTPS required'
 MSG_UNAVAILABLE = 'Service temporarily unavailable'
 MSG_AUTHN_FAILED = 'Authentication failed: Invalid Credential.'
-_MAX_LOG_PATH = 256
+MSG_ACME_METHOD_NOT_ALLOWED = 'Method not allowed'
 
 
 def _default_runtime_factory():
@@ -113,13 +114,13 @@ class CAApplication:
         try:
             response = self._dispatch(request)
         except Exception:
-            logger.exception("unhandled error in %s %s", request.method,
-                             request.path[:_MAX_LOG_PATH])
+            logger.exception("unhandled error in %s %s",
+                             log_text(request.method), request.log_path)
             response = resp.error_response(
                 errors.PKIException('Internal server error'))
         token = request.auth_token
-        logger.info("%s %s -> %d (%s, %.1f ms)", request.method,
-                    request.path[:_MAX_LOG_PATH], response.status,
+        logger.info("%s %s -> %d (%s, %.1f ms)", log_text(request.method),
+                    request.log_path, response.status,
                     token.uid if token is not None else '-',
                     (time.monotonic() - started) * 1000)
         return response(start_response, head=request.method == 'HEAD')
@@ -142,6 +143,9 @@ class CAApplication:
         except routing.NotFound:
             return resp.not_found()
         except routing.MethodNotAllowed as e:
+            if routing.FLAG_ACME in e.flags:
+                return self._acme_method_not_allowed(request, e.allowed,
+                                                     runtime)
             return resp.method_not_allowed(e.allowed)
         request.route = route
         try:
@@ -201,6 +205,12 @@ class CAApplication:
         """Map an exception raised for *route* to its response."""
         if isinstance(exc, routing.NotFound):
             return resp.not_found()
+        if isinstance(exc, routing.ParamNotFound):
+            # RESTEasy's answer: 404 without a body (design 9.5)
+            logger.debug("%s %s: path parameter %s does not convert",
+                         log_text(request.method), request.log_path,
+                         exc.name)
+            return resp.text_response(b'', 404)
         if routing.FLAG_ACME in route.flags:
             return self._acme_error(request, exc, runtime)
         if isinstance(exc, auth_mod.AuthenticationRequired):
@@ -224,7 +234,7 @@ class CAApplication:
     def _wire_exception(request, exc):
         """``to_pki_exception`` with the logging policy of design 4.3."""
         wire = errors.to_pki_exception(exc)
-        where = '%s %s' % (request.method, request.path[:_MAX_LOG_PATH])
+        where = '%s %s' % (log_text(request.method), request.log_path)
         if wire is exc:
             if wire.code >= 500:
                 logger.warning("%s: %s %s", where, wire.code, wire.message)
@@ -237,6 +247,24 @@ class CAApplication:
         else:
             logger.info("%s: %s", where, exc)
         return wire
+
+    def _acme_method_not_allowed(self, request, allowed, runtime):
+        """405 of an ACME protocol resource (RFC 8555 6.3, design 9.7).
+
+        A GET of a POST-as-GET resource (or any other method the resource
+        does not serve) is a ``malformed`` problem document with
+        ``Allow``, a fresh ``Replay-Nonce`` and the index link. Plain HTTP
+        is refused first, like on every ACME route.
+        """
+        if not request.is_tls:
+            return self._acme_error(
+                request, errors.ForbiddenException(MSG_HTTPS_REQUIRED),
+                runtime)
+        response = self._acme_error(
+            request, errors.Malformed(MSG_ACME_METHOD_NOT_ALLOWED,
+                                      status=405), runtime)
+        response.add_header('Allow', ', '.join(sorted(set(allowed))))
+        return response
 
     def _acme_error(self, request, exc, runtime):
         """RFC 8555 problem document for errors of the ACME routes."""

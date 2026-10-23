@@ -11,6 +11,10 @@ Given("User {string} has OTP enabled", (login: string) => {
 
   cy.visit(Cypress.env("BASE_URL") + "/active-users/" + login);
 
+  // the user page is loaded lazily: the first visit after a deploy is slow
+  cy.get("[data-cy='user-tab-settings-checkbox-ipauserauthtype-otp']", {
+    timeout: 20000,
+  }).should("exist");
   cy.dataCy("user-tab-settings-checkbox-ipauserauthtype-otp").check();
   cy.dataCy("user-tab-settings-checkbox-ipauserauthtype-otp").should(
     "be.checked"

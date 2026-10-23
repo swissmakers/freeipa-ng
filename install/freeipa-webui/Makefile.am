@@ -13,6 +13,8 @@ install-exec-local:
 	mkdir -p "$(DESTDIR)$(appdir)"
 	cp -p "dist/index.html" "$(DESTDIR)$(appdir)/index.html"
 	cp -p "dist/favicon.ico" "$(DESTDIR)$(appdir)/favicon.ico"
+	## Static page for Apache's ErrorDocument 401 (forwards to /unauthorized)
+	cp -p "dist/unauthorized.html" "$(DESTDIR)$(appdir)/unauthorized.html"
 	mkdir -p "$(licensedir)"
 	cp -p "dist/COPYING" "$(licensedir)/COPYING"
 	cp -rp "dist/assets" "$(DESTDIR)$(appdir)/assets"

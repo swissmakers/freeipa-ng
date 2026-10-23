@@ -173,6 +173,11 @@ class ImageDefault(PolicyDefault):
 # key, subject, algorithm, version
 # ---------------------------------------------------------------------------
 
+#: the JSS encoding of a request key (moved to ``x509.algorithms``, which
+#: ACME shares; kept here for the profile modules)
+canonical_key = algorithms.canonical_key
+
+
 def _key_type_and_length(spki):
     """``UserKeyDefault.getValue`` TYPE and LEN values."""
     info = algorithms.public_key_info(spki)
@@ -213,7 +218,11 @@ class UserKeyDefault(PolicyDefault):
 
     def populate(self, ctx):
         """Set the template key from ``req_key`` (without a usable
-        ``req_key`` the template key is kept)."""
+        ``req_key`` the template key is kept).
+
+        Like Dogtag (``new CertificateX509Key(req_key)``) the key is
+        re-encoded (:func:`canonical_key`) whatever wrote ``req_key``.
+        """
         data = ctx.request_ext.get_bytes(REQ_KEY)
         if data is None:
             # X509CertInfo.set(KEY, null) fails and is only logged
@@ -221,6 +230,7 @@ class UserKeyDefault(PolicyDefault):
             return
         try:
             algorithms.spki_key_bits(data)
+            data = canonical_key(data)
         except errors.ASN1Error:
             # Dogtag logs and keeps the template key (install-time text)
             logger.warning("%s: req_key is not a SubjectPublicKeyInfo",

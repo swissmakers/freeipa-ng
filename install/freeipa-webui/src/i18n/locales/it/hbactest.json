@@ -1,0 +1,137 @@
+{
+  "page": {
+    "title": "Test HBAC",
+    "wizardNavLabel": "Passaggi del test HBAC"
+  },
+  "steps": {
+    "user": "Utente",
+    "targethost": "Host di destinazione",
+    "service": "Servizio",
+    "rules": "Regole",
+    "run": "Esegui test"
+  },
+  "intro": {
+    "user": "Chi: selezionare l'utente di cui verificare l'accesso, oppure indicare un utente esterno (ad esempio un utente di un dominio attendibile).",
+    "targethost": "Accesso a: selezionare l'host a cui l'utente accede, oppure indicare un host esterno.",
+    "service": "Tramite servizio: selezionare il servizio HBAC usato per l'accesso, oppure indicare un servizio esterno.",
+    "rules": "Selezionare le regole HBAC da verificare. Senza selezione vengono verificate tutte le regole attivate. Le opzioni di inclusione valgono solo se non è selezionata alcuna regola.",
+    "run": "Controllare la richiesta di test ed eseguire il test."
+  },
+  "search": {
+    "user": "Cerca utenti",
+    "targethost": "Cerca host",
+    "service": "Cerca servizi HBAC",
+    "rules": "Cerca regole HBAC"
+  },
+  "external": {
+    "user": "Indica un utente esterno",
+    "targethost": "Indica un host esterno",
+    "service": "Indica un servizio esterno",
+    "userPlaceholder": "ad es. utente@ad.example.com",
+    "targethostPlaceholder": "ad es. host.example.com",
+    "servicePlaceholder": "ad es. sshd"
+  },
+  "selection": {
+    "selected": "Selezionato: {{value}}",
+    "selectedExternal": "Selezionato (esterno): {{value}}",
+    "nothingSelected": "Nessuna selezione",
+    "selectRow": "Seleziona {{name}}",
+    "selectPage": "Seleziona tutte le regole di questa pagina",
+    "rulesSelected_one": "{{count}} regola selezionata",
+    "rulesSelected_other": "{{count}} regole selezionate",
+    "clearRules": "Annulla selezione"
+  },
+  "columns": {
+    "uid": "Login utente",
+    "givenname": "Nome",
+    "sn": "Cognome",
+    "status": "Stato",
+    "fqdn": "Nome host",
+    "description": "Descrizione",
+    "enrolled": "Registrato",
+    "service": "Nome servizio",
+    "rule": "Nome regola",
+    "matched": "Corrispondente"
+  },
+  "tables": {
+    "user": "Utenti",
+    "targethost": "Host",
+    "service": "Servizi HBAC",
+    "rules": "Regole HBAC",
+    "results": "Risultati del test",
+    "loading": "Caricamento…",
+    "empty": "Nessuna voce trovata"
+  },
+  "rules": {
+    "includeEnabled": "Includi attivate",
+    "includeDisabled": "Includi disattivate",
+    "includeEnabledHelp": "Includere nel test tutte le regole attivate (predefinito)",
+    "includeDisabledHelp": "Includere nel test tutte le regole disattivate",
+    "scopeSelected": "Regole selezionate: {{rules}}",
+    "scopeEnabled": "Tutte le regole attivate",
+    "scopeDisabled": "Tutte le regole disattivate",
+    "scopeAll": "Tutte le regole attivate e disattivate"
+  },
+  "run": {
+    "requestTitle": "Richiesta di test",
+    "notSelected": "Non selezionato",
+    "external": "{{value}} (esterno)",
+    "editStep": "Modifica {{step}}",
+    "runButton": "Esegui test",
+    "running": "Test in corso…",
+    "newTest": "Nuovo test",
+    "accessGranted": "Accesso consentito",
+    "accessDenied": "Accesso negato",
+    "testedRequest": "Utente {{user}} che accede a {{targethost}} tramite {{service}}",
+    "failed": "Impossibile eseguire il test",
+    "errorRules": "Regole inesistenti o non valide: {{rules}}",
+    "warningRules": "Regole con avvisi: {{rules}}",
+    "serverMessage": "Messaggio del server",
+    "resultsTitle": "Regole",
+    "showMatched": "Corrispondenti",
+    "showUnmatched": "Non corrispondenti",
+    "noRules": "Nessuna regola da mostrare",
+    "noRulesBody": "Non è stata valutata alcuna regola, oppure i filtri nascondono tutte le regole.",
+    "matchedYes": "Sì",
+    "matchedNo": "No",
+    "expandRow": "Dettagli di {{name}}",
+    "detailsColumn": "Dettagli"
+  },
+  "details": {
+    "who": "Chi",
+    "accessing": "Accesso a",
+    "viaService": "Tramite servizio",
+    "anyone": "Chiunque",
+    "anyHost": "Qualsiasi host",
+    "anyService": "Qualsiasi servizio",
+    "users": "Utenti: {{names}}",
+    "userGroups": "Gruppi di utenti: {{names}}",
+    "hosts": "Host: {{names}}",
+    "hostGroups": "Gruppi di host: {{names}}",
+    "services": "Servizi: {{names}}",
+    "serviceGroups": "Gruppi di servizi: {{names}}",
+    "nobody": "Nessuno",
+    "noHost": "Nessun host",
+    "noService": "Nessun servizio",
+    "unavailable": "I dettagli di questa regola non sono disponibili."
+  },
+  "validation": {
+    "title": "Errore di convalida",
+    "message": "Il modulo contiene valori non validi o mancanti.",
+    "missingValues": "Valori mancanti:"
+  },
+  "pagination": {
+    "itemsPerPage": "Elementi per pagina",
+    "perPageSuffix": "per pagina",
+    "ofWord": "di",
+    "page": "pagina",
+    "pages": "pagine",
+    "toFirstPage": "Vai alla prima pagina",
+    "toPreviousPage": "Vai alla pagina precedente",
+    "toNextPage": "Vai alla pagina successiva",
+    "toLastPage": "Vai all'ultima pagina",
+    "currentPage": "Pagina corrente",
+    "paginationLabel": "Paginazione",
+    "optionsToggle": "Elementi per pagina"
+  }
+}

@@ -19,6 +19,12 @@ compare-and-set on ``crlNumber``. The generation master is the LDAP flag
 ``crlGenerationMaster`` (ADR-0001 4.10); a per-host ``flock`` serialises
 the processes of one host and the foreign-writer guard R-C3 refuses to
 run next to a Dogtag generator.
+
+The record's dates are DateMapper wall times, and a wall time in the
+repeated hour of a DST end decodes (R-T2) up to an hour late. The schedule,
+the future-thisUpdate check and the guard therefore use the exact times of
+the stored CRL. Entry dates of the repeated hour keep the date of the
+stored CRL, as Dogtag's cache does.
 """
 
 import contextlib
@@ -76,6 +82,7 @@ _PUBLISHED_RE = re.compile(
     re.escape(constants.CRL_PUBLISH_FILE_PREFIX) +
     r'[0-9]{8}-[0-9]{6}\.der', re.ASCII)
 _STATE_TIME_FORMAT = '%Y-%m-%dT%H:%M:%SZ'
+_TIME_TAGS = (bytes((der.TAG_UTC_TIME,)), bytes((der.TAG_GENERALIZED_TIME,)))
 _FUTURE_THIS_UPDATE = "Unable to update CRL: Future thisUpdate already set"
 
 
@@ -165,15 +172,57 @@ class _CRLState:
         self.host = host
         self.high_water = max(crl_number, high_water or 0)
 
-    def matches(self, record):
-        """True if *record* still holds the CRL this host wrote."""
+    def matches(self, record, tz):
+        """True if *record* still holds the CRL this host wrote.
+
+        The thisUpdate values are compared as DateMapper wall times in
+        *tz*: a value in the repeated hour of a DST change decodes (R-T2)
+        to another instant than the one this host wrote.
+        """
         return (record.crl_number == self.crl_number and
-                record.this_update == self.this_update)
+                record.this_update is not None and
+                _same_wall_time(record.this_update, self.this_update, tz))
 
 
 def _seconds(value):
     """Aware UTC datetime truncated to seconds (CRL time precision)."""
     return clock_mod.ensure_aware_utc(value).replace(microsecond=0)
+
+
+def _same_wall_time(first, second, tz):
+    """True if both instants have the same DateMapper value in *tz*."""
+    return codec.date_to_db(first, tz) == codec.date_to_db(second, tz)
+
+
+def _resolve_wall_time(stored, exact, tz):
+    """Instant of a decoded DateMapper value, using a known instant.
+
+    *stored* was decoded with R-T2, so a wall time in the repeated hour of
+    a DST change yields the later of its two instants. *exact* is the real
+    instant the value may have been written from, such as a time in the
+    stored CRL. *exact* is returned when it has the same wall time in
+    *tz*, otherwise *stored*.
+    """
+    if stored is None or exact is None:
+        return stored
+    if _same_wall_time(stored, exact, tz):
+        return _seconds(exact)
+    return stored
+
+
+def _earlier_instant(value, tz):
+    """The first-pass instant with the wall time of *value* in *tz*.
+
+    Returns None unless *value* falls into the second pass of a repeated
+    hour (DST end).
+    """
+    local = value.astimezone(tz)
+    if not local.fold:
+        return None
+    earlier = local.replace(fold=0).astimezone(_UTC)
+    if earlier < value and _same_wall_time(earlier, value, tz):
+        return earlier
+    return None
 
 
 def _epoch_ms(value):
@@ -328,12 +377,34 @@ def _replace_symlink(target, link):
         raise
 
 
-def _crl_issuer_der(crl_der):
-    """DER issuer Name of a CRL (TBSCertList with optional version)."""
+def _tbs_cert_list_fields(crl_der):
+    """Fields of a CRL's TBSCertList after the optional version."""
     fields = der.split_sequence(verify.split_signed(crl_der)[0])
     if fields and fields[0][:1] == b'\x02':
         fields = fields[1:]
-    return fields[1]
+    return fields
+
+
+def _crl_issuer_der(crl_der):
+    """DER issuer Name of a CRL (TBSCertList with optional version)."""
+    return _tbs_cert_list_fields(crl_der)[1]
+
+
+def _crl_times(crl_der):
+    """``(thisUpdate, nextUpdate)`` of a DER CRL as aware UTC datetimes.
+
+    nextUpdate is None when the CRL has none.
+
+    :raises ASN1Error: *crl_der* is not a CRL
+    """
+    fields = _tbs_cert_list_fields(crl_der)
+    if len(fields) < 3:
+        raise errors.ASN1Error("CRL without thisUpdate")
+    this_update = der.decode_time(fields[2])
+    next_update = None
+    if len(fields) > 3 and fields[3][:1] in _TIME_TAGS:
+        next_update = der.decode_time(fields[3])
+    return this_update, next_update
 
 
 def _issuing_distribution_point(url):
@@ -413,7 +484,8 @@ class CRLGenerator:
         Due when no record or no CRL exists yet, an update was scheduled
         through :meth:`update` (``waitForUpdate=false``), or *now* reached
         the record's ``nextUpdate`` (the schedule slot, as Dogtag's
-        scheduler). The role is not checked here (the worker job checks
+        scheduler), read as a real instant (:meth:`_record_times`). The
+        role is not checked here (the worker job checks
         :meth:`is_generation_master`).
         """
         now = self._now(now)
@@ -422,14 +494,51 @@ class CRLGenerator:
         record = self.current()
         if record is None or record.crl_der is None:
             return True
-        when = record.next_update
+        this_update, when = self._record_times(record)
         if when is None:
-            if record.this_update is None:
+            if this_update is None:
                 return True
-            when = self.next_update_after(record.this_update)
+            when = self.next_update_after(this_update)
             if when is None:
                 return False
         return now >= when
+
+    def _record_times(self, record):
+        """``(thisUpdate, nextUpdate)`` of a CRL record as real instants.
+
+        The record holds DateMapper wall times. A wall time in the
+        repeated hour of a DST change decodes (R-T2) to the later of its
+        two instants, which can be up to an hour after the real one. The
+        stored CRL has the exact instants: its thisUpdate, and its
+        nextUpdate, which is the schedule slot plus ``[crl]
+        next_update_grace_period``. A DER instant with the same wall time
+        replaces the decoded value. Dogtag likewise schedules from the
+        exact in-memory ``mLastUpdate`` and ``mNextUpdate``
+        (``CRLIssuingPoint.java:2651,2676``). Without a readable CRL, or
+        when the times differ (another grace period), the decoded values
+        are returned.
+
+        :returns: ``(this_update, next_update)``, aware UTC or None
+        """
+        this_update = record.this_update
+        next_update = record.next_update
+        if not record.crl_der or (this_update is None and
+                                  next_update is None):
+            return this_update, next_update
+        try:
+            der_this, der_next = _crl_times(record.crl_der)
+        except (ValueError, TypeError) as e:
+            logger.debug("CRL: cannot read the times of the stored CRL: "
+                         "%s", e)
+            return this_update, next_update
+        tz = self._config.timezone
+        this_update = _resolve_wall_time(this_update, der_this, tz)
+        if der_next is not None:
+            grace = datetime.timedelta(
+                seconds=self._config.crl.next_update_grace_period)
+            next_update = _resolve_wall_time(next_update, der_next - grace,
+                                             tz)
+        return this_update, next_update
 
     # -- locking and state ----------------------------------------------------
 
@@ -603,19 +712,19 @@ class CRLGenerator:
         if record.crl_der is None and record.this_update is None:
             return None
         state = self._read_state()
-        if state is not None and state.matches(record):
+        if state is not None and state.matches(record,
+                                               self._config.timezone):
             return None
         if self._is_ng_identity(record.modifiers_name):
             return None
         quiet = datetime.timedelta(
             seconds=self._config.crl.takeover_quiet_period)
-        if record.this_update is not None and \
-                now - record.this_update >= quiet:
+        this_update = self._record_times(record)[0]
+        if this_update is not None and now - this_update >= quiet:
             return None
         writer = str(record.modifiers_name) if record.modifiers_name \
             else 'an unknown writer'
-        when = record.this_update.isoformat() if record.this_update \
-            else 'unknown'
+        when = this_update.isoformat() if this_update else 'unknown'
         return ("CRL #%d (thisUpdate %s) was written by %s, not by an ng "
                 "CA server: another CRL generator (Dogtag) may be active. "
                 "Disable it and run 'ipa-ca crl-generate --takeover'"
@@ -661,9 +770,12 @@ class CRLGenerator:
         return x509_crl.RevokedEntry(record.serial, when, reason,
                                      invalidity)
 
-    def _collect_entries(self, issuer_der, this_update):
+    def _collect_entries(self, issuer_der, this_update, previous_der=None):
         """CRL entries of the host CA (``getFilter`` +
-        ``CertRecordProcessor``)."""
+        ``CertRecordProcessor``).
+
+        :param previous_der: the stored CRL, for :meth:`_resolve_dates`
+        """
         conf = self._config.crl
         include_expired = conf.include_expired_certs
         entries = {}
@@ -685,7 +797,64 @@ class CRLGenerator:
         if expired:
             logger.debug("CRL: %d expired revoked certificates not listed",
                          expired)
-        return [entries[s] for s in sorted(entries)]
+        result = [entries[s] for s in sorted(entries)]
+        self._resolve_dates(result, previous_der, this_update)
+        return result
+
+    def _resolve_dates(self, entries, previous_der, this_update):
+        """Correct entry dates decoded in the repeated hour of a DST end.
+
+        Revocation and invalidity dates are DateMapper values of
+        ``revInfo``. R-T2 decodes a wall time of the repeated hour to its
+        second-pass instant, but the revocation may have happened an hour
+        earlier, in the first pass. Dogtag lists the exact date from its
+        CRL cache (MANIFEST 6.1). For entries with such a wall time:
+
+        * an entry already on the stored CRL with a date of the same wall
+          time keeps that date, as the cache Dogtag recovers from the
+          stored CRL does;
+        * a revocation date after the collection of the records cannot be
+          the real one, so the first-pass instant is used.
+        """
+        tz = self._config.timezone
+        pending = {}
+        for entry in entries:
+            if _earlier_instant(entry.revocation_date, tz) is not None or (
+                    entry.invalidity_date is not None and
+                    _earlier_instant(entry.invalidity_date, tz) is not None):
+                pending[entry.serial] = entry
+        if not pending:
+            return
+        previous = self._previous_entries(previous_der, pending)
+        collected = max(this_update, self._now())
+        for serial, entry in pending.items():
+            old = previous.get(serial)
+            if old is not None:
+                entry.revocation_date = _resolve_wall_time(
+                    entry.revocation_date, old.revocation_date, tz)
+                entry.invalidity_date = _resolve_wall_time(
+                    entry.invalidity_date, old.invalidity_date, tz)
+            if entry.revocation_date > collected:
+                earlier = _earlier_instant(entry.revocation_date, tz)
+                if earlier is not None and earlier <= collected:
+                    entry.revocation_date = earlier
+        logger.debug("CRL: %d entries with dates in a repeated hour",
+                     len(pending))
+
+    @staticmethod
+    def _previous_entries(crl_der, serials):
+        """``{serial: RevokedEntry}`` of the stored CRL for *serials*."""
+        if not crl_der:
+            return {}
+        try:
+            entries = x509_crl.entries_from_crl(crl_der)
+        except Exception as e:
+            # best effort: a broken stored CRL must not block a new one
+            logger.warning("CRL: cannot read the entries of the stored "
+                           "CRL: %s", e)
+            return {}
+        return {entry.serial: entry for entry in entries
+                if entry.serial in serials}
 
     def _authority_key_identifier(self, ca_cert):
         ski = verify.subject_key_identifier(ca_cert)
@@ -701,13 +870,15 @@ class CRLGenerator:
             ca_cert).serial_number
         return (codec.cert_name_ders(ca_cert)[1], serial)
 
-    def _build(self, host, ca_cert, number, this_update, next_update):
+    def _build(self, host, ca_cert, number, this_update, next_update,
+               previous_der=None):
         conf = self._config.crl
         issuer_der = codec.cert_name_ders(ca_cert)[1]
         public_key = crypto_x509.load_der_x509_certificate(
             ca_cert).public_key()
         algorithm = self._signing_algorithm(public_key)
-        entries = self._collect_entries(issuer_der, this_update)
+        entries = self._collect_entries(issuer_der, this_update,
+                                        previous_der)
         idp = None
         if conf.ext_issuing_distribution_point:
             idp = _issuing_distribution_point(self._config.crl_url)
@@ -785,8 +956,10 @@ class CRLGenerator:
                             Reason=reason, Info='foreign CRL writer')
                 raise ForeignCRLWriter(refusal)
             self._last_refusal = None
-            if record.this_update is not None and \
-                    this_update < record.this_update:
+            # the stored CRL's exact thisUpdate: the record's value of the
+            # repeated hour decodes up to an hour late (R-T2)
+            last_update = self._record_times(record)[0]
+            if last_update is not None and this_update < last_update:
                 raise CRLGenerationRefused(_FUTURE_THIS_UPDATE)
             state = self._read_state()
             high_water = state.high_water if state is not None else 0
@@ -805,7 +978,7 @@ class CRLGenerator:
                     seconds=self._config.crl.next_update_grace_period)
             host, ca_cert = self._host_ca()
             crl_der, size = self._build(host, ca_cert, number, this_update,
-                                        next_update)
+                                        next_update, record.crl_der)
             if not force and not self.is_generation_master():
                 raise CRLGenerationRefused(
                     "the crlGenerationMaster flag of %s was removed during "
@@ -981,7 +1154,7 @@ class CRLGenerator:
             logger.info("CRL: no stored CRL, nothing to take over")
             return
         state = self._read_state()
-        self._write_state(record.crl_number, record.this_update,
+        self._write_state(record.crl_number, self._record_times(record)[0],
                           state.high_water if state is not None else None)
         logger.warning("CRL: took over CRL generation after CRL #%d "
                        "written by %s", record.crl_number,
@@ -1010,7 +1183,7 @@ class CRLGenerator:
             repo.mark_new_cache(constants.MASTER_CRL_ID,
                                 expected_number=record.crl_number)
             return {'crl_number': record.crl_number,
-                    'this_update': record.this_update,
+                    'this_update': self._record_times(record)[0],
                     'flag_removed': False, 'marked_new': True,
                     'published_path': None}
         result = self.generate(reason='release', subject=subject)
@@ -1023,7 +1196,7 @@ class CRLGenerator:
                  "marker was not set" % (record.crl_number,
                                          result.crl_number))
         if record.crl_number != result.crl_number or \
-                record.this_update != result.this_update:
+                self._record_times(record)[0] != result.this_update:
             raise CRLGenerationRefused(newer)
         try:
             repo.mark_new_cache(constants.MASTER_CRL_ID,
@@ -1134,16 +1307,17 @@ class CRLGenerator:
         except errors.StorageError as e:
             logger.warning("CRL: cannot read the role: %s", e)
         if record is not None:
+            this_update, next_update = self._record_times(record)
             result.update(
                 crl_number=record.crl_number,
-                this_update=record.this_update,
-                next_update=record.next_update,
+                this_update=this_update,
+                next_update=next_update,
                 crl_size=record.crl_size,
                 last_writer=(str(record.modifiers_name)
                              if record.modifiers_name else None),
                 foreign_writer=self.check_foreign_writer(record, now),
-                stale=(record.next_update is not None and
-                       now > record.next_update + STALE_AFTER))
+                stale=(next_update is not None and
+                       now > next_update + STALE_AFTER))
         conf = self._config.crl
         link = os.path.join(self._config.paths.publish_dir, '%s.%s' % (
             constants.CRL_PUBLISH_LINK_NAME, conf.link_extension))

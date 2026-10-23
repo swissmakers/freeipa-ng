@@ -376,8 +376,10 @@ class TestCheckin:
 
 class TestRotatePassword:
     def test_guard(self, world):
+        # relative to the time the test runs: NOW is taken at import, and
+        # a full run collects this module long before it runs
         winbase.replace(world.conn, HOST_DN, {'fngWinMachinePwdLastSet': [
-            NOW - datetime.timedelta(minutes=5)]})
+            wc.utcnow() - datetime.timedelta(minutes=5)]})
         with pytest.raises(errors.ValidationError, match='10 minutes'):
             wck.winhost_rotate_password(world.api).execute(
                 machine_password='a' * 120)

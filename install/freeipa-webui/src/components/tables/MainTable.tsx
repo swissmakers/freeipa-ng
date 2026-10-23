@@ -12,6 +12,8 @@ import EmptyBodyTable from "./EmptyBodyTable";
 import { CheckIcon, MinusIcon } from "@patternfly/react-icons";
 // Utils
 import { checkEqualStatusGen } from "src/utils/utils";
+// i18n
+import { useTranslation } from "src/i18n";
 
 /**
  * This component renders a table with the specified columns and rows.
@@ -71,6 +73,7 @@ interface TableCellRecord<V = unknown> {
 }
 
 const MainTable = <T,>(props: PropsToTable<T>) => {
+  const { t } = useTranslation("common");
   // Retrieve elements data from props
   const shownElementsList = [...props.shownElementsList];
   const columnNames = [...props.columnNames];
@@ -253,8 +256,8 @@ const MainTable = <T,>(props: PropsToTable<T>) => {
       {props.hasCheckboxes && (
         <Th
           modifier="wrap"
-          dataLabel="Select rows"
-          aria-label="Select rows"
+          dataLabel={t("table.selectRows")}
+          aria-label={t("table.selectRows")}
         ></Th>
       )}
       {props.columnNames.map((columnName, idx) => (
@@ -290,25 +293,23 @@ const MainTable = <T,>(props: PropsToTable<T>) => {
     return def?.invertValue ? !raw : raw;
   };
 
-  // Set styles depending on the status
-  const setStyleOnStatus = (cell: TableCellRecord) => {
-    if (isBooleanCell(cell)) {
-      const isEnabled = resolveEnabled(cell);
-      return { color: isEnabled ? "black" : "grey" };
-    }
-    return { color: "black" };
-  };
+  // Set styles depending on the status: disabled entries are dimmed (theme
+  // token, so that the text stays readable in the dark theme)
+  const setStyleOnStatus = (cell: TableCellRecord) =>
+    isBooleanCell(cell) && !resolveEnabled(cell)
+      ? { color: "var(--pf-t--global--text--color--subtle)" }
+      : undefined;
 
   // Render a boolean value with Enabled/Disabled icons
   const renderBoolean = (cell: TableCellRecord<boolean | string>) => {
     const isEnabled = resolveEnabled(cell);
     return isEnabled ? (
       <>
-        <CheckIcon key="check-icon" /> {" Enabled"}
+        <CheckIcon key="check-icon" /> {t("labels.enabled")}
       </>
     ) : (
       <>
-        <MinusIcon key="minus-icon" /> {" Disabled"}
+        <MinusIcon key="minus-icon" /> {t("labels.disabled")}
       </>
     );
   };
@@ -341,7 +342,7 @@ const MainTable = <T,>(props: PropsToTable<T>) => {
               key={"checkbox-" + rowIndex + "-" + elementName}
               id={rowIndex.toString()}
               dataLabel="checkbox"
-              aria-label="Select row"
+              aria-label={t("table.selectRow")}
               select={{
                 rowIndex,
                 onSelect: (_event, isSelecting) =>
@@ -387,7 +388,7 @@ const MainTable = <T,>(props: PropsToTable<T>) => {
       return (
         <EmptyBodyTable
           key={"empty-row-" + rowIndex}
-          aria-label="Empty body table"
+          aria-label={t("messages.noResults")}
         />
       );
     }
@@ -397,7 +398,7 @@ const MainTable = <T,>(props: PropsToTable<T>) => {
     <SkeletonOnTableLayout
       rows={4}
       colSpan={9}
-      screenreaderText={"Loading table rows"}
+      screenreaderText={t("table.loadingRows")}
     />
   );
 

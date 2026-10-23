@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Button, Flex, Form, FormGroup } from "@patternfly/react-core";
+import { Alert, Button, Flex, Form, FormGroup } from "@patternfly/react-core";
 import IpaTextInput from "src/components/Form/IpaTextInput";
 import IpaSelect from "src/components/Form/IpaSelect";
 import IpaCheckboxes from "src/components/Form/IpaCheckboxes";
@@ -25,6 +25,9 @@ import {
   PermissionModPayload,
 } from "src/services/rpcPermissions";
 import { useFindGroupsQuery } from "src/services/rpcUserGroups";
+import PermissionManagedAttributes from "src/components/MiscConfig/PermissionManagedAttributes";
+import { useTranslation } from "src/i18n";
+import { permissionKindOf } from "src/utils/miscConfigUtils";
 
 interface PropsToSettings {
   permission: Partial<Permission>;
@@ -51,6 +54,23 @@ const PermissionsSettings = (props: PropsToSettings) => {
     props.permission,
     props.onPermissionChange
   );
+
+  // Legacy aci.permission_managed_policy: managed permissions only allow
+  // changing the bind rule type and the effective attributes, SYSTEM
+  // permissions nothing; the bind rule type of a permission that is in a
+  // privilege cannot change.
+  const { t } = useTranslation("misc-config");
+  const kind = permissionKindOf(props.permission.ipapermissiontype);
+  const lockSystem = kind.system ? true : undefined;
+  const lockManaged = kind.system || kind.managed ? true : undefined;
+  const lockBindType =
+    kind.system || (props.originalPermission.member_privilege ?? []).length > 0
+      ? true
+      : undefined;
+  const managedSectionTitle = t("permission.managedSection");
+  const sectionNames = kind.managed
+    ? ["Permission settings", "Target", managedSectionTitle]
+    : ["Permission settings", "Target"];
 
   const attrOptions = useMemo(
     () =>
@@ -200,7 +220,7 @@ const PermissionsSettings = (props: PropsToSettings) => {
   return (
     <TabLayout id="settings-page" toolbarItems={toolbarFields}>
       <SidebarLayout
-        itemNames={["Permission settings", "Target"]}
+        itemNames={sectionNames}
         onHelpClick={props.onOpenContextualPanel}
       >
         <Form
@@ -210,6 +230,19 @@ const PermissionsSettings = (props: PropsToSettings) => {
           onSubmit={onSave}
         >
           <Flex direction={{ default: "column" }} flex={{ default: "flex_1" }}>
+            {(kind.system || kind.managed) && (
+              <Alert
+                isInline
+                isPlain
+                variant="info"
+                data-cy="permissions-tab-settings-managed-notice"
+                title={
+                  kind.system
+                    ? t("permission.systemNotice")
+                    : t("permission.managedNotice")
+                }
+              />
+            )}
             <TitleLayout
               headingLevel="h2"
               id="permission-settings"
@@ -220,6 +253,7 @@ const PermissionsSettings = (props: PropsToSettings) => {
                 dataCy="permissions-tab-settings-textbox-cn"
                 name="cn"
                 ariaLabel="Permission name"
+                readOnly={lockSystem}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="permission"
@@ -232,6 +266,7 @@ const PermissionsSettings = (props: PropsToSettings) => {
                 dataCy="permissions-tab-settings-select-ipapermbindruletype"
                 name="ipapermbindruletype"
                 ariaLabel="Bind rule type"
+                readOnly={lockBindType}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="permission"
@@ -243,6 +278,7 @@ const PermissionsSettings = (props: PropsToSettings) => {
               <IpaCheckboxes
                 dataCy="permissions-tab-settings-checkbox-ipapermright"
                 name="ipapermright"
+                readOnly={lockManaged}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="permission"
@@ -262,6 +298,7 @@ const PermissionsSettings = (props: PropsToSettings) => {
               <IpaSelect
                 dataCy="permissions-tab-settings-select-type"
                 name="type"
+                readOnly={lockManaged}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="permission"
@@ -275,6 +312,7 @@ const PermissionsSettings = (props: PropsToSettings) => {
                 dataCy="permissions-tab-settings-textbox-ipapermlocation"
                 name="ipapermlocation"
                 ariaLabel="Subtree"
+                readOnly={lockManaged}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="permission"
@@ -286,6 +324,7 @@ const PermissionsSettings = (props: PropsToSettings) => {
                 dataCy="permissions-tab-settings-textbox-extratargetfilter"
                 name="extratargetfilter"
                 ariaLabel="Extra target filter"
+                readOnly={lockManaged}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="permission"
@@ -297,6 +336,7 @@ const PermissionsSettings = (props: PropsToSettings) => {
                 dataCy="permissions-tab-settings-textbox-ipapermtarget"
                 name="ipapermtarget"
                 ariaLabel="Target DN"
+                readOnly={lockManaged}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="permission"
@@ -310,6 +350,7 @@ const PermissionsSettings = (props: PropsToSettings) => {
                 dataCy="permissions-tab-settings-select-memberof"
                 name="memberof"
                 options={groupOptions}
+                readOnly={lockManaged}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="permission"
@@ -323,6 +364,7 @@ const PermissionsSettings = (props: PropsToSettings) => {
                 dataCy="permissions-tab-settings-select-attrs"
                 name="attrs"
                 options={attrOptions}
+                readOnly={lockSystem}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="permission"
@@ -330,6 +372,23 @@ const PermissionsSettings = (props: PropsToSettings) => {
               />
             </FormGroup>
           </Flex>
+          {kind.managed && (
+            <Flex
+              direction={{ default: "column" }}
+              flex={{ default: "flex_1" }}
+              className="pf-v6-u-mt-xl"
+            >
+              <TitleLayout
+                headingLevel="h2"
+                id={managedSectionTitle.toLowerCase().replace(/ /g, "-")}
+                text={managedSectionTitle}
+              />
+              <PermissionManagedAttributes
+                permission={ipaObject}
+                dataCy="permissions-tab-settings-managed"
+              />
+            </Flex>
+          )}
         </Form>
       </SidebarLayout>
     </TabLayout>

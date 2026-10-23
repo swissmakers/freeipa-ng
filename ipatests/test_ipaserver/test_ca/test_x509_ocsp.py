@@ -11,7 +11,9 @@ echo, no reason, no nextUpdate).
 
 import datetime
 import glob
+import logging
 import os
+import types
 
 import pytest
 
@@ -20,7 +22,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509 import ocsp as crypto_ocsp
 
-from ipaserver.ca import constants, errors
+from ipaserver.ca import asn1, constants, errors
 from ipaserver.ca.token.softtoken import SoftToken
 from ipaserver.ca.x509 import algorithms, der, ocsp, verify
 from ipaserver.ca.x509.cert import Extension
@@ -283,6 +285,150 @@ def _nonce(value, wrap=True):
     inner = der.encode_octet_string(value) if wrap else value
     return der.encode_sequence([der.encode_oid(constants.OID_OCSP_NONCE),
                                 der.encode_octet_string(inner)])
+
+
+def ber_request(params=b'\x05\x00', name_hash=None, serial=b'\x01'):
+    """One-CertID OCSPRequest around raw BER pieces.
+
+    :param params: raw SHA-1 AlgorithmIdentifier parameters
+    :param name_hash: raw issuerNameHash element (default 20 zero octets)
+    :param serial: raw serialNumber INTEGER content
+    """
+    if name_hash is None:
+        name_hash = der.encode_octet_string(b'\x00' * 20)
+    cert_id = der.encode_sequence([
+        der.encode_tlv(der.TAG_SEQUENCE, der.encode_oid(
+            algorithms.HASH_OIDS['sha1']) + params),
+        name_hash, der.encode_octet_string(b'\x00' * 20),
+        der.encode_tlv(der.TAG_INTEGER, serial)])
+    return _request([cert_id])
+
+
+def nested_octets(depth, value=b'\x07' * 20):
+    """*value* wrapped in *depth* indefinite constructed OCTET STRINGs."""
+    return (b'\x24\x80' * depth + der.encode_octet_string(value) +
+            b'\x00\x00' * depth)
+
+
+#: CertID contents sit at nesting depth 5 (OCSPRequest, TBSRequest,
+#: requestList, Request, CertID)
+CERT_ID_DEPTH = 5
+
+#: requests on which pyasn1 raised outside PyAsn1Error, so that the
+#: unauthenticated responder answered internalError and logged a
+#: traceback: a truncated mutation-fuzz sample whose NULL parameters
+#: carry an 84-octet length field and the same field in a consistently
+#: framed request (OverflowError), 1000 unterminated indefinite
+#: SEQUENCEs and 1000 nested constructed OCTET STRINGs (RecursionError),
+#: indefinite-length ANY parameters (AttributeError in pyasn1 0.6)
+HOSTILE_REQUESTS = {
+    'overflow': bytes.fromhex(
+        '30773075304e304c304a300906052b0e03021a05d4a3690700f40a81e281be44'
+        'f47214308b0000524d2c041498ef21d6892480d1e3803c2a1b2cb28771e88e60'
+        '6a7102fcead9e50fcf17b9e81ea1b8cfa2233021301f06092b06010505073001'
+        '020412041030313233343536373839616263646566'),
+    'long-length': ber_request(params=b'\x05\xd4' + b'\xa3' * 84),
+    'deep-sequences': ber_request(params=b'\x30\x80' * 1000),
+    'deep-octets': ber_request(name_hash=nested_octets(1000)),
+    'indefinite-any': ber_request(params=b'\x30\x80\x05\x00\x00\x00'),
+}
+
+
+@pytest.mark.parametrize('data, match', [
+    # the outer SEQUENCE runs past the 117 octets of the request
+    (HOSTILE_REQUESTS['overflow'], 'exceeds'),
+    (HOSTILE_REQUESTS['long-length'], 'length field too long'),
+    (HOSTILE_REQUESTS['deep-sequences'], 'deeper than 64'),
+    (HOSTILE_REQUESTS['deep-octets'], 'deeper than 64'),
+    (HOSTILE_REQUESTS['indefinite-any'], 'AttributeError'),
+    # nesting one level beyond asn1.MAX_DEPTH
+    (ber_request(name_hash=nested_octets(
+        asn1.MAX_DEPTH - CERT_ID_DEPTH + 1)), 'deeper than 64'),
+    # 5-octet length field (BER allows it, nothing needs it)
+    (ber_request(params=b'\x05\x85\x00\x00\x00\x00\x00'),
+     'length field too long'),
+    # lengths running past the enclosing element or the buffer
+    (ber_request(name_hash=b'\x04\x84\x7f\xff\xff\xff' + b'\x07' * 20),
+     'exceeds'),
+    (b'\x30\x84\x00\x01\x00\x00\x30\x00', 'exceeds'),
+    (b'\x30\x82\x01', 'incomplete length'),
+    (b'\x30\x80\x30\x00', 'end-of-contents'),
+    (b'\x30\x80' * 10, 'end-of-contents'),
+    # end-of-contents outside an indefinite element
+    (ber_request(params=b'\x00\x00'), 'end-of-contents'),
+    (b'\x00\x00', 'end-of-contents'),
+    # indefinite primitive encoding
+    (ber_request(name_hash=b'\x04\x80' + b'\x07' * 20 + b'\x00\x00'),
+     'primitive'),
+    # identifier octets beyond MAX_IDENTIFIER_OCTETS, truncated identifier
+    (ber_request(params=b'\x1f\xff\xff\xff\xff\x7f\x00'), 'identifier'),
+    (b'\x30\x02\x1f\x81', 'identifier'),
+    (b'\x30\x80\x00\x00\x00', 'trailing'),
+])
+def test_parse_request_hostile_ber(caplog, data, match):
+    """Hostile BER is rejected with ASN1Error, logged at debug at most
+    (verify2 SEC2-2: RecursionError, OverflowError and AttributeError
+    used to escape ``parse_request``)."""
+    caplog.set_level(logging.DEBUG)
+    with pytest.raises(errors.ASN1Error, match=match):
+        ocsp.parse_request(data)
+    assert all(r.levelno == logging.DEBUG for r in caplog.records)
+
+
+def test_parse_request_ber_tolerance(ca_keypair):
+    """The BER walk keeps what pyasn1 decodes: indefinite lengths,
+    non-minimal length octets, constructed strings up to MAX_DEPTH,
+    high-tag-number identifiers inside ANY."""
+    cert_id = ocsp.make_cert_id(ca_keypair.der, 7)
+    tlv = der.read_single(cert_id)
+    content = tlv.content(cert_id)
+    # every outer element indefinite, CertID with a non-minimal length
+    indefinite = (b'\x30\x80' * 4 + b'\x30\x82' +
+                  len(content).to_bytes(2, 'big') + content +
+                  b'\x00\x00' * 4)
+    info = ocsp.parse_request(indefinite)
+    assert info.der == indefinite
+    assert info.cert_ids[0].serial_number == 7
+    # the CertID is echoed in DER
+    assert info.cert_ids[0].der == cert_id
+    depth = asn1.MAX_DEPTH - CERT_ID_DEPTH
+    info = ocsp.parse_request(ber_request(name_hash=nested_octets(depth)))
+    assert info.cert_ids[0].issuer_name_hash == b'\x07' * 20
+    # many siblings at the depth limit
+    siblings = b'\x24\x80' + (b'\x24\x80' * (depth - 1) + b'\x04\x01\x07' +
+                              b'\x00\x00' * (depth - 1)) * 20 + b'\x00\x00'
+    info = ocsp.parse_request(ber_request(name_hash=siblings))
+    assert info.cert_ids[0].issuer_name_hash == b'\x07' * 20
+    # [UNIVERSAL 200] (two identifier octets) as raw ANY parameters
+    info = ocsp.parse_request(ber_request(params=b'\x1f\x81\x48\x01\x00'))
+    assert info.cert_ids[0].hash_algorithm == '1.3.14.3.2.26'
+
+
+@pytest.mark.parametrize('exc', [RecursionError, OverflowError, IndexError,
+                                 KeyError, AttributeError, TypeError,
+                                 ValueError])
+def test_parse_request_decoder_errors(ca_keypair, monkeypatch, caplog, exc):
+    """Whatever pyasn1 raises on hostile input ends as ASN1Error."""
+    request = _request([ocsp.make_cert_id(ca_keypair.der, 7)])
+
+    def fail(*_args, **_kwargs):
+        raise exc('boom')
+
+    # the module's own logger: another test may have raised the level of
+    # ipaserver.ca (cli.main does)
+    caplog.set_level(logging.DEBUG, logger=ocsp.logger.name)
+    monkeypatch.setattr(ocsp, 'ber_decoder', types.SimpleNamespace(
+        decode=fail))
+    with pytest.raises(errors.ASN1Error, match=exc.__name__) as e:
+        ocsp.parse_request(request)
+    assert e.value.__cause__ is None
+    monkeypatch.undo()
+    monkeypatch.setattr(ocsp, 'der_encoder', types.SimpleNamespace(
+        encode=fail))
+    with pytest.raises(errors.ASN1Error, match=exc.__name__):
+        ocsp.parse_request(request)
+    assert caplog.records
+    assert all(r.levelno == logging.DEBUG for r in caplog.records)
 
 
 def test_parse_request_bounds(ca_keypair):

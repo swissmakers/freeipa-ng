@@ -1,0 +1,72 @@
+{
+  "about": {
+    "apiVersion": "Version de l'API",
+    "domain": "Domaine",
+    "loggedInAs": "Connecté en tant que",
+    "realm": "Royaume",
+    "serverVersion": "Version du serveur",
+    "title": "À propos",
+    "uiVersion": "Version de l'interface web",
+    "website": "Site web du projet"
+  },
+  "customization": {
+    "language": "Langue",
+    "languageAuto": "Langue du navigateur",
+    "pageSize": "Lignes par page de tableau",
+    "pageSizeHelp": "Nombre de lignes affichées par page dans les tableaux ({{min}}–{{max}}).",
+    "pageSizeInvalid": "Saisissez un nombre entier entre {{min}} et {{max}}.",
+    "saved": "Préférences enregistrées",
+    "theme": "Thème",
+    "title": "Personnalisation"
+  },
+  "features": {
+    "disabled": "Cette fonctionnalité n'est pas activée sur ce serveur IPA."
+  },
+  "masthead": {
+    "logoAlt": "Logo {{product}}",
+    "skipToContent": "Aller au contenu",
+    "toggleNavigation": "Navigation globale",
+    "userMenu": "Menu utilisateur"
+  },
+  "password": {
+    "expiryAction": "Changer votre mot de passe",
+    "notAvailable": "Le mot de passe de cette identité ne peut pas être modifié dans l'interface web."
+  },
+  "placeholder": {
+    "body": "Cette page n'est pas encore disponible dans l'interface web moderne.",
+    "legacyLink": "Ouvrir dans l'interface web classique"
+  },
+  "profile": {
+    "notAvailable": "Aucune page de profil n'est disponible pour cette identité."
+  },
+  "session": {
+    "cancel": "Se déconnecter",
+    "denied": "Connexion refusée.",
+    "expiredBody": "Votre session a expiré. Reconnectez-vous pour continuer. Les requêtes en attente sont répétées après la connexion et les modifications non enregistrées de cette page sont conservées.",
+    "expiredTitle": "Session expirée",
+    "failed": "Échec de la connexion.",
+    "invalidCredentials": "Le nom d'utilisateur ou le mot de passe saisi est incorrect.",
+    "kerberosFailed": "L'authentification Kerberos a échoué.",
+    "login": "Se connecter",
+    "loginWithKerberos": "Se connecter avec Kerberos",
+    "passwordExpired": "Votre mot de passe a expiré. Définissez un nouveau mot de passe pour continuer ; les modifications non enregistrées de cette page seront perdues.",
+    "principalExpired": "Le principal Kerberos a expiré.",
+    "resetPassword": "Définir un nouveau mot de passe",
+    "userLocked": "Le compte utilisateur est verrouillé."
+  },
+  "theme": {
+    "dark": "Sombre",
+    "label": "Thème",
+    "light": "Clair",
+    "system": "Paramètre du système",
+    "toggleToDark": "Passer au thème sombre",
+    "toggleToLight": "Passer au thème clair"
+  },
+  "userMenu": {
+    "about": "À propos",
+    "changePassword": "Changer le mot de passe",
+    "customization": "Personnalisation",
+    "logout": "Se déconnecter",
+    "profile": "Profil"
+  }
+}

@@ -25,8 +25,8 @@ from ipaserver.ca.storage import connection
 
 logger = logging.getLogger(__name__)
 
-__all__ = ['Repository', 'RawEntry', 'random_id', 'raw_first', 'raw_text',
-           'raw_texts', 'raw_values', 'to_bytes']
+__all__ = ['Repository', 'RawEntry', 'preferred_text', 'random_id',
+           'raw_first', 'raw_text', 'raw_texts', 'raw_values', 'to_bytes']
 
 #: design 4.6
 DEFAULT_PAGE_SIZE = 500
@@ -105,6 +105,29 @@ def raw_text(entry, name):
 def raw_texts(entry, name):
     """Return every value of *name* decoded as UTF-8 (list)."""
     return [_decode(v, name) for v in raw_values(entry, name)]
+
+
+def preferred_text(entry, name, preference):
+    """Return the one value of a status attribute, or None.
+
+    Dogtag's status attributes (``certStatus``, ``requestState``) are not
+    SINGLE-VALUE. Two servers that change one of them within the
+    replication delay can leave two values on every server, and 389-ds
+    returns them in a per-server order. So when there are several values,
+    the first one listed in *preference* is used and unlisted values
+    follow in sorted order. Every server then reads the same value
+    (design 13.4).
+    """
+    values = raw_values(entry, name)
+    if len(values) <= 1:
+        return raw_text(entry, name)
+    texts = sorted({_decode(v, name) for v in values})
+    rank = {value: index for index, value in enumerate(preference)}
+    chosen = min(texts, key=lambda t: (rank.get(t, len(rank)), t))
+    logger.warning("%s of %s holds %d values %s (concurrent changes on "
+                   "two servers); using %s", name, entry.dn, len(texts),
+                   texts, chosen)
+    return chosen
 
 
 def to_bytes(value):
@@ -405,12 +428,8 @@ class Repository:
 
         self._run(add, read=False)
 
-    def _modify(self, dn, modlist):
-        """Apply ``[(ldap.MOD_*, attr, [bytes] or None)]`` atomically.
-
-        :raises ConcurrentModification: when a MOD_DELETE of a value fails
-        """
-        dn = DN(dn)
+    @staticmethod
+    def _mods(modlist):
         mods = []
         for item in modlist:
             try:
@@ -423,6 +442,15 @@ class Repository:
             if op == ldap.MOD_ADD and not values:
                 raise errors.CAValueError("MOD_ADD without values")
             mods.append((op, str(attr), values))
+        return mods
+
+    def _modify(self, dn, modlist):
+        """Apply ``[(ldap.MOD_*, attr, [bytes] or None)]`` atomically.
+
+        :raises ConcurrentModification: when a MOD_DELETE of a value fails
+        """
+        dn = DN(dn)
+        mods = self._mods(modlist)
         if not mods:
             return
 
@@ -430,6 +458,110 @@ class Repository:
             client.conn.modify_ext_s(str(dn), mods)
 
         self._run(modify, read=False)
+
+    def _modify_cas(self, dn, modlist, attr, value):
+        """Apply a compare-and-swap *modlist*, then converge *attr*.
+
+        *modlist* changes the multi-valued *attr* with ``MOD_DELETE`` of
+        the values read and ``MOD_ADD`` of *value* in one modify. Of
+        several writers on this server only one succeeds. Two servers can
+        each win their own swap within the replication delay, and
+        replication then keeps both added values on every server. So a
+        successful swap is followed by a second modify, ``MOD_REPLACE
+        attr: value``. Replication resolves that like Dogtag's own
+        MOD_REPLACE writes: one value, last writer wins. A value delete
+        and a replace of the same attribute cannot share one modify,
+        because 389-ds replication does not converge that (design 13.4).
+
+        The replace is a separate operation. A writer on this server that
+        swaps *attr* again between the two operations is overwritten (a
+        window of one LDAP round trip). A failed replace is logged and not
+        raised, because the swap itself was applied.
+
+        :raises ConcurrentModification: when the swap lost (a deleted
+            value is gone or *value* is already present)
+        """
+        dn = DN(dn)
+        mods = self._mods(modlist)
+        replace = self._mods([(ldap.MOD_REPLACE, attr, [value])])
+
+        def modify(client):
+            try:
+                client.conn.modify_ext_s(str(dn), mods)
+            except ldap.TYPE_OR_VALUE_EXISTS:
+                raise errors.ConcurrentModification(
+                    "attribute value changed concurrently") from None
+
+        self._run(modify, read=False)
+
+        def converge(client):
+            client.conn.modify_ext_s(str(dn), replace)
+
+        try:
+            self._run(converge, read=False)
+        except errors.StorageError as e:
+            logger.error("%s: %s was changed but not replaced (replication "
+                         "may keep a concurrent value): %s", dn, attr, e)
+
+    def _collapse(self, dn, attr, stored, value):
+        """Reduce the several *stored* values of *attr* to *value*.
+
+        This repairs a replication conflict (:func:`preferred_text`). It
+        is a compare-and-swap on every stored value, so a concurrent
+        change wins.
+
+        :returns: True when the values were replaced
+        """
+        logger.warning("%s: replacing the %d values of %s with %s", dn,
+                       len(stored), attr, value)
+        try:
+            self._modify_cas(dn, [(ldap.MOD_DELETE, attr, list(stored)),
+                                  (ldap.MOD_ADD, attr, [value])],
+                             attr, value)
+        except errors.EntryNotFound:
+            return False
+        except errors.ConcurrentModification:
+            logger.info("%s: %s changed concurrently, not repaired", dn,
+                        attr)
+            return False
+        except errors.StorageError as e:
+            logger.error("%s: cannot repair %s: %s", dn, attr, e)
+            return False
+        return True
+
+    def find_multi_valued(self, attr, limit=100, scan_limit=None):
+        """Entries below ``base_dn`` holding several values of *attr*.
+
+        For the healthcheck: ``certStatus``, ``requestState`` and
+        ``crlNumber`` hold one value unless a replication conflict left
+        more (design 13.4). Only *attr* is read; at most *scan_limit*
+        entries are scanned (default ``[ca] search_size_limit``).
+
+        :returns: ``[(DN, [bytes])]``, at most *limit* items
+        """
+        if not isinstance(attr, str) or not attr.isascii() or \
+                not attr.replace('-', '').isalnum():
+            raise errors.CAValueError("invalid attribute name %r" % (attr,))
+        for what, value in (('limit', limit), ('scan_limit', scan_limit)):
+            if value is None and what == 'scan_limit':
+                continue
+            if isinstance(value, bool) or not isinstance(value, int) or \
+                    value < 1:
+                raise errors.CAValueError("%s must be a positive int"
+                                          % what)
+        result = []
+        entries = self._search(self.base_dn, '(%s=*)' % attr, attrs=[attr],
+                               size_limit=scan_limit or 0)
+        try:
+            for entry in entries:
+                values = raw_values(entry, attr)
+                if len(values) > 1:
+                    result.append((DN(entry.dn), values))
+                    if len(result) >= limit:
+                        break
+        finally:
+            entries.close()
+        return result
 
     def _modify_ignore(self, dn, modlist, ignore):
         """:meth:`_modify` ignoring the given python-ldap exceptions.

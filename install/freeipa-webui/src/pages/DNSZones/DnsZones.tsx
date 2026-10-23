@@ -81,7 +81,7 @@ const DnsZones = () => {
   const dnsZonesResponse = useGetDnsZonesFullDataQuery({
     searchValue,
     apiVersion,
-    sizelimit: 100,
+    sizelimit: 0, // all entries (paginated client side)
     startIdx: firstUserIdx,
     stopIdx: lastUserIdx,
   });

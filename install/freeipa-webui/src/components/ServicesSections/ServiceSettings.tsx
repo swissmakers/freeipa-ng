@@ -18,6 +18,8 @@ import PrincipalAliasMultiTextBox from "../Form/PrincipalAliasMultiTextBox";
 import IpaCheckboxes from "../Form/IpaCheckboxes";
 import IpaCheckbox from "../Form/IpaCheckbox";
 import IpaPACType from "../Form/IpaPACType";
+// i18n
+import { useTranslation } from "src/i18n";
 
 interface PropsToServiceSettings {
   service: Partial<Service>;
@@ -26,7 +28,23 @@ interface PropsToServiceSettings {
   onRefresh: () => void;
 }
 
+const AuthIndicatorsTypesMessage = () => (
+  <div>
+    <p>
+      Defines an allow list for Authentication indicators. Use <b>otp</b> to
+      allow OTP-based 2FA authentications. Use <b>radius</b> to allow
+      RADIUS-based 2FA authentications. Use <b>pkinit</b> to allow PKINIT-based
+      2FA authentications. Use <b>hardened</b> to allow brute-force hardened
+      password authentication by SPAKE or FAST. Use <b>idp</b> to allow
+      authentication against an external Identity Provider supporting OAuth 2.0
+      Device Authorization Flow (RFC 8628). With <b>no indicator</b> specified,
+      all authentication mechanisms are allowed.
+    </p>
+  </div>
+);
+
 const ServiceSettings = (props: PropsToServiceSettings) => {
+  const { t } = useTranslation("misc-config");
   const serviceName = props.service.krbcanonicalname || "";
 
   // Extract 'service' and 'host' from 'krbcanonicalname' parameter
@@ -43,22 +61,6 @@ const ServiceSettings = (props: PropsToServiceSettings) => {
   const { ipaObject, recordOnChange } = asRecord(
     props.service,
     props.onServiceChange
-  );
-
-  const AuthIndicatorsTypesMessage = () => (
-    <div>
-      <p>
-        Defines an allow list for Authentication indicators. Use <b>otp</b> to
-        allow OTP-based 2FA authentications. Use <b>radius</b> to allow
-        RADIUS-based 2FA authentications. Use <b>pkinit</b> to allow
-        PKINIT-based 2FA authentications. Use <b>hardened</b> to allow
-        brute-force hardened password authentication by SPAKE or FAST. Use{" "}
-        <b>idp</b> to allow authentication against an external Identity Provider
-        supporting OAuth 2.0 Device Authorization Flow (RFC 8628). With{" "}
-        <b>no indicator</b> specified, all authentication mechanisms are
-        allowed.
-      </p>
-    </div>
   );
 
   // Render component
@@ -148,6 +150,10 @@ const ServiceSettings = (props: PropsToServiceSettings) => {
                   {
                     value: "idp",
                     text: "External Identity Provider",
+                  },
+                  {
+                    value: "passkey",
+                    text: t("user.authTypePasskey"),
                   },
                 ]}
                 ipaObject={ipaObject}

@@ -12,6 +12,7 @@ real NSS softoken.
 import datetime
 import io
 import json
+import logging
 import os
 import stat
 
@@ -21,6 +22,8 @@ from cryptography import x509 as crypto_x509
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import pkcs12
+
+from ipapython.dn import DN
 
 from ipaserver.ca import cli, constants, errors, worker
 from ipaserver.ca import config as config_mod
@@ -238,6 +241,22 @@ class CLI:
 
 
 @pytest.fixture(autouse=True)
+def restore_logging():
+    """``cli.main`` configures logging (``_setup_logging`` sets the
+    ``ipaserver.ca`` level); later tests must not inherit that level, they
+    capture DEBUG records."""
+    root = logging.getLogger()
+    ca_logger = logging.getLogger('ipaserver.ca')
+    saved = (root.level, list(root.handlers), ca_logger.level)
+    yield
+    root.setLevel(saved[0])
+    for handler in list(root.handlers):
+        if handler not in saved[1]:
+            root.removeHandler(handler)
+    ca_logger.setLevel(saved[2])
+
+
+@pytest.fixture(autouse=True)
 def no_service_account(monkeypatch):
     """Tests never drop privileges (no ipaca account in the container)."""
     monkeypatch.setattr(cli, '_service_ids', lambda: (None, None))
@@ -285,7 +304,8 @@ def test_help_exits_zero(run, capsys):
 def test_every_command_is_registered():
     parser, commands = cli.build_parser()
     assert set(commands) == {
-        'status', 'crl-generate', 'crl-status', 'crl-release', 'crl-verify',
+        'status', 'replication-check', 'crl-generate', 'crl-status',
+        'crl-release', 'crl-verify',
         'offline-sign', 'cert-fix', 'timezone-check', 'token', 'export-key',
         'lwca-sync', 'lwca', 'audit-verify', 'config-check', 'acme',
         'pruning'}
@@ -398,6 +418,76 @@ def test_timezone_check(run):
     run.runtime.ca.tz.update(ok=False, offsets=[7200])
     assert run('timezone-check', '--json') == 1
     assert run.json()['offsets'] == [7200]
+
+
+# ---------------------------------------------------------------------------
+# replication-check
+# ---------------------------------------------------------------------------
+
+class ConflictRepository:
+    """``find_multi_valued`` and a repairing ``get`` (design 13.4)."""
+
+    def __init__(self, base, attr, items):
+        self.base = base
+        self.attr = attr
+        self.items = dict(items)
+        self.reads = []
+        self.limits = []
+
+    def find_multi_valued(self, attr, limit=100, scan_limit=None):
+        assert attr == self.attr
+        self.limits.append(limit)
+        return [(DN(('cn', str(key)), self.base), values)
+                for key, values in sorted(self.items.items())
+                if len(values) > 1][:limit]
+
+    def get(self, key):
+        self.reads.append(key)
+        if key not in self.items:
+            raise errors.EntryNotFound(key)
+        self.items[key] = self.items[key][:1]
+
+
+def test_replication_check(run):
+    repos = run.runtime.repositories
+    repos.certs = ConflictRepository(
+        constants.CERT_REPOSITORY_DN, 'certStatus',
+        {5: [b'VALID', b'REVOKED'], 7: [b'VALID']})
+    repos.requests = ConflictRepository(
+        DN('ou=ca,ou=requests,o=ipaca'), 'requestState',
+        {9: [b'complete', b'pending']})
+    repos.crl = ConflictRepository(
+        DN('ou=crlIssuingPoints,ou=ca,o=ipaca'), 'crlNumber',
+        {'MasterCRL': [b'11', b'12']})
+    assert run('replication-check', '--json') == 1
+    report = run.json()
+    assert report['conflicts'] == 3
+    assert report['certificates'] == [{
+        'dn': str(DN(('cn', '5'), constants.CERT_REPOSITORY_DN)),
+        'values': ['REVOKED', 'VALID']}]
+    assert [i['values'] for i in report['requests']] == \
+        [['complete', 'pending']]
+    assert report['crl'][0]['dn'].startswith('cn=MasterCRL,')
+    assert 'next CRL' in report['handling']['crl']
+    assert repos.certs.reads == [] and repos.requests.reads == []
+    assert run('replication-check') == 1
+    assert 'certificates (certStatus): 1' in run.stdout
+    assert 'REVOKED, VALID' in run.stdout
+    assert 'repaired by a read of the record' in run.stdout
+    # --repair reads the certificate and request records (get() repairs
+    # them); the CRL record is collapsed by the next CRL only
+    assert run('replication-check', '--repair', '--json',
+               '--limit', '10') == 1
+    report = run.json()
+    assert repos.certs.reads == [5] and repos.requests.reads == [9]
+    assert report['repaired_from'] == 2
+    assert report['certificates'] == [] and report['requests'] == []
+    assert report['conflicts'] == 1
+    assert repos.certs.limits[-1] == 10
+    repos.crl.items['MasterCRL'] = [b'12']
+    assert run('replication-check') == 0
+    assert 'crl (crlNumber): 0' in run.stdout
+    assert run('replication-check', '--limit', '0') == 1
 
 
 # ---------------------------------------------------------------------------

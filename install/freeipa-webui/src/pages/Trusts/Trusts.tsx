@@ -31,7 +31,6 @@ import {
   ipaPrimaryKey,
 } from "src/utils/selectedPerPage";
 // React router
-import { useNavigate } from "react-router";
 // Components
 import ToolbarLayout, {
   ToolbarItem,
@@ -49,8 +48,6 @@ import AddTrustModal from "./AddTrustModal";
 import DeleteTrustModal from "./DeleteTrustModal";
 
 const Trusts = () => {
-  const navigate = useNavigate();
-
   // Contextual help panel
 
   const dispatch = useAppDispatch();
@@ -79,7 +76,7 @@ const Trusts = () => {
   const trustsResponse = useGetTrustsFullDataQuery({
     searchValue,
     apiVersion,
-    sizelimit: 100,
+    sizelimit: 0, // all entries (paginated client side)
     startIdx: firstUserIdx,
     stopIdx: lastUserIdx,
   });
@@ -99,12 +96,19 @@ const Trusts = () => {
       trustsResponse.isError &&
       trustsResponse.error !== undefined
     ) {
-      // This normally happens when the user is not authorized to view the data
-      // So instead of adding an error, refresh page
-      navigate("/login");
-      window.location.reload();
+      // Expired sessions are handled by the central baseQuery (login
+      // dialog + retry); anything else is shown as an error.
+      if (
+        globalErrors.get("error-loading-data")?.error !== trustsResponse.error
+      ) {
+        globalErrors.addError(
+          trustsResponse.error,
+          "Error when loading data",
+          "error-loading-data"
+        );
+      }
     }
-  }, [trustsResponse, navigate, globalErrors]);
+  }, [trustsResponse, globalErrors]);
 
   // Compute trusts data from API response
   const trusts = React.useMemo(() => {

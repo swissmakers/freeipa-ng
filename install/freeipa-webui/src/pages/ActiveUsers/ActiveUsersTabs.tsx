@@ -1,4 +1,6 @@
 import React from "react";
+// Self-service variant (non-admin profiles)
+import { withSelfServiceVariant } from "src/components/SelfService/withSelfServiceVariant";
 // PatternFly
 import {
   Icon,
@@ -184,4 +186,7 @@ const ActiveUsersTabs = ({ memberof }) => {
   );
 };
 
-export default ActiveUsersTabs;
+export default withSelfServiceVariant(
+  ActiveUsersTabs,
+  () => import("src/pages/SelfService/SelfServiceUserTabs")
+);

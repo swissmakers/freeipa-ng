@@ -1,6 +1,5 @@
 import { InternalizationResponse } from "src/utils/datatypes/Internalization";
 import { api } from "./rpc";
-import { API_VERSION_BACKUP } from "src/utils/utils";
 
 type InternalizationPayload = {
   language: string;
@@ -20,7 +19,7 @@ const extendedApi = api.injectEndpoints({
         },
         body: {
           method: "i18n_messages",
-          params: [[], { version: API_VERSION_BACKUP }],
+          params: [[], {}],
         },
       }),
       keepUnusedDataFor: 3600,

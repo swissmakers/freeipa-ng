@@ -426,12 +426,15 @@ def test_pending_review_approve(env, make_csr, golden):
     assert review['profileSetId'] == 'serverCertSet'
     assert review['profileIsVisible'] == 'true'
     assert review['requestOwner'] == ''
+    assert review['profileRemoteHost'] == '10.89.150.10'
+    assert review['profileRemoteAddr'] == '10.89.150.10'
     assert review['Renewal'] is False
     assert review['Input'][0]['ClassID'] == 'CertReqInput'
     assert review['ProfilePolicySet'][0]['policies']
     assert review['requestCreationTime'] == NOW
-    listed = env.ca.list_requests(state='pending')
+    listed, total = env.ca.list_requests(state='pending')
     assert [r.request_id for r in listed] == [record.request_id]
+    assert total == 1
     # only Certificate Manager Agents approve
     with pytest.raises(errors.ForbiddenException):
         env.ca.approve_request(record.request_id, rma)
@@ -460,6 +463,35 @@ def test_pending_review_approve(env, make_csr, golden):
 
 
 @pytest.mark.ldapserver
+def test_review_omits_unset_request_values(env, make_csr):
+    """CertReviewResponseFactory: profileApprovedBy, profileSetId,
+    profileRemoteHost and profileRemoteAddr are getExtDataInString values
+    and absent when unset (Jackson NON_NULL; oracle, requests issued
+    without a remote host); requestOwner and requestNotes default to ""."""
+    record = _enroll(env, make_csr).request
+    assert 'profileRemoteHost' not in record.ext
+    review = env.ca.review_request(record.request_id)
+    # key list and order of the oracle's review of such a request
+    assert list(review) == [
+        'requestId', 'requestType', 'requestStatus', 'requestOwner',
+        'requestCreationTime', 'requestModificationTime', 'requestNotes',
+        'profileApprovedBy', 'profileSetId', 'profileIsVisible',
+        'profileName', 'profileDescription', 'ProfileID', 'Renewal',
+        'Input', 'Output', 'ProfilePolicySet', 'Attributes']
+    assert review['requestOwner'] == '' and review['requestNotes'] == ''
+    # stored values are passed through, missing ones stay absent
+    requests = env.runtime.repositories.requests
+    stored = requests.get(record.request_id)
+    stored.ext.set('requestNotes', 'checked by ra2')
+    stored.ext.delete('profileApprovedBy')
+    requests.update(stored)
+    review = env.ca.review_request(record.request_id)
+    assert review['requestNotes'] == 'checked by ra2'
+    assert 'profileApprovedBy' not in review
+    assert review['profileSetId'] == record.ext.get('profileSetId')
+
+
+@pytest.mark.ldapserver
 def test_reject_and_cancel(env, make_csr):
     rma = env.agent(groups=(constants.GROUP_REGISTRATION_MANAGER_AGENTS,),
                     uid='ra2')
@@ -474,9 +506,136 @@ def test_reject_and_cancel(env, make_csr):
                        second.request.request_id):
         with pytest.raises(errors.BadRequestException):
             env.ca.approve_request(request_id, env.agent())
-    with pytest.raises(errors.BadRequestException):
-        env.ca.list_requests(state='bogus')
 
+
+@pytest.mark.ldapserver
+def test_list_requests_filter_values(env, make_csr):
+    """Dogtag puts requestState/requestType into the LDAP filter: values
+    compare case-insensitively and an unknown value matches nothing
+    (oracle: HTTP 200 without entries in v2 and v1, not a 400)."""
+    rma = env.agent(groups=(constants.GROUP_REGISTRATION_MANAGER_AGENTS,),
+                    uid='ra2')
+    rejected = _enroll(env, make_csr, profile='caServerCert', token=rma)
+    env.ca.reject_request(rejected.request.request_id, env.agent())
+    issued = _enroll(env, make_csr)
+
+    def ids(**kwargs):
+        records, total = env.ca.list_requests(**kwargs)
+        assert total == len(records)
+        return [r.request_id for r in records]
+
+    for value in ('bogus', '', 'pending)(requestState=*', 7):
+        assert ids(state=value) == []
+        assert ids(state='complete', request_type=value) == []
+    assert ids(request_type='x' * 65) == []
+    assert ids(state='complete') == [issued.request.request_id]
+    assert ids(state='REJECTED') == [rejected.request.request_id]
+    assert ids(state='Complete', request_type='ENROLLMENT') == \
+        [issued.request.request_id]
+    # a type ng never writes is still searched (records stored by Dogtag)
+    repos = env.runtime.repositories
+    other = repos.requests.create('CMCRevReq',
+                                  constants.REQUEST_STATE_COMPLETE,
+                                  ExtData({'requestType': 'CMCRevReq'}))
+    assert ids(request_type='cmcrevreq') == [other.request_id]
+    assert ids(state='complete', request_type='CMCRevReq') == \
+        [other.request_id]
+
+
+@pytest.mark.ldapserver
+def test_list_requests_paging_by_flavour(env):
+    """W2-6, oracle ``/ca/{v2,rest}/agent/certrequests``: v2 pages the
+    directory order by offset and counts every match; v1 pages the
+    ``vlvFilters`` by first request id (past the end: the highest id)
+    and returns every other match up to ``maxResults`` with
+    ``total`` = number returned."""
+    repos = env.runtime.repositories
+    added = [(0x50, 'complete', 'enrollment'),
+             (0x10, 'pending', 'enrollment'),
+             (0x30, 'complete', 'revocation'),
+             (0x20, 'complete', 'enrollment'),
+             (0x40, 'rejected', 'enrollment'),
+             (0x60, 'complete', 'revocation')]
+    for request_id, state, request_type in added:
+        repos.requests.create(request_type, state, ExtData(),
+                              request_id=request_id)
+
+    def listing(**kwargs):
+        records, total = env.ca.list_requests(**kwargs)
+        return [r.request_id for r in records], total
+
+    v2 = dict(order=engine.ORDER_SERVER)
+    assert listing(size=2, **v2) == ([0x50, 0x10], 6)
+    assert listing(start=2, size=2, **v2) == ([0x30, 0x20], 6)
+    assert listing(start=-1, size=1, **v2) == ([0x50], 6)
+    assert listing(start=6, **v2) == ([], 6)
+    assert listing(size=0, **v2) == ([], 6)
+    assert listing(size=-1, **v2) == ([r[0] for r in added], 6)
+    # maxResults means nothing to v2
+    assert listing(max_results=1, **v2) == ([r[0] for r in added], 6)
+    assert listing(state='complete', start=1, size=2, **v2) == \
+        ([0x30, 0x20], 4)
+    assert listing(request_type='revocation', size=1, **v2) == ([0x30], 2)
+    # v1 with a filter of vlvFilters: ascending ids from the first id >=
+    # start, maxResults ignored
+    everything = sorted(r[0] for r in added)
+    assert listing() == (everything, 6)
+    assert listing(size=2) == ([0x10, 0x20], 6)
+    assert listing(start=0x25, size=2) == ([0x30, 0x40], 6)
+    assert listing(start=-1, size=1) == ([0x10], 6)
+    assert listing(start=1 << 200, size=3) == ([0x60], 6)
+    assert listing(size=0) == ([], 6)
+    assert listing(size=-1) == ([], 6)
+    assert listing(max_results=1) == (everything, 6)
+    assert listing(state='COMPLETE', start=0x21) == ([0x30, 0x50, 0x60], 4)
+    assert listing(state='rejected', start=0x41) == ([0x40], 1)
+    assert listing(request_type='Enrollment', size=3) == \
+        ([0x10, 0x20, 0x40], 4)
+    assert engine.v1_paged_filter(None, 'Recovery')
+    assert not engine.v1_paged_filter('pending', None)
+    # v1 with any other filter: directory order up to maxResults (100),
+    # start and pageSize ignored, total = number returned
+    assert listing(request_type='revocation', start=1 << 200, size=1) == \
+        ([0x30, 0x60], 2)
+    assert listing(request_type='revocation', max_results=1) == ([0x30], 1)
+    for unlimited in (0, -1):
+        assert listing(request_type='revocation',
+                       max_results=unlimited) == ([0x30, 0x60], 2)
+    assert listing(state='complete', request_type='revocation') == \
+        ([0x30, 0x60], 2)
+    assert listing(state='pending', size=0) == ([0x10], 1)
+    assert listing(state='bogus') == ([], 0)
+    assert listing(request_type='bogus', **v2) == ([], 0)
+    with pytest.raises(errors.CAValueError):
+        env.ca.list_requests(order='bogus')
+
+
+@pytest.mark.ldapserver
+def test_approve_canonicalises_stored_template_key(env, make_csr):
+    """CRYPTO-2 follow-up: a request stored pending before request keys
+    were re-encoded holds an RSA key without NULL parameters in its
+    ``req_x509info``; approval issues the JSS encoding (with NULL)."""
+    rma = env.agent(groups=(constants.GROUP_REGISTRATION_MANAGER_AGENTS,),
+                    uid='ra2')
+    pending = _enroll(env, make_csr, subject='CN=web5.ipa.test,O=IPA.TEST',
+                      dns=('web5.ipa.test',), profile='caServerCert',
+                      token=rma)
+    record = env.runtime.repositories.requests.get(
+        pending.request.request_id)
+    tbs = record.ext.get_bytes('req_x509info')
+    fields = der.split_sequence(tbs)
+    index = 6 if fields[0][:1] == b'\xa0' else 5
+    spki = fields[index]
+    algid, bits = der.split_sequence(spki)
+    oid = der.split_sequence(algid)[0]
+    fields[index] = der.encode_sequence([der.encode_sequence([oid]), bits])
+    record.ext.set_bytes('req_x509info', der.encode_sequence(fields))
+    env.runtime.repositories.requests.update(record)
+    approved = env.ca.approve_request(record.request_id, env.agent())
+    cert = approved.certificate.x509
+    assert der.split_sequence(cert.tbs_certificate_bytes)[6] == spki
+    verify.verify_certificate(approved.certificate.certificate,
+                              env.keypair.public_key)
 
 @pytest.mark.ldapserver
 def test_pending_profile_completes_for_cma(env, make_csr, golden):
@@ -771,8 +930,54 @@ def test_update_status(env, make_csr):
     assert counters['EXPIRED'] >= 2 and counters['REVOKED_EXPIRED'] == 1
     assert env.ca.get_certificate(serials[0]).status == 'REVOKED_EXPIRED'
     assert env.ca.get_certificate(serials[1]).status == 'EXPIRED'
-    # a REVOKED_EXPIRED record can be revoked again (Dogtag parity)
-    env.ca.revoke_certificate(serials[0], 4, agent)
+
+
+@pytest.mark.ldapserver
+def test_revoke_revoked_expired_refused(env, make_csr, golden):
+    """CAService.revokeCert refuses a REVOKED_EXPIRED certificate: the
+    record keeps its revocation, the request stores the service error and
+    the call fails like RevocationProcessor (HTTP 500)."""
+    agent = env.agent()
+    serial = _enroll(env, make_csr).certificate.serial
+    env.ca.revoke_certificate(serial, 'Key_Compromise', agent)
+    later = NOW + datetime.timedelta(days=800)
+    assert env.ca.update_status(now=later)['REVOKED_EXPIRED'] == 1
+    before = sup.cert_entry(env.server, serial)
+    assert before['certStatus'] == [b'REVOKED_EXPIRED']
+    assert before['revInfo'] == [b'20261023120000Z;CRLReasonExtension=1']
+    with pytest.raises(errors.PKIException) as e:
+        env.ca.revoke_certificate(serial, 'Superseded', agent)
+    assert type(e.value) is errors.PKIException and e.value.code == 500
+    assert e.value.message == (
+        'Unable to revoke certificate: Error encountered while marking '
+        'certificate revoked.')
+    after = sup.cert_entry(env.server, serial)
+    for name in ('certStatus', 'revInfo', 'revokedBy', 'revokedOn',
+                 'dateOfModify', 'modifyTimestamp'):
+        assert after.get(name) == before.get(name), name
+    assert env.ca.get_certificate(serial).revocation_reason == 1
+    # the refused request: complete, Result 2, CMS_CA_CERT_ALREADY_REVOKED
+    # with the low 64 bits of the serial (Long.toHexString(longValue()))
+    refused = [r for r in env.ca.list_requests(request_type='revocation')[0]
+               if r.ext.get('result') == '2']
+    assert len(refused) == 1
+    record = refused[0]
+    assert record.request_state == constants.REQUEST_STATE_COMPLETE
+    low = serial & ((1 << 64) - 1)
+    assert '%x' % low != '%x' % serial
+    assert record.ext.get_list('serviceerrors') == [
+        'Certificate Serial Number 0x%x is already revoked' % low]
+    assert engine.request_outcome(record) == (
+        'error', 'One or more certificates could not be revoked')
+    assert record.ext.get('revocationreason') == '4'
+    attrs = sup.request_entry(env.server, record.request_id)
+    assert sup.extdata_names(attrs) == sup.golden_extdata_names(
+        golden, 'revocation-rev-superseded') | {
+            'extdata-serviceerrors;0', 'extdata-error'}
+    events = env.audit.events('CERT_STATUS_CHANGE_REQUEST_PROCESSED')
+    assert [e[2] for e in events] == ['Success', 'Failure']
+    assert events[-1][4]['RevokeReasonNum'] == 4
+    assert events[-1][4]['ReqID'] == '0x%x' % record.request_id
 
 
 @pytest.mark.ldapserver

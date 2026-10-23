@@ -332,6 +332,37 @@ def check_required_principal(ldap, principal):
                 error=_('{} is required by the IPA master').format(principal)
             )
 
+
+#: services whose principals exist only on IPA servers: ipa-ca is the
+#: identity of the freeipa-ng native CA (doc/ng/ca-design.md section 8.14)
+SERVER_ONLY_SERVICES = frozenset({'ipa-ca'})
+
+
+def check_server_only_principal(ldap, principal):
+    """
+    Raise an error if the principal is one of SERVER_ONLY_SERVICES and its
+    host is not an IPA master.
+
+    The LDAP rights of the CA belong to the members of a group the
+    installer maintains, not to the principal name; this check keeps
+    misleading ipa-ca/<host> principals and aliases of other hosts from
+    being created through the API (service-add, service-add-principal).
+    """
+    if not principal.is_service:
+        return
+    if principal.service_name.lower() not in SERVER_ONLY_SERVICES:
+        return
+    try:
+        host_is_master(ldap, principal.hostname)
+    except errors.ValidationError:
+        # the host is an IPA master
+        return
+    raise errors.ValidationError(
+        name='principal',
+        error=_('{} can only be created for an IPA server').format(principal)
+    )
+
+
 def update_krbticketflags(ldap, entry_attrs, attrs_list, options, existing):
     add = remove = 0
 
@@ -714,6 +745,9 @@ class service_add(LDAPCreate):
 
         if principal.is_host and not options['force']:
             raise errors.HostService()
+
+        # neither --force nor --skip-host-check bypasses this
+        check_server_only_principal(ldap, principal)
 
         if not options['skip_host_check']:
             try:
@@ -1236,6 +1270,9 @@ class service_add_principal(LDAPAddAttribute):
 
     def pre_callback(self, ldap, dn, entry_attrs, attrs_list, *keys, **options):
         util.check_principal_realm_in_trust_namespace(self.api, *keys)
+        for alias in keys[-1]:
+            check_server_only_principal(
+                ldap, kerberos.Principal(alias, realm=self.api.env.realm))
         util.ensure_krbcanonicalname_set(ldap, entry_attrs)
         return dn
 

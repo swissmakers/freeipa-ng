@@ -52,7 +52,7 @@ const MemberOfSubIds = (props: MemberOfSubIdsProps) => {
   };
 
   const [subIdsNamesToLoad, setSubIdsNamesToLoad] = React.useState<string[]>(
-    getSubIdsNameToLoad()
+    () => getSubIdsNameToLoad()
   );
 
   // Load Subordinate IDs

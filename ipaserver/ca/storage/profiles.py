@@ -157,7 +157,17 @@ class ProfileRepository(Repository):
         return DN(('cn', _check_id(profile_id, write)), self.base_dn)
 
     def list(self):
-        """Return every profile record sorted by id."""
+        """Return every profile record in directory order.
+
+        ``LDAPProfileSubsystem`` loads the profiles into a LinkedHashMap
+        in the order of its LDAP search, and ``ProfileService`` pages
+        that order (``AbstractProfileSubsystem.getProfileIds``). 389-ds
+        returns the entries in entry id order, the order in which they
+        were added to (or imported into) this server, and this list keeps
+        it. Unmodified IPA lists only the first page of 20
+        (``certprofile-find``), so a different order shows different
+        profiles (``GOLD/rest/profiles/01``).
+        """
         result = []
         for entry in self._search(self.base_dn,
                                   filters.f_eq('objectClass', 'certProfile'),
@@ -166,7 +176,7 @@ class ProfileRepository(Repository):
                 result.append(ProfileRecord.from_entry(entry))
             except errors.CodecError as e:
                 logger.error("skipping profile %s: %s", entry.dn, e)
-        return sorted(result, key=lambda r: r.profile_id)
+        return result
 
     def get(self, profile_id):
         """Return one profile.

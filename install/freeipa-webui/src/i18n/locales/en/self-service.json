@@ -1,0 +1,131 @@
+{
+  "memberOf": {
+    "direct": "Direct",
+    "directionLabel": "Membership",
+    "emptyDirect": "The user is not a direct member of any entry of this kind.",
+    "emptyIndirect": "The user is not an indirect member of any entry of this kind.",
+    "emptySubids": "No subordinate IDs are assigned to this user.",
+    "emptyTitle": "No memberships",
+    "indirect": "Indirect",
+    "loadFailed": "Cannot load the memberships",
+    "subid": {
+      "gidCount": "SubGID range size",
+      "gidStart": "SubGID range start",
+      "id": "Unique ID",
+      "uidCount": "SubUID range size",
+      "uidStart": "SubUID range start"
+    },
+    "tableAria": "{{relation}} of the user",
+    "tabsLabel": "Memberships"
+  },
+  "otp": {
+    "addDescription": "The server generates the token ID and the secret key. The token belongs to you.",
+    "addFailed": "Cannot add the OTP token",
+    "added": "OTP token added",
+    "addTitle": "Add OTP token",
+    "appHintAfter": " as a software OTP token application.",
+    "appHintBefore": "You can use ",
+    "copied": "Copied",
+    "copy": "Copy to clipboard",
+    "description": "Description",
+    "qrImageLabel": "QR code of the token configuration",
+    "qrInstructions": "Configure your token by scanning the QR code below. Click on the QR code if you see this on the device you want to configure.",
+    "qrLinkLabel": "Configure the token on this device",
+    "qrTitle": "Configure your token",
+    "showUri": "Show configuration URI",
+    "type": "Type",
+    "typeHotp": "Counter-based (HOTP)",
+    "typeTotp": "Time-based (TOTP)",
+    "uriLabel": "Configuration URI"
+  },
+  "password": {
+    "changed": "Password changed",
+    "current": "Current password",
+    "expired": "Your password has expired.",
+    "expiresIn_one": "Your password expires in {{count}} day.",
+    "expiresIn_other": "Your password expires in {{count}} days.",
+    "expiresToday": "Your password expires today.",
+    "failed": "Cannot change the password",
+    "hide": "Hide {{field}}",
+    "mismatch": "The passwords do not match.",
+    "new": "New password",
+    "otp": "One-time password (OTP)",
+    "otpHelp": "Leave empty if you do not use OTP tokens to log in.",
+    "show": "Show {{field}}",
+    "submit": "Change password",
+    "title": "Change password",
+    "verify": "Verify new password"
+  },
+  "profile": {
+    "attributes": {
+      "description": "Description",
+      "fqdn": "Host name",
+      "has_keytab": "Kerberos key present",
+      "has_password": "Enrollment password set",
+      "krbcanonicalname": "Principal name",
+      "krbprincipalname": "Principal aliases",
+      "l": "Locality",
+      "managedby_host": "Managed by",
+      "nshardwareplatform": "Platform",
+      "nshostlocation": "Location",
+      "nsosversion": "Operating system",
+      "usercertificate": "Certificates"
+    },
+    "certificateCount_one": "{{count}} certificate",
+    "certificateCount_other": "{{count}} certificates",
+    "detailsLabel": "Details of your entry",
+    "hostPrefix": "Host:",
+    "loadFailed": "Cannot load your profile",
+    "saved": "Profile saved",
+    "servicePrefix": "Service:",
+    "title": "Profile",
+    "titlePrefix": "Profile:"
+  },
+  "user": {
+    "actions": {
+      "addOtpToken": "Add OTP token",
+      "autoAssignSubids": "Auto assign subordinate IDs",
+      "changePassword": "Change password",
+      "label": "Actions",
+      "newCertificate": "New certificate"
+    },
+    "disabled": "The user account is disabled",
+    "jumpTo": "Jump to section",
+    "memberOfTab": "Is a member of",
+    "ownEntry": "Your account",
+    "readOnly": "You can view this user but not change it.",
+    "reverted": "Changes reverted",
+    "saved": "User \"{{uid}}\" saved",
+    "sections": {
+      "account": "Account settings",
+      "contact": "Contact settings",
+      "employee": "Employee information",
+      "identity": "Identity settings",
+      "kerberosTicket": "Kerberos ticket policy",
+      "mailing": "Mailing address",
+      "misc": "Misc. information",
+      "passwordPolicy": "Password policy",
+      "smb": "User attributes for SMB services"
+    },
+    "subidGenerated": "Subordinate IDs assigned",
+    "tabsLabel": "User details",
+    "titlePrefix": "User:"
+  },
+  "users": {
+    "columns": {
+      "givenname": "First name",
+      "mail": "Email address",
+      "sn": "Last name",
+      "telephonenumber": "Telephone number",
+      "title": "Job title",
+      "uid": "User login",
+      "uidnumber": "UID"
+    },
+    "emptyBody": "No user matches the search.",
+    "loadFailed": "Cannot load the users",
+    "searchAria": "Search users",
+    "tableAria": "Users",
+    "title": "Users",
+    "you": "You"
+  }
+}

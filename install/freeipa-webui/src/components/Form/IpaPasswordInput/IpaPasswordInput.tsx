@@ -16,7 +16,7 @@ export interface IpaPasswordInputProps extends IPAParamDefinition {
 const IpaPasswordInput = (props: IpaPasswordInputProps) => {
   const { required, readOnly, value, onChange } = getParamProperties(props);
 
-  const [textInputValue, setTextInputValue] = React.useState<string>(
+  const [textInputValue, setTextInputValue] = React.useState<string>(() =>
     convertToString(value)
   );
 

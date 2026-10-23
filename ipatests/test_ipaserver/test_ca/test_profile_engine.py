@@ -11,11 +11,16 @@ import datetime
 
 import pytest
 
-from ipaserver.ca import errors
+from cryptography import x509 as crypto_x509
+from cryptography.hazmat.primitives import serialization
+
+from ipaserver.ca import constants, errors
 from ipaserver.ca.profile import context, engine as engine_mod, parser
 from ipaserver.ca.profile.engine import ProfileEngine
 from ipaserver.ca.storage.profiles import ProfileRecord
 from ipaserver.ca.storage.requests import ExtData
+from ipaserver.ca.x509 import der
+from ipaserver.ca.x509.cert import CertificateAssembler
 
 from ipatests.test_ipaserver.test_ca import test_profile_support as sup
 
@@ -303,7 +308,9 @@ def test_list_paging_and_filters(engine, records):
     page, total = engine.list(0, 20)
     assert total == len(records)
     assert len(page) == 20
-    assert [r.profile_id for r in page] == sorted(records)[:20]
+    # the repository's (directory) order, as Dogtag pages its profiles
+    assert [r.profile_id for r in page] == list(records)[:20]
+    assert page[0].profile_id == 'acmeServerCert'
     page, total = engine.list(100, 20)
     assert len(page) == len(records) - 100
     _page, enabled = engine.list(0, 1000, enabled=True)
@@ -403,6 +410,32 @@ def test_process_writes_framework_keys(golden, ca_config, engine):
     assert ext.get('auth_token.group') == 'Registration Manager Agents'
     assert ctx.policy_set.set_id == 'serverCertSet'
     assert ctx.csr is not None
+
+
+def test_process_issues_rsa_key_with_null(golden, ca_config, engine,
+                                          make_csr, soft_token):
+    """A CSR whose rsaEncryption AlgorithmIdentifier lacks the NULL
+    parameters yields a certificate with them (RFC 3279 2.3.1; JSS
+    re-encodes the key, Go's crypto/x509 rejects it without)."""
+    csr_der, key = make_csr('CN=web1.ipa.test,O=IPA.TEST',
+                            dns_names=['web1.ipa.test'])
+    spki = sup.spki_of(key)
+    csr_der = sup.resign_csr(csr_der, key, sup.strip_algid_params(spki))
+    ctx = _svc_ctx(golden, engine, ca_config)
+    engine.process(ctx, {'cert_request_type': 'pkcs10',
+                         'cert_request': sup.pem_csr(csr_der)})
+    assert ctx.request_ext.get_bytes('req_key') == spki
+    assert ctx.certinfo.public_key_info == spki
+    ctx.certinfo.serial_number = 0x1234
+    signer = soft_token.signer(constants.CA_SIGNING_NICKNAME,
+                               ctx.certinfo.signature_algorithm)
+    cert_der = CertificateAssembler().assemble(ctx.certinfo, signer)
+    cert = crypto_x509.load_der_x509_certificate(cert_der)
+    assert cert.public_key().public_bytes(
+        serialization.Encoding.DER,
+        serialization.PublicFormat.SubjectPublicKeyInfo) == spki
+    tbs = der.split_sequence(cert.tbs_certificate_bytes)
+    assert tbs[6] == spki
 
 
 def test_process_without_token_has_no_owner(golden, ca_config, engine):

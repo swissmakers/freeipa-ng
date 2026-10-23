@@ -38,6 +38,8 @@ import re
 import sys
 import tempfile
 
+from ipapython.dn import DN
+
 from ipaserver.ca import clock as clock_mod
 from ipaserver.ca import config as config_mod
 from ipaserver.ca import constants
@@ -444,6 +446,107 @@ def collect_status(runtime):
     }
     report['healthy'] = bool(healthy)
     return report
+
+
+#: status attributes that hold one value unless a replication conflict
+#: left more (design 13.4): (report key, repository, attribute)
+REPLICATED_STATUS_ATTRIBUTES = (
+    ('certificates', 'certs', 'certStatus'),
+    ('requests', 'requests', 'requestState'),
+    ('crl', 'crl', 'crlNumber'),
+)
+#: what a read of the record does about the conflict
+_CONFLICT_HANDLING = {
+    'certificates': 'repaired by a read of the record (--repair)',
+    'requests': 'repaired by a read of the record (--repair)',
+    'crl': 'read as the highest number, collapsed by the next CRL',
+}
+
+
+def _conflicts(runtime, limit):
+    repos = runtime.repositories
+    report = {}
+    for key, repo_name, attr in REPLICATED_STATUS_ATTRIBUTES:
+        found = getattr(repos, repo_name).find_multi_valued(attr,
+                                                            limit=limit)
+        report[key] = [
+            {'dn': str(dn),
+             'values': sorted(v.decode('utf-8', 'replace') for v in values)}
+            for dn, values in found]
+    return report
+
+
+def _repair_conflicts(runtime, report):
+    """Read every conflicting certificate and request record; ``get``
+    replaces the values with the resolved one (design 13.4)."""
+    repos = runtime.repositories
+    for key, repo in (('certificates', repos.certs),
+                      ('requests', repos.requests)):
+        for item in report[key]:
+            try:
+                repo.get(int(DN(item['dn'])[0].value))
+            except (ValueError, errors.EntryNotFound) as e:
+                logger.info("%s: not repaired: %s", item['dn'], e)
+
+
+def collect_replication_conflicts(runtime, limit=100, repair=False):
+    """Return the ``ipa-ca replication-check`` report.
+
+    ``certStatus``, ``requestState`` and ``crlNumber`` are not
+    SINGLE-VALUE; two servers that change one within the replication
+    delay can leave several values (``Repository.find_multi_valued``).
+    With *repair* the certificate and request records found are read,
+    which collapses their values, and the search runs again.
+
+    :returns: ``{'certificates': [...], 'requests': [...], 'crl': [...],
+        'conflicts': int, 'handling': {...}}``; every item is ``{'dn',
+        'values'}``
+    """
+    report = _conflicts(runtime, limit)
+    if repair and (report['certificates'] or report['requests']):
+        _repair_conflicts(runtime, report)
+        report = dict(_conflicts(runtime, limit),
+                      repaired_from=sum(len(report[key]) for key in
+                                        ('certificates', 'requests')))
+    report['conflicts'] = sum(len(report[key]) for key, _repo, _attr in
+                              REPLICATED_STATUS_ATTRIBUTES)
+    report['handling'] = dict(_CONFLICT_HANDLING)
+    return report
+
+
+class ReplicationCheckCommand(Command):
+    """Records with several status values (replication conflicts)."""
+
+    name = 'replication-check'
+    help = ('find certificate, request and CRL records that replication '
+            'left with several status values')
+
+    def add_arguments(self, parser):
+        _add_json(parser)
+        parser.add_argument('--limit', type=int, default=100,
+                            help='report at most LIMIT records of each '
+                                 'kind (default 100)')
+        parser.add_argument('--repair', action='store_true',
+                            help='read the certificate and request records '
+                                 'found, which keeps the resolved value')
+
+    def run(self, runtime, args):
+        if args.limit < 1:
+            raise errors.CAValueError("--limit must be positive")
+        report = collect_replication_conflicts(runtime, limit=args.limit,
+                                               repair=args.repair)
+        if args.json:
+            self.out.json(report)
+        else:
+            for key, _repo, attr in REPLICATED_STATUS_ATTRIBUTES:
+                self.out.write('%s (%s): %d' % (key, attr,
+                                                len(report[key])))
+                for item in report[key]:
+                    self.out.write('  %s: %s' % (item['dn'],
+                                                 ', '.join(item['values'])))
+                if report[key]:
+                    self.out.write('  %s' % _CONFLICT_HANDLING[key])
+        return EXIT_ERROR if report['conflicts'] else EXIT_OK
 
 
 class CRLGenerateCommand(Command):
@@ -1536,10 +1639,10 @@ class PruningCommand(Command):
         return EXIT_OK
 
 
-COMMANDS = (StatusCommand, CRLGenerateCommand, CRLStatusCommand,
-            CRLReleaseCommand, CRLVerifyCommand, OfflineSignCommand,
-            CertFixCommand, TimezoneCheckCommand, TokenCommand,
-            ExportKeyCommand, LWCASyncCommand, LWCACommand,
+COMMANDS = (StatusCommand, ReplicationCheckCommand, CRLGenerateCommand,
+            CRLStatusCommand, CRLReleaseCommand, CRLVerifyCommand,
+            OfflineSignCommand, CertFixCommand, TimezoneCheckCommand,
+            TokenCommand, ExportKeyCommand, LWCASyncCommand, LWCACommand,
             AuditVerifyCommand, ConfigCheckCommand, ACMECommand,
             PruningCommand)
 

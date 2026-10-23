@@ -34,6 +34,7 @@ import {
   useAddAsMemberRoleMutation,
   useRemoveAsMemberRoleMutation,
 } from "src/services/rpcRoles";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface PropsToMembersServices {
   entity: Partial<UserGroup>;
@@ -49,6 +50,8 @@ interface PropsToMembersServices {
 }
 
 const MembersServices = (props: PropsToMembersServices) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   const membershipDisabled =
@@ -97,7 +100,7 @@ const MembersServices = (props: PropsToMembersServices) => {
   };
 
   const [serviceNamesToLoad, setServiceNamesToLoad] = React.useState<string[]>(
-    getServicesNameToLoad()
+    () => getServicesNameToLoad()
   );
 
   // Load services
@@ -167,9 +170,9 @@ const MembersServices = (props: PropsToMembersServices) => {
   const servicesQuery = useGettingServicesQuery({
     searchValue: adderSearchValue,
     apiVersion: API_VERSION_BACKUP,
-    sizeLimit: 100,
+    sizeLimit: searchLimit.sizeLimit,
     startIdx: 0,
-    stopIdx: 100,
+    stopIdx: searchLimit.stopIdx,
   });
 
   // Trigger available services search

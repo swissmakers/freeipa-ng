@@ -28,7 +28,7 @@ from ipaserver.ca.web import ca_rest, kra_rest, legacy, acme_routes
 from ipaserver.ca.web import response as resp
 from ipaserver.ca.web import routing
 from ipaserver.ca.web import serializers as ser
-from ipaserver.ca.web.request import Request, split_host
+from ipaserver.ca.web.request import Request, log_text, split_host
 
 from ipatests.test_ipaserver.test_ca import conftest
 from ipatests.test_ipaserver.test_ca import test_web_support as web
@@ -173,8 +173,10 @@ TABLE = [
     ('GET', '/kra/agent/kra/connector', legacy.handle_not_implemented,
      'none', {}),
     ('GET', '/acme/directory', acme_routes.handle_directory, 'none', {}),
+    ('POST', '/acme/directory', acme_routes.handle_directory, 'none', {}),
     ('HEAD', '/acme/new-nonce', acme_routes.handle_new_nonce, 'none', {}),
     ('GET', '/acme/new-nonce', acme_routes.handle_new_nonce, 'none', {}),
+    ('POST', '/acme/new-nonce', acme_routes.handle_new_nonce, 'none', {}),
     ('POST', '/acme/new-account', acme_routes.handle_jws_post, 'none',
      {'operation': 'new_account'}),
     ('POST', '/acme/acct/abc/orders', acme_routes.handle_jws_post, 'none',
@@ -223,8 +225,51 @@ def test_route_method_not_allowed(router):
     with pytest.raises(routing.MethodNotAllowed) as e:
         router.match('PATCH', '/ca/v2/profiles/raw')
     assert e.value.allowed == {'GET', 'HEAD', 'POST', 'DELETE', 'PUT'}
+    assert e.value.flags == frozenset()
     route, _params = router.match('HEAD', '/ca/v2/certs/1')
     assert route.method == 'GET'
+
+
+def test_route_method_not_allowed_acme(router):
+    """The 405 of an ACME protocol resource carries ``FLAG_ACME`` (the
+    application answers a problem document, RFC 8555 6.3); the
+    administration resources keep the plain 405."""
+    for method, path, allowed in (
+            ('GET', '/acme/cert/abc', {'POST'}),
+            ('GET', '/acme/order/abc', {'POST'}),
+            ('GET', '/acme/new-account', {'POST'}),
+            ('PUT', '/acme/directory', {'GET', 'HEAD', 'POST'}),
+            ('DELETE', '/acme/new-nonce', {'GET', 'HEAD', 'POST'})):
+        with pytest.raises(routing.MethodNotAllowed) as e:
+            router.match(method, path)
+        assert e.value.allowed == allowed
+        assert routing.FLAG_ACME in e.value.flags
+    for path in ('/acme/logout', '/acme/enable'):
+        with pytest.raises(routing.MethodNotAllowed) as e:
+            router.match('GET', path)
+        assert routing.FLAG_ACME not in e.value.flags
+
+
+@pytest.mark.parametrize('api', ['v2', 'rest'])
+def test_path_id(api):
+    """Malformed path ids: 400 on v2, RESTEasy's 404 on v1."""
+    assert ca_rest.path_id({'id': '0x1f', 'api': api}) == 31
+    assert ca_rest.path_id({'key_id': '31', 'api': api}, 'key_id') == 31
+    if api == 'rest':
+        with pytest.raises(routing.ParamNotFound) as e:
+            ca_rest.path_id({'id': 'xyz', 'api': api})
+        assert e.value.name == 'id'
+        with pytest.raises(routing.ParamNotFound):
+            ca_rest.path_id({'id': '0X1g', 'api': api},
+                            invalid=ca_rest.MSG_INVALID_REQUEST_ID)
+        return
+    with pytest.raises(errors.BadRequestException) as e:
+        ca_rest.path_id({'id': 'xyz', 'api': api})
+    assert e.value.message == 'Id not valid: xyz'
+    with pytest.raises(errors.BadRequestException) as e:
+        ca_rest.path_id({'id': '0X1g', 'api': api},
+                        invalid=ca_rest.MSG_INVALID_REQUEST_ID)
+    assert e.value.message == 'Invalid request ID: 0X1g'
 
 
 def test_route_flags_and_limits(router):
@@ -426,6 +471,16 @@ def test_request_host_and_urls():
     assert not _request(scheme='http').is_tls
     request = _request(headers={'Cookie': 'JSESSIONID=ABC'})
     assert request.cookies == {'JSESSIONID': 'ABC'}
+
+
+def test_request_data_in_log_lines():
+    """CWE-117: decoded paths (``%0A``) cannot forge journal lines."""
+    request = _request(path='/ca/v2/certs/1\nINFO forged \x1b[31m\u00e9')
+    assert request.log_path == \
+        '/ca/v2/certs/1\\x0aINFO forged \\x1b[31m\\xe9'
+    assert '\n' not in request.log_path
+    assert log_text('x' * 300) == 'x' * 256 + '...'
+    assert log_text('GET') == 'GET'
 
 
 # ---------------------------------------------------------------------------
@@ -817,7 +872,11 @@ def test_parse_revocation_request_members():
     code, invalidity, comments = ser.parse_revocation_request(golden)
     assert code == 3 and comments == 'golden'
     assert invalidity == datetime.datetime(2026, 10, 23, tzinfo=UTC)
-    for bad in ({}, {'Reason': None}, {'Reason': True}, {'Reason': 'x' * 65},
+    # no Reason is Unspecified (RevocationReason.valueOf(null), oracle)
+    for unspecified in ({}, {'Reason': None}, {'Nonce': None}):
+        assert ser.parse_revocation_request(unspecified) == \
+            (constants.REASON_UNSPECIFIED, None, None)
+    for bad in ({'Reason': True}, {'Reason': 'x' * 65},
                 {'Reason': 1, 'InvalidityDate': 'yesterday'},
                 {'Reason': 1, 'InvalidityDate': -1},
                 {'Reason': 1, 'Comments': 'a\nb'},

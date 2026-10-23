@@ -1,0 +1,137 @@
+{
+  "page": {
+    "title": "Test HBAC",
+    "wizardNavLabel": "Étapes du test HBAC"
+  },
+  "steps": {
+    "user": "Utilisateur",
+    "targethost": "Hôte cible",
+    "service": "Service",
+    "rules": "Règles",
+    "run": "Lancer le test"
+  },
+  "intro": {
+    "user": "Qui : sélectionnez l'utilisateur dont l'accès est testé, ou indiquez un utilisateur externe (par exemple un utilisateur d'un domaine approuvé).",
+    "targethost": "Accès à : sélectionnez l'hôte auquel l'utilisateur accède, ou indiquez un hôte externe.",
+    "service": "Via le service : sélectionnez le service HBAC utilisé pour l'accès, ou indiquez un service externe.",
+    "rules": "Sélectionnez les règles HBAC à tester. Sans sélection, toutes les règles activées sont testées. Les options d'inclusion ne s'appliquent que si aucune règle n'est sélectionnée.",
+    "run": "Vérifiez la requête de test et lancez le test."
+  },
+  "search": {
+    "user": "Rechercher des utilisateurs",
+    "targethost": "Rechercher des hôtes",
+    "service": "Rechercher des services HBAC",
+    "rules": "Rechercher des règles HBAC"
+  },
+  "external": {
+    "user": "Indiquer un utilisateur externe",
+    "targethost": "Indiquer un hôte externe",
+    "service": "Indiquer un service externe",
+    "userPlaceholder": "p. ex. utilisateur@ad.example.com",
+    "targethostPlaceholder": "p. ex. host.example.com",
+    "servicePlaceholder": "p. ex. sshd"
+  },
+  "selection": {
+    "selected": "Sélection : {{value}}",
+    "selectedExternal": "Sélection (externe) : {{value}}",
+    "nothingSelected": "Aucune sélection",
+    "selectRow": "Sélectionner {{name}}",
+    "selectPage": "Sélectionner toutes les règles de cette page",
+    "rulesSelected_one": "{{count}} règle sélectionnée",
+    "rulesSelected_other": "{{count}} règles sélectionnées",
+    "clearRules": "Effacer la sélection"
+  },
+  "columns": {
+    "uid": "Identifiant",
+    "givenname": "Prénom",
+    "sn": "Nom",
+    "status": "État",
+    "fqdn": "Nom d'hôte",
+    "description": "Description",
+    "enrolled": "Inscrit",
+    "service": "Nom du service",
+    "rule": "Nom de la règle",
+    "matched": "Correspondante"
+  },
+  "tables": {
+    "user": "Utilisateurs",
+    "targethost": "Hôtes",
+    "service": "Services HBAC",
+    "rules": "Règles HBAC",
+    "results": "Résultats du test",
+    "loading": "Chargement…",
+    "empty": "Aucune entrée trouvée"
+  },
+  "rules": {
+    "includeEnabled": "Inclure les activées",
+    "includeDisabled": "Inclure les désactivées",
+    "includeEnabledHelp": "Inclure toutes les règles activées dans le test (par défaut)",
+    "includeDisabledHelp": "Inclure toutes les règles désactivées dans le test",
+    "scopeSelected": "Règles sélectionnées : {{rules}}",
+    "scopeEnabled": "Toutes les règles activées",
+    "scopeDisabled": "Toutes les règles désactivées",
+    "scopeAll": "Toutes les règles activées et désactivées"
+  },
+  "run": {
+    "requestTitle": "Requête de test",
+    "notSelected": "Non sélectionné",
+    "external": "{{value}} (externe)",
+    "editStep": "Modifier : {{step}}",
+    "runButton": "Lancer le test",
+    "running": "Test en cours…",
+    "newTest": "Nouveau test",
+    "accessGranted": "Accès autorisé",
+    "accessDenied": "Accès refusé",
+    "testedRequest": "Utilisateur {{user}} accédant à {{targethost}} via {{service}}",
+    "failed": "Le test n'a pas pu être lancé",
+    "errorRules": "Règles inexistantes ou non valides : {{rules}}",
+    "warningRules": "Règles avec avertissements : {{rules}}",
+    "serverMessage": "Message du serveur",
+    "resultsTitle": "Règles",
+    "showMatched": "Correspondantes",
+    "showUnmatched": "Non correspondantes",
+    "noRules": "Aucune règle à afficher",
+    "noRulesBody": "Aucune règle n'a été évaluée, ou les filtres masquent toutes les règles.",
+    "matchedYes": "Oui",
+    "matchedNo": "Non",
+    "expandRow": "Détails de {{name}}",
+    "detailsColumn": "Détails"
+  },
+  "details": {
+    "who": "Qui",
+    "accessing": "Accès à",
+    "viaService": "Via le service",
+    "anyone": "Tout le monde",
+    "anyHost": "Tout hôte",
+    "anyService": "Tout service",
+    "users": "Utilisateurs : {{names}}",
+    "userGroups": "Groupes d'utilisateurs : {{names}}",
+    "hosts": "Hôtes : {{names}}",
+    "hostGroups": "Groupes d'hôtes : {{names}}",
+    "services": "Services : {{names}}",
+    "serviceGroups": "Groupes de services : {{names}}",
+    "nobody": "Personne",
+    "noHost": "Aucun hôte",
+    "noService": "Aucun service",
+    "unavailable": "Les détails de cette règle ne sont pas disponibles."
+  },
+  "validation": {
+    "title": "Erreur de validation",
+    "message": "Le formulaire contient des valeurs non valides ou manquantes.",
+    "missingValues": "Valeurs manquantes :"
+  },
+  "pagination": {
+    "itemsPerPage": "Éléments par page",
+    "perPageSuffix": "par page",
+    "ofWord": "sur",
+    "page": "page",
+    "pages": "pages",
+    "toFirstPage": "Aller à la première page",
+    "toPreviousPage": "Aller à la page précédente",
+    "toNextPage": "Aller à la page suivante",
+    "toLastPage": "Aller à la dernière page",
+    "currentPage": "Page actuelle",
+    "paginationLabel": "Pagination",
+    "optionsToggle": "Éléments par page"
+  }
+}

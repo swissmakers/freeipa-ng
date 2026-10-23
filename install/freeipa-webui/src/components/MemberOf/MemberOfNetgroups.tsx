@@ -33,6 +33,7 @@ import { apiToNetgroup } from "src/utils/netgroupsUtils";
 // Modals
 import MemberOfAddModal, { AvailableItems } from "./MemberOfAddModal";
 import MemberOfDeleteModal from "./MemberOfDeleteModal";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface MemberOfNetgroupsProps {
   entity: Partial<User> | Partial<Host> | Partial<HostGroup>;
@@ -46,6 +47,8 @@ interface MemberOfNetgroupsProps {
 }
 
 const memberOfNetgroups = (props: MemberOfNetgroupsProps) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   const membershipDisabled =
@@ -104,7 +107,7 @@ const memberOfNetgroups = (props: MemberOfNetgroupsProps) => {
 
   const [netgroupNamesToLoad, setNetgroupNamesToLoad] = React.useState<
     string[]
-  >(getNetgroupsNameToLoad());
+  >(() => getNetgroupsNameToLoad());
 
   // Load netgroups
   const fullNetgroupsQuery = useGetNetgroupInfoByNameQuery({
@@ -184,9 +187,9 @@ const memberOfNetgroups = (props: MemberOfNetgroupsProps) => {
   const netgroupsQuery = useGettingNetgroupsQuery({
     searchValue: adderSearchValue,
     apiVersion: API_VERSION_BACKUP,
-    sizeLimit: 100,
+    sizeLimit: searchLimit.sizeLimit,
     startIdx: 0,
-    stopIdx: 100,
+    stopIdx: searchLimit.stopIdx,
   });
 
   // Trigger available netgroups search

@@ -1,10 +1,14 @@
 import { When, Given, Then } from "@badeball/cypress-cucumber-preprocessor";
 import { navigateTo } from "./navigation";
 
+// The shared test server can be slow (lazily loaded pages, concurrent runs):
+// logging in and waiting for the application get more time than other steps.
+const LOGIN_TIMEOUT = { timeout: 20000 };
+
 const login = (username: string, password: string) => {
   navigateTo("login");
 
-  cy.get("#pf-login-username-id").type(username);
+  cy.get("#pf-login-username-id", LOGIN_TIMEOUT).type(username);
   cy.get("#pf-login-username-id").should("have.value", username);
 
   cy.get("#pf-login-password-id").type(password);
@@ -15,7 +19,10 @@ const login = (username: string, password: string) => {
 
 export const loginAsAdmin = () => {
   login(Cypress.env("ADMIN_LOGIN"), Cypress.env("ADMIN_PASSWORD"));
-  cy.dataCy("toolbar-username").should("have.text", "Administrator");
+  cy.get("[data-cy='toolbar-username']", LOGIN_TIMEOUT).should(
+    "have.text",
+    "Administrator"
+  );
 };
 
 export const logout = () => {
@@ -24,7 +31,7 @@ export const logout = () => {
 };
 
 const logoutStep = () => {
-  cy.dataCy("toolbar-username").click();
+  cy.get("[data-cy='toolbar-username']", LOGIN_TIMEOUT).click();
   cy.dataCy("toolbar-username").should("have.attr", "aria-expanded", "true");
   cy.dataCy("toolbar-button-logout").click();
 };
@@ -39,7 +46,10 @@ When(
 );
 
 Then("I should be logged in as {string}", (username: string) => {
-  cy.dataCy("toolbar-username").should("have.text", username);
+  cy.get("[data-cy='toolbar-username']", LOGIN_TIMEOUT).should(
+    "have.text",
+    username
+  );
 });
 
 When("I log out", () => {

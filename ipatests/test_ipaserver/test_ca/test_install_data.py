@@ -156,29 +156,48 @@ def _update_records(text):
             dn = line[4:]
             continue
         op, attr, value = line.split(':', 2)
-        records.append((dn, op, attr, value.strip()))
+        records.append((dn, op.strip(), attr.strip(), value.strip()))
     return records
 
 
 def test_update_file_has_exactly_the_install_acis():
+    """The group of the CA servers comes first, then for every target the
+    removal of the ``ipa-ca/*`` wildcard ACI of earlier ng builds and the
+    ACI of :func:`install.service_acis`."""
     basedn = DN(conftest.TEST_BASEDN)
     realm = conftest.TEST_REALM
     text = read('install', 'updates', '74-ipa-ca-service.update')
-    records = _update_records(text)
-    expected = install.service_acis(basedn, realm)
-    assert len(records) == len(expected)
-    for (dn, op, attr, value), (want_dn, want_aci) in zip(records,
-                                                           expected):
-        assert attr == 'aci'
-        rendered_dn = DN(dn.replace('$SUFFIX', str(basedn)))
+
+    def render(value):
         rendered = value.replace('$SUFFIX', str(basedn)).replace(
             '$REALM', realm)
         assert '$' not in rendered
-        assert rendered_dn == DN(want_dn)
-        assert rendered == want_aci
+        return rendered
+
+    records = [(DN(render(dn)), op, attr, render(value))
+               for dn, op, attr, value in _update_records(text)]
+    group_dn = DN(install.CA_SERVERS_GROUP, basedn)
+    classes = install.CA_SERVERS_GROUP_CLASSES
+    group = [(group_dn, 'default', 'objectClass', c) for c in classes]
+    group.append((group_dn, 'default', 'cn',
+                  install.CA_SERVERS_GROUP[0].value))
+    assert records[:len(group)] == group
+    expected = install.service_acis(basedn, realm)
+    acis = records[len(group):]
+    assert len(acis) == 2 * len(expected)
+    group_rule = 'groupdn = "ldap:///%s" and ' % group_dn
+    for i, (want_dn, want_aci) in enumerate(expected):
+        removed, added = acis[2 * i], acis[2 * i + 1]
+        assert removed[0] == added[0] == DN(want_dn)
+        assert removed[2] == added[2] == 'aci'
         # o=ipaca exists only on CA servers
-        assert op == ('addifexist' if DN(want_dn) == constants.IPACA_SUFFIX
-                      else 'add')
+        assert added[1] == ('addifexist'
+                            if DN(want_dn) == constants.IPACA_SUFFIX
+                            else 'add')
+        assert added[3] == want_aci
+        assert group_rule in want_aci
+        assert removed[1] == 'remove'
+        assert removed[3] == want_aci.replace(group_rule, '')
     assert '74-ipa-ca-service.update' in automake_list(
         read('install', 'updates', 'Makefile.am'), 'app_DATA')
 

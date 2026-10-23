@@ -32,11 +32,9 @@ import { HBACRule } from "../utils/datatypes/globalDataTypes";
  * - hbacrule_add_user: https://freeipa.readthedocs.io/en/latest/api/hbacrule_add_user.html
  * - hbacrule_add_host: https://freeipa.readthedocs.io/en/latest/api/hbacrule_add_host.html
  * - hbacrule_add_service: https://freeipa.readthedocs.io/en/latest/api/hbacrule_add_service.html
- * - hbacrule_add_sourcehost: https://freeipa.readthedocs.io/en/latest/api/hbacrule_add_sourcehost.html
  * - hbacrule_remove_user: https://freeipa.readthedocs.io/en/latest/api/hbacrule_remove_user.html
  * - hbacrule_remove_host: https://freeipa.readthedocs.io/en/latest/api/hbacrule_remove_host.html
  * - hbacrule_remove_service: https://freeipa.readthedocs.io/en/latest/api/hbacrule_remove_service.html
- * - hbacrule_remove_sourcehost: https://freeipa.readthedocs.io/en/latest/api/hbacrule_remove_sourcehost.html
  * - hbacrule_disable: https://freeipa.readthedocs.io/en/latest/api/hbacrule_disable.html
  * - hbacrule_enable: https://freeipa.readthedocs.io/en/latest/api/hbacrule_enable.html
  */
@@ -175,8 +173,7 @@ const extendedApi = api.injectEndpoints({
      *    Available types:
      *        user | group |
      *        host | hostgroup |
-     *        hbacsvc | hbacsvcgroup |
-     *        sourcehost
+     *        hbacsvc | hbacsvcgroup
      * @param {string[]} listOfMembers - List of members to add to the HBAC rules
      */
     addToHbacRules: build.mutation<
@@ -195,8 +192,6 @@ const extendedApi = api.injectEndpoints({
           methodType = "hbacrule_add_host";
         } else if (memberType === "hbacsvc" || memberType === "hbacsvcgroup") {
           methodType = "hbacrule_add_service";
-        } else if (memberType === "sourcehost") {
-          methodType = "hbacrule_add_sourcehost";
         }
 
         const membersToAdd: Command[] = [];
@@ -217,8 +212,7 @@ const extendedApi = api.injectEndpoints({
      *    Available types:
      *        user | group |
      *        host | hostgroup |
-     *        hbacsrc | hbacsvcgroup |
-     *        sourcehost
+     *        hbacsrc | hbacsvcgroup
      * @param {string[]} listOfMembers - List of members to add to the HBAC rule
      * @param {boolean} unsetCategory - set the category from "all" to ""
      */
@@ -244,9 +238,6 @@ const extendedApi = api.injectEndpoints({
         } else if (memberType === "hbacsvc" || memberType === "hbacsvcgroup") {
           methodType = "hbacrule_add_service";
           catAttr = "servicecategory";
-        } else if (memberType === "sourcehost") {
-          methodType = "hbacrule_add_sourcehost";
-          catAttr = "sourcehostcategory";
         }
 
         if (unsetCategory) {
@@ -270,8 +261,7 @@ const extendedApi = api.injectEndpoints({
      *    Available types:
      *        user | group |
      *        host | hostgroup |
-     *        hbacsrc | hbacsvcgroup |
-     *        sourcehost
+     *        hbacsrc | hbacsvcgroup
      * @param {string[]} listOfMembers - List of members to remove
      */
     removeMembersFromHbacRule: build.mutation<
@@ -290,8 +280,6 @@ const extendedApi = api.injectEndpoints({
           methodType = "hbacrule_remove_host";
         } else if (memberType === "hbacsvc" || memberType === "hbacsvcgroup") {
           methodType = "hbacrule_remove_service";
-        } else if (memberType === "sourcehost") {
-          methodType = "hbacrule_remove_sourcehost";
         }
 
         return getCommand({
@@ -307,8 +295,7 @@ const extendedApi = api.injectEndpoints({
      *    Available types:
      *        user | group |
      *        host | hostgroup |
-     *        hbacsvc | hbacsvcgroup |
-     *        sourcehost
+     *        hbacsvc | hbacsvcgroup
      * @param {string[]} listOfHbacRules - List of members to remove from HBAC rules
      */
     removeFromHbacRules: build.mutation<
@@ -327,8 +314,6 @@ const extendedApi = api.injectEndpoints({
           methodType = "hbacrule_remove_host";
         } else if (memberType === "hbacsvc" || memberType === "hbacsvcgroup") {
           methodType = "hbacrule_remove_service";
-        } else if (memberType === "sourcehost") {
-          methodType = "hbacrule_remove_sourcehost";
         }
 
         const membersToRemove: Command[] = [];

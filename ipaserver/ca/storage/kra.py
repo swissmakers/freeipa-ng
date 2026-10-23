@@ -237,11 +237,31 @@ class KeyRepository(Repository):
         records.sort(key=lambda r: (r.created or _EPOCH, r.key_id))
         return records[start:start + size]
 
-    def set_status(self, key_id, status):
-        """Replace ``status`` and ``dateOfModify``."""
+    def set_status(self, key_id, status, expected=None):
+        """Replace ``status`` and ``dateOfModify``.
+
+        :param expected: when given, the change is applied only if the
+            stored status still equals it: a compare-and-swap, followed by
+            ``MOD_REPLACE status`` (``status`` is not SINGLE-VALUE, design
+            13.4)
+        :raises EntryNotFound:
+        :raises ConcurrentModification: if *expected* no longer matches
+        """
         _check_text(status, 'status')
-        self._modify(self._dn(key_id), [
-            (ldap.MOD_REPLACE, 'status', [status]),
-            (ldap.MOD_REPLACE, 'dateOfModify',
-             [codec.date_to_db(self._now(), self.tz)]),
-        ])
+        dn = self._dn(key_id)
+        stamp = (ldap.MOD_REPLACE, 'dateOfModify',
+                 [codec.date_to_db(self._now(), self.tz)])
+        if expected is None:
+            self._modify(dn, [(ldap.MOD_REPLACE, 'status', [status]), stamp])
+            return
+        _check_text(expected, 'expected status')
+        self._modify_cas(dn, [(ldap.MOD_DELETE, 'status', [expected]),
+                              (ldap.MOD_ADD, 'status', [status]), stamp],
+                         'status', status)
+
+    def delete(self, key_id):
+        """Delete a key record (withdrawal of a failed archival).
+
+        :raises EntryNotFound:
+        """
+        self._delete(self._dn(key_id))

@@ -244,16 +244,31 @@ class FakeKeyRepository:
         records.sort(key=lambda r: (r.created or epoch, r.key_id))
         return records[start:start + size]
 
-    def set_status(self, key_id, status):
-        """Replace ``status`` and ``dateOfModify``."""
-        if not isinstance(status, str) or not status:
+    def set_status(self, key_id, status, expected=None):
+        """Replace ``status`` and ``dateOfModify`` (compare-and-swap with
+        *expected*)."""
+        for value in (status, expected):
+            if value is not None and (not isinstance(value, str) or
+                                      not value):
+                raise errors.CAValueError("invalid status")
+        if status is None:
             raise errors.CAValueError("invalid status")
         with self._lock:
             attrs = self.entries.get(key_id)
             if attrs is None:
                 raise errors.EntryNotFound("no key record %s" % key_id)
+            if expected is not None and \
+                    attrs.get('status') != [expected.encode()]:
+                raise errors.ConcurrentModification(
+                    "status of key %s changed" % key_id)
             attrs['status'] = [status.encode()]
             attrs['dateOfModify'] = [self._stamp()]
+
+    def delete(self, key_id):
+        """Delete a key record."""
+        with self._lock:
+            if self.entries.pop(key_id, None) is None:
+                raise errors.EntryNotFound("no key record %s" % key_id)
 
     def set_attr(self, key_id, name, values):
         """Replace a raw attribute (test manipulation)."""

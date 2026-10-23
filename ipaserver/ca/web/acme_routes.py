@@ -66,13 +66,45 @@ def to_response(acme_response):
                          acme_response.body_bytes())
 
 
+def _add_replay_nonce(runtime, response):
+    """Add a fresh ``Replay-Nonce`` to *response* (RFC 8555 6.5: every
+    successful response to a POST carries one)."""
+    from ipaserver.ca.acme import protocol
+    try:
+        nonce = runtime.acme.nonces.new_nonce()
+    except Exception as e:
+        logger.error("cannot create an ACME nonce: %s", e)
+        return response
+    name, value = protocol.replay_nonce_header(nonce)
+    response.add_header(name, value)
+    return response
+
+
 def handle_directory(runtime, request, params):
-    """``GET /acme/directory`` (503 plain text while disabled)."""
-    return to_response(runtime.acme.directory())
+    """``GET|POST /acme/directory`` (503 plain text while disabled).
+
+    A POST (POST-as-GET, RFC 8555 6.3) is answered like a GET plus a
+    ``Replay-Nonce``; the directory is public, so the JWS body is only
+    read within the body limit, not authenticated (design 9.7).
+    """
+    if request.method != 'POST':
+        return to_response(runtime.acme.directory())
+    request.body()
+    response = to_response(runtime.acme.directory())
+    if response.status == 200:
+        _add_replay_nonce(runtime, response)
+    return response
 
 
 def handle_new_nonce(runtime, request, params):
-    """``HEAD|GET /acme/new-nonce`` (200 to HEAD, 204 to GET)."""
+    """``HEAD|GET|POST /acme/new-nonce`` (200 to HEAD, 204 to GET).
+
+    A POST (POST-as-GET, RFC 8555 6.3) has the semantics of a GET (204);
+    the body is read within the body limit and not authenticated, a
+    nonce is public (design 9.7).
+    """
+    if request.method == 'POST':
+        request.body()
     method = 'HEAD' if request.method == 'HEAD' else 'GET'
     return to_response(runtime.acme.new_nonce(method))
 

@@ -23,6 +23,7 @@ import { addAlert } from "src/store/Global/alerts-slice";
 // Errors
 import { SerializedError } from "@reduxjs/toolkit";
 import InputRequiredText from "src/components/layouts/InputRequiredText";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface PropsToAddModal {
   isOpen: boolean;
@@ -32,6 +33,8 @@ interface PropsToAddModal {
 }
 
 const AddModal = (props: PropsToAddModal) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   // API calls
@@ -81,7 +84,7 @@ const AddModal = (props: PropsToAddModal) => {
   const pwPoliciesResponse = usePwPolicyFindQuery({
     searchValue: "",
     pkeyOnly: false,
-    sizeLimit: 100, // Established a maximum of 100 elements to retrieve
+    sizeLimit: searchLimit.sizeLimit,
   } as PwPolicyFindPayload);
 
   // Filter data to show in the selector to avoid repeated items

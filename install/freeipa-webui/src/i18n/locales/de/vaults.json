@@ -1,0 +1,262 @@
+{
+  "types": {
+    "standard": "Standard",
+    "symmetric": "Symmetrisch",
+    "asymmetric": "Asymmetrisch"
+  },
+  "containerKinds": {
+    "user": "Benutzer",
+    "service": "Dienst",
+    "shared": "Gemeinsam"
+  },
+  "containerLabel": {
+    "own": "Meine Tresore",
+    "shared": "Gemeinsame Tresore",
+    "user": "Benutzer {{name}}",
+    "service": "Dienst {{name}}"
+  },
+  "fields": {
+    "cn": "Tresorname",
+    "container": "Tresor-Container",
+    "containerType": "Tresor-Container",
+    "description": "Beschreibung",
+    "type": "Tresortyp",
+    "username": "Benutzer",
+    "service": "Dienst",
+    "salt": "Salt",
+    "publicKey": "Öffentlicher Schlüssel",
+    "password": "Tresor-Passwort",
+    "passwordVerify": "Passwort bestätigen"
+  },
+  "list": {
+    "searchAria": "Tresore suchen",
+    "tableAria": "Tabelle {{title}}",
+    "select": "Auswählen",
+    "selectAll": "Alle Tresore dieser Seite auswählen",
+    "selectRow": "{{name}} auswählen",
+    "emptyTitle": "Keine Tresore gefunden",
+    "emptyBody": "Hier gibt es noch keine Tresore, oder keiner entspricht der Suche.",
+    "moreActions": "Weitere Aktionen",
+    "containerAction": "Tresor-Container"
+  },
+  "add": {
+    "title": "Tresor hinzufügen",
+    "usernameHint": "Leer lassen, um den Tresor im eigenen Container anzulegen.",
+    "nameInvalid": "Nur Buchstaben, Ziffern, «_», «.» und «-» verwenden.",
+    "success": "Tresor «{{name}}» hinzugefügt",
+    "initialArchiveFailed": "Der Tresor wurde hinzugefügt, aber sein leeres Anfangsgeheimnis konnte nicht gespeichert werden: {{error}}",
+    "typeInfo": {
+      "standard": "Standard-Tresore sind nur durch den Server geschützt: Administratoren mit Zugriff auf die KRA können den Inhalt lesen.",
+      "symmetric": "Das Geheimnis wird im Browser mit einem aus dem Tresor-Passwort abgeleiteten Schlüssel verschlüsselt. Das Passwort wird nie an den Server gesendet und kann nicht wiederhergestellt werden.",
+      "asymmetric": "Das Geheimnis wird im Browser mit diesem öffentlichen Schlüssel verschlüsselt. Nur wer den privaten Schlüssel besitzt, kann es lesen."
+    }
+  },
+  "delete": {
+    "title": "Tresore löschen",
+    "question_one": "Möchten Sie diesen Tresor wirklich löschen?",
+    "question_other": "Möchten Sie diese {{count}} Tresore wirklich löschen?",
+    "secretWarning": "Die darin gespeicherten Geheimnisse werden ebenfalls gelöscht.",
+    "tableAria": "Zu löschende Tresore",
+    "success_one": "{{count}} Tresor gelöscht",
+    "success_other": "{{count}} Tresore gelöscht"
+  },
+  "details": {
+    "titlePrefix": "Tresor:",
+    "tabsAria": "Tresor-Details",
+    "notFound": "Tresor «{{name}}» nicht gefunden",
+    "tabs": {
+      "settings": "Einstellungen",
+      "members": "Mitglieder",
+      "owners": "Besitzer",
+      "secret": "Geheimnis"
+    }
+  },
+  "settings": {
+    "saved": "Tresor «{{name}}» geändert",
+    "saltHint": "Beim Ändern des Tresor-Passworts wird ein neuer Salt gesetzt.",
+    "publicKeyHint": "Verwenden Sie «Schlüsselpaar ändern», um den Schlüssel zu ersetzen; das Geheimnis wird dabei mit dem neuen Schlüssel neu gespeichert."
+  },
+  "members": {
+    "kinds": {
+      "user": "Benutzer",
+      "group": "Benutzergruppe",
+      "service": "Dienst"
+    },
+    "tabs": {
+      "user": "Benutzer",
+      "group": "Benutzergruppen",
+      "service": "Dienste"
+    },
+    "relationsTitle": {
+      "member": "Mitglieder",
+      "owner": "Besitzer"
+    },
+    "search": {
+      "user": "Benutzer suchen",
+      "group": "Benutzergruppen suchen",
+      "service": "Dienste suchen"
+    },
+    "tableAria": {
+      "member": "Mitglieder: {{kinds}}",
+      "owner": "Besitzer: {{kinds}}"
+    },
+    "selectAll": "Alle Einträge dieser Seite auswählen",
+    "empty": {
+      "user": "Keine Benutzer",
+      "group": "Keine Benutzergruppen",
+      "service": "Keine Dienste"
+    },
+    "available": {
+      "user": "Verfügbare Benutzer",
+      "group": "Verfügbare Benutzergruppen",
+      "service": "Verfügbare Dienste"
+    },
+    "chosen": {
+      "user": "Hinzuzufügende Benutzer",
+      "group": "Hinzuzufügende Benutzergruppen",
+      "service": "Hinzuzufügende Dienste"
+    },
+    "addTitle": {
+      "member": {
+        "user": "Benutzer als Mitglieder von {{name}} hinzufügen",
+        "group": "Benutzergruppen als Mitglieder von {{name}} hinzufügen",
+        "service": "Dienste als Mitglieder von {{name}} hinzufügen"
+      },
+      "owner": {
+        "user": "Benutzer als Besitzer von {{name}} hinzufügen",
+        "group": "Benutzergruppen als Besitzer von {{name}} hinzufügen",
+        "service": "Dienste als Besitzer von {{name}} hinzufügen"
+      }
+    },
+    "removeTitle": {
+      "member": {
+        "user": "Benutzer aus den Mitgliedern von {{name}} entfernen",
+        "group": "Benutzergruppen aus den Mitgliedern von {{name}} entfernen",
+        "service": "Dienste aus den Mitgliedern von {{name}} entfernen"
+      },
+      "owner": {
+        "user": "Benutzer aus den Besitzern von {{name}} entfernen",
+        "group": "Benutzergruppen aus den Besitzern von {{name}} entfernen",
+        "service": "Dienste aus den Besitzern von {{name}} entfernen"
+      }
+    },
+    "removeQuestion": "Möchten Sie die folgenden Einträge wirklich entfernen?",
+    "added_one": "{{count}} Eintrag hinzugefügt",
+    "added_other": "{{count}} Einträge hinzugefügt",
+    "removed_one": "{{count}} Eintrag entfernt",
+    "removed_other": "{{count}} Einträge entfernt",
+    "failed": "Nicht geändert: {{items}}"
+  },
+  "dualList": {
+    "searchAria": "Verfügbare Einträge suchen",
+    "searchPlaceholder": "Suchen",
+    "status": "{{selected}} von {{total}} ausgewählt",
+    "addSelected": "Ausgewählte hinzufügen",
+    "addAll": "Alle hinzufügen",
+    "removeAll": "Alle entfernen",
+    "removeSelected": "Ausgewählte entfernen"
+  },
+  "principalInput": {
+    "clear": "Leeren",
+    "noResults": "Keine passenden Einträge"
+  },
+  "keyInput": {
+    "loadFile": "Aus Datei laden",
+    "fileTooLarge": "Die Datei ist zu gross für einen Schlüssel.",
+    "fileReadFailed": "Die Datei konnte nicht gelesen werden.",
+    "privateHint": "Der private Schlüssel wird nur in diesem Browser verwendet und nicht an den Server gesendet."
+  },
+  "secret": {
+    "typeInfo": {
+      "standard": "Standard-Tresor: Das Geheimnis ist nur durch den Server geschützt. Administratoren mit Zugriff auf die KRA können es lesen.",
+      "symmetric": "Symmetrischer Tresor: Das Geheimnis wird in diesem Browser mit einem aus dem Tresor-Passwort abgeleiteten Schlüssel verschlüsselt. Das Passwort verlässt den Browser nie.",
+      "asymmetric": "Asymmetrischer Tresor: Das Geheimnis wird in diesem Browser mit dem öffentlichen Schlüssel des Tresors verschlüsselt. Zum Abrufen wird der private Schlüssel benötigt, der nur in diesem Browser verwendet wird."
+    },
+    "transportInfo": "Daten von und zur KRA werden zusätzlich mit einem Einmal-Sitzungsschlüssel für das KRA-Transportzertifikat verschlüsselt. Die Geheimnisse sind mit ipa vault-archive und ipa vault-retrieve kompatibel.",
+    "archiveTitle": "Geheimnis speichern",
+    "retrieveTitle": "Geheimnis abrufen",
+    "source": "Quelle",
+    "sourceText": "Text",
+    "sourceFile": "Datei",
+    "data": "Geheimnis",
+    "file": "Datei",
+    "chooseFile": "Datei wählen",
+    "noFile": "Keine Datei gewählt",
+    "fileChosen": "{{name}} ({{size}} Bytes)",
+    "archivePasswordHint": "Enthält der Tresor bereits ein Geheimnis, wird das Passwort damit geprüft.",
+    "archive": "Archivieren",
+    "retrieve": "Abrufen",
+    "archived": "Geheimnis in Tresor «{{name}}» gespeichert",
+    "confirmTitle": "Geheimnis ersetzen?",
+    "confirmBody": "Das aktuelle Geheimnis von Tresor «{{name}}» wird ersetzt und kann nicht wiederhergestellt werden.",
+    "privateKey": "Privater Schlüssel",
+    "retrieved": "Abgerufenes Geheimnis",
+    "empty": "Der Tresor enthält ein leeres Geheimnis.",
+    "binary": "Binärdaten ({{size}} Bytes). Laden Sie sie herunter, um sie zu verwenden.",
+    "noData": "Dieser Tresor enthält noch kein Geheimnis.",
+    "copied": "Geheimnis in die Zwischenablage kopiert",
+    "hide": "Ausblenden"
+  },
+  "changeKey": {
+    "passwordAction": "Passwort ändern",
+    "keyAction": "Schlüsselpaar ändern",
+    "passwordTitle": "Passwort von Tresor {{name}} ändern",
+    "keyTitle": "Schlüsselpaar von Tresor {{name}} ändern",
+    "oldPassword": "Aktuelles Passwort",
+    "newPassword": "Neues Passwort",
+    "oldPrivateKey": "Aktueller privater Schlüssel",
+    "newPublicKey": "Neuer öffentlicher Schlüssel",
+    "discardPassword": "Ich kenne das aktuelle Passwort nicht",
+    "discardKey": "Ich habe den aktuellen privaten Schlüssel nicht",
+    "discardHint": "Das gespeicherte Geheimnis wird dann durch ein leeres ersetzt.",
+    "submit": "Ändern",
+    "passwordChanged": "Tresor-Passwort geändert",
+    "keyChanged": "Schlüsselpaar des Tresors geändert"
+  },
+  "container": {
+    "titlePrefix": "Tresor-Container:",
+    "tabsAria": "Details des Tresor-Containers",
+    "tabs": {
+      "vaults": "Tresore"
+    },
+    "vaultsAria": "Tresore von {{name}}",
+    "missingTitle": "Dieser Container existiert noch nicht",
+    "missingBody": "Ein Tresor-Container wird zusammen mit seinem ersten Tresor angelegt.",
+    "delete": "Container löschen",
+    "deleteTitle": "Tresor-Container löschen",
+    "deleteQuestion": "Möchten Sie den Tresor-Container «{{name}}» wirklich löschen? Nur leere Container können gelöscht werden.",
+    "deleted": "Tresor-Container «{{name}}» gelöscht"
+  },
+  "config": {
+    "kraStatus": "Key Recovery Authority",
+    "kraEnabled": "Aktiviert",
+    "kraDisabled": "Nicht aktiviert",
+    "unknown": "Unbekannt",
+    "kraServers": "IPA-KRA-Server",
+    "wrappingAlgorithms": "Algorithmen für die Transportverschlüsselung",
+    "defaultAlgorithm": "{{name}} (Standard)",
+    "transportCert": "Transportzertifikat",
+    "copied": "Transportzertifikat in die Zwischenablage kopiert"
+  },
+  "errors": {
+    "loadFailed": "Die Daten können nicht geladen werden",
+    "kraDisabledTitle": "Tresore sind nicht verfügbar",
+    "kraDisabled": "Die Key Recovery Authority (KRA) ist auf keinem IPA-Server aktiviert.",
+    "passwordMismatch": "Die Passwörter stimmen nicht überein."
+  },
+  "crypto": {
+    "noWebCrypto": "Dieser Browser stellt hier kein WebCrypto zur Verfügung (eine sichere HTTPS-Verbindung ist erforderlich). Verwenden Sie stattdessen ipa vault-archive und ipa vault-retrieve.",
+    "invalidCertificate": "Das KRA-Transportzertifikat kann nicht gelesen werden.",
+    "unsupportedKey": "Der KRA-Transportschlüssel wird nicht unterstützt (RSA mit mindestens 2048 Bit erforderlich).",
+    "invalidPublicKey": "Dies ist kein gültiger öffentlicher RSA-Schlüssel im PEM-Format (mindestens 2048 Bit).",
+    "privateKeyGiven": "Dies ist ein privater Schlüssel. Geben Sie den öffentlichen Schlüssel ein; der private Schlüssel darf nie auf dem Server gespeichert werden.",
+    "invalidPrivateKey": "Dies ist kein gültiger privater RSA-Schlüssel im PEM-Format.",
+    "encryptedPrivateKey": "Verschlüsselte private Schlüssel werden nicht unterstützt. Entschlüsseln Sie den Schlüssel zuerst oder verwenden Sie ipa vault-retrieve.",
+    "invalidCredentials": "Ungültige Anmeldedaten: Das Passwort oder der private Schlüssel passt nicht zu diesem Tresor.",
+    "invalidData": "Die von der KRA erhaltenen Daten können nicht dekodiert werden.",
+    "dataTooLarge": "Das Geheimnis ist grösser als 1 MiB, die Grössenbeschränkung von Tresoren.",
+    "unsupportedWrapping": "Der Server unterstützt keine AES-Transportverschlüsselung, die der Browser benötigt. Verwenden Sie das ipa-Befehlszeilenwerkzeug.",
+    "missingSalt": "Der Tresor hat keinen Salt. Verwenden Sie für diesen Tresor das ipa-Befehlszeilenwerkzeug.",
+    "missingPublicKey": "Der Tresor hat keinen öffentlichen Schlüssel. Verwenden Sie für diesen Tresor das ipa-Befehlszeilenwerkzeug."
+  }
+}

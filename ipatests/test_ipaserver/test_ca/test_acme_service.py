@@ -934,6 +934,110 @@ class TestChallenges:
         assert result['r'].body['status'] == 'valid'
         assert len(dns.calls) == 1
 
+    def test_validation_concurrency_is_bounded(self, env_factory):
+        """At most ``[acme] max_concurrent_validations`` validations run
+        at once per process (both challenge types share the slots); a
+        challenge POST beyond that is ``rateLimited`` at once, carries
+        ``Retry-After`` and leaves the challenge pending (validation holds
+        a request thread for up to the validator timeout, SEC2-3)."""
+        release = threading.Event()
+        cond = threading.Condition()
+        state = {'active': 0, 'peak': 0, 'calls': 0}
+
+        class Tarpit:
+            """Validator target that never answers until released."""
+
+            def validate(self, identifier, *args):
+                with cond:
+                    state['active'] += 1
+                    state['calls'] += 1
+                    state['peak'] = max(state['peak'], state['active'])
+                    cond.notify_all()
+                try:
+                    release.wait(10)
+                    return validators_mod.ValidationResult(
+                        False, errors.ConnectionProblem(
+                            "Unable to validate %s: timed out"
+                            % identifier))
+                finally:
+                    with cond:
+                        state['active'] -= 1
+
+        tarpit = Tarpit()
+        env = env_factory(validators={'dns-01': tarpit, 'http-01': tarpit},
+                          max_concurrent_validations=2, http01_timeout=7,
+                          dns01_timeout=3)
+        c = env.client()
+        c.register()
+        authz_urls = c.new_order(['a.ipa.test', 'b.ipa.test',
+                                  'c.ipa.test']).body['authorizations']
+        challenges = [c.challenge(c.get(url).json(), kind) for url, kind in
+                      zip(authz_urls, ('dns-01', 'http-01', 'dns-01'))]
+        results = {}
+
+        def answer(index):
+            other = env.client(key=c.key)
+            other.kid = c.kid
+            results[index] = other.post(challenges[index]['url'], {})
+
+        workers = [threading.Thread(target=answer, args=(i,))
+                   for i in (0, 1)]
+        try:
+            for worker in workers:
+                worker.start()
+            with cond:
+                assert cond.wait_for(lambda: state['active'] == 2, 10)
+            limited = c.post(challenges[2]['url'], {})
+            assert_problem(limited, 'rateLimited', 429,
+                           'Too many challenge validations')
+            assert limited.header('Retry-After') == '7'
+            assert state['calls'] == 2 and state['active'] == 2
+            challenge_id = challenges[2]['url'].rsplit('/', 1)[1]
+            assert env.repo.get_challenge(challenge_id).status == 'pending'
+            assert c.get(authz_urls[2]).json()['status'] == 'pending'
+            # reads are never limited
+            read = c.get(challenges[2]['url'])
+            assert read.status == 200 and read.body['status'] == 'pending'
+            # a challenge being validated is reported as processing
+            busy = c.post(challenges[0]['url'], {})
+            assert busy.status == 200
+            assert busy.body['status'] == 'processing'
+        finally:
+            release.set()
+            for worker in workers:
+                worker.join(10)
+        assert [results[i].body['status'] for i in (0, 1)] == \
+            ['invalid', 'invalid']
+        # the slots are free again: the limited challenge can be retried
+        retried = c.post(challenges[2]['url'], {})
+        assert retried.status == 200, retried.body
+        assert retried.body['status'] == 'invalid'
+        assert state['calls'] == 3 and state['peak'] == 2
+
+    def test_validation_slot_released_after_failure(self, env_factory):
+        """A validation that fails with an exception frees its slot."""
+        dns = DNSChallengeStub()
+        env = env_factory(validators={'dns-01': dns,
+                                      'http-01': HTTPChallengeStub()},
+                          max_concurrent_validations=1)
+        env.dns = dns
+        c = env.client()
+        c.register()
+        authz_url = c.new_order(['web1.ipa.test']).body['authorizations'][0]
+        original = env.repo.update_challenge
+
+        def failing(record, expected_status=None):
+            if record.status == 'valid':
+                raise errors.StorageUnavailable('down')
+            return original(record, expected_status=expected_status)
+
+        env.repo.update_challenge = failing
+        assert complete_challenge(env, c, authz_url).status == 503
+        env.repo.update_challenge = original
+        result = complete_challenge(env, c, authz_url)
+        assert result.status == 200, result.body
+        assert result.body['status'] == 'valid'
+
     def test_validation_lost_to_another_server(self, env, client):
         """Another process or server moved the challenge to processing
         first (LDAP compare-and-swap): this one does not validate."""
@@ -1145,6 +1249,34 @@ class TestFinalize:
         assert_problem(c.finalize(order, make_csr(['web1.ipa.test'],
                                                   key=key)),
                        'badCSR', 400, 'account key')
+
+    @pytest.mark.parametrize('encoding', ['rsa-without-null',
+                                          'ec-compressed'])
+    def test_csr_with_account_key_other_encoding(self, env, encoding):
+        """The keys are compared as keys: a CSR that encodes the account
+        key otherwise than the JWK (RSA without NULL parameters, a
+        compressed EC point) is refused too (CRYPTO-2 follow-up)."""
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from ipaserver.ca.x509 import der
+        from ipatests.test_ipaserver.test_ca.test_profile_support import (
+            resign_csr, spki_of, strip_algid_params)
+        if encoding == 'rsa-without-null':
+            key = cached_rsa_key(1)
+            spki = strip_algid_params(spki_of(key))
+        else:
+            key = ec.generate_private_key(ec.SECP256R1())
+            algid, _bits = der.split_sequence(spki_of(key))
+            point = key.public_key().public_bytes(
+                serialization.Encoding.X962,
+                serialization.PublicFormat.CompressedPoint)
+            spki = der.encode_sequence([algid, der.encode_bit_string(point)])
+        assert spki != spki_of(key)
+        c = env.client(key=jwk_from_private_key(key))
+        c.register()
+        _url, order = ready_order(env, c)
+        csr = resign_csr(make_csr(['web1.ipa.test'], key=key), key, spki)
+        assert_problem(c.finalize(order, csr), 'badCSR', 400, 'account key')
+        assert not env.ca.calls
 
     @pytest.mark.parametrize('csr', [None, 5, '', 'AA=A', '!!!!', 'A',
                                      b64url(b'\x30\x03\x02\x01\x00')])

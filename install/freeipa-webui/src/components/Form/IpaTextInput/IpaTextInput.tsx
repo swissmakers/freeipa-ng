@@ -22,7 +22,7 @@ export interface IpaTextInputProps extends IPAParamDefinition {
 const IpaTextInput = (props: IpaTextInputProps) => {
   const { required, readOnly, value, onChange } = getParamProperties(props);
 
-  const [textInputValue, setTextInputValue] = React.useState<string>(
+  const [textInputValue, setTextInputValue] = React.useState<string>(() =>
     convertToString(value)
   );
 
