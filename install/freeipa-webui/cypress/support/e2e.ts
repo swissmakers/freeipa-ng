@@ -20,10 +20,11 @@ import { addCustomCommand } from "cy-verify-downloads";
 addCustomCommand();
 
 import "./commands";
+import { KINIT_PREFIX_INTERACTIVE } from "./utils";
 
 // Authenticate with Kerberos once before running any tests
 before(() => {
   const password = Cypress.env("ADMIN_PASSWORD");
-  const kinitCmd = `echo "${password}" | podman exec -i webui kinit admin`;
+  const kinitCmd = `echo "${password}" | ${KINIT_PREFIX_INTERACTIVE} admin`;
   cy.exec(kinitCmd, { failOnNonZeroExit: true });
 });

@@ -3,3 +3,4 @@ dist/**
 coverage/**
 doc/**
 tests/ipalab/_venv
+cypress/results-ng/**

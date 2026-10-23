@@ -26,6 +26,8 @@ export default defineConfig([
     "doc/**",
     "tests/ipalab/_venv",
     "eslint.config.mjs",
+    "cypress/results-ng/**",
+    "developer/ng-e2e/**",
   ]),
   pluginCypress.configs.recommended,
   reactPlugin.configs.recommended,
