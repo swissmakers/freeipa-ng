@@ -70,6 +70,11 @@ Windows token of a realm user is the token of its *local* account.
 * The computer name is the IPA host name's first label: at most 15
   characters, letters, digits and `-`, not only digits. The NetBIOS name is
   that label in upper case. Rename the machine before enrollment if needed.
+  Enrollment tokens enforce this: a token never accepts another NetBIOS name,
+  because the NetBIOS name decides the short-name principals
+  (`cifs/<name>`, `host/<name>`, ...) the host receives.
+* The name `ipa-ca.<domain>` is reserved for the IPA CA service and can never
+  be a Windows host.
 * The clock is within 2 minutes of the IPA server (the agent refuses larger
   skew). Kerberos allows 5 minutes later on.
 * DNS resolves the IPA servers. The agent sets the primary DNS suffix
@@ -118,7 +123,7 @@ The defaults after installation are:
 | `--bitlocker-escrow` | TRUE | |
 | `--escrow-mode` | server | `offline`: the server holds only the public key (§8.4) |
 | `--token-max-lifetime` | 720 hours | upper bound for `winenrolltoken-add --lifetime` |
-| `--update-dns` | FALSE | TRUE: A/AAAA records of Windows hosts are updated from check-ins |
+| `--update-dns` | FALSE | TRUE: A/AAAA records of Windows hosts are updated from check-ins. A record that already existed when the host entry was created is never changed (it belongs to something else); delete a stale record of a re-created host by hand |
 | `--kdc`, `--kdc-proxy-url`, `--ntp-server` | unset | explicit KDC list, KDC proxy, NTP peers (§9) |
 | `--agent-min-version`, `--agent-update-*` | unset | update channel (§10) |
 
@@ -595,6 +600,11 @@ $ ipa winpolicy-add-item hardening \
 Once a policy is flagged, restricted policy administrators can no longer
 change or delete it.
 
+The class is enforced again whenever the effective policy is computed: an
+unrestricted item stored in a policy without the flag (for example written
+with plain LDAP by a restricted policy administrator) is ignored, and
+`ipa winpolicy-resultant` lists it under *warnings*.
+
 ### 6.4 Import a GPO
 
 Build the settings on a reference machine or in GPMC, then back them up:
@@ -709,7 +719,10 @@ $ ipa winlaps-rotate ws042.example.com --reason="technician left"
 * After a reveal the password is rotated after `--laps-post-reveal-rotation`
   hours (default 8).
 * The audit trail (newest 100 records) is shown by
-  `ipa winhost-show ws042.example.com --all` (*Escrow audit*).
+  `ipa winhost-show ws042.example.com --all` (*Escrow audit*). Records are
+  added one by one, so concurrent reveals, also on different servers, never
+  remove each other's records; identical records written in the same second
+  are stored once.
 
 ### 8.2 BitLocker
 
