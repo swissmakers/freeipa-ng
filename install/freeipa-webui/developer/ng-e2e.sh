@@ -41,6 +41,9 @@ RUN_TESTS=1
 VIDEO=false
 TAGS="${NG_E2E_TAGS:-not @ignore}"
 LOCK_TIMEOUT="${NG_E2E_LOCK_TIMEOUT:-7200}"
+# Default Cypress command timeout (upstream: 4 s). The test server is shared
+# and lazily loaded pages can take longer on a loaded host.
+COMMAND_TIMEOUT="${NG_E2E_COMMAND_TIMEOUT:-10000}"
 KEEP=0
 SPECS=()
 
@@ -72,6 +75,7 @@ Environment (defaults in brackets):
   NG_E2E_SERVER_IP [${SERVER_IP}]  NG_E2E_NETWORK [${NETWORK}]
   NG_E2E_SERVER_REALM [${SERVER_REALM}]  NG_E2E_ADMIN_PASSWORD [***]
   NG_E2E_LOCK_TIMEOUT [${LOCK_TIMEOUT}] seconds to wait for another run
+  NG_E2E_COMMAND_TIMEOUT [${COMMAND_TIMEOUT}] Cypress defaultCommandTimeout (ms)
 
 Runs against the same server are serialized (lock file
 cypress/results-ng/.ng-e2e-<server>.lock): a deploy never replaces the UI
@@ -273,6 +277,7 @@ run_cypress() {
         -e CYPRESS_TAGS="${TAGS}" \
         -e NG_SPEC="${spec}" \
         -e NG_VIDEO="${VIDEO}" \
+        -e NG_COMMAND_TIMEOUT="${COMMAND_TIMEOUT}" \
         -e NG_SERVER_HOST="${SERVER_HOST}" \
         "${IMAGE}" bash -c '
             set -eu
@@ -286,7 +291,7 @@ run_cypress() {
             cd /work
             args=(run --browser electron --reporter junit
                   --reporter-options "mochaFile=/results/junit/[hash].xml"
-                  --config "video=${NG_VIDEO},screenshotsFolder=/results/screenshots,videosFolder=/results/videos,downloadsFolder=/results/downloads,trashAssetsBeforeRuns=false")
+                  --config "video=${NG_VIDEO},defaultCommandTimeout=${NG_COMMAND_TIMEOUT},screenshotsFolder=/results/screenshots,videosFolder=/results/videos,downloadsFolder=/results/downloads,trashAssetsBeforeRuns=false")
             [ -z "$NG_SPEC" ] || args+=(--spec "$NG_SPEC")
             npx cypress "${args[@]}"
         ' 2>&1 | tee "${RUN_DIR}/cypress.log"

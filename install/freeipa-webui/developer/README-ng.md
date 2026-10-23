@@ -95,7 +95,10 @@ serialized: the script takes the lock
 Cypress (`NG_E2E_LOCK_TIMEOUT`, default 7200 s), so a deploy never replaces
 the UI under a running session. A deploy also keeps the hashed `assets/` of
 the previous build (listed in `.ng-build-files`), so a browser that still
-has the previous `index.html` can load its lazy pages. Test data of
+has the previous `index.html` can load its lazy pages. Cypress commands wait up to
+`NG_E2E_COMMAND_TIMEOUT` (default 10000 ms instead of upstream's 4 s) for
+the same reason: on a loaded host the first visit of a lazily loaded page is
+slow. Test data of
 different features can still collide. Prefer running only your own features and use
 unique object names in `@seed` steps. The `cy.ipa()` steps use root's
 Kerberos ticket inside `webui1` (`kinit admin` once per spec): never run
