@@ -32,6 +32,11 @@ export interface LoggedInIdentity {
   /** Name shown in the masthead. */
   displayName: string;
   isAdmin: boolean;
+  /**
+   * `krbpasswordexpiration` of an IPA user (generalized time,
+   * "20261101120000Z"), for the "password expires" notice of the masthead.
+   */
+  passwordExpiration?: string;
 }
 
 const asStringArray = (value: unknown): string[] => {
@@ -115,6 +120,19 @@ export const displayNameOf = (
   );
 };
 
+/** First `krbpasswordexpiration` value ({"__datetime__": ...} or a string). */
+const passwordExpirationOf = (
+  entry: Record<string, unknown> | undefined
+): string | undefined => {
+  const raw = entry?.krbpasswordexpiration;
+  const first = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof first === "string") return first;
+  if (first !== null && typeof first === "object" && "__datetime__" in first) {
+    return String((first as { __datetime__: unknown }).__datetime__);
+  }
+  return undefined;
+};
+
 export const buildIdentity = (
   whoami: WhoamiInfo,
   entry: Record<string, unknown> | undefined
@@ -128,6 +146,8 @@ export const buildIdentity = (
     idView: kind === "aduser" ? whoami.arguments[0] : undefined,
     displayName: displayNameOf(entry, pkey),
     isAdmin: isAdminEntry(entry),
+    passwordExpiration:
+      kind === "user" ? passwordExpirationOf(entry) : undefined,
   };
 };
 

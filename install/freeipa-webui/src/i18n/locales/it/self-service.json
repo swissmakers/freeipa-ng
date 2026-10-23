@@ -1,1 +1,131 @@
-{}
+{
+  "memberOf": {
+    "direct": "Diretta",
+    "directionLabel": "Appartenenza",
+    "emptyDirect": "L'utente non è membro diretto di alcuna voce di questo tipo.",
+    "emptyIndirect": "L'utente non è membro indiretto di alcuna voce di questo tipo.",
+    "emptySubids": "A questo utente non sono assegnati ID subordinati.",
+    "emptyTitle": "Nessuna appartenenza",
+    "indirect": "Indiretta",
+    "loadFailed": "Impossibile caricare le appartenenze",
+    "subid": {
+      "gidCount": "Dimensione dell'intervallo SubGID",
+      "gidStart": "Inizio dell'intervallo SubGID",
+      "id": "ID univoco",
+      "uidCount": "Dimensione dell'intervallo SubUID",
+      "uidStart": "Inizio dell'intervallo SubUID"
+    },
+    "tableAria": "{{relation}} dell'utente",
+    "tabsLabel": "Appartenenze"
+  },
+  "otp": {
+    "addDescription": "Il server genera l'ID del token e la chiave segreta. Il token appartiene a te.",
+    "addFailed": "Impossibile aggiungere il token OTP",
+    "added": "Token OTP aggiunto",
+    "addTitle": "Aggiungi token OTP",
+    "appHintAfter": " come applicazione software per token OTP.",
+    "appHintBefore": "Puoi usare ",
+    "copied": "Copiato",
+    "copy": "Copia negli appunti",
+    "description": "Descrizione",
+    "qrImageLabel": "Codice QR della configurazione del token",
+    "qrInstructions": "Configura il token scansionando il codice QR qui sotto. Fai clic sul codice QR se vedi questa pagina sul dispositivo che vuoi configurare.",
+    "qrLinkLabel": "Configura il token su questo dispositivo",
+    "qrTitle": "Configura il token",
+    "showUri": "Mostra l'URI di configurazione",
+    "type": "Tipo",
+    "typeHotp": "Basato su contatore (HOTP)",
+    "typeTotp": "Basato sul tempo (TOTP)",
+    "uriLabel": "URI di configurazione"
+  },
+  "password": {
+    "changed": "Password modificata",
+    "current": "Password attuale",
+    "expired": "La password è scaduta.",
+    "expiresIn_one": "La password scade tra {{count}} giorno.",
+    "expiresIn_other": "La password scade tra {{count}} giorni.",
+    "expiresToday": "La password scade oggi.",
+    "failed": "Impossibile modificare la password",
+    "hide": "Nascondi {{field}}",
+    "mismatch": "Le password non corrispondono.",
+    "new": "Nuova password",
+    "otp": "Password monouso (OTP)",
+    "otpHelp": "Lascia vuoto se non accedi con token OTP.",
+    "show": "Mostra {{field}}",
+    "submit": "Cambia password",
+    "title": "Cambia password",
+    "verify": "Conferma la nuova password"
+  },
+  "profile": {
+    "attributes": {
+      "description": "Descrizione",
+      "fqdn": "Nome host",
+      "has_keytab": "Chiave Kerberos presente",
+      "has_password": "Password di registrazione impostata",
+      "krbcanonicalname": "Nome del principal",
+      "krbprincipalname": "Alias del principal",
+      "l": "Località",
+      "managedby_host": "Gestito da",
+      "nshardwareplatform": "Piattaforma",
+      "nshostlocation": "Ubicazione",
+      "nsosversion": "Sistema operativo",
+      "usercertificate": "Certificati"
+    },
+    "certificateCount_one": "{{count}} certificato",
+    "certificateCount_other": "{{count}} certificati",
+    "detailsLabel": "Dettagli della tua voce",
+    "hostPrefix": "Host:",
+    "loadFailed": "Impossibile caricare il profilo",
+    "saved": "Profilo salvato",
+    "servicePrefix": "Servizio:",
+    "title": "Profilo",
+    "titlePrefix": "Profilo:"
+  },
+  "user": {
+    "actions": {
+      "addOtpToken": "Aggiungi token OTP",
+      "autoAssignSubids": "Assegna automaticamente ID subordinati",
+      "changePassword": "Cambia password",
+      "label": "Azioni",
+      "newCertificate": "Nuovo certificato"
+    },
+    "disabled": "L'account utente è disattivato",
+    "jumpTo": "Vai alla sezione",
+    "memberOfTab": "È membro di",
+    "ownEntry": "Il tuo account",
+    "readOnly": "Puoi visualizzare questo utente ma non modificarlo.",
+    "reverted": "Modifiche annullate",
+    "saved": "Utente «{{uid}}» salvato",
+    "sections": {
+      "account": "Impostazioni dell'account",
+      "contact": "Impostazioni di contatto",
+      "employee": "Informazioni sul dipendente",
+      "identity": "Impostazioni di identità",
+      "kerberosTicket": "Criterio dei ticket Kerberos",
+      "mailing": "Indirizzo postale",
+      "misc": "Altre informazioni",
+      "passwordPolicy": "Criterio delle password",
+      "smb": "Attributi utente per i servizi SMB"
+    },
+    "subidGenerated": "ID subordinati assegnati",
+    "tabsLabel": "Dettagli dell'utente",
+    "titlePrefix": "Utente:"
+  },
+  "users": {
+    "columns": {
+      "givenname": "Nome",
+      "mail": "Indirizzo e-mail",
+      "sn": "Cognome",
+      "telephonenumber": "Numero di telefono",
+      "title": "Funzione",
+      "uid": "Login utente",
+      "uidnumber": "UID"
+    },
+    "emptyBody": "Nessun utente corrisponde alla ricerca.",
+    "loadFailed": "Impossibile caricare gli utenti",
+    "searchAria": "Cerca utenti",
+    "tableAria": "Utenti",
+    "title": "Utenti",
+    "you": "Tu"
+  }
+}

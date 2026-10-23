@@ -1,4 +1,6 @@
 import React from "react";
+// Self-service variant (non-admin profiles: type and description only)
+import { withSelfServiceVariant } from "src/components/SelfService/withSelfServiceVariant";
 // PatternFly
 import {
   Radio,
@@ -636,4 +638,7 @@ const AddOtpToken = (props: PropsToAddOtpToken) => {
   );
 };
 
-export default AddOtpToken;
+export default withSelfServiceVariant(
+  AddOtpToken,
+  () => import("src/components/SelfService/AddOwnOtpTokenModal")
+);

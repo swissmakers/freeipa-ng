@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+// Self-service variant (non-admin profiles)
+import { withSelfServiceVariant } from "src/components/SelfService/withSelfServiceVariant";
 // PatternFly
 import {
   PageSection,
@@ -713,4 +715,7 @@ const ActiveUsers = () => {
   );
 };
 
-export default ActiveUsers;
+export default withSelfServiceVariant(
+  ActiveUsers,
+  () => import("src/pages/SelfService/SelfServiceUsers")
+);

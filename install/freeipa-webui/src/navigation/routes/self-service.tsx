@@ -1,17 +1,28 @@
 /**
- * Self-service pages: the "Profile" page of every identity (own user, AD user override, host, service). The self-service menus are declared in menu/menuSpec.ts; self-service variants of user, OTP token and vault pages live in their areas.
+ * Self-service pages (legacy Application_controller.js:181-275,
+ * navigation/menu_spec.js:344-386). Owned by the "self-service" area.
  *
- * Owned by the "self-service" area. Replace the placeholder routes by the real
- * pages (lazyPage + nested routes) as they are implemented; see
- * doc/designs/ng/02-registries.md.
+ *   /profile        profile of the logged-in identity: IPA users are sent
+ *                   to their user page, AD users get their ID override in
+ *                   the Default Trust View (the AD self-service menu),
+ *                   hosts and services their own entry
+ *
+ * The self-service variants of the pages that admins and self-service users
+ * share live behind the core routes and switch by menu profile
+ * (components/SelfService/withSelfServiceVariant):
+ *   /active-users             users search without admin actions
+ *   /active-users/:uid/**     own user (editable as the ACIs allow, change
+ *                             password, add OTP token, ...) or another user
+ *                             (read-only), read-only memberships
+ *   OTP token adder           type and description only, owner = self
+ * The vault pages of the self-service menu belong to the vaults area.
  */
 import React from "react";
 import type { AreaRouteModule } from "../types";
 import { ALL_PROFILES } from "../types";
+import { lazyPage } from "./routeUtils";
 
-const ProfilePage = React.lazy(
-  () => import("src/pages/SelfService/ProfilePage")
-);
+const ProfilePage = lazyPage(() => import("src/pages/SelfService/ProfilePage"));
 
 const routes: AreaRouteModule = {
   area: "self-service",

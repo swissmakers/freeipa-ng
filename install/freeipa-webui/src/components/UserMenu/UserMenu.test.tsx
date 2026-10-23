@@ -134,4 +134,44 @@ describe("ThemeToggle", () => {
     expect(document.documentElement).not.toHaveClass(DARK_THEME_CLASS);
     expect(getPreferences().theme).toBe("light");
   });
+
+  describe("password expiry notice", () => {
+    /** Generalized time `days` (and a half) from now. */
+    const inDays = (days: number) =>
+      new Date(Date.now() + (days + 0.5) * 86400000)
+        .toISOString()
+        .replace(/[-:T]/g, "")
+        .replace(/\.\d+Z$/, "Z");
+
+    const metadataExpiringIn = (days: number) => {
+      const metadata = adminMetadata();
+      return {
+        ...metadata,
+        ipaServerConfiguration: {
+          ...metadata.ipaServerConfiguration,
+          ipapwdexpadvnotify: ["4"],
+        },
+        identity: metadata.identity && {
+          ...metadata.identity,
+          passwordExpiration: inDays(days),
+        },
+      };
+    };
+
+    it("shows the notice within the notification period", () => {
+      renderWithProviders(<UserMenu />, { metadata: metadataExpiringIn(3) });
+      const notice = screen.getByText("Your password expires in 3 days.");
+      fireEvent.click(notice);
+      expect(
+        screen.getByRole("dialog", { name: /Reset password|Change password/ })
+      ).toBeInTheDocument();
+    });
+
+    it("does not show it earlier", () => {
+      renderWithProviders(<UserMenu />, { metadata: metadataExpiringIn(10) });
+      expect(
+        screen.queryByText(/Your password expires/)
+      ).not.toBeInTheDocument();
+    });
+  });
 });

@@ -22,13 +22,14 @@ import { useNavigate } from "react-router";
 import { useAppDispatch, useAppSelector } from "src/store/hooks";
 import { logoutUser } from "src/store/Global/global-slice";
 // RPC
-import { useLogoutMutation } from "src/services/rpcAuth";
+import { authApi, useLogoutMutation } from "src/services/rpcAuth";
 import { beginLogout, endLogout } from "src/services/session/sessionState";
 import { setKerberosAutoLoginDisabled } from "src/services/session/login";
 // Components
 import ResetPassword from "src/components/modals/UserModals/ResetPassword";
 import AboutModal from "./AboutModal";
 import CustomizationModal from "./CustomizationModal";
+import PasswordExpiryNotice from "./PasswordExpiryNotice";
 // i18n / branding
 import { useTranslation } from "src/i18n";
 import { useBranding } from "src/branding/branding";
@@ -82,8 +83,22 @@ const UserMenu = () => {
     </MenuToggle>
   );
 
+  // After a password change: reload the identity, its password expiration
+  // (legacy: whoami again) hides the masthead notice
+  const onPasswordChanged = () => {
+    dispatch(
+      authApi.endpoints.userMetadata.initiate(undefined, {
+        forceRefetch: true,
+        subscribe: false,
+      })
+    );
+  };
+
   return (
     <>
+      {canChangePassword && (
+        <PasswordExpiryNotice onChangePassword={() => setModal("password")} />
+      )}
       <Dropdown
         data-cy="toolbar-dropdown"
         isOpen={isOpen}
@@ -145,7 +160,7 @@ const UserMenu = () => {
           uid={identity.pkey}
           isOpen
           onClose={() => setModal("none")}
-          onRefresh={() => {}}
+          onRefresh={onPasswordChanged}
         />
       )}
       {modal === "customization" && (

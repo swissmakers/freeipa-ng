@@ -36,6 +36,16 @@ describe("whoami parsing", () => {
     expect(profilePathOf(identity)).toBe("/active-users/admin");
   });
 
+  it("keeps the password expiration of IPA users", () => {
+    const whoami = parseWhoami({ object: "user", arguments: ["jdoe"] })!;
+    expect(
+      buildIdentity(whoami, {
+        krbpasswordexpiration: [{ __datetime__: "20261101120000Z" }],
+      }).passwordExpiration
+    ).toBe("20261101120000Z");
+    expect(buildIdentity(whoami, {}).passwordExpiration).toBeUndefined();
+  });
+
   it("parses an AD user (ID override in the Default Trust View)", () => {
     // ipaserver/plugins/whoami.py: two arguments
     const whoami = parseWhoami({
