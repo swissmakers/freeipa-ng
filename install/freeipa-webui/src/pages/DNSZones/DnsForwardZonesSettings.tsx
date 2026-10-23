@@ -36,6 +36,7 @@ import HelpTextWithIconLayout from "src/components/layouts/HelpTextWithIconLayou
 
 import IpaForwardPolicy from "src/components/Form/IpaForwardPolicy";
 import IPAddressWithPortInputList from "src/components/Form/IPAddressWithPortInputList";
+import DnsForwardZoneActionsKebab from "src/components/MiscConfig/DnsForwardZoneActionsKebab";
 
 interface DnsForwardZonesSettingsProps {
   dnsForwardZone: Partial<DnsForwardZoneModPayload>;
@@ -175,6 +176,17 @@ const DnsForwardZonesSettings = (props: DnsForwardZonesSettingsProps) => {
         >
           Save
         </Button>
+      ),
+    },
+    {
+      key: 3,
+      element: (
+        <DnsForwardZoneActionsKebab
+          idnsname={props.originalDnsForwardZone.idnsname ?? ""}
+          dataCy="dns-forward-zones-tab-settings-kebab"
+          isDisabled={isDataLoading}
+          onRefresh={props.onRefresh}
+        />
       ),
     },
   ];

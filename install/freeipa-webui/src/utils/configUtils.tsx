@@ -20,6 +20,7 @@ const simpleValues = new Set([
   "ipaselinuxusermapdefault",
   "ipadomainresolutionorder",
   "ipamaxhostnamelength",
+  "ipaservicekeytypesize",
   "ipaselinuxusermaporder",
   "ca_renewal_master_server",
   "ipamigrationenabled",

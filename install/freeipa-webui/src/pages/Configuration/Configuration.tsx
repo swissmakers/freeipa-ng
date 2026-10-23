@@ -39,6 +39,9 @@ import ConfigUserOptions from "./ConfigUserOptions";
 import ConfigGroupOptions from "./ConfigGroupOptions";
 import ConfigSELinuxOptions from "./ConfigSELinuxOptions";
 import ConfigServiceOptions from "./ConfigServiceOptions";
+import ConfigHostOptions from "./ConfigHostOptions";
+// i18n
+import { useTranslation } from "src/i18n";
 // RPC
 import {
   ErrorResult,
@@ -50,6 +53,7 @@ import { useGettingGroupsQuery } from "src/services/rpcUserGroups";
 import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 const Configuration = () => {
+  const { t } = useTranslation("misc-config");
   // Search size limit of the IPA configuration (truncation is reported)
   const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
@@ -302,6 +306,9 @@ const Configuration = () => {
               <JumpLinksItem key={5} href="#service-options">
                 Service options
               </JumpLinksItem>
+              <JumpLinksItem key={6} href="#host-options">
+                {t("config.hostOptions")}
+              </JumpLinksItem>
             </JumpLinks>
           </SidebarPanel>
           <SidebarContent className="pf-v6-u-mr-xl">
@@ -410,6 +417,26 @@ const Configuration = () => {
                   </FlexItem>
                 </Flex>
               </FlexItem>
+            </Flex>
+            <Flex
+              direction={{ default: "column", lg: "row" }}
+              flex={{ default: "flex_1" }}
+              className="pf-v6-u-mt-lg"
+            >
+              <FlexItem flex={{ default: "flex_1" }}>
+                <TitleLayout
+                  key={6}
+                  headingLevel="h2"
+                  id="host-options"
+                  text={t("config.hostOptions")}
+                />
+                <ConfigHostOptions
+                  ipaObject={ipaObject}
+                  recordOnChange={recordOnChange}
+                  metadata={configData.metadata}
+                />
+              </FlexItem>
+              <FlexItem flex={{ default: "flex_1" }} />
             </Flex>
           </SidebarContent>
         </Sidebar>
