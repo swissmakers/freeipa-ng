@@ -1,20 +1,34 @@
 /**
- * Certificates: search (13 search options), details, revoke, remove hold, download, issue (legacy certificate.js).
+ * Certificates: search with all cert_find options, details (fields, chain,
+ * PEM/DER download), revoke, remove hold, generic issue and request status
+ * (legacy certificate.js:1597-1880).
  *
- * Owned by the "certificates" area. Replace the placeholder routes by the real
- * pages (lazyPage + nested routes) as they are implemented; see
- * doc/designs/ng/02-registries.md.
+ * Owned by the "certificates" area; see doc/designs/ng/02-registries.md.
+ * The routes only exist when the server has a CA (`ca_is_enabled`), like the
+ * legacy entity's `enable_test` and menu removal.
  */
+import React from "react";
 import type { AreaRouteModule } from "../types";
-import { placeholderRoute } from "./routeUtils";
+import { lazyPage } from "./routeUtils";
+
+const Certificates = lazyPage(
+  () => import("src/pages/Certificates/Certificates")
+);
+const CertificateDetails = lazyPage(
+  () => import("src/pages/Certificates/CertificateDetails")
+);
 
 const routes: AreaRouteModule = {
   area: "certificates",
   routes: [
-    placeholderRoute("certificates", "certificates", {
+    {
+      path: "certificates",
       feature: "ca",
-      legacyHash: "#/e/cert/search",
-    }),
+      children: [
+        { path: "", element: <Certificates /> },
+        { path: ":serial", element: <CertificateDetails /> },
+      ],
+    },
   ],
 };
 
