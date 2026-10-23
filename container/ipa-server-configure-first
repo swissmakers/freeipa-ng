@@ -1,6 +1,7 @@
 #!/bin/bash
 
 # Copyright 2014--2016 Jan Pazdziora
+# Copyright (C) 2026  FreeIPA Contributors (freeipa-ng changes)
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -14,10 +15,22 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+# Runs from systemd:
+#
+#   ipa-server-configure-first                         first start: install
+#   ipa-server-configure-first upgrade                 later starts: upgrade
+#                                                      on an image change
+#   ipa-server-configure-first update-self-ip-address  update the A record
+#
+# Exit codes: 1 usage error (two option files, no fully-qualified
+# hostname), 2 /data volume of an incompatible image or own DNS name not
+# resolvable, 11 already configured, otherwise the installer's code.
+
+# shellcheck disable=SC2317 # the ERR and EXIT trap
 mark_exit_code () {
 	exit_code=$?
-	echo $exit_code > /run/ipa/exit_code
-	exit $exit_code
+	echo "$exit_code" > /run/ipa/exit_code
+	exit "$exit_code"
 }
 mkdir -p /run/ipa
 trap mark_exit_code ERR EXIT
@@ -26,6 +39,10 @@ set -e
 
 test ! -f /run/ipa/debug-trace || set -x
 
+NG_LIBEXEC=/usr/libexec/ipa-ng/container
+# shellcheck source=ipa-ng-lib.sh
+. $NG_LIBEXEC/lib.sh
+
 HOSTNAME=$( cat /data/hostname )
 IPA_SERVER_IP=
 if [ -f /run/ipa/ipa-server-ip ] ; then
@@ -33,7 +50,8 @@ if [ -f /run/ipa/ipa-server-ip ] ; then
 fi
 
 function update_server_ip_address () {
-	CURRENT_IP=$( dig +short -t A $HOSTNAME )
+	local CURRENT_IP MY_IP NEW_IP i
+	CURRENT_IP=$( dig +short -t A "$HOSTNAME" )
 	MY_IP=''
 	if [ -f /run/ipa/ipa-server-ip ] ; then
 		MY_IP=$( cat /run/ipa/ipa-server-ip )
@@ -51,7 +69,10 @@ function update_server_ip_address () {
 		done
 	fi
 
-	kdestroy -A
+	# A private credential cache: the default one of root (an admin's
+	# kinit, for example) is left alone.
+	local KRB5CCNAME=FILE:/run/ipa/update-self-ip-address.ccache
+	export KRB5CCNAME
 	kinit -k
 	(
 		echo "update add $HOSTNAME 180 A $MY_IP"
@@ -63,10 +84,10 @@ function update_server_ip_address () {
 		echo "send"
 		echo "quit"
 	) | nsupdate -g
-	kdestroy -A
+	kdestroy
 
 	while true ; do
-		NEW_IP=$( dig +short -t A $HOSTNAME )
+		NEW_IP=$( dig +short -t A "$HOSTNAME" )
 		if [ "$NEW_IP" == "$MY_IP" ] ; then
 			break
 		fi
@@ -74,34 +95,65 @@ function update_server_ip_address () {
 	done
 }
 
+# True when the DNS server of this container answers authoritatively for
+# NAME (a name in one of the zones it serves)
+function dns_is_authoritative () {
+	dig +norecurse +time=2 +tries=1 -t SOA "$1" @127.0.0.1 2> /dev/null \
+		| grep -Eq '^;; flags:[^;]* aa[ ;]'
+}
+
+# 0: $HOSTNAME resolves; 1: it does not within TIMEOUT seconds; 3: the
+# DNS server of this container serves the IPA domain but not the zone of
+# $HOSTNAME (a server whose name is in a DNS domain IPA does not manage
+# gets its address records elsewhere, there is nothing to update here)
 function wait_for_dns () {
 	local TIMEOUT="$1"
 	local WAIT_UNTIL="$((SECONDS + TIMEOUT))"
-	while ! host -t A $HOSTNAME > /dev/null ; do
+	local DOMAIN
+	DOMAIN=$( sed -n 's/^domain *= *//p' /etc/ipa/default.conf 2> /dev/null | head -n 1 )
+	while ! host -t A "$HOSTNAME" > /dev/null ; do
+		if [ -n "$DOMAIN" ] && dns_is_authoritative "$DOMAIN" \
+				&& ! dns_is_authoritative "$HOSTNAME" ; then
+			return 3
+		fi
 		if [[ "$SECONDS" -lt "$WAIT_UNTIL" ]]; then
 			sleep 1
 			continue
 		fi
 		return 1
 	done
-        return 0
+	return 0
+}
+
+# wait_for_dns TIMEOUT, then update the address record of $HOSTNAME;
+# fails when the name does not resolve although this DNS server serves it
+function update_self_ip_address () {
+	local rc=0
+	wait_for_dns "$1" || rc=$?
+	case "$rc" in
+		0)
+			update_server_ip_address
+			;;
+		3)
+			echo "The DNS server of this container does not serve the zone of \"${HOSTNAME}\", skipping update-self-ip-address."
+			;;
+		*)
+			echo "Unable to resolve \"${HOSTNAME}\". Is --dns=127.0.0.1 set for the container?" >&2
+			return 2
+			;;
+	esac
 }
 
 if [ "$1" == update-self-ip-address ] ; then
 	exec >> /var/log/ipa-server-run.log 2>&1
-	echo "$(date) $0 $@"
+	echo "$(date) $0 $*"
 
 	if [ "$IPA_SERVER_IP" == no-update ] ; then
 		echo "FreeIPA server IP address update disabled, skipping update-self-ip-address."
-	elif systemctl is-active -q named named-pkcs11 || [ -n "$IPA_SERVER_IP" ] ; then
+	elif systemctl is-active -q named || [ -n "$IPA_SERVER_IP" ] ; then
 		# Wait until DNS is up and running and resolving
-		if wait_for_dns 60; then
-			update_server_ip_address
-			host $HOSTNAME
-		else
-			echo "Unable to resolve \"${HOSTNAME}\". Is --dns=127.0.0.1 set for the container?" >&2
-			exit 2
-		fi
+		update_self_ip_address 60 || exit 2
+		host "$HOSTNAME" || :
 	else
 		echo "FreeIPA server does not run DNS server, skipping update-self-ip-address."
 	fi
@@ -111,13 +163,39 @@ fi
 
 exec >> /var/log/ipa-server-configure-first.log 2>&1
 
-echo "$(date) $0 $@"
+echo "$(date) $0 $*"
+
+# Steps after ipa-server-upgrade of a new image: the system CA bundles on
+# /data are %ghost files of ca-certificates (never refreshed from the
+# template), ipa-server-upgrade may have converted a Dogtag CA (new unit
+# links and masks) and new files on /data need their SELinux labels.
+function after_upgrade () {
+	# update-ca-trust removes the old hash links of /etc/pki/tls/certs
+	# with "find /etc/pki/tls/certs", which does not descend into that
+	# symbolic link to the volume, and then fails on the existing links:
+	# remove them here. A failure only leaves the old bundles: warn.
+	if [ -d /etc/pki/tls/certs/ ] ; then
+		find /etc/pki/tls/certs/ -maxdepth 1 -type l -regextype posix-extended \
+			-regex '.*/[0-9a-f]{8}\.[0-9]+' -delete
+	fi
+	if ! update-ca-trust extract ; then
+		echo "Warning: update-ca-trust extract failed, the system CA bundles may be stale." >&2
+	fi
+	if command -v selinuxenabled > /dev/null && selinuxenabled ; then
+		restorecon -R /etc/ipa /etc/httpd/conf.d /var/lib/ipa /var/log/ipa-ca \
+			/etc/pki/ca-trust || :
+	fi
+	systemctl daemon-reload
+}
 
 function upgrade_server () {
-	if [ -x /usr/sbin/setup-ds.pl ] ; then
-		/usr/sbin/setup-ds.pl -u -s General.UpdateMode=offline
-	fi
-	for i in /usr/sbin/ipa-upgrade-rpm-scriptlets* ; do $i 2 ; done
+	local -a upgrade_args=()
+	local zone
+	for i in /usr/sbin/ipa-upgrade-rpm-scriptlets* ; do
+		if [ -x "$i" ] ; then
+			"$i" 2
+		fi
+	done
 	if [ -f /var/lib/ipa/sysupgrade/sysupgrade.state ] ; then
 		PLATFORM=rhel
 		if [ -f /etc/fedora-release ] ; then
@@ -125,8 +203,17 @@ function upgrade_server () {
 		fi
 		sed -i "s/platform.*/platform = $PLATFORM/" /var/lib/ipa/sysupgrade/sysupgrade.state
 	fi
-	ipa-server-upgrade
-	mv /data/build-id /data/build-id-upgraded-$( date +'%Y%m%d-%H%M%S' )
+	if [ -s /run/ipa/dogtag-timezone ] ; then
+		zone=$( cat /run/ipa/dogtag-timezone )
+		upgrade_args+=("--dogtag-timezone=$zone")
+	fi
+	# A Dogtag CA on the volume (FreeIPA 4.x) is converted to the native
+	# CA by ipa-server-upgrade (doc/ng/migration.md); a failure rolls the
+	# conversion back and fails the upgrade, which is retried on the next
+	# start (the build-id is rotated only after success).
+	ipa-server-upgrade "${upgrade_args[@]}"
+	after_upgrade
+	mv /data/build-id "/data/build-id-upgraded-$( date +'%Y%m%d-%H%M%S' )"
 	cp -f /data-template/build-id /data/build-id
 	systemctl default
 }
@@ -144,11 +231,6 @@ if [ "$1" == upgrade ] ; then
 		echo "FreeIPA server is already configured but with different version, starting upgrade."
 		# Workaround Lower version of database is expected
 		rm -rf /var/lib/sss/db/*
-		if [ -f /etc/sysconfig/pki-tomcat ]; then
-			for d in /usr/share/java/resteasy* ; do
-				sed -i 's#^\(JAVA_OPTS=".*-DRESTEASY_LIB=\)/usr/share/java/resteasy[a-z-]*\(.*"\)#\1'$d'\2#' /etc/sysconfig/pki-tomcat
-			done
-		fi
 		upgrade_server
 		echo "FreeIPA server upgraded."
 	fi
@@ -161,7 +243,7 @@ cd /
 
 function usage () {
 	if [ -n "$1" ] ; then
-		echo $1 >&2
+		echo "$1" >&2
 	else
 		echo "Start as docker run -h \$FQDN_HOSTNAME -e PASSWORD=\$THE_ADMIN_PASSWORD -v /path:/data:Z image" >&2
 	fi
@@ -173,20 +255,13 @@ if [ -f /etc/ipa/ca.crt ] ; then
 	exit 11
 else
 	COMMAND=ipa-server-install
-	RUN_CMD="/usr/sbin/ipa-server-install"
 	if [ -f /run/ipa/ipa-replica-install-options ] ; then
 		if [ -f /data/ipa-server-install-options ] ; then
 			usage "Too many install options files."
 		fi
-		if [ $(ls /data/ | grep  \\.gpg$ | wc -l) -gt 1 ] ; then
-			usage "Too many .gpg files"
-		fi
 		COMMAND=ipa-replica-install
-		RUN_CMD="/usr/sbin/ipa-replica-install"
-		if [ -f /data/*.gpg ] ; then
-			RUN_CMD="/usr/sbin/ipa-replica-install /data/*.gpg"
-		fi
 	fi
+	RUN_CMD=/usr/sbin/$COMMAND
 
 	(
 		cd /data
@@ -199,20 +274,28 @@ else
 		usage "The container has to have fully-qualified hostname defined."
 	fi
 
+	# the options file on the volume, then the options of this start
+	INSTALL_ARGS=()
+	ng_append_args INSTALL_ARGS xargs "/data/$COMMAND-options"
+	ng_append_args INSTALL_ARGS nul "/run/ipa/$COMMAND-options"
+	ng_append_args INSTALL_ARGS xargs "/run/ipa/$COMMAND-options-env"
+	echo "Running $RUN_CMD $(ng_mask_args "${INSTALL_ARGS[@]}")"
+
 	STDIN=/dev/stdin
 	STDOUT=/dev/stdout
 	STDERR=/dev/stderr
-	if [ -e /dev/console ] && ( test -t 0 ) < /dev/console ; then
+	if [ -e /dev/console ] && { test -t 0 ; } < /dev/console ; then
 		STDIN=/dev/console
 		STDOUT=/dev/console
 		STDERR=/dev/console
 	fi
-	if xargs -a <(
-		if [ -f /data/$COMMAND-options ] ; then
-			cat /data/$COMMAND-options
-		fi
-		cat /run/ipa/$COMMAND-options
-		) $RUN_CMD < $STDIN > $STDOUT 2> $STDERR ; then
+	# append: ">" on /dev/stdout would truncate the log file it points to
+	if "$RUN_CMD" "${INSTALL_ARGS[@]}" < $STDIN >> $STDOUT 2>> $STDERR ; then
+		unset INSTALL_ARGS
+		# The options of this start may hold passwords: they are not
+		# needed any more.
+		rm -f /run/ipa/ipa-server-install-options /run/ipa/ipa-server-install-options-env \
+			/run/ipa/ipa-replica-install-options /run/ipa/ipa-replica-install-options-env
 		cp /etc/volume-version /data/volume-version
 
 		if ! [ -f /etc/ipa/ca.crt ] && [ -f /root/ipa.csr ] ; then
@@ -223,13 +306,8 @@ else
 		fi
 		if [ "$IPA_SERVER_IP" == no-update ] ; then
 			echo "FreeIPA server IP address update disabled, skipping update-self-ip-address."
-		elif systemctl is-active -q named named-pkcs11 || [ -n "$IPA_SERVER_IP" ] ; then
-			if wait_for_dns 180; then
-				update_server_ip_address
-			else
-				echo "Unable to resolve \"${HOSTNAME}\". Is --dns=127.0.0.1 set for the container?" >&2
-				exit 2
-			fi
+		elif systemctl is-active -q named || [ -n "$IPA_SERVER_IP" ] ; then
+			update_self_ip_address 180 || exit 2
 		else
 			echo "FreeIPA server does not run DNS server, skipping update-self-ip-address."
 		fi
@@ -239,6 +317,7 @@ else
 		echo "FreeIPA server configured."
 	else
 		ret=$?
+		unset INSTALL_ARGS
 		echo "FreeIPA server configuration failed." >&2
 		exit $ret
 	fi

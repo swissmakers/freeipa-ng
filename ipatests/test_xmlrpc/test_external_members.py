@@ -25,7 +25,8 @@ from ipalib import api
 from ipapython.dn import DN
 from ipatests.test_xmlrpc import objectclasses
 from ipatests.test_xmlrpc.xmlrpc_test import (Declarative, fuzzy_uuid,
-                                              fuzzy_user_or_group_sid)
+                                              fuzzy_user_or_group_sid,
+                                              server_available)
 import pytest
 
 group_name = u'external_group'
@@ -34,6 +35,8 @@ group_dn = DN(('cn', group_name), api.env.container_group, api.env.basedn)
 
 
 def get_trusted_group_name():
+    if not server_available:
+        return None
     trusts = api.Command['trust_find']()
     if trusts['count'] == 0:
         return None

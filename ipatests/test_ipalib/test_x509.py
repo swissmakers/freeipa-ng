@@ -23,9 +23,7 @@ Test the `ipalib.x509` module.
 
 import base64
 from binascii import hexlify
-from configparser import RawConfigParser
 import datetime
-from io import StringIO
 import os
 import pickle
 
@@ -444,36 +442,20 @@ class test_ExternalCAProfile:
             x509.ExternalCAProfile("1.2.3.4:100"),
             x509.MSCSTemplateV2)
 
-    def test_write_pkispawn_config_file_MSCSTemplateV1(self):
+    def test_ms_template_extension_MSCSTemplateV1(self):
         template = x509.MSCSTemplateV1(u"SubCA")
-        expected = (
-            '[CA]\n'
-            'pki_req_ext_oid = 1.3.6.1.4.1.311.20.2\n'
-            'pki_req_ext_data = 1e0a00530075006200430041\n\n'
-        )
-        self._test_write_pkispawn_config_file(template, expected)
+        self._test_ms_template_extension(
+            template, '1.3.6.1.4.1.311.20.2', '1e0a00530075006200430041')
 
-    def test_write_pkispawn_config_file_MSCSTemplateV2(self):
+    def test_ms_template_extension_MSCSTemplateV2(self):
         template = x509.MSCSTemplateV2(u"1.2.3.4:4294967295")
-        expected = (
-            '[CA]\n'
-            'pki_req_ext_oid = 1.3.6.1.4.1.311.21.7\n'
-            'pki_req_ext_data = 300c06032a0304020500ffffffff\n\n'
-        )
-        self._test_write_pkispawn_config_file(template, expected)
+        self._test_ms_template_extension(
+            template, '1.3.6.1.4.1.311.21.7', '300c06032a0304020500ffffffff')
 
-    def _test_write_pkispawn_config_file(self, template, expected):
+    def _test_ms_template_extension(self, template, oid, data):
         """
-        Test that the values we read from an ExternalCAProfile
-        object can be used to produce a reasonable-looking pkispawn
-        configuration.
+        Test the OID and DER value that an ExternalCAProfile contributes
+        to the CSR of an externally signed CA (--external-ca-type=ms-cs).
         """
-        config = RawConfigParser()
-        config.optionxform = str
-        config.add_section("CA")
-        config.set("CA", "pki_req_ext_oid", template.ext_oid)
-        config.set("CA", "pki_req_ext_data",
-                   hexlify(template.get_ext_data()).decode('ascii'))
-        out = StringIO()
-        config.write(out)
-        assert out.getvalue() == expected
+        assert template.ext_oid == oid
+        assert hexlify(template.get_ext_data()).decode('ascii') == data

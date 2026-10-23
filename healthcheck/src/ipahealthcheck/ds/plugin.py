@@ -5,11 +5,8 @@
 from ipalib import api
 from ipahealthcheck.core import constants
 from ipahealthcheck.core.plugin import Plugin, Result, Registry, duration
+from ipapython.ipaldap import realm_to_serverid
 from ipaserver.install import dsinstance, installutils
-try:
-    from ipapython.ipaldap import realm_to_serverid
-except ImportError:
-    from ipaserver.install.installutils import realm_to_serverid
 from lib389.cli_base import disconnect_instance, connect_instance
 from lib389.properties import SER_LDAP_URL, SER_ROOT_DN
 
@@ -115,7 +112,7 @@ class DSPlugin(Plugin):
 
 class DSRegistry(Registry):
     def initialize(self, framework, config, options=None):
-        super().initialize(framework, config)
+        super().initialize(framework, config, options)
         installutils.check_server_configuration()
         if not api.isdone('bootstrap'):
             api.bootstrap(in_server=True,

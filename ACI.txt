@@ -510,8 +510,8 @@ dn: cn=computers,cn=accounts,dc=ipa,dc=example
 aci: (targetfilter = "(objectclass=fngwindowshost)")(version 3.0;acl "permission:System: Remove Windows Hosts";allow (delete) groupdn = "ldap:///cn=System: Remove Windows Hosts,cn=permissions,cn=pbac,dc=ipa,dc=example";)
 dn: cn=computers,cn=accounts,dc=ipa,dc=example
 aci: (targetattr = "fngwinlapsrotaterequested")(targetfilter = "(objectclass=fngwindowshost)")(version 3.0;acl "permission:System: Request Windows LAPS Rotation";allow (write) groupdn = "ldap:///cn=System: Request Windows LAPS Rotation,cn=permissions,cn=pbac,dc=ipa,dc=example";)
-dn: cn=dns,dc=ipa,dc=example
-aci: (targetattr = "aaaarecord || arecord || createtimestamp || entryusn || idnsname || modifytimestamp || objectclass")(targetfilter = "(objectclass=idnsrecord)")(version 3.0;acl "permission:System: Update Windows Host Address Records";allow (add,compare,read,search,write) groupdn = "ldap:///cn=System: Update Windows Host Address Records,cn=permissions,cn=pbac,dc=ipa,dc=example";)
+dn: dc=ipa,dc=example
+aci: (targetattr = "aaaarecord || arecord || createtimestamp || entryusn || idnsname || modifytimestamp || objectclass")(target = "ldap:///idnsname=*,cn=dns,dc=ipa,dc=example")(targetfilter = "(objectclass=idnsrecord)")(version 3.0;acl "permission:System: Update Windows Host Address Records";allow (add,compare,read,search,write) groupdn = "ldap:///cn=System: Update Windows Host Address Records,cn=permissions,cn=pbac,dc=ipa,dc=example";)
 dn: cn=computers,cn=accounts,dc=ipa,dc=example
 aci: (targetattr = "fngwinagentaction || fngwinagentversion || fngwinbitlockerblob || fngwincheckindata || fngwindeviceid || fngwinedition || fngwinlapsaccount || fngwinlapsappliedseq || fngwinlapsblob || fngwinlapslastrotation || fngwinlapsrotaterequested || fngwinlastcheckin || fngwinmachinepwdlastset || fngwinosbuild || macaddress")(targetfilter = "(objectclass=fngwindowshost)")(version 3.0;acl "permission:System: Windows Host Self-Service";allow (write) userdn = "ldap:///self";)
 dn: cn=keys,cn=windows,cn=etc,dc=ipa,dc=example

@@ -8,15 +8,12 @@ from ipahealthcheck.core import constants
 from ipahealthcheck.core.plugin import Result, duration
 from ipahealthcheck.core.service import ServiceCheck
 from ipahealthcheck.meta.plugin import registry
-try:
-    from ipapython.ipaldap import realm_to_serverid
-except ImportError:
-    from ipaserver.install.installutils import realm_to_serverid
 
 from ipalib import api, errors
 from ipaplatform import services
 from ipapython.dn import DN
-from ipaserver.install import service
+from ipapython.ipaldap import realm_to_serverid
+from ipaserver.masters import SERVICE_LIST
 
 logger = logging.getLogger()
 
@@ -49,11 +46,11 @@ class IPAServiceCheck(ServiceCheck):
                          api.env.host, role)
         else:
             svc = entry.single_value['cn']
-            if svc in service.SERVICE_LIST:
-                return service.SERVICE_LIST[svc].systemd_name
+            if svc in SERVICE_LIST:
+                return SERVICE_LIST[svc].systemd_name
             else:
-                logger.debug("role %s defines service %s but it isn't in"
-                             "service.SERVICE_LIST", role, svc)
+                logger.debug("role %s defines service %s but it isn't in "
+                             "SERVICE_LIST", role, svc)
         return None
 
     @duration
@@ -218,6 +215,12 @@ class ipa_dnskeysyncd(IPAServiceCheck):
 
 @registry
 class pki_tomcatd(IPAServiceCheck):
+    """The service of the CA role.
+
+       The name is kept for monitoring (Prometheus label
+       ``service="pki_tomcatd"``, ``[excludes]``); on freeipa-ng the CA
+       and KRA roles map to the native CA service ``ipa-ca``.
+    """
     requires = ('dirsrv',)
 
     def check(self, instance=''):

@@ -10,6 +10,8 @@ from ipahealthcheck.core.plugin import duration
 from ipahealthcheck.core import constants
 
 from ipalib import api
+from ipaserver import masters
+from ipaserver.install import cainstance
 from ipaserver.install import krainstance
 
 logger = logging.getLogger()
@@ -20,21 +22,38 @@ class IPACRLManagerCheck(IPAPlugin):
     """
     Determine if this master is the CRL manager
 
-    This check in itself will always return SUCCESS and is only
-    useful in the context of the ohter masters. Some external
-    service is expected to aggregate this.
+    The CRL generation master is the server whose cn=CA entry in
+    cn=masters carries crlGenerationMaster. The httpd configuration of the
+    CA must agree: the generator serves /ipa/crl/MasterCRL.bin itself and
+    every other CA server redirects it.
+
+    The SUCCESS result is only useful in the context of the other masters
+    (ipa-clustercheck aggregates crlgen_enabled). An ERROR is reported
+    when the flag and the httpd configuration disagree.
     """
+    requires = ('dirsrv',)
+
     @duration
     def check(self):
         if not self.ca.is_configured():
             return
         try:
             enabled = self.ca.is_crlgen_enabled()
-        except AttributeError:
-            yield Result(self, constants.SUCCESS,
+        except cainstance.InconsistentCRLGenConfigException as e:
+            try:
+                flagged = masters.find_crl_generation_masters(conn=self.conn)
+            except Exception as lookup_error:
+                logger.debug('Unable to read the CRL generation master '
+                             'flags: %s', lookup_error)
+                enabled = None
+            else:
+                enabled = api.env.host.lower() in flagged
+            yield Result(self, constants.ERROR,
                          key='crl_manager',
-                         crlgen_enabled=None,
-                         msg='Not available in this version of IPA')
+                         crlgen_enabled=enabled,
+                         error=str(e),
+                         msg='The CRL generation configuration of this '
+                             'server is inconsistent: {error}')
         else:
             yield Result(self, constants.SUCCESS,
                          key='crl_manager',

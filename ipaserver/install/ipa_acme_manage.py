@@ -1,24 +1,26 @@
 #
 # Copyright (C) 2020  FreeIPA Contributors see COPYING for license
 #
+"""ipa-acme-manage: the ACME service and certificate pruning of the CA.
 
+``enable``/``disable``/``status`` drive the topology-wide ``acmeEnabled``
+flag through ``ipa-ca acme``; ``pruning`` edits the ``[pruning]`` section of
+``/etc/ipa/ca/ipa-ca.conf`` of this server through ``ipa-ca pruning``.
+"""
 
 import enum
+import json
 import logging
 
 from ipalib import api, x509
 from ipalib.facts import is_ipa_configured
+from ipaplatform import services
 from ipaplatform.paths import paths
-from ipapython.admintool import AdminTool
-from ipapython import dogtag, config
-from ipapython.ipautil import run, log_level_override
-from ipapython.certdb import NSSDatabase, EXTERNAL_CA_TRUST_FLAGS
-from ipaserver.ca import client as ca_client
-from ipaserver.ca.errors import CAError
+from ipapython.admintool import AdminTool, ScriptError
+from ipapython import config
+from ipapython.ipautil import run
 from ipaserver.install import cainstance
 from ipaserver.install.ca import lookup_random_serial_number_version
-
-from ipaserver.plugins.dogtag import APIClient
 
 logger = logging.getLogger(__name__)
 
@@ -27,8 +29,8 @@ default_pruning_options = {
     'certRetentionUnit': 'day',
     'certSearchSizeLimit': '1000',
     'certSearchTimeLimit': '0',
-    'requestRetentionTime': 'day',
-    'requestRetentionUnit': '30',
+    'requestRetentionTime': '30',
+    'requestRetentionUnit': 'day',
     'requestSearchSizeLimit': '1000',
     'requestSearchTimeLimit': '0',
     'cron': ''
@@ -46,14 +48,23 @@ pruning_labels = {
     'cron': 'cron Schedule'
 }
 
+#: retention units of the command line, largest first (seconds)
+RETENTION_UNITS = (
+    ('year', 365 * 86400),
+    ('day', 86400),
+    ('hour', 3600),
+    ('minute', 60),
+)
+_UNIT_SECONDS = dict(RETENTION_UNITS)
+
+_CRON_RANGES = ((0, 59), (0, 23), (1, 31), (1, 12), (0, 6))
+
 
 def validate_range(val, min, max):
-    """dogtag appears to have no error checking in the cron
-       entry so do some minimum amount of validation. It is
-       left as an exercise for the user to do month/day
-       validation so requesting Feb 31 will be accepted.
+    """The cron subset of the CA scheduler accepts ``*`` or numbers.
 
-       Only * and a number within a min/max range are allowed.
+    It is left as an exercise for the user to do month/day validation so
+    requesting Feb 31 will be accepted.
     """
     if val == '*':
         return
@@ -71,40 +82,142 @@ def validate_range(val, min, max):
         raise ValueError(f"{val} not within the range {min}-{max}")
 
 
-# Manages the FreeIPA ACME service on a per-server basis.
-#
-# This program is a stop-gap until the deployment-wide management of
-# the ACME service is implemented.  So we will eventually have API
-# calls for managing the ACME service, e.g. `ipa acme-enable'.
-# After that is implemented, we can either deprecate and eventually
-# remove this program, or make it a wrapper for the API commands.
+def validate_cron(cron):
+    """Validate a 5-field cron expression; raises ValueError."""
+    fields = cron.split()
+    if len(fields) != 5:
+        raise ValueError("Invalid format for --cron")
+    for field, (low, high) in zip(fields, _CRON_RANGES):
+        for value in field.split(','):
+            validate_range(value, low, high)
 
 
-class acme_state(APIClient):
-    """Enable or disable the ACME service of the local Dogtag CA.
+def split_duration(seconds):
+    """Return ``(time, unit)`` for a retention of *seconds*, using the
+    largest unit that divides it."""
+    seconds = int(seconds)
+    for unit, factor in RETENTION_UNITS:
+        if seconds % factor == 0:
+            return seconds // factor, unit
+    return seconds, 'second'
 
-    ``POST /acme/enable`` and ``/acme/disable`` need the RA agent
-    certificate, which httpd does not request on ``/acme``; the local
-    Dogtag instance is therefore reached on its Tomcat port.
+
+def retention_seconds(time_value, unit, current_seconds):
+    """Retention in seconds after ``--*retention``/``--*retentionunit``.
+
+    A missing time keeps the current time in the new unit, a missing unit
+    keeps the current unit (4.x semantics of separate time and unit).
     """
+    current_time, current_unit = split_duration(current_seconds)
+    if time_value is None:
+        time_value = current_time
+    if unit is None:
+        unit = current_unit if current_unit in _UNIT_SECONDS else 'day'
+    return int(time_value) * _UNIT_SECONDS[unit]
 
-    def __enter__(self):
-        self.override_port = 8443
-        with log_level_override():
-            super().__enter__()
-        return self
 
-    def _call(self, operation):
-        try:
-            getattr(self.client, operation)()
-        except CAError as e:
-            raise ca_client.ipa_error(e, operation) from None
+def run_ca_tool(args):
+    """Run ``ipa-ca`` (it drops root privileges itself)."""
+    return run([paths.IPA_CA_TOOL] + list(args), raiseonerr=False,
+               capture_output=True, capture_error=True)
 
-    def enable(self):
-        self._call('acme_enable')
 
-    def disable(self):
-        self._call('acme_disable')
+def _check(result, what):
+    if result.returncode != 0:
+        error = (result.error_output or result.output or '').strip()
+        raise RuntimeError("%s failed: %s" % (
+            what, error or 'exit code %d' % result.returncode))
+    return result
+
+
+def _json(result, what):
+    try:
+        return json.loads(result.output)
+    except (TypeError, ValueError) as e:
+        raise RuntimeError("%s returned no JSON: %s" % (what, e))
+
+
+def acme_set_enabled(enabled):
+    """Set the topology-wide ``acmeEnabled`` flag."""
+    action = 'enable' if enabled else 'disable'
+    _check(run_ca_tool(['acme', action]), 'ipa-ca acme %s' % action)
+
+
+def acme_status_line():
+    """``ACME is enabled`` or ``ACME is disabled``."""
+    result = _check(run_ca_tool(['acme', 'status']), 'ipa-ca acme status')
+    for line in result.output.splitlines():
+        if line.startswith('ACME is '):
+            return line.strip()
+    raise RuntimeError("unexpected 'ipa-ca acme status' output: %r"
+                       % result.output)
+
+
+def pruning_config():
+    """``[pruning]`` of ``ipa-ca.conf`` (``ipa-ca pruning show --json``)."""
+    result = _check(run_ca_tool(['pruning', 'show', '--json']),
+                    'ipa-ca pruning show')
+    return _json(result, 'ipa-ca pruning show')
+
+
+def _format_schedule(schedule):
+    if not schedule:
+        return ''
+    if isinstance(schedule, str):
+        return schedule
+    return ' '.join('*' if field is None else
+                    ','.join(str(n) for n in field) for field in schedule)
+
+
+def pruning_display(values):
+    """``(enabled, {4.x option: text})`` of ``pruning show`` values."""
+    cert_time, cert_unit = split_duration(values['cert_retention'])
+    request_time, request_unit = split_duration(values['request_retention'])
+    shown = {
+        'certRetentionTime': str(cert_time),
+        'certRetentionUnit': cert_unit,
+        'certSearchSizeLimit': str(values['cert_search_size_limit']),
+        'certSearchTimeLimit': str(values['cert_search_time_limit']),
+        'requestRetentionTime': str(request_time),
+        'requestRetentionUnit': request_unit,
+        'requestSearchSizeLimit': str(values['request_search_size_limit']),
+        'requestSearchTimeLimit': str(values['request_search_time_limit']),
+        'cron': _format_schedule(values.get('schedule')),
+    }
+    return bool(values.get('enabled')), shown
+
+
+def pruning_set_args(options, current):
+    """``ipa-ca pruning set`` arguments for the command line *options*.
+
+    :param current: current ``pruning show --json`` values
+    """
+    args = []
+    if options.enable:
+        args.append('--enable')
+    elif options.disable:
+        args.append('--disable')
+    if (options.certretention is not None or
+            options.certretentionunit is not None):
+        args.extend(['--cert-retention', '%ds' % retention_seconds(
+            options.certretention, options.certretentionunit,
+            current['cert_retention'])])
+    if (options.requestretention is not None or
+            options.requestretentionunit is not None):
+        args.extend(['--request-retention', '%ds' % retention_seconds(
+            options.requestretention, options.requestretentionunit,
+            current['request_retention'])])
+    for option, flag in (
+            ('certsearchsizelimit', '--cert-search-size-limit'),
+            ('certsearchtimelimit', '--cert-search-time-limit'),
+            ('requestsearchsizelimit', '--request-search-size-limit'),
+            ('requestsearchtimelimit', '--request-search-time-limit')):
+        value = getattr(options, option)
+        if value is not None:
+            args.extend([flag, str(value)])
+    if options.cron:
+        args.extend(['--schedule', options.cron])
+    return args
 
 
 class Command(enum.Enum):
@@ -202,17 +315,10 @@ class IPAACMEManage(AdminTool):
                     "Cannot change and show config or run at the same time"
                 )
             elif self.options.cron:
-                if len(self.options.cron.split()) != 5:
-                    self.option_parser.error("Invalid format for --cron")
-                # dogtag does no validation when setting this option so
-                # do the minimum. The dogtag cron is limited compared to
-                # crontab(5).
-                opt = self.options.cron.split()
-                validate_range(opt[0], 0, 59)
-                validate_range(opt[1], 0, 23)
-                validate_range(opt[2], 1, 31)
-                validate_range(opt[3], 1, 12)
-                validate_range(opt[4], 0, 6)
+                try:
+                    validate_cron(self.options.cron)
+                except ValueError as e:
+                    self.option_parser.error(str(e))
 
         try:
             self.command = Command(self.args[0])
@@ -226,137 +332,62 @@ class IPAACMEManage(AdminTool):
         cert = x509.load_certificate_from_file(paths.HTTPD_CERT_FILE)
         cainstance.check_ipa_ca_san(cert)
 
+    def config_show(self):
+        enabled, shown = pruning_display(pruning_config())
+        print("Status: {}".format('enabled' if enabled else 'disabled'))
+        for option in (
+            'certRetentionTime', 'certRetentionUnit',
+            'certSearchSizeLimit', 'certSearchTimeLimit',
+            'requestRetentionTime', 'requestRetentionUnit',
+            'requestSearchSizeLimit', 'requestSearchTimeLimit',
+            'cron',
+        ):
+            value = shown[option] or default_pruning_options[option]
+            print("{}: {}".format(pruning_labels[option], value))
+
+    def run_pruning(self):
+        """Run the pruning job once on this server."""
+        result = run_ca_tool(['pruning', 'run', '--json'])
+        report = None
+        if result.output:
+            try:
+                report = json.loads(result.output)
+            except ValueError:
+                report = None
+        if report is None:
+            _check(result, 'ipa-ca pruning run')
+            raise RuntimeError("ipa-ca pruning run returned no JSON")
+        if report.get('skipped'):
+            raise ScriptError(
+                "Pruning was not run: {}".format(report['skipped']))
+        _check(result, 'ipa-ca pruning run')
+        for key in sorted(report):
+            print("{}: {}".format(key, report[key]))
+
     def pruning(self):
-        def run_pki_server(command, directive, prefix, value=None):
-            """Take a set of arguments to append to pki-server"""
-            args = [
-                'pki-server', command,
-                f'{prefix}.{directive}'
-            ]
-            if value is not None:
-                args.extend([str(value)])
-            logger.debug(args)
-            result = run(args, raiseonerr=False, capture_output=True,
-                         capture_error=True)
-            if result.returncode != 0:
-                # See if the parameter doesn't exist. If not then no
-                # user-specified value has been set.
-                # ERROR: No such parameter: jobsScheduler...
-                if 'No such parameter' in result.error_output:
-                    return ''
-                raise RuntimeError(result.error_output)
-            return result.output.strip()
-
-        def ca_config_set(directive, value,
-                          prefix='jobsScheduler.job.pruning'):
-            run_pki_server('ca-config-set', directive, prefix, value)
-            # ca-config-set always succeeds, even if the option is
-            # not supported.
-            newvalue = ca_config_show(directive)
-            if str(value) != newvalue.strip():
-                raise RuntimeError('Updating %s failed' % directive)
-
-        def ca_config_show(directive):
-            return run_pki_server('ca-config-show', directive,
-                                  prefix='jobsScheduler.job.pruning')
-
-        def config_show():
-            status = ca_config_show('enabled')
-            if status.strip() == 'true':
-                print("Status: enabled")
-            else:
-                print("Status: disabled")
-            for option in (
-                'certRetentionTime', 'certRetentionUnit',
-                'certSearchSizeLimit', 'certSearchTimeLimit',
-                'requestRetentionTime', 'requestRetentionUnit',
-                'requestSearchSizeLimit', 'requestSearchTimeLimit',
-                'cron',
-            ):
-                value = ca_config_show(option)
-                if value:
-                    print("{}: {}".format(pruning_labels[option], value))
-                else:
-                    print("{}: {}".format(pruning_labels[option],
-                                          default_pruning_options[option]))
-
-        def run_pruning():
-            """Run the pruning job manually"""
-
-            with NSSDatabase() as tmpdb:
-                print("Preparing...")
-                tmpdb.create_db()
-                tmpdb.import_files((paths.RA_AGENT_PEM, paths.RA_AGENT_KEY),
-                                   import_keys=True)
-                tmpdb.import_files((paths.IPA_CA_CRT,))
-                for nickname, trust_flags in tmpdb.list_certs():
-                    if trust_flags.has_key:
-                        ra_nickname = nickname
-                        continue
-                    # external is suffucient for our purposes: C,,
-                    tmpdb.trust_root_cert(nickname, EXTERNAL_CA_TRUST_FLAGS)
-                print("Starting job...")
-                args = ['pki', '-C', tmpdb.pwd_file, '-d', tmpdb.secdir,
-                        '-n', ra_nickname,
-                        'ca-job-start', 'pruning']
-                logger.debug(args)
-                run(args, stdin='y')
-
-        # Every supported CA (Dogtag 11.9 on EL10, the native CA) supports
-        # pruning; it only needs random serial numbers.
+        # Pruning needs random serial numbers (no serial ranges).
         if lookup_random_serial_number_version(api) == 0:
             raise RuntimeError(
                 'Certificate pruning requires random serial numbers'
             )
 
         if self.options.config_show:
-            config_show()
+            self.config_show()
             return
 
         if self.options.run:
-            run_pruning()
+            self.run_pruning()
             return
 
-        # Don't play the enable/disable at the same time game
-        if self.options.enable:
-            ca_config_set('owner', 'ipara')
-            ca_config_set('enabled', 'true')
-            ca_config_set('enabled', 'true', 'jobsScheduler')
-        elif self.options.disable:
-            ca_config_set('enabled', 'false')
+        args = pruning_set_args(self.options, pruning_config())
+        if args:
+            _check(run_ca_tool(['pruning', 'set'] + args),
+                   'ipa-ca pruning set')
+            ca_service = services.knownservices.ipa_ca
+            if ca_service.is_running():
+                ca_service.reload_or_restart()
 
-        # pki-server ca-config-set can only set one option at a time so
-        # loop through all the options and set what is there.
-        if self.options.certretention is not None:
-            ca_config_set('certRetentionTime',
-                          self.options.certretention)
-        if self.options.certretentionunit:
-            ca_config_set('certRetentionUnit',
-                          self.options.certretentionunit)
-        if self.options.certsearchtimelimit is not None:
-            ca_config_set('certSearchTimeLimit',
-                          self.options.certsearchtimelimit)
-        if self.options.certsearchsizelimit is not None:
-            ca_config_set('certSearchSizeLimit',
-                          self.options.certsearchsizelimit)
-        if self.options.requestretention is not None:
-            ca_config_set('requestRetentionTime',
-                          self.options.requestretention)
-        if self.options.requestretentionunit:
-            ca_config_set('requestRetentionUnit',
-                          self.options.requestretentionunit)
-        if self.options.requestsearchsizelimit is not None:
-            ca_config_set('requestSearchSizeLimit',
-                          self.options.requestsearchsizelimit)
-        if self.options.requestsearchtimelimit is not None:
-            ca_config_set('requestSearchTimeLimit',
-                          self.options.requestsearchtimelimit)
-        if self.options.cron:
-            ca_config_set('cron', self.options.cron)
-
-        config_show()
-
-        print("The CA service must be restarted for changes to take effect")
+        self.config_show()
 
     def run(self):
         if not is_ipa_configured():
@@ -371,19 +402,19 @@ class IPAACMEManage(AdminTool):
         api.finalize()
         api.Backend.ldap2.connect()
 
-        state = acme_state(api)
-        with state as ca_api:
+        try:
             if self.command == Command.ENABLE:
                 self.check_san_status()
-                ca_api.enable()
+                acme_set_enabled(True)
             elif self.command == Command.DISABLE:
-                ca_api.disable()
+                acme_set_enabled(False)
             elif self.command == Command.STATUS:
-                status = "enabled" if dogtag.acme_status() else "disabled"
-                print("ACME is {}".format(status))
+                print(acme_status_line())
             elif self.command == Command.PRUNE:
                 self.pruning()
             else:
                 raise RuntimeError('programmer error: unhandled enum case')
+        finally:
+            api.Backend.ldap2.disconnect()
 
         return 0

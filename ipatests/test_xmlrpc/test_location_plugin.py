@@ -10,7 +10,8 @@ from ipatests.test_xmlrpc.tracker.location_plugin import LocationTracker
 from ipatests.test_xmlrpc.tracker.server_plugin import ServerTracker
 from ipatests.test_xmlrpc.xmlrpc_test import (
     XMLRPC_test,
-    raises_exact
+    raises_exact,
+    server_value,
 )
 from ipapython.dnsutil import DNSName
 
@@ -123,7 +124,8 @@ class TestCRUD(XMLRPC_test):
 
 @pytest.mark.tier1
 @pytest.mark.skipif(
-    not api.Command.dns_is_enabled()['result'], reason='DNS not configured')
+    not server_value(False, lambda: api.Command.dns_is_enabled()['result']),
+    reason='DNS not configured')
 class TestLocationsServer(XMLRPC_test):
     messages = [{
         u'data': {u'service': knownservices.named.systemd_name,

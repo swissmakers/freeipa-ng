@@ -40,6 +40,8 @@ A backup can not be restored on another host.
 .TP
 A backup can not be restored in a different version of IPA.
 .TP
+A backup of a FreeIPA 4.x CA server (Dogtag, the backup contains /etc/pki/pki\-tomcat) can not be restored on this version. Restore it on the FreeIPA version that created it and upgrade that server; the upgrade converts the CA in place.
+.TP
 Restoring from backup sets the server as the new data master. All other masters will need to be re\-initialized. The first step in restoring a backup is to disable replication on all the other masters. This is to prevent the changelog from overwriting the data in the backup.
 .TP
 Use the ipa\-replica\-manage and ipa\-csreplica\-manage commands to re\-initialize other masters. ipa\-csreplica\-manage only needs to be executed on masters that have a CA installed.
@@ -68,7 +70,7 @@ Exclude the IPA service log files in the backup (if they were backed up).
 Perform the restore on\-line. Requires data\-only backup or the \-\-data option.
 .TP
 \fB\-\-instance\fR=\fIINSTANCE\fR
-Restore only the databases in this 389\-ds instance. The default is to restore all found (at most this is the IPA REALM instance and the PKI\-IPA instance). Requires data\-only backup or the \-\-data option.
+Restore only the databases in this 389\-ds instance. The default is to restore all found (the IPA REALM instance). Requires data\-only backup or the \-\-data option.
 .TP
 \fB\-\-backend\fR=\fIBACKEND\fR
 The backend to restore within an instance or instances. Requires data\-only backup or the \-\-data option.

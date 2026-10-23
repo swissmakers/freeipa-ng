@@ -494,9 +494,11 @@ def install(standalone, replica, options, api=api):
     dnskeysyncd.start_dnskeysyncd()
     bind.start_named()
 
-    # Enable configured services for standalone check_global_configuration()
+    # Enable configured services for standalone check_global_configuration();
+    # a hidden replica and a CA or KRA of the native CA that is phased in
+    # hidden stay hidden (doc/ng/integration-plan.md D-INT-8)
     if standalone:
-        service.enable_services(api.env.host)
+        service.sync_services_state(api.env.host)
 
     # this must be done when bind is started and operational
     bind.update_system_records()

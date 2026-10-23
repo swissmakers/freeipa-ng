@@ -153,16 +153,15 @@ class TestAuthenticators:
         self.assertHeaderMatch(hdr, gssapi, 'admin', 0)
         self.assertHeaderMismatch(hdr, gssapi, 'invalid_rule', 0)
 
-        # pylint: disable=R0133
         hdr = authenticators.SimpleHeaderAuth(parser, 'auth:header_values')
         assert hdr.header == 'GSSAPI'
-        assert hdr.value, {'admin' == 'user'}
+        assert hdr.value == {'admin', 'user'}
 
         hdr = authenticators.SimpleHeaderAuth(parser,
                                               'auth:header_commaspace')
-        assert hdr.value, {'admin', 'user' == 'space user'}
+        assert hdr.value == {'admin', 'user', 'space user'}
 
         hdr = authenticators.SimpleHeaderAuth(parser,
                                               'auth:header_comma')
-        assert hdr.value, {'admin', 'user' == 'other user'}
-         # pylint: enable=R0133
+        assert hdr.value == {'admin', 'user', 'other user'}
+        self.assertHeaderMatch(hdr, gssapi, 'other user', 0)

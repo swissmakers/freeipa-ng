@@ -2,6 +2,7 @@
 # Copyright (C) 2016  FreeIPA Contributors see COPYING for license
 #
 
+import json
 import os
 import time
 import re
@@ -14,7 +15,7 @@ from ipatests.test_integration.test_caless import CALessBase
 from ipatests.test_integration.test_ipahealthcheck import (
     run_healthcheck, set_excludes, HEALTHCHECK_PKG
 )
-from ipatests.pytest_ipa.integration import tasks
+from ipatests.pytest_ipa.integration import ca_backend, tasks
 from ipatests.pytest_ipa.integration.tasks import (
     assert_error, replicas_cleanup
 )
@@ -592,22 +593,10 @@ class TestSubCAkeyReplication(IntegrationTest):
     SUBCA_REPLICA = 'test_subca_replica'
     SUBCA_REPLICA_CN = 'cn=' + SUBCA_REPLICA
 
+    # Dogtag peer: the key import errors of a 4.x server
     PKI_DEBUG_PATH = '/var/log/pki/pki-tomcat/ca/debug'
 
     ERR_MESS = 'Caught exception during cert/key import'
-
-    SERVER_CERT_NICK = 'Server-Cert cert-pki-ca'
-    SERVER_KEY_NICK = 'NSS Certificate DB:Server-Cert cert-pki-ca'
-    SERVER_KEY_NICK_FIPS = (
-        'NSS FIPS 140-2 Certificate DB:Server-Cert cert-pki-ca'
-    )
-    EXPECTED_CERTS = {
-        IPA_CA_NICKNAME: 'CTu,Cu,Cu',
-        'ocspSigningCert cert-pki-ca': 'u,u,u',
-        'subsystemCert cert-pki-ca': 'u,u,u',
-        'auditSigningCert cert-pki-ca': 'u,u,Pu',
-        SERVER_CERT_NICK: 'u,u,u',
-    }
 
     def add_subca(self, host, name, subject, raiseonerr=True):
         result = host.run_command([
@@ -639,22 +628,16 @@ class TestSubCAkeyReplication(IntegrationTest):
         # ipa ca-show returns 0 even if the cert cannot be found locally.
         if "ipa: ERROR:" in result.stderr_text:
             return False
+        backend = ca_backend.get_ca_backend(host)
         tasks.run_certutil(
-            host, ['-L', '-n', cert_nick], paths.PKI_TOMCAT_ALIAS_DIR
+            host, ['-L', '-n', cert_nick], backend.token_dir
         )
-        host.run_command([
-            paths.CERTUTIL, '-d', paths.PKI_TOMCAT_ALIAS_DIR,
-            '-f', paths.PKI_TOMCAT_ALIAS_PWDFILE_TXT,
-            '-K', '-n', cert_nick
-        ])
+        backend.certutil(['-K', '-n', cert_nick])
         return True
 
     def get_certinfo(self, host):
-        result = tasks.run_certutil(
-            host,
-            ['-L', '-f', paths.PKI_TOMCAT_ALIAS_PWDFILE_TXT],
-            paths.PKI_TOMCAT_ALIAS_DIR
-        )
+        backend = ca_backend.get_ca_backend(host)
+        result = backend.certutil(['-L'])
         certs = {}
         for line in result.stdout_text.splitlines():
             mo = certdb.CERT_RE.match(line)
@@ -665,11 +648,7 @@ class TestSubCAkeyReplication(IntegrationTest):
                     nick = nick.split(':', maxsplit=1)[1]
                 certs[nick] = mo.group('flags')
 
-        result = tasks.run_certutil(
-            host,
-            ['-K', '-f', paths.PKI_TOMCAT_ALIAS_PWDFILE_TXT],
-            paths.PKI_TOMCAT_ALIAS_DIR
-        )
+        result = backend.certutil(['-K'])
         keys = {}
         for line in result.stdout_text.splitlines():
             mo = certdb.KEY_RE.match(line)
@@ -682,7 +661,8 @@ class TestSubCAkeyReplication(IntegrationTest):
         return certs, keys
 
     def check_certdb(self, master, replica):
-        expected_certs = self.EXPECTED_CERTS.copy()
+        expected_certs = dict(
+            ca_backend.get_ca_backend(master).system_certs())
         # find and add sub CAs to expected certs
         result = master.run_command(
             ['ipa', 'ca-find', '--desc', self.SUBCA_DESC]
@@ -697,7 +677,7 @@ class TestSubCAkeyReplication(IntegrationTest):
 
         expected_keys = set(expected_certs)
 
-        # get certs and keys from Dogtag's NSSDB
+        # get certs and keys from the CA tokens
         master_certs, master_keys = self.get_certinfo(master)
         replica_certs, replica_keys = self.get_certinfo(replica)
 
@@ -707,14 +687,30 @@ class TestSubCAkeyReplication(IntegrationTest):
         assert set(master_keys) == expected_keys
         assert set(replica_keys) == expected_keys
 
-        # The Server-Cert keys are unique per-machine
-        master_server_key = master_keys.pop('Server-Cert cert-pki-ca')
-        replica_server_key = replica_keys.pop('Server-Cert cert-pki-ca')
-        assert master_server_key != replica_server_key
+        # The Dogtag Server-Cert keys are unique per-machine (the native
+        # CA has no per-machine key: D-CA-10)
+        server_nick = ca_backend.SERVER_CERT_NICKNAME
+        if server_nick in master_keys or server_nick in replica_keys:
+            master_server_key = master_keys.pop(server_nick)
+            replica_server_key = replica_keys.pop(server_nick)
+            assert master_server_key != replica_server_key
         # but key ids of other keys are equal
         assert master_keys == replica_keys
 
     def check_pki_error(self, host):
+        """No LWCA key import failed on *host*."""
+        backend = ca_backend.get_ca_backend(host)
+        if backend.native:
+            # the worker key sync imports LWCA keys (ipa-ca lwca sync)
+            result = host.run_command(
+                [paths.IPA_CA_TOOL, 'lwca', 'key-status', '--json'],
+                raiseonerr=False)
+            report = json.loads(result.stdout_text)
+            missing = [row['dn'] for row in report['authorities']
+                       if not row['key_present']]
+            assert not missing, missing
+            assert result.returncode == 0
+            return
         pki_log_filename = "{0}.{1}.log".format(
             self.PKI_DEBUG_PATH,
             time.strftime("%Y-%m-%d")
@@ -1066,7 +1062,6 @@ class TestHiddenReplicaPromotion(IntegrationTest):
         """
         os_version = (tasks.get_platform(self.master),
                       tasks.get_platform_version(self.master))
-        pki_version = tasks.get_pki_version(self.master)
 
         # verify state
         self._check_config([self.master], [self.replicas[0]])
@@ -1079,15 +1074,16 @@ class TestHiddenReplicaPromotion(IntegrationTest):
                 srv,
                 failures_only=True
             )
+            # Dogtag versions with the hidden replica defect
             pki_too_old = \
                 (os_version[0] == 'fedora'
-                    and pki_version < tasks.parse_version('11.1.0'))\
+                    and ca_backend.dogtag_older_than(srv, '11.1.0'))\
                 or (os_version[0] == 'rhel'
                     and os_version[1][0] == 8
-                    and pki_version < tasks.parse_version('10.12.0'))\
+                    and ca_backend.dogtag_older_than(srv, '10.12.0'))\
                 or (os_version[0] == 'rhel'
                     and os_version[1][0] == 9
-                    and pki_version < tasks.parse_version('11.0.4'))
+                    and ca_backend.dogtag_older_than(srv, '11.0.4'))
             with xfail_context(
                 pki_too_old,
                 'https://codeberg.org/freeipa/freeipa/issues/8582'

@@ -12,6 +12,7 @@ servers through the Custodia ``ca_wrapped`` format.
 
 import datetime
 import hashlib
+import uuid
 
 import pytest
 
@@ -448,6 +449,25 @@ class FakeKeyClient:
         token = self.servers[server]
         return custodia.export_wrapped_key(token, nickname,
                                            constants.OID_AES128_CBC)
+
+
+def test_lookup_finds_an_authority_created_after_the_snapshot(
+        ldap_server, ipaca_conn, ipaca_config_factory, ca_keypair):
+    """ca-add creates the authority in one mod_wsgi process and reads it
+    back in another; that one loaded its snapshot (the authority list of
+    ca-add) less than MISS_RELOAD_INTERVAL earlier."""
+    sup.load_profiles(ldap_server)
+    config = sup.make_config(ipaca_config_factory)
+    a = _server(ldap_server, ipaca_conn, config, ca_keypair)
+    b = _server(ldap_server, ipaca_conn, config, ca_keypair, ensure=False)
+    assert len(b.manager.list()) == 1
+    sub = _create(a)
+    assert b.manager.get(sub.authority_id).dn == SUB
+    # an unknown id within the interval stays a miss without a reload
+    loaded = b.manager._loaded_at
+    with pytest.raises(errors.ResourceNotFoundException):
+        b.manager.get(str(uuid.uuid4()))
+    assert b.manager._loaded_at == loaded
 
 
 def test_sync_keys_between_servers(ldap_server, ipaca_conn,

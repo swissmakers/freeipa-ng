@@ -90,6 +90,7 @@ MODULES = (
     'ipaserver.ca.cli',
     'ipaserver.ca.install',
     'ipaserver.ca.audit',
+    'ipaserver.ca.migrate',
 )
 
 #: modules the IPA framework process may import (layering rule 4.2)

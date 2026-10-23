@@ -21,3 +21,14 @@ to this:
 These numbers aren't absolute, there may be reasons to put an update
 into one place or another, but by adhereing to the scheme it will be
 easier to find existing updates and know where to put new ones.
+
+freeipa-ng notes:
+
+* 74-ipa-ca-service.update (rights of the native CA's ipa-ca/<fqdn>
+  principals, kept equal to ipaserver.ca.install.service_acis()),
+  76-fng-windows.update and 91-fng-windows-post.update belong to other
+  work streams and are not edited here.
+* Entries marked "Dogtag peer:" (50-dogtag10-migration.update, the
+  cn=dogtag Custodia container and ACIs) stay while FreeIPA 4.x Dogtag
+  servers can be part of the topology; they are removed together with the
+  Dogtag conversion code (doc/ng/migration.md).

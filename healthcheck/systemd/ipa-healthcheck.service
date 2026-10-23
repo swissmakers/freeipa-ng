@@ -1,9 +1,11 @@
 [Unit]
 Description=Execute IPA Healthcheck
+# started by ipa-healthcheck.timer
 
 [Service]
-Type=simple
+Type=oneshot
 ExecStart=/usr/libexec/ipa/ipa-healthcheck.sh
-
-[Install]
-WantedBy=multi-user.target
+# ipa-healthcheck exits 1 when a check reports a WARNING, ERROR or
+# CRITICAL result; the results are in the log file, the run itself
+# succeeded
+SuccessExitStatus=1

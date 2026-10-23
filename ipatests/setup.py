@@ -45,6 +45,7 @@ if __name__ == '__main__':
             "ipatests.test_ipaplatform",
             "ipatests.test_ipapython",
             "ipatests.test_ipaserver",
+            "ipatests.test_ipaserver.test_ca",
             "ipatests.test_ipaserver.test_install",
             "ipatests.test_ipatests_plugins",
             "ipatests.test_webui",
@@ -61,6 +62,12 @@ if __name__ == '__main__':
             'ipatests.test_ipalib': ['data/*'],
             'ipatests.test_ipaplatform': ['data/*'],
             "ipatests.test_ipaserver": ['data/*', 'data/*/*'],
+            # golden data captured from the Dogtag oracle and the Dogtag
+            # conversion fixtures (data/migrate)
+            "ipatests.test_ipaserver.test_ca": [
+                'data/*', 'data/*/*', 'data/*/*/*', 'data/*/*/*/*',
+                'data/*/*/*/*/*',
+            ],
             'ipatests.test_xmlrpc': ['data/*'],
         },
         install_requires=[

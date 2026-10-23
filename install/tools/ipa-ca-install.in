@@ -18,8 +18,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from __future__ import print_function
-
 import logging
 import sys
 import os
@@ -339,7 +337,8 @@ def main():
     logger.debug("IPA version %s", version.VENDOR_VERSION)
 
     # override ra_plugin setting read from default.conf so that we have
-    # functional dogtag backend plugins during CA install
+    # functional CA backend plugins (ra, ra_certprofile...) during the CA
+    # install
     api.bootstrap(
         context='installer', confdir=paths.ETC_IPA,
         in_server=True, ra_plugin='dogtag'
@@ -353,12 +352,15 @@ def main():
 
     install(safe_options, options)
 
-    # pki-spawn restarts 389-DS, reconnect
+    # the CA installer restarts 389-DS, reconnect
     api.Backend.ldap2.close()
     api.Backend.ldap2.connect()
 
     # Enable configured services and update DNS SRV records
     service.sync_services_state(api.env.host)
+    # an ng CA replica stays hidden while Dogtag CA servers exist
+    # (hidden phase-in)
+    cainstance.apply_ng_phase_in(api.env.host)
     api.Command.dns_update_system_records()
     api.Backend.ldap2.disconnect()
 

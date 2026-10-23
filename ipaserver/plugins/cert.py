@@ -29,7 +29,6 @@ from operator import attrgetter
 import cryptography.x509
 from cryptography.hazmat.primitives import hashes, serialization
 from dns import resolver, reversename
-import six
 
 from ipalib import Command, Str, Int, Flag, StrEnum, SerialNumber
 from ipalib import api
@@ -38,6 +37,7 @@ from ipalib import x509
 from ipalib import ngettext
 from ipalib.constants import (
     IPA_CA_CN,
+    IPA_CA_NICKNAME,
     IPA_CA_RECORD,
     CA_TRACKING_REQS,
     KRA_TRACKING_REQS
@@ -62,15 +62,12 @@ from ipaserver.plugins.service import normalize_principal, validate_realm
 from ipaserver.masters import (
     ENABLED_SERVICE, CONFIGURED_SERVICE, HIDDEN_SERVICE, is_service_enabled
 )
-from ipaserver.install import installutils
 
 try:
     import pyhbac
 except ImportError:
     raise errors.SkipPluginModule(reason=_('pyhbac is not installed.'))
 
-if six.PY3:
-    unicode = str
 
 __doc__ = _("""
 IPA certificate operations
@@ -169,7 +166,50 @@ register = Registry()
 
 PKIDATE_FORMAT = '%Y-%m-%d'
 
+# Dogtag peer: Dogtag servers renew their Server-Cert cert-pki-ca through
+# cert_request; native CA servers have no such certificate (D-CA-10)
 CA_SERVER_REQ = {'Server-Cert cert-pki-ca': 'caServerCert',}
+
+
+def lwca_signing_nickname(api_instance, subject, issuer_ca):
+    """Nickname of the lightweight CA certificate a caCACert CSR renews.
+
+    4.13 certmonger renews lightweight CA certificates through
+    ``cert_request`` with the ``caCACert`` profile and without ``cacn``
+    (critic P0-2), so the CSR subject is that of a lightweight CA, not of
+    the host CA. The request is accepted when *subject* is the subject of
+    a lightweight CA (``cn=cas,cn=ca``, not the host CA ``ipa``) that
+    *issuer_ca* (the ``ca_show`` result of the issuing CA, ``cacn``)
+    issued.
+
+    :returns: ``caSigningCert cert-pki-ca <ipacaid>`` or None
+    """
+    ldap = api_instance.Backend.ldap2
+    base = DN(api_instance.env.container_ca, api_instance.env.basedn)
+    flt = ldap.make_filter({'objectclass': 'ipaca',
+                            'ipacasubjectdn': str(subject)},
+                           rules=ldap.MATCH_ALL)
+    try:
+        entries = ldap.get_entries(
+            base, ldap.SCOPE_ONELEVEL, flt,
+            ['cn', 'ipacaid', 'ipacasubjectdn', 'ipacaissuerdn'])
+    except errors.NotFound:
+        return None
+    issuer_subject = DN(issuer_ca['ipacasubjectdn'][0])
+    for entry in entries:
+        values = entry.single_value
+        if str(values.get('cn', '')).lower() == IPA_CA_CN:
+            continue
+        if (values.get('ipacasubjectdn') is None or
+                DN(values['ipacasubjectdn']) != subject):
+            continue
+        if (values.get('ipacaissuerdn') is None or
+                DN(values['ipacaissuerdn']) != issuer_subject):
+            continue
+        if not values.get('ipacaid'):
+            continue
+        return '%s %s' % (IPA_CA_NICKNAME, values['ipacaid'])
+    return None
 
 
 def _acl_make_request(principal_type, principal, ca_id, profile_id):
@@ -183,7 +223,7 @@ def _acl_make_request(principal_type, principal, ca_id, profile_id):
     elif principal_type == 'host':
         req.user.name = principal.hostname
     elif principal_type == 'service':
-        req.user.name = unicode(principal)
+        req.user.name = str(principal)
     groups = []
     if principal_type == 'user':
         user_obj = api.Command.user_show(
@@ -238,7 +278,7 @@ def _acl_make_rule(principal_type, obj):
             rule.users.groups = obj.get('memberhost_hostgroup', [])
         elif principal_type == 'service':
             rule.users.names = [
-                unicode(principal)
+                str(principal)
                 for principal in obj.get('memberservice_service', [])
             ]
 
@@ -283,7 +323,7 @@ def normalize_serial_number(num):
         except ValueError:
             pass
 
-    return unicode(num)
+    return str(num)
 
 
 def ca_enabled_check(_api):
@@ -298,7 +338,7 @@ def caacl_check(principal, ca, profile_id):
                 "is not permitted to use CA '%(ca)s' "
                 "with profile '%(profile_id)s' for certificate issuance."
             ) % dict(
-                principal=unicode(principal),
+                principal=str(principal),
                 ca=ca,
                 profile_id=profile_id
             )
@@ -306,7 +346,7 @@ def caacl_check(principal, ca, profile_id):
 
 
 def ca_kdc_check(api_instance, hostname):
-    master_dn = api_instance.Object.server.get_dn(unicode(hostname))
+    master_dn = api_instance.Object.server.get_dn(str(hostname))
     kdc_dn = DN(('cn', 'KDC'), master_dn)
     wanted = {ENABLED_SERVICE, CONFIGURED_SERVICE, HIDDEN_SERVICE}
     try:
@@ -651,7 +691,7 @@ class cert_request(Create, BaseCertMethod, VirtualCommand):
         ca_enabled_check(self.api)
 
         ldap = self.api.Backend.ldap2
-        realm = unicode(self.api.env.realm)
+        realm = str(self.api.env.realm)
         add = kw.get('add')
         request_type = kw.get('request_type')
         profile_id = kw.get('profile_id', self.Backend.ra.DEFAULT_PROFILE)
@@ -704,7 +744,7 @@ class cert_request(Create, BaseCertMethod, VirtualCommand):
                 raise errors.NotFound(
                     reason=_(
                         "Certificate request for profile '%s' was not "
-                        "requested from a host", profile_id)
+                        "requested from a host") % profile_id
                 )
             try:
                 self.api.Command.server_show(host_principal.hostname)
@@ -712,7 +752,7 @@ class cert_request(Create, BaseCertMethod, VirtualCommand):
                 raise errors.NotFound(
                     reason=_(
                         "Certificate request for profile '%s' was not "
-                        "requested from an IPA server", profile_id)
+                        "requested from an IPA server") % profile_id
                 )
             reqs = CA_TRACKING_REQS.items()
             reqs = itertools.chain(reqs, CA_SERVER_REQ.items())
@@ -732,6 +772,9 @@ class cert_request(Create, BaseCertMethod, VirtualCommand):
             subject_dn = None
             if nickname:
                 logger.debug("Requested CA/KRA nickname %s", nickname)
+                # imported here: the server plugins must not load the
+                # installer modules at import time
+                from ipaserver.install import installutils
                 subject_base = installutils.find_subject_base()
                 ca_subject_dn = installutils.lookup_ca_subject(
                     api, subject_base)
@@ -749,7 +792,15 @@ class cert_request(Create, BaseCertMethod, VirtualCommand):
                             subject_dn = sub_dn
                             break
                 if subject_dn:
-                    if subject_dn != DN(csr.subject):
+                    lwca_nickname = None
+                    if (subject_dn != DN(csr.subject) and
+                            profile_id == self.Backend.ra.CACERT_PROFILE):
+                        lwca_nickname = lwca_signing_nickname(
+                            self.api, DN(csr.subject), ca_obj)
+                    if lwca_nickname is not None:
+                        logger.debug("Found lightweight CA subject %s (%s)",
+                                     csr.subject, lwca_nickname)
+                    elif subject_dn != DN(csr.subject):
                         raise errors.NotFound(
                             reason=_(
                                 "CSR subject mismatch, {expected} vs "
@@ -791,7 +842,7 @@ class cert_request(Create, BaseCertMethod, VirtualCommand):
             else:
                 principal = principal_obj['krbprincipalname'][0]
 
-        principal_string = unicode(principal)
+        principal_string = str(principal)
         principal_type = principal_to_principal_type(principal)
 
         op_account = getattr(context, 'principal', None)
@@ -803,7 +854,7 @@ class cert_request(Create, BaseCertMethod, VirtualCommand):
             op_account = '<unknown>@<UNKNOWN>'
 
         bind_principal = kerberos.Principal(op_account)
-        bind_principal_string = unicode(bind_principal)
+        bind_principal_string = str(bind_principal)
         bind_principal_type = principal_to_principal_type(bind_principal)
 
         if (bind_principal_string != principal_string and
@@ -1244,7 +1295,7 @@ def _validate_san_ips(san_ipaddrs, san_dnsnames):
         address.
 
     """
-    san_ip_set = frozenset(unicode(ip) for ip in san_ipaddrs)
+    san_ip_set = frozenset(str(ip) for ip in san_ipaddrs)
 
     # Build a dict of IPs that are reachable from the SAN dNSNames
     reachable = {}
@@ -1252,7 +1303,7 @@ def _validate_san_ips(san_ipaddrs, san_dnsnames):
         _san_ip_update_reachable(reachable, name, cname_depth=1)
 
     # Each iPAddressName must be reachable from a dNSName
-    unreachable_ips = san_ip_set - six.viewkeys(reachable)
+    unreachable_ips = san_ip_set - reachable.keys()
     if len(unreachable_ips) > 0:
         raise errors.ValidationError(
             name='csr',
@@ -1264,12 +1315,12 @@ def _validate_san_ips(san_ipaddrs, san_dnsnames):
     # Collect PTR records for each IP address
     ptrs_by_ip = {}
     for ip in san_ipaddrs:
-        ptrs = _ip_ptr_records(unicode(ip))
+        ptrs = _ip_ptr_records(str(ip))
         if len(ptrs) > 0:
-            ptrs_by_ip[unicode(ip)] = set(s.rstrip('.') for s in ptrs)
+            ptrs_by_ip[str(ip)] = set(s.rstrip('.') for s in ptrs)
 
     # Each iPAddressName must have a corresponding PTR record.
-    missing_ptrs = san_ip_set - six.viewkeys(ptrs_by_ip)
+    missing_ptrs = san_ip_set - ptrs_by_ip.keys()
     if len(missing_ptrs) > 0:
         raise errors.ValidationError(
             name='csr',
@@ -1798,7 +1849,7 @@ Search for existing certificates.
             if isinstance(value, datetime.datetime):
                 value = value.strftime(PKIDATE_FORMAT)
             elif isinstance(value, DN):
-                value = unicode(value)
+                value = str(value)
             ra_options[name] = value
         if exactly:
             ra_options['exactly'] = True
@@ -1972,7 +2023,7 @@ Search for existing certificates.
 
         if 'cacn' in options:
             ca_obj = api.Command.ca_show(options['cacn'])['result']
-            ca_sdn = unicode(ca_obj['ipacasubjectdn'][0])
+            ca_sdn = str(ca_obj['ipacasubjectdn'][0])
             if 'issuer' in options:
                 if DN(ca_sdn) != DN(options['issuer']):
                     # client has provided both 'ca' and 'issuer' but
@@ -2029,7 +2080,7 @@ Search for existing certificates.
                     if key not in sub_result:
                         del result[key]
 
-            for key, sub_obj in six.iteritems(sub_result):
+            for key, sub_obj in sub_result.items():
                 try:
                     obj = result[key]
                 except KeyError:
@@ -2047,7 +2098,7 @@ Search for existing certificates.
             if ca_enabled:
                 ra = self.api.Backend.ra
 
-            for key, obj in six.iteritems(result):
+            for key, obj in result.items():
                 if all and 'cacn' in obj:
                     _issuer, serial_number = key
                     cacn = obj['cacn']
@@ -2088,7 +2139,7 @@ Search for existing certificates.
                         obj.pop('certificate', None)
                     self.obj._fill_owners(obj)
 
-        result = list(six.itervalues(result))
+        result = list(result.values())
         if (len(result) > sizelimit > 0):
             if not truncated:
                 self.add_message(messages.SearchResultTruncated(

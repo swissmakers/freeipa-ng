@@ -6,14 +6,14 @@
 Module provides tests for the ipa-crlgen-manage command.
 """
 
-from __future__ import absolute_import
-
 import os
+import textwrap
+
 from cryptography.hazmat.backends import default_backend
 from cryptography import x509
 
 from ipaplatform.paths import paths
-from ipatests.pytest_ipa.integration import tasks
+from ipatests.pytest_ipa.integration import ca_backend, tasks
 from ipatests.test_integration.base import IntegrationTest
 
 CRLGEN_STATUS_ENABLED = 'enabled'
@@ -61,11 +61,11 @@ def check_crlgen_status(host, rc=0, msg=None, enabled=True, check_crl=False):
                         ext.value.crl_number)
                     assert number_msg in result.stdout_text
 
-        try:
-            value = get_CS_cfg_value(host, 'ca.certStatusUpdateInterval')
-        except IOError:
+        backend = ca_backend.get_ca_backend(host)
+        if backend.native or not backend.is_installed():
+            # the native CA has no per-server certificate status switch
             return
-
+        value = backend.ca_config_get('ca.certStatusUpdateInterval')
         if enabled:
             assert value is None
         else:
@@ -105,51 +105,65 @@ def check_crlgen_disable(host, rc=0, msg=None):
 def break_crlgen_with_rewriterule(host):
     """Create an inconsistent configuration on a CRL master
 
-    In the file /etc/httpd/conf.d/ipa-pki-proxy.conf, add a RewriteRule that
-    should be present only on non-CRL master"""
-    content = host.get_file_contents(paths.HTTPD_IPA_PKI_PROXY_CONF,
-                                     encoding='utf-8')
+    Add the MasterCRL.bin RewriteRule that should be present only on
+    non-CRL masters to the httpd configuration of the CA
+    (ipa-ca.conf, or ipa-pki-proxy.conf for Dogtag)."""
+    backend = ca_backend.get_ca_backend(host)
+    if backend.native:
+        conf = paths.HTTPD_IPA_CA_CONF
+        target = "http://{}/ca/ee/ca/getCRL".format(host.hostname)
+    else:
+        conf = paths.HTTPD_IPA_PKI_PROXY_CONF
+        target = "https://{}/ca/ee/ca/getCRL".format(host.hostname)
+    content = host.get_file_contents(conf, encoding='utf-8')
     new_content = content + "\nRewriteRule ^/ipa/crl/MasterCRL.bin " \
-        "https://{}/ca/ee/ca/getCRL?op=getCRL&crlIssuingPoint=MasterCRL " \
-        "[L,R=301,NC]".format(host.hostname)
-    host.put_file_contents(paths.HTTPD_IPA_PKI_PROXY_CONF, new_content)
+        "{}?op=getCRL&crlIssuingPoint=MasterCRL " \
+        "[L,R=301,NC]\n".format(target)
+    host.put_file_contents(conf, new_content)
 
     check_crlgen_status(host, rc=1, msg="Configuration is inconsistent")
 
 
-def break_crlgen_with_CS_cfg(host):
+def break_crlgen_config(host):
     """Create an inconsistent configuration on a CRL master
 
-    Add a enableCRLUpdates=false directive that should be present only on
-    non-CRL master"""
-    content = host.get_file_contents(paths.CA_CS_CFG_PATH,
-                                     encoding='utf-8')
-    new_lines = []
-    for line in content.split('\n'):
-        if line.startswith('ca.crl.MasterCRL.enableCRLCache'):
-            new_lines.append("ca.crl.MasterCRL.enableCRLCache=false")
-        else:
-            new_lines.append(line)
-    host.put_file_contents(paths.CA_CS_CFG_PATH, '\n'.join(new_lines))
+    The other half of the CRL generation configuration says "not the
+    generator": the crlGenerationMaster flag of the server is removed
+    (native CA), or enableCRLCache=false is set in CS.cfg (Dogtag)."""
+    backend = ca_backend.get_ca_backend(host)
+    if backend.native:
+        tasks.ldapmodify_dm(host, textwrap.dedent("""
+            dn: cn=CA,cn={host},cn=masters,cn=ipa,cn=etc,{basedn}
+            changetype: modify
+            delete: ipaConfigString
+            ipaConfigString: crlGenerationMaster
+        """).format(host=host.hostname, basedn=host.domain.basedn))
+    else:
+        backend.ca_config_set('ca.crl.MasterCRL.enableCRLCache', 'false')
 
     check_crlgen_status(host, rc=1, msg="Configuration is inconsistent")
 
 
-def get_CS_cfg_value(host, directive):
-    """Retrieve and return the a directive from the CA CS.cfg
+#: messages of the native tool that differ from the Dogtag repair message:
+#: (action, broken half) -> message. The native CA keeps the role in the
+#: crlGenerationMaster flag; with the flag present a disable releases the
+#: role, without it an enable makes the server the generator afresh.
+NATIVE_REPAIR_MSGS = {
+    ('enable', 'config'):
+        "make sure to have only a single CRL generation master",
+    ('disable', 'rewriterule'):
+        "make sure to configure CRL generation on another master",
+}
+PARTIAL_REPAIR_MSG = "CRL generation is partially enabled, repairing..."
 
-       This returns None if the directives is not found.
-    """
-    content = host.get_file_contents(paths.CA_CS_CFG_PATH,
-                                     encoding='utf-8')
-    value = None
-    for line in content.split('\n'):
-        l = line.lower()
 
-        if l.startswith(directive.lower()):
-            value = line.split('=', 1)[1]
-
-    return value
+def repair_msg(host, action, broken):
+    """Expected message of ``ipa-crlgen-manage ACTION`` on a configuration
+    broken by break_crlgen_with_rewriterule() (*broken* = "rewriterule")
+    or break_crlgen_config() (*broken* = "config")."""
+    if ca_backend.get_ca_backend(host).native:
+        return NATIVE_REPAIR_MSGS.get((action, broken), PARTIAL_REPAIR_MSG)
+    return PARTIAL_REPAIR_MSG
 
 
 class TestCRLGenManage(IntegrationTest):
@@ -160,6 +174,18 @@ class TestCRLGenManage(IntegrationTest):
     """
 
     num_replicas = 1
+
+    def make_crl_generation_master(self, host):
+        """Enable CRL generation on *host*, first disabling it on the other
+        CA servers when they run the native CA (which allows a single
+        CRL generation master)."""
+        for other in [self.master] + self.replicas:
+            if other is host:
+                continue
+            backend = ca_backend.get_ca_backend(other, refresh=True)
+            if backend.native and backend.is_installed():
+                check_crlgen_disable(other)
+        check_crlgen_enable(host)
 
     @classmethod
     def install(cls, mh):
@@ -210,22 +236,28 @@ class TestCRLGenManage(IntegrationTest):
         """Test crlgen disable on a replica without CA"""
         check_crlgen_disable(
             self.replicas[0], rc=0,
-            msg="Warning: Dogtag CA is not installed on this server")
+            msg="CA is not installed on this server")
 
     def test_crlgen_enable_on_caless_replica(self):
         """Test crlgen enable on a replica without CA"""
         check_crlgen_enable(
             self.replicas[0], rc=1,
-            msg="Dogtag CA is not installed. Please install a CA first")
+            msg="CA is not installed. Please install a CA first")
 
     def test_crlgen_enable_on_ca_replica(self):
         """Test crlgen enable on a replica with CA
 
         Install a CA clone and enable CRLgen"""
         tasks.install_ca(self.replicas[0])
-        value = get_CS_cfg_value(self.replicas[0],
-                                 'ca.certStatusUpdateInterval')
-        assert value == '0'
+        ca_backend.get_ca_backend(self.replicas[0], refresh=True)
+        check_crlgen_status(self.replicas[0], enabled=False)
+        if ca_backend.get_ca_backend(self.master).native:
+            # a single CRL generation master (ADR 4.10): the native tool
+            # refuses a second one
+            check_crlgen_enable(
+                self.replicas[0], rc=1,
+                msg="Only one server may generate CRLs")
+            check_crlgen_disable(self.master)
         check_crlgen_enable(
             self.replicas[0], rc=0,
             msg="make sure to have only a single CRL generation master",
@@ -237,13 +269,13 @@ class TestCRLGenManage(IntegrationTest):
         Break the (enabled) master config by setting the rewriterule
         and call enable"""
         # Make sure the config is enabled
-        check_crlgen_enable(self.master)
+        self.make_crl_generation_master(self.master)
         # Break the config with RewriteRule
         break_crlgen_with_rewriterule(self.master)
         # Call enable to repair
         check_crlgen_enable(
             self.master, rc=0,
-            msg="CRL generation is partially enabled, repairing...",
+            msg=repair_msg(self.master, 'enable', 'rewriterule'),
             check_crl=True)
 
     def test_crlgen_disable_on_broken_master(self):
@@ -252,42 +284,42 @@ class TestCRLGenManage(IntegrationTest):
         Break the (enabled) master config by setting the rewriterule
         and call disable"""
         # Make sure the config is enabled
-        check_crlgen_enable(self.master)
+        self.make_crl_generation_master(self.master)
         # Break the config with RewriteRule
         break_crlgen_with_rewriterule(self.master)
         # Call disable to repair
         check_crlgen_disable(
             self.master, rc=0,
-            msg="CRL generation is partially enabled, repairing...")
+            msg=repair_msg(self.master, 'disable', 'rewriterule'))
 
     def test_crlgen_enable_on_broken_replica(self):
         """Test crlgen enable on replica with inconsistent config
 
-        Break the (enabled) replica config by setting enableCRLUpdates=false
-        and call enable"""
+        Break the (enabled) replica config by removing the generator flag
+        (enableCRLCache=false for Dogtag) and call enable"""
         # Make sure the config is enabled
-        check_crlgen_enable(self.replicas[0])
-        # Break the config with RewriteRule
-        break_crlgen_with_CS_cfg(self.replicas[0])
+        self.make_crl_generation_master(self.replicas[0])
+        # Break the other half of the configuration
+        break_crlgen_config(self.replicas[0])
         # Call enable to repair
         check_crlgen_enable(
             self.replicas[0], rc=0,
-            msg="CRL generation is partially enabled, repairing...",
+            msg=repair_msg(self.replicas[0], 'enable', 'config'),
             check_crl=True)
 
     def test_crlgen_disable_on_broken_replica(self):
         """Test crlgen disable on replica with inconsistent config
 
-        Break the (enabled) replica config by setting enableCRLUpdates=false
-        and call disable"""
+        Break the (enabled) replica config by removing the generator flag
+        (enableCRLCache=false for Dogtag) and call disable"""
         # Make sure the config is enabled
-        check_crlgen_enable(self.replicas[0])
-        # Break the config with RewriteRule
-        break_crlgen_with_CS_cfg(self.replicas[0])
+        self.make_crl_generation_master(self.replicas[0])
+        # Break the other half of the configuration
+        break_crlgen_config(self.replicas[0])
         # Call disable to repair
         check_crlgen_disable(
             self.replicas[0], rc=0,
-            msg="CRL generation is partially enabled, repairing...")
+            msg=repair_msg(self.replicas[0], 'disable', 'config'))
 
     def test_uninstall_without_ignore_last_of_role(self):
         """Test uninstallation of the CRL generation master
@@ -296,7 +328,7 @@ class TestCRLGenManage(IntegrationTest):
         and exits on error.
         """
         # Make sure CRL gen is enabled on the master
-        check_crlgen_enable(self.master)
+        self.make_crl_generation_master(self.master)
         # call uninstall without --ignore-last-of-role, should be refused
         result = self.master.run_command(
             ['ipa-server-install', '--uninstall', '-U'], raiseonerr=False)
@@ -313,7 +345,7 @@ class TestCRLGenManage(IntegrationTest):
         gets executed.
         """
         # Make sure CRL gen is enabled on the master
-        check_crlgen_enable(self.master)
+        self.make_crl_generation_master(self.master)
         # call uninstall with --ignore-last-of-role, should be OK
         result = self.master.run_command(
             ['ipa-server-install', '--uninstall', '-U',
@@ -334,7 +366,7 @@ class TestCRLGenManage(IntegrationTest):
         master.
         """
         # Make sure CRL gen is enabled on the replica
-        check_crlgen_enable(self.replicas[0])
+        self.make_crl_generation_master(self.replicas[0])
         # call uninstall without --ignore-last-of-role, should be OK
         self.replicas[0].run_command(
             ['ipa-server-install', '--uninstall', '-U'])

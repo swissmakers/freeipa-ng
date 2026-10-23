@@ -27,17 +27,10 @@ fi
 AC_CHECK_FUNC(timegm, [], [AC_MSG_ERROR([timegm not found])])
 
 dnl -- dirsrv is needed for the extdom unit tests --
-PKG_CHECK_MODULES([DIRSRV], [dirsrv  >= 1.3.0])
+dnl 389-ds-base 3.1 provides SLAPI_OP_NOTE_MFA_AUTH, used unconditionally
+PKG_CHECK_MODULES([DIRSRV], [dirsrv  >= 3.1])
 # slapi-plugin.h includes nspr.h
 DIRSRV_CFLAGS="$DIRSRV_CFLAGS $NSPR_CFLAGS"
-
-bck_cflags="$CFLAGS"
-CFLAGS="$CFLAGS $DIRSRV_CFLAGS"
-AC_CHECK_DECL([SLAPI_OP_NOTE_MFA_AUTH], [
-    AC_DEFINE(USE_OP_NOTE_MFA_AUTH,1,
-              [Use LDAP operation note for multi-factor LDAP BIND])],
-    [], [[#include <dirsrv/slapi-plugin.h>]])
-CFLAGS="$bck_cflags"
 
 dnl -- sss_idmap is needed by the extdom exop --
 PKG_CHECK_MODULES([SSSIDMAP], [sss_idmap])
@@ -48,15 +41,12 @@ AC_CHECK_LIB([sss_nss_idmap],
              [AC_MSG_ERROR([Required sss_nss_getlistbycert symbol in sss_nss_idmap not found])],
              [])
 
-dnl --- if sss_nss_idmap provides _timeout() API, use it
+dnl --- sss_nss_idmap must provide the _timeout() API: the extdom plugin
+dnl --- always uses it (back_extdom_sss_idmap.c)
 bck_cflags="$CFLAGS"
 CFLAGS="$CFLAGS -DIPA_389DS_PLUGIN_HELPER_CALLS"
-AC_CHECK_DECLS([sss_nss_getpwnam_timeout], [], [], [[#include <sss_nss_idmap.h>]])
+AC_CHECK_DECLS([sss_nss_getpwnam_timeout], [], [AC_MSG_ERROR([sss_nss_getpwnam_timeout is not available, sssd-nss-idmap 1.16 or later is required])], [[#include <sss_nss_idmap.h>]])
 CFLAGS="$bck_cflags"
-
-if test "x$ac_cv_have_decl_sss_nss_getpwnam_timeout" = xyes ; then
-    AC_DEFINE(USE_SSS_NSS_TIMEOUT,1,[Use extended NSS API provided by SSSD])
-fi
 
 dnl --- sss_nss_idmap must provide sss_nss_getorigbyusername_timeout and
 dnl --- sss_nss_getorigbygroupname_timeout
@@ -96,22 +86,14 @@ AC_SUBST(KRAD_LIBS)
 AC_SUBST(krb5rundir)
 
 dnl ---------------------------------------------------------------------------
-dnl - Check for KRB5 KDB API issue_pac support
+dnl - Check for KRB5 KDB API issue_pac support (DAL 9, krb5 1.20 or later)
 dnl ---------------------------------------------------------------------------
 
 AC_CHECK_HEADER(kdb.h, [], [AC_MSG_ERROR([kdb.h not found])])
 AC_CHECK_MEMBER([kdb_vftabl.issue_pac],
-                [have_kdb_issue_pac=yes],
-                [have_kdb_issue_pac=no], [#include <kdb.h>])
-
-dnl ---------------------------------------------------------------------------
-dnl - Check for KRB5 krb5_kdc_sign_ticket function
-dnl ---------------------------------------------------------------------------
-
-AC_CHECK_LIB(krb5, krb5_pac_full_sign_compat,
-             [AC_DEFINE([HAVE_KRB5_PAC_FULL_SIGN_COMPAT], [1],
-                        [krb5_pac_full_sign_compat() is available.])],
-             [AC_MSG_NOTICE([krb5_pac_full_sign_compat() is not available])])
+                [],
+                [AC_MSG_ERROR([KDB DAL 9 (kdb_vftabl.issue_pac, MIT krb5 1.20 or later) is required])],
+                [#include <kdb.h>])
 
 dnl ---------------------------------------------------------------------------
 dnl - Check for UUID library
@@ -131,70 +113,40 @@ PKG_CHECK_MODULES([SAMBAUTIL], [samba-util])
 SAMBA40EXTRA_LIBPATH="-L`$PKG_CONFIG --variable=libdir samba-util`/samba -Wl,-rpath=`$PKG_CONFIG --variable=libdir samba-util`/samba"
 AC_SUBST(SAMBA40EXTRA_LIBPATH)
 
+dnl The PAC structures of Samba 4.15 or later are used unconditionally
 bck_cflags="$CFLAGS"
 CFLAGS="$NDRPAC_CFLAGS"
 AC_CHECK_MEMBER(
     [struct PAC_DOMAIN_GROUP_MEMBERSHIP.domain_sid],
-    [AC_DEFINE([HAVE_STRUCT_PAC_DOMAIN_GROUP_MEMBERSHIP], [1],
-               [struct PAC_DOMAIN_GROUP_MEMBERSHIP is available.])],
-    [AC_MSG_NOTICE([struct PAC_DOMAIN_GROUP_MEMBERSHIP is not available])],
-                 [[#include <ndr.h>
-                   #include <gen_ndr/krb5pac.h>]])
+    [],
+    [AC_MSG_ERROR([struct PAC_DOMAIN_GROUP_MEMBERSHIP is not available, Samba 4.15 or later is required])],
+    [[#include <ndr.h>
+      #include <gen_ndr/krb5pac.h>]])
 AC_CHECK_MEMBER(
     [struct PAC_UPN_DNS_INFO.ex],
-    [AC_DEFINE([HAVE_PAC_UPN_DNS_INFO_EX], [1],
-               [union PAC_UPN_DNS_INFO_EX is available.])],
-    [AC_MSG_NOTICE([union PAC_UPN_DNS_INFO_EX is not available, account protection is not active])],
-                 [[#include <ndr.h>
-                   #include <gen_ndr/krb5pac.h>]])
-
+    [],
+    [AC_MSG_ERROR([struct PAC_UPN_DNS_INFO is not available, Samba 4.15 or later is required])],
+    [[#include <ndr.h>
+      #include <gen_ndr/krb5pac.h>]])
 AC_CHECK_MEMBER(
     [struct PAC_REQUESTER_SID.sid],
-    [AC_DEFINE([HAVE_PAC_REQUESTER_SID], [1],
-               [struct PAC_REQUESTER_SID is available.])],
-    [AC_MSG_NOTICE([struct PAC_REQUESTER_SID is not available, account protection is not active])],
-                 [[#include <ndr.h>
-                   #include <gen_ndr/krb5pac.h>]])
-
+    [],
+    [AC_MSG_ERROR([struct PAC_REQUESTER_SID is not available, Samba 4.15 or later is required])],
+    [[#include <ndr.h>
+      #include <gen_ndr/krb5pac.h>]])
 AC_CHECK_MEMBER(
     [struct PAC_ATTRIBUTES_INFO.flags],
-    [AC_DEFINE([HAVE_PAC_ATTRIBUTES_INFO], [1],
-               [struct PAC_ATTRIBUTES_INFO is available.])],
-    [AC_MSG_NOTICE([struct PAC_ATTRIBUTES_INFO is not available, account protection is not active])],
-                 [[#include <ndr.h>
-                   #include <gen_ndr/krb5pac.h>]])
+    [],
+    [AC_MSG_ERROR([struct PAC_ATTRIBUTES_INFO is not available, Samba 4.15 or later is required])],
+    [[#include <ndr.h>
+      #include <gen_ndr/krb5pac.h>]])
 CFLAGS="$bck_cflags"
 
-LIBPDB_NAME=""
+dnl ipa-sam links -lsamba-passdb itself: do not add it to LIBS
 AC_CHECK_LIB([samba-passdb],
              [make_pdb_method],
-             [LIBPDB_NAME="samba-passdb"; HAVE_LIBPDB=1],
-             [LIBPDB_NAME="pdb"],
-             [$SAMBA40EXTRA_LIBPATH])
-
-if test "x$LIB_PDB_NAME" = "xpdb" ; then
-  AC_CHECK_LIB([$LIBPDB_NAME],
-               [make_pdb_method],
-               [HAVE_LIBPDB=1],
-               [AC_MSG_ERROR([Neither libpdb nor libsamba-passdb does have make_pdb_method])],
-               [$SAMBA40EXTRA_LIBPATH])
-fi
-
-AC_SUBST(LIBPDB_NAME)
-
-AC_CHECK_LIB([$LIBPDB_NAME],[pdb_enum_upn_suffixes],
-             [AC_DEFINE([HAVE_PDB_ENUM_UPN_SUFFIXES], [1], [Ability to enumerate UPN suffixes])],
-             [AC_MSG_WARN([libpdb does not have pdb_enum_upn_suffixes, no support for realm domains in ipasam])],
-             [$SAMBA40EXTRA_LIBPATH])
-
-AC_CHECK_LIB([smbldap],[smbldap_get_ldap],
-             [AC_DEFINE([HAVE_SMBLDAP_GET_LDAP], [1], [struct smbldap_state is opaque])],
-             [AC_MSG_WARN([libsmbldap is not opaque, not using smbldap_get_ldap])],
-             [$SAMBA40EXTRA_LIBPATH])
-
-AC_CHECK_LIB([smbldap],[smbldap_set_bind_callback],
-             [AC_DEFINE([HAVE_SMBLDAP_SET_BIND_CALLBACK], [1], [struct smbldap_state is opaque])],
-             [AC_MSG_WARN([libsmbldap is not opaque, not using smbldap_set_bind_callback])],
+             [:],
+             [AC_MSG_ERROR([libsamba-passdb with make_pdb_method not found])],
              [$SAMBA40EXTRA_LIBPATH])
 AC_CHECK_LIB([samba-security-private-samba],[dom_sid_string],
              [SAMBA_SECURITY_LIBS=samba-security-private-samba],

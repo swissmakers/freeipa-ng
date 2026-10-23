@@ -7,12 +7,21 @@ Major pain points in an IPA server installation were identified and tests writte
 The major areas currently covered are:
 
 * Certificate configuration and expiration dates
+* The native certificate authority of freeipa-ng (service, key token,
+  system certificates, CRL generation, time zone of the stored dates,
+  OCSP, ACME, KRA, lightweight CAs)
 * Replication errors
 * Replication topology
 * AD Trust configuration
+* Windows integration
 * Service status
 * File permissions of important configuration files
 * File system space
+
+This is the healthcheck of freeipa-ng 5.0. freeipa-ng runs a native
+certificate authority instead of Dogtag; the checks keep the source and
+check names of freeipa-healthcheck 0.19 wherever their purpose survives
+(see "Upgrading from freeipa-healthcheck 0.19" below).
 
 # How to use it?
 
@@ -24,7 +33,7 @@ Healthcheck is designed only to be run on IPA servers. It only checks for issues
 To automate running Healthcheck every day a systemd timer can be used. 
 The default destination directory for healthcheck logs is `/var/log/ipa/healthcheck` and this can be the input into a monitoring system to track changes over time or to alert if a test goes from working to error or warning.
 
-A systemd timer is provided but is not enabled by default. To enable it:
+A systemd timer is provided but is not enabled by default (the freeipa-ng container image enables it). To enable it:
 
     # systemctl enable ipa-healthcheck.timer
     # systemctl start ipa-healthcheck.timer
@@ -273,6 +282,14 @@ To run the tests execute the virtual environment:
     % pip install pytest
     % pytest
 
+In the freeipa-ng source tree the unit tests run in the EL10 builder
+container against the tree itself (never on an enrolled host):
+
+    % contrib/ng/run-tests.sh -c healthcheck/setup.cfg healthcheck/tests -q
+
+The container scenario contrib/ng/acceptance/p8-healthcheck.sh installs an
+ng server in podman and runs ipa-healthcheck and ipa-clustercheck in it.
+
 The configuration file and directory are not yet created so you'll need
 to do that manually:
 
@@ -283,25 +300,139 @@ to do that manually:
 
 Here is some basic guidance on what a non-SUCCESS message from a check means. How to fix any particular result is heavily dependent on the error(s) discovered and their context. A single failure may be detected by multiple checks.
 
-## ipahealthcheck.dogtag.ca
+## Upgrading from freeipa-healthcheck 0.19
 
-### DogtagCertsConfigCheck
-Compares the value of the CA (and KRA if installed) certificates with the value found in CS.cfg. If they don't match then the CA will likely fail to start.
+All sources and checks of freeipa-healthcheck 0.19 are still registered
+under their names, so `[excludes]`, monitoring rules and the Prometheus
+label `service="pki_tomcatd"` keep working. The only exception is
+`ipahealthcheck.dogtag.ca:DogtagCertsConfigCheck`: it compared the NSS
+database with Dogtag's CS.cfg, was a no-op with PKI 11.5 and later and is
+removed; delete it from `[excludes]`.
+
+These kept names check the native CA instead of Dogtag:
+
+Check                                          | freeipa-ng semantics
+---------------------------------------------- | --------------------
+ipahealthcheck.meta.services:pki_tomcatd       | the service of the CA role, `ipa-ca.service`
+ipahealthcheck.ipa.files:TomcatFileCheck       | owner and mode of the native CA files (`/etc/ipa/ca`, `/var/lib/ipa/ca`, `/var/log/ipa-ca`, publish directory, httpd file)
+ipahealthcheck.ipa.files:IPAFileNSSDBCheck     | the CA token `/var/lib/ipa/ca/alias` instead of `/etc/pki/pki-tomcat/alias`
+ipahealthcheck.ipa.files:IPAFileCheck          | the signed audit log `/var/log/ipa-ca/*.log` instead of the Tomcat logs
+ipahealthcheck.ipa.proxy:IPAProxySecretCheck   | the httpd wiring of the CA (`/etc/httpd/conf.d/ipa-ca.conf`) instead of the AJP secrets
+ipahealthcheck.ipa.certs:IPACertTracking       | the tracking table of the native CA; lightweight CA certificates are no longer tracked by certmonger
+ipahealthcheck.ipa.certs:IPACertNSSTrust       | trust flags in the CA token; there is no `Server-Cert cert-pki-ca`
+ipahealthcheck.ipa.certs:IPADogtagCertsMatchCheck | token certificates against their LDAP copies
+ipahealthcheck.ipa.certs:IPANSSChainValidation | the LDAP server certificate only
+ipahealthcheck.ipa.certs:IPACertmongerCA       | also `dogtag-ipa-ca-renew-agent-selfsigned` and the renewal helper
+ipahealthcheck.ipa.roles:IPACRLManagerCheck    | the LDAP flag `crlGenerationMaster` (kw `crlgen_enabled` unchanged)
+ipahealthcheck.ipa.roles:IPARenewalMasterHasKRACheck | KRA presence from the native CA
+
+The Dogtag checks of an `idm-pki-server` package that is still installed
+after the conversion of a Dogtag CA (`pkihealthcheck.*`) are skipped as
+long as this server has no unconverted Dogtag CA.
+
+A source or check module that cannot be loaded no longer aborts the run:
+it is reported as `CRITICAL` with check `PluginLoadCheck` and the module
+or registry as source.
+
+## ipahealthcheck.ca.native
+
+Checks of the native certificate authority (only on CA servers).
+
+### CAServiceStatusCheck
+The CA answers `http://<host>/ca/admin/ca/getStatus` with `running`, the worker of `ipa-ca.service` runs and refreshed its health report (`/run/ipa-ca/worker.health`) recently, and `ipa-ca status` reports a healthy CA. Failing worker jobs are reported as WARNING with the key `worker_job_<job>`.
 
     {
-      "source": "ipahealthcheck.dogtag.ca",
-      "check": "DogtagCertsConfigCheck",
-      "result": "ERROR",
+      "source": "ipahealthcheck.ca.native",
+      "check": "CAServiceStatusCheck",
+      "result": "CRITICAL",
       "kw": {
-        "key": "ocspSigningCert cert-pki-ca",
-        "directive": "ca.ocsp_signing.cert",
-        "configfile": "/var/lib/pki/pki-tomcat/conf/ca/CS.cfg",
-        "msg": "Certificate 'ocspSigningCert cert-pki-ca' does not match the value of ca.ocsp_signing.cert in /var/lib/pki/pki-tomcat/conf/ca/CS.cfg"
-        }
+        "key": "worker",
+        "service": "ipa-ca",
+        "msg": "The CA worker is not running. Start {service}.service."
+      }
     }
 
+### CASystemCertCheck
+Every system certificate of the CA token (CA signing, OCSP signing, subsystem and audit signing; KRA transport, storage and audit signing on KRA servers) is in the token with its private key, chains to `/etc/ipa/ca.crt` and is not about to expire: expired or expiring within 24 hours is CRITICAL, expiring within cert_expiration_days a WARNING.
+
+### CAConfigCheck
+`/etc/ipa/ca/ipa-ca.conf` parses and validates (`ipa-ca config-check`).
+
+### NGCAMarkerCheck
+The `cn=CA` (and `cn=KRA`) entries of this server in `cn=masters` carry the `ngCA` marker. A WARNING lists the Dogtag CA servers that remain in the topology: never run ipa-ca-install or ipa-kra-install on a 4.x server once freeipa-ng CA servers exist. An ERROR with the key `dogtag_not_converted` means that ipa-server-upgrade has not converted the local Dogtag CA.
+
+### TimezoneCheck
+The certificate records written by the other CA servers use the time zone configured as `dogtag_timezone` (rule R-T1). A mismatch is CRITICAL: the CA refuses requests until it is fixed.
+
+    {
+      "source": "ipahealthcheck.ca.native",
+      "check": "TimezoneCheck",
+      "result": "CRITICAL",
+      "kw": {
+        "key": "timezone",
+        "zone": "UTC",
+        "offsets": [7200],
+        "msg": "The certificate records of the other CA servers use another time zone than dogtag_timezone {zone} (offsets {offsets} seconds). Set the time zone of the stored dates in ipa-ca.conf."
+      }
+    }
+
+### AuditLogSigningCheck
+The signed audit log `/var/log/ipa-ca/audit.log` verifies without signature errors or gaps (`ipa-ca audit-verify`).
+
+### HSMTokenCheck
+With an HSM: the PKCS#11 module exists, the token is reachable and holds the CA signing key.
+
+## ipahealthcheck.ca.crl
+
+### CRLGenerationMasterCheck
+Exactly one CA server carries the `crlGenerationMaster` flag. No flagged server is a WARNING while Dogtag CA servers remain (one of them may generate the CRL) and an ERROR otherwise; several flagged servers are an ERROR.
+
+### CRLForeignWriterCheck
+On the CRL generation master: no other (Dogtag) generator writes the CRL (rule R-C3). The native CA stops generating CRLs until `ipa-ca crl-generate --takeover` acknowledges that the Dogtag generator was disabled.
+
+### CRLFreshnessCheck
+The current CRL was replaced in time: a `nextUpdate` that passed more than one hour ago means that no generator works (rule R-C4). On the generation master the CRL file served as `/ipa/crl/MasterCRL.bin` must exist.
+
+### CRLConsistencyCheck
+Every revoked certificate is on the current CRL with its reason (`ipa-ca crl-verify`). After handing the CRL role to a Dogtag server, a Dogtag generator that trusts a stale cache misses revocations.
+
+    {
+      "source": "ipahealthcheck.ca.crl",
+      "check": "CRLConsistencyCheck",
+      "result": "ERROR",
+      "kw": {
+        "key": "crl_consistency",
+        "crl_number": 42,
+        "missing": ["0x1a2b"],
+        "missing_count": 1,
+        "msg": "CRL {crl_number} does not match the certificate records: ..."
+      }
+    }
+
+## ipahealthcheck.ca.lwca
+
+### LWCAKeysPresentCheck
+The signing key of every lightweight CA is in the local token. The worker of ipa-ca.service fetches new keys from the other CA servers; `ipa-ca lwca sync` retries at once.
+
+## ipahealthcheck.ca.kra
+
+### KRAConnectivityCheck
+On KRA servers: `vaultconfig-show` works and returns the transport certificate of the local token.
+
+## ipahealthcheck.ca.acme
+
+### ACMEEndpointCheck
+When ACME is enabled: `https://<this server>/acme/directory` returns a valid ACME directory.
+
+## ipahealthcheck.ca.ocsp
+
+### OCSPResponderCheck
+The OCSP responder of this server (`http://<host>/ca/ocsp`) answers for the IPA RA certificate with a current, correctly signed response that reports it as good.
+
+## ipahealthcheck.dogtag.ca
+
 ### DogtagCertsConnectivityCheck
-Runs the equivalent of ipa cert-show 1 to verify basic connectivity.
+Runs the equivalent of ipa cert-show <serial number of the IPA RA certificate> to verify basic connectivity to the CA through the IPA framework.
 
     {
       "source": "ipahealthcheck.dogtag.ca",
@@ -309,22 +440,6 @@ Runs the equivalent of ipa cert-show 1 to verify basic connectivity.
       "result": "ERROR",
       "kw": {
         "msg": "Request for certificate failed, Certificate operation cannot be completed: Unable to communicate with CMS (503)"
-      }
-    }
-
-## ipahealthcheck.ds.replication
-
-### ReplicationConflictCheck
-Searches for entries in LDAP matching (&(!(objectclass=nstombstone))(nsds5ReplConflict=*))
-
-    {
-      "source": "ipahealthcheck.ds.replication",
-      "check": "ReplicationConflictCheck",
-      "result": "ERROR",
-      "kw": {
-        "key": "nsuniqueid=66446001-1dd211b2+uid=bjenkins,cn=users,cn=accounts,dc=example,dc=test",
-        "conflict": "namingConflict",
-        "msg": "Replication conflict"
       }
     }
 
@@ -468,6 +583,8 @@ Expired certificate:
 ### IPACertTracking
 Compares the certmonger tracking on the system to the expected values. A query of the expected name/value pairs in certmonger is done to certmonger. On failure the contents of the query are missing. This result would be seen either if the certificate is tracked but there is some slight change in the expected value or if the tracking is missing entirely.
 
+The expected tracking of a CA server is the tracking table of the native CA: the CA (and KRA) system certificates in `/var/lib/ipa/ca/alias` (pre-save `stop_ipaca`, post-save `renew_ca_cert`) and the IPA RA certificate, renewed through `dogtag-ipa-ca-renew-agent`. Lightweight CA certificates are renewed by the CA itself; a certmonger request for one is reported as unknown. The DNS-over-TLS certificate of named is expected when the IPA CA issued it.
+
 Missing certificate tracking:
 
     {
@@ -504,7 +621,7 @@ The trust for certificates stored in NSS databases is compared against a known g
         "expected": "u,u,Pu",
         "got": "u,u,u",
         "nickname": "auditSigningCert cert-pki-ca",
-        "dbdir": "/etc/pki/pki-tomcat/alias",
+        "dbdir": "/var/lib/ipa/ca/alias",
         "msg": "Incorrect NSS trust for auditSigningCert cert-pki-ca. Got u,u,u expected u,u,Pu"
       }
     }
@@ -522,7 +639,7 @@ Ensure CA certificate entries in LDAP and NSS databases match.
     }
 
 ### IPADogtagCertsMatchCheck
-Check if Dogtag certificates present in both NSS DB and LDAP match.
+Check that the system certificates of the CA token match their LDAP copies: the CA certificate in the IPA certificate store, the subsystem certificate of `uid=pkidbuser,ou=people,o=ipaca` (required while Dogtag CA servers remain) and the records in `ou=certificateRepository,ou=ca,o=ipaca`.
 
     {
       "source": "ipahealthcheck.ipa.certs",
@@ -534,7 +651,7 @@ Check if Dogtag certificates present in both NSS DB and LDAP match.
     }
 
 ### IPANSSChainValidation
-Validate the certificate chain of the NSS certificates. This executes: certutil -V -u V -e -d [dbdir] -n [nickname].
+Validate the certificate chain of the LDAP server certificate. This executes: certutil -V -u V -e -d [dbdir] -n [nickname]. The native CA has no TLS server certificate of its own; the chains of its system certificates are checked by CASystemCertCheck.
 
     {
       "source": "ipahealthcheck.ipa.certs",
@@ -606,7 +723,7 @@ Confirm that the IPA certificates are not revoked. This uses the certmonger trac
     }
 
 ### IPACertmongerCA
-Check that the certmonger CA configuration is correct. Evaluates dogtag-ipa-ca-renew-agent and dogtag-ipa-ca-renew-agent-reuse.
+Check that the certmonger CA configuration is correct. Evaluates dogtag-ipa-ca-renew-agent, dogtag-ipa-ca-renew-agent-reuse and dogtag-ipa-ca-renew-agent-selfsigned on CA servers; a WARNING is reported when one of them does not run the renewal helper of the native CA (/usr/libexec/certmonger/ipa-ca-renew-agent-submit).
 
     {
       "source": "ipahealthcheck.ipa.certs",
@@ -660,6 +777,8 @@ This covers the following checks:
 ### IPAFileCheck
 ### TomcatFileCheck
 
+TomcatFileCheck checks the files of the native CA: `/etc/ipa/ca/ipa-ca.conf` (root:ipaca 0640), `password.conf`, the keytab and the Custodia keys (ipaca 0600), the state files and directories below `/var/lib/ipa/ca`, `/var/log/ipa-ca`, `/run/ipa-ca`, the CRL publish directory (root:ipaca 0775) and `/etc/httpd/conf.d/ipa-ca.conf`.
+
 Examples include:
 
     {
@@ -690,6 +809,22 @@ Examples include:
       }
     },
 
+## ipahealthcheck.ipa.proxy
+
+### IPAProxySecretCheck
+httpd hands the CA URL spaces to the native CA: `/etc/httpd/conf.d/ipa-ca.conf` defines the mod_wsgi daemon `ipa-ca` running as ipaca, maps `/ca`, `/kra`, `/pki` and `/acme` to `/usr/share/ipa/ng/ipa-ca.wsgi`, runs the application in that daemon, exports the TLS client certificate (`SSLOptions +ExportCertData`), and the Dogtag proxy configuration `ipa-pki-proxy.conf` is gone.
+
+    {
+      "source": "ipahealthcheck.ipa.proxy",
+      "check": "IPAProxySecretCheck",
+      "result": "CRITICAL",
+      "kw": {
+        "key": "ipa_ca_httpd",
+        "proxy_conf": "/etc/httpd/conf.d/ipa-pki-proxy.conf",
+        "msg": "The Dogtag proxy configuration {proxy_conf} still exists and competes with the native CA for the CA URLs. Run ipa-server-upgrade to remove it."
+      }
+    }
+
 ## ipahealthcheck.ipa.host
 
 ### IPAHostKeytab
@@ -701,6 +836,7 @@ Executes: kinit -kt /etc/krb5.keytab to verify that the host keytab is valid.
 A set of information checks to report on whether the current master is the CRL generator and/or the renewal master.
 
 ### IPACRLManagerCheck
+The CRL generator is the CA server whose `cn=CA` entry in `cn=masters` carries `crlGenerationMaster`. An ERROR is reported when the httpd configuration of the CA disagrees with the flag (the generator serves /ipa/crl/MasterCRL.bin, the others redirect it); `crlgen_enabled` still reports the flag, which ipa-clustercheck aggregates.
 
     {
       "source": "ipahealthcheck.ipa.roles",
@@ -916,6 +1052,20 @@ If not a trust controller and AD trust is enabled verify that the trust-ad pkg i
       }
     }
 
+## ipahealthcheck.ipa.windows
+
+Windows integration of freeipa-ng.
+
+* WindowsConfigCheck: `cn=windows,cn=etc` and its containers exist.
+* WindowsHBACServicesCheck: the Windows HBAC services and the `windows` service group exist.
+* WindowsCapabilityMarkerCheck: the KDC and HTTP role entries of this server carry `fngWindowsHbac` and `fngWindowsApi`.
+* WindowsAutobindCheck: the LDAPI autobind map of the enrollment service maps the local ipaapi account.
+* WindowsKeysCheck: the enrollment signing key and, in `server` escrow mode, the escrow key exist with their private keys.
+* WindowsDenyACICheck: the deny ACIs protecting keys, escrow data and check-in data are present and unmodified.
+* WindowsCheckinCheck: enrolled Windows hosts checked in during the last 7 days.
+* WindowsMachinePasswordCheck: enrolled Windows hosts rotated their machine password (maximum age plus 7 days).
+* WindowsKDCCapabilityCheck: while Windows hosts exist, every KDC enforces Windows HBAC (a 4.x KDC does not).
+
 ## ipahealthcheck.meta.services
 
 Return the status of required IPA services
@@ -936,6 +1086,8 @@ The following services are monitored:
   * sssd
 
 The value of check is the name of the IPA service. Note that dashes are replaced with underscores in the service names.
+
+`pki_tomcatd` is the service of the CA role. Its name is kept for monitoring; on freeipa-ng it checks the native CA service `ipa-ca.service`.
 
 An example of a stopped service:
 
@@ -985,8 +1137,10 @@ The following paths are checked:
 Path                    free MB
 /var/lib/dirsrv/        1024
 /var/lib/ipa/backup/    512
+/var/lib/ipa/ca         512 (where it exists)
 /var/log/               1024
 /var/log/audit/         512
+/var/log/ipa-ca         512 (where it exists)
 /var/tmp/               512
 /tmp                    512
 

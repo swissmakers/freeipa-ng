@@ -40,7 +40,6 @@ dist_app_DATA =				\
 	default-trust-view.ldif		\
 	delegation.ldif			\
 	replica-acis.ldif		\
-	ds-nfiles.ldif			\
 	ds-ipa-env.conf.template	\
 	dns.ldif			\
 	dnssec.ldif			\
@@ -98,16 +97,7 @@ dist_app_DATA =				\
 	ipakrb5.aug			\
 	ipa.conf.template		\
 	ipa-kdc-proxy.conf.template	\
-	ipa-pki-proxy.conf.template	\
 	ipa-rewrite.conf.template	\
-	ipaca_default.ini		\
-	ipaca_customize.ini		\
-	ipaca_softhsm2.ini		\
-	pki-acme-configsources.conf.template	\
-	pki-acme-database.conf.template	\
-	pki-acme-engine.conf.template	\
-	pki-acme-issuer.conf.template	\
-	pki-acme-realm.conf.template	\
 	ldbm-tuning.ldif		\
 	openssl_cnf.template		\
 	$(NULL)

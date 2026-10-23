@@ -93,6 +93,7 @@ __all__ = [
     'create_default_groups', 'create_agent', 'add_acl_resources',
     'import_profiles', 'issue_system_certificates',
     'issue_ra_agent_certificate', 'create_host_authority',
+    'record_ca_certificate',
     'register_security_domain', 'setup_acme', 'configure_ldapi_autobind',
     'service_acis', 'install_service_acis', 'CA_SERVERS_GROUP',
     'CA_SERVERS_GROUP_CLASSES', 'add_ca_server_principal',
@@ -1539,6 +1540,31 @@ def create_host_authority(runtime):
     """Create the host authority entry (``AuthorityMonitor
     .addHostAuthorityEntry``); returns the AuthorityRecord."""
     return runtime.authorities.ensure_host_authority_entry()
+
+
+def record_ca_certificate(runtime, cert_der, issued_by='system'):
+    """Store the certificate record of the CA signing certificate.
+
+    pkispawn imports the CA certificate (self-signed or externally signed)
+    into ``ou=certificateRepository`` with the profile ``caCACert``; the
+    native CA creates it before ``o=ipaca`` exists, so the first master
+    records it here, after :func:`create_dit`. ``cert-show`` of the CA
+    certificate, OCSP for it and healthcheck ``IPACertRevocation`` need
+    the record. Idempotent (replicas receive it by replication).
+
+    :returns: True when the record was added
+    """
+    serial = crypto_x509.load_der_x509_certificate(cert_der).serial_number
+    certs = runtime.repositories.certs
+    if certs.exists(serial):
+        return False
+    try:
+        certs.add(cert_der, issued_by, None,
+                  constants.PROFILE_CA_CERT)
+    except errors.EntryExists:
+        return False
+    logger.info("recorded the CA certificate 0x%x", serial)
+    return True
 
 
 def _system_subject(cn, subject_base):

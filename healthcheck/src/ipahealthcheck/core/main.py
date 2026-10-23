@@ -8,18 +8,11 @@ import sys
 from ipahealthcheck.core import constants
 from ipahealthcheck.core.core import RunChecks
 
-try:
-    from ipalib.facts import is_ipa_configured
-except ImportError:
-    is_ipa_configured = None
+from ipalib.facts import is_ipa_configured
 
 
 class IPAChecks(RunChecks):
     def pre_check(self):
-        if is_ipa_configured is None:
-            print("IPA server is not installed")
-            return 1
-
         if not is_ipa_configured():
             print("IPA server is not configured")
             return 1
@@ -43,7 +36,7 @@ class IPAChecks(RunChecks):
 
 
 def main():
-    if not os.getegid() == 0:
+    if os.geteuid() != 0:
         sys.exit("\nYou must be root to run this script.\n")
     os.environ["KRB5_CLIENT_KTNAME"] = "/etc/krb5.keytab"
     os.environ["KRB5CCNAME"] = "MEMORY:"

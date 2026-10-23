@@ -1,0 +1,259 @@
+# Copyright (C) 2026  FreeIPA Contributors see COPYING for license
+#
+# freeipa-ng server image (doc/ng/integration-plan.md 4.10): FreeIPA with
+# the native Python CA, no Java, Tomcat or Dogtag PKI. Three stages:
+#
+#   webui    the modern web UI (install/freeipa-webui): npm ci, build, vitest
+#   build    the freeipa-ng and freeipa-healthcheck RPMs, a dnf repository
+#   runtime  Rocky Linux 10 with systemd, the RPMs and the /data volume
+#            machinery of freeipa-container (entrypoint contract unchanged)
+#
+# Build it with container/build-ng.sh. The build context is the source
+# tree without generated files and without .git (build-ng.sh exports the
+# tracked and new files of the working tree); the version suffix of a
+# snapshot build comes from build-ng.sh as well. Use the docker image
+# format (podman build --format docker) for the HEALTHCHECK.
+
+ARG BASE=quay.io/rockylinux/rockylinux:10-ubi-init@sha256:0ed23a562b561fe9ab3fd9b0c0188b760ecb529b4eff26e004fab4b1d024d83a
+ARG BUILDER=quay.io/rockylinux/rockylinux:10-ubi-init@sha256:0ed23a562b561fe9ab3fd9b0c0188b760ecb529b4eff26e004fab4b1d024d83a
+
+############################## build helpers #################################
+# bind-mounted into RUN steps from here (a bind mount of the build context
+# may be unreadable under SELinux), so they are not part of any image
+FROM scratch AS files
+LABEL io.freeipa-ng.stage=files
+COPY container/image-build/ /image-build/
+COPY container/patches/ /patches/
+
+############################## 1. modern web UI ##############################
+FROM ${BUILDER} AS webui
+LABEL io.freeipa-ng.stage=webui
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+ENV CYPRESS_INSTALL_BINARY=0 \
+    npm_config_audit=false \
+    npm_config_fund=false \
+    npm_config_update_notifier=false
+# .nvmrc: lts/jod (Node.js 22, the default nodejs of EL10 AppStream)
+RUN dnf -y install --setopt=install_weak_deps=False nodejs nodejs-npm \
+ && dnf clean all
+WORKDIR /src/install/freeipa-webui
+COPY install/freeipa-webui/package.json install/freeipa-webui/package-lock.json ./
+RUN npm ci
+COPY install/freeipa-webui/ ./
+RUN rm -rf dist \
+ && npm run build \
+ && npx vitest run \
+ && test -s dist/index.html && test -s dist/COPYING && test -d dist/assets
+
+############################## 2. RPM build ##################################
+FROM ${BUILDER} AS build
+LABEL io.freeipa-ng.stage=build
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+# the devel repository has the sssd -devel packages (buildroot only)
+RUN dnf -y install --setopt=install_weak_deps=False dnf-plugins-core \
+ && dnf config-manager --set-enabled crb devel \
+ && dnf -y install --setopt=install_weak_deps=False \
+      rpm-build rpmdevtools createrepo_c git-core make autoconf automake \
+      libtool gettext-devel gcc python3-pip findutils diffutils \
+ && dnf clean all
+# container/ is not part of the RPMs: changes there keep the RPM layers
+COPY --exclude=container . /src/
+# the pre-built web UI short-circuits npm in install/freeipa-webui/Makefile.am
+COPY --from=webui /src/install/freeipa-webui/dist /src/install/freeipa-webui/dist
+# declared late: the values change with every snapshot build
+ARG NG_VERSION=
+ARG NG_VERSION_SUFFIX=
+RUN --mount=type=bind,from=files,source=/image-build,target=/mnt/ng-build \
+    NG_VERSION="${NG_VERSION}" NG_VERSION_SUFFIX="${NG_VERSION_SUFFIX}" \
+      /mnt/ng-build/build-rpms.sh /src /out/repo \
+ && dnf clean all
+
+############################## RPM repository ################################
+# podman build --target rpms --output type=local,dest=DIR exports the
+# repository (container/build-ng.sh --rpm-repo DIR)
+FROM scratch AS rpms
+LABEL io.freeipa-ng.stage=rpms
+COPY --from=build /out/repo /repo
+
+############################## 3. runtime ####################################
+FROM ${BASE} AS runtime
+LABEL io.freeipa-ng.stage=runtime
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+ENV container=oci
+
+# Static uids and gids, so that /data volumes keep their owners between
+# images: the ids of the freeipa-container images, plus ipaca (290) for
+# the native CA (D-INT-15). pkiuser (17) does not exist in this image.
+RUN groupadd -g 288 kdcproxy \
+ && useradd -u 288 -g 288 -c 'IPA KDC Proxy User' -r -d / -s /sbin/nologin kdcproxy \
+ && groupadd -g 289 ipaapi \
+ && useradd -u 289 -g 289 -c 'IPA Framework User' -r -d / -s /sbin/nologin ipaapi \
+ && groupadd -g 285 sssd \
+ && useradd -u 285 -g 285 -c 'User for sssd' -r -d /run/sssd/ -s /sbin/nologin sssd \
+ && groupadd -g 225 ods \
+ && useradd -u 225 -g 225 -c 'opendnssec daemon account' -r -d / -s /sbin/nologin ods \
+ && groupadd -g 207 printadmin \
+ && groupadd -g 325 unbound \
+ && useradd -u 325 -g 325 -c 'Unbound DNS resolver' -r -d /var/lib/unbound -s /sbin/nologin unbound \
+ && groupadd -g 290 ipaca \
+ && useradd -u 290 -g 290 -c 'IPA CA' -r -d /var/lib/ipa/ca -s /sbin/nologin ipaca
+
+# Workaround https://bugzilla.redhat.com/show_bug.cgi?id=1615948
+RUN ln -s /bin/false /usr/sbin/systemd-machine-id-setup \
+ && sed -i 's!%_install_langs.*!%_install_langs all!' /etc/rpm/macros.image-language-conf
+
+# The distribution repositories never offer FreeIPA 4.x or Dogtag PKI and
+# Java (also not to a later "dnf upgrade" in the container); the
+# freeipa-ng packages come from the repository of the build stage.
+ARG NG_VERSION=
+RUN --mount=type=bind,from=files,source=/image-build,target=/mnt/ng-build \
+    --mount=type=bind,from=rpms,source=/repo,target=/mnt/freeipa-ng \
+    /mnt/ng-build/exclude-distribution-packages \
+ && dnf -y upgrade --setopt=install_weak_deps=False \
+ && dnf -y install --setopt=install_weak_deps=False \
+      --repofrompath=freeipa-ng,/mnt/freeipa-ng \
+      --setopt=freeipa-ng.gpgcheck=0 --setopt=freeipa-ng.priority=1 \
+      ipa-server ipa-server-dns ipa-server-trust-ad ipa-server-encrypted-dns \
+      ipa-client-epn ipa-healthcheck \
+      patch bind-utils iproute openldap-clients diffutils hostname \
+      procps-ng tar findutils logrotate \
+ && dnf clean all \
+ && rm -rf /var/cache/dnf \
+ && if [ -n "${NG_VERSION}" ] ; then \
+      test "$(rpm -q --qf '%{VERSION}' ipa-server)" = "${NG_VERSION}" ; fi \
+ && python3 -I -c 'import sys; from packaging.version import Version; \
+      sys.exit(0 if Version(sys.argv[1]) > Version("4.13.4") else 1)' \
+      "$(rpm -q --qf '%{VERSION}' ipa-server)"
+
+# Hard gate: no Java, Tomcat or Dogtag PKI in the image (D-INT-13)
+COPY container/build-guard /usr/libexec/ipa-ng/container/build-guard
+RUN /usr/libexec/ipa-ng/container/build-guard
+
+RUN for id in kdcproxy:288 ipaapi:289 sssd:285 ods:225 unbound:325 ipaca:290 tss:59 \
+               dirsrv:389 named:25 ; do \
+      test "$(getent passwd "${id%%:*}" | cut -d: -f3)" = "${id#*:}" || exit 1 ; \
+    done \
+ && for id in printadmin:207 ipaca:290 utmp:22 wbpriv:88 systemd-journal:190 ; do \
+      test "$(getent group "${id%%:*}" | cut -d: -f3)" = "${id#*:}" || exit 1 ; \
+    done \
+ && ! getent passwd pkiuser
+
+# Workaround https://bugzilla.redhat.com/show_bug.cgi?id=2412646
+RUN ln -sf /etc/named.ca /var/named/named.ca && chown -h root:named /var/named/named.ca \
+ && for f in named.localhost named.loopback named.empty ; do \
+      ln -sf "/usr/share/named/$f" "/var/named/$f" && chown -h root:named "/var/named/$f" ; \
+    done
+
+COPY container/tmpfiles-ownership-fedora-41.conf /usr/lib/tmpfiles.d/ipa-ownership.conf
+
+# var-lib-nfs-rpc_pipefs.mount would run (and fail) nondeterministically
+RUN systemctl mask rpc-gssd.service
+
+# Workaround https://bugzilla.redhat.com/show_bug.cgi?id=2334087
+RUN mkdir -p /usr/lib/systemd/system/sssd.service.d \
+ && ( echo '[Service]' ; sed '/^CapabilityBoundingSet=/!d; s/CAP_DAC_READ_SEARCH/& CAP_DAC_OVERRIDE/' /usr/lib/systemd/system/sssd.service ) \
+      > /usr/lib/systemd/system/sssd.service.d/capabilities.conf \
+ && setcap cap_dac_override+ep /usr/libexec/sssd/ldap_child
+
+# Establish reasonably low open files limit in the container
+COPY container/DefaultLimitNOFILE.conf /usr/lib/systemd/system.conf.d/DefaultLimitNOFILE.conf
+
+# Minimize the systemd setup
+RUN --mount=type=bind,from=files,source=/patches,target=/mnt/patches \
+    find /etc/systemd/system /usr/lib/systemd/system/{basic,multi-user,sysinit}.target.wants \
+      -type l \! -lname /dev/null -print0 | xargs -0 -r rm -v \
+ && systemctl mask systemd-logind.service \
+ && patch --verbose -p0 --fuzz=0 < /mnt/patches/minimal-fedora-42.patch \
+ && ln -s /usr/lib/systemd/system/dbus-broker.service /usr/lib/systemd/system/dbus.service
+
+COPY container/container-ipa.target /usr/lib/systemd/system/
+RUN systemctl set-default container-ipa.target \
+ && rmdir -v /etc/systemd/system/multi-user.target.wants \
+ && mkdir /etc/systemd/system/container-ipa.target.wants \
+ && ln -s /etc/systemd/system/container-ipa.target.wants /etc/systemd/system/multi-user.target.wants \
+ && systemd-sysusers \
+ && mkdir -p /var/log/journal \
+ && systemd-tmpfiles --remove --create
+
+# Address failing nis-domainname.service in the ipa-client-install step
+RUN mv /usr/bin/nisdomainname /usr/bin/nisdomainname.orig
+COPY container/hostnamectl-wrapper /usr/bin/nisdomainname
+
+# Move configuration and data to the data volume
+RUN --mount=type=bind,from=files,source=/patches,target=/mnt/patches \
+    patch --verbose -p0 --fuzz=0 < /mnt/patches/ipa-data-el10-ng.patch \
+      | tee /dev/stderr | sed -n 's/^patching file //;T;/\.py$/p' \
+      | xargs -r /usr/libexec/platform-python -m compileall
+COPY container/ipaplatform-rhel.conf /usr/lib/systemd/system.conf.d/ipaplatform-override.conf
+ENV IPAPLATFORM_OVERRIDE=rhel_container
+
+COPY container/journald-storage.conf /usr/lib/systemd/journald.conf.d/storage.conf
+
+RUN authselect select sssd with-sudo --force
+
+# Timers (container-ipa.target wants timers.target): rotate the logs on
+# /data, sweep expired Kerberos ccaches, run ipa-healthcheck daily. Timers
+# that make no sense in a container (or that would clean the /tmp
+# skeleton with the certmonger links) are masked.
+COPY container/ipa-ca-container.conf /usr/lib/systemd/system/ipa-ca.service.d/container.conf
+COPY container/ipa-healthcheck-container.conf /usr/lib/systemd/system/ipa-healthcheck.service.d/container.conf
+COPY container/logrotate-ipa-container /etc/logrotate.d/ipa-container
+RUN systemctl enable logrotate.timer ipa-ccache-sweep.timer ipa-healthcheck.timer \
+ && systemctl mask dnf-makecache.timer fstrim.timer systemd-tmpfiles-clean.timer
+
+# /data and /tmp volume templates; the image template has an empty
+# machine-id (each server gets its own on the first start)
+COPY container/utils/prepare-volume-template container/utils/populate-volume-from-template \
+     container/utils/extract-rpm-upgrade-scriptlets container/utils/prepare-migration-links \
+     container/utils/fix-logrotate-paths /usr/local/bin/
+COPY container/volume-data-list container/volume-tmp-list container/volume-data-autoupdate \
+     container/volume-migrate-dogtag-list /etc/
+RUN : > /etc/machine-id \
+ && /usr/local/bin/prepare-volume-template /etc/volume-data-list /data \
+ && /usr/local/bin/prepare-volume-template /etc/volume-tmp-list /tmp \
+ && /usr/local/bin/prepare-migration-links /etc/volume-migrate-dogtag-list /data \
+ && /usr/local/bin/fix-logrotate-paths /etc/volume-data-list /data \
+ && /usr/local/bin/extract-rpm-upgrade-scriptlets \
+ && echo 3.0 > /etc/volume-version
+
+VOLUME [ "/tmp", "/run", "/data" ]
+
+# Configure master/replica upon the first invocation
+COPY container/init-data /usr/local/sbin/init
+COPY container/ipa-server-configure-first container/systemctl-exit-with-status \
+     container/ipa-volume-upgrade-1.0-1.1 container/ipa-volume-upgrade-1.1-2.0 \
+     container/ipa-volume-upgrade-2.0-3.0 /usr/sbin/
+COPY container/ipa-ng-lib.sh /usr/libexec/ipa-ng/container/lib.sh
+COPY container/ipa-ng-healthcheck /usr/libexec/ipa-ng/container/healthcheck
+COPY container/ipa-server-configure-first.service container/ipa-server-upgrade.service \
+     container/ipa-server-update-self-ip-address.service /usr/lib/systemd/system/
+COPY container/service-success-poweroff.conf /usr/lib/systemd/system/ipa-server-configure-first.service.d/service-success-poweroff.conf.template
+COPY container/exit-status.conf /usr/lib/systemd/system/systemd-poweroff.service.d/
+RUN ln -sv /usr/lib/systemd/system/ipa-server-configure-first.service \
+      /data-template/etc/systemd/system/container-ipa.target.wants/ipa-server-configure-first.service \
+ && cat /proc/sys/kernel/random/uuid > /data-template/build-id \
+ && /usr/libexec/ipa-ng/container/build-guard
+
+# No 123/udp: chronyd cannot discipline the clock of an unprivileged
+# container (install with --no-ntp)
+EXPOSE 53/udp 53 80 443 389 636 88 464 88/udp 464/udp
+
+STOPSIGNAL RTMIN+3
+HEALTHCHECK --interval=30s --timeout=60s --start-period=60m --retries=5 \
+    CMD ["/usr/libexec/ipa-ng/container/healthcheck", "ready"]
+# podman detects systemd mode from this name (tmpfs /run, /tmp)
+ENTRYPOINT [ "/usr/local/sbin/init" ]
+
+ARG BASE
+ARG NG_GIT_SHA=
+ARG NG_BUILD_DATE=
+LABEL org.opencontainers.image.title="freeipa-ng server" \
+      org.opencontainers.image.description="FreeIPA server with the native CA (no Java, Tomcat or Dogtag PKI)" \
+      org.opencontainers.image.version="${NG_VERSION}" \
+      org.opencontainers.image.revision="${NG_GIT_SHA}" \
+      org.opencontainers.image.created="${NG_BUILD_DATE}" \
+      org.opencontainers.image.base.name="${BASE}" \
+      org.opencontainers.image.licenses="GPL-3.0-or-later AND Apache-2.0" \
+      org.opencontainers.image.documentation="container/README-ng.md" \
+      io.freeipa-ng.volume-version="3.0" \
+      io.freeipa-ng.upgrade="one-way: volumes of FreeIPA 4.x images (volume version 2.0) are converted; going back means restoring the /data snapshot"

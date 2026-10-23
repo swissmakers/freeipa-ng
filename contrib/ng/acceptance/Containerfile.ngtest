@@ -1,0 +1,18 @@
+# Copyright (C) 2026  FreeIPA Contributors see COPYING for license
+#
+# Test layer of the freeipa-ng server image for contrib/ng/acceptance/
+# p9-suites.sh (test strategy 9.4): pytest and its plugins, and the
+# ipatests of the source tree under /root/ipatests-src (PYTHONPATH), so that
+# the L2 API suites run inside the server container against the installed
+# freeipa-ng packages. Built and removed by p9-suites.sh; the build context
+# holds only the ipatests directory of the tree.
+ARG NG_IMAGE=localhost/freeipa-ng-server:wave4
+FROM ${NG_IMAGE}
+RUN dnf -y install --setopt=install_weak_deps=False python3-pip \
+        openldap-clients nss-tools \
+ && dnf clean all \
+ && python3 -m pip install --no-cache-dir pytest pytest-multihost \
+        pytest-sourceorder pytest-timeout pexpect \
+ && python3 -c "import pytest, pytest_multihost, pytest_sourceorder"
+COPY ipatests /root/ipatests-src/ipatests
+ENV IPA_NG_TESTS=/root/ipatests-src

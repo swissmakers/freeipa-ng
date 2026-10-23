@@ -17,8 +17,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from __future__ import print_function, absolute_import
-
 import datetime
 import logging
 import os
@@ -31,13 +29,14 @@ from ipalib.install import certmonger, certstore
 from ipapython import admintool, ipautil, config
 from ipapython.certdb import (EMPTY_TRUST_FLAGS,
                               EXTERNAL_CA_TRUST_FLAGS,
+                              NSSDatabase,
                               TrustFlags,
                               parse_trust_flags,
                               get_ca_nickname)
 from ipapython.dn import DN
 from ipaplatform.paths import paths
 from ipalib import api, errors, x509
-from ipaserver.install import certs, cainstance, installutils
+from ipaserver.install import ca_renewal, cainstance, installutils
 
 logger = logging.getLogger(__name__)
 
@@ -172,11 +171,15 @@ class CACertManage(admintool.AdminTool):
     def _get_ca_request_id(self, ca_name):
         """Lookup tracking request for IPA CA, using given ca-name."""
         criteria = {
-            'cert-database': paths.PKI_TOMCAT_ALIAS_DIR,
+            'cert-database': ca_renewal.ca_token_dir(),
             'cert-nickname': self.cert_nickname,
             'ca-name': ca_name,
         }
         return certmonger.get_request_id(criteria)
+
+    def _get_ca_cert(self):
+        """Current IPA CA certificate of the CA token."""
+        return ca_renewal.read_token_certificate(self.cert_nickname)
 
     def renew(self):
         ca = cainstance.CAInstance(api.env.realm)
@@ -195,8 +198,7 @@ class CACertManage(admintool.AdminTool):
         logger.debug(
             "Found certmonger request id %r", self.request_id)
 
-        db = certs.CertDB(api.env.realm, nssdir=paths.PKI_TOMCAT_ALIAS_DIR)
-        cert = db.get_cert_from_db(self.cert_nickname)
+        cert = self._get_ca_cert()
 
         options = self.options
         if options.external_cert_files:
@@ -228,8 +230,7 @@ class CACertManage(admintool.AdminTool):
 
         self.resubmit_request(RENEWAL_SELFSIGNED_CA_NAME)
 
-        db = certs.CertDB(api.env.realm, nssdir=paths.PKI_TOMCAT_ALIAS_DIR)
-        cert = db.get_cert_from_db(self.cert_nickname)
+        cert = self._get_ca_cert()
         update_ipa_ca_entry(api, cert)
 
         print("CA certificate successfully renewed")
@@ -300,7 +301,7 @@ class CACertManage(admintool.AdminTool):
                 "http://www.freeipa.org/page/Troubleshooting for "
                 "troubleshooting guide)")
 
-        with certs.NSSDatabase() as tmpdb:
+        with NSSDatabase() as tmpdb:
             tmpdb.create_db()
             tmpdb.add_cert(old_cert, 'IPA CA', EXTERNAL_CA_TRUST_FLAGS)
 
@@ -405,7 +406,7 @@ class CACertManage(admintool.AdminTool):
                                               api.env.realm,
                                               False)
 
-        with certs.NSSDatabase() as tmpdb:
+        with NSSDatabase() as tmpdb:
             tmpdb.create_db()
             tmpdb.import_files(self.args[1:])
             imported = tmpdb.list_certs()
@@ -531,7 +532,7 @@ class CACertManage(admintool.AdminTool):
                     'Unknown CA \'{}\''.format(nickname)
                 )
 
-        with certs.NSSDatabase() as tmpdb:
+        with NSSDatabase() as tmpdb:
             tmpdb.create_db()
             for ca_cert, ca_nickname, ca_trust_flags, serial in ca_certs:
                 if nickname == ca_nickname:

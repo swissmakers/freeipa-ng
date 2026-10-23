@@ -3,8 +3,6 @@
 #
 """Test cases for PKI config overrides
 """
-from __future__ import absolute_import
-
 from cryptography.hazmat.primitives import hashes
 
 from ipalib.x509 import load_pem_x509_certificate

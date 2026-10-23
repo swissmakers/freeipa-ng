@@ -1,0 +1,7 @@
+id=SelfSign
+ca_aka=SelfSign (certmonger 0.79.21)
+ca_is_default=0
+ca_type=INTERNAL:SELF
+ca_internal_serial=01
+ca_required_enroll_attributes=template-subject
+ca_required_renewal_attributes=template-subject

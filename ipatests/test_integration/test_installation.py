@@ -18,7 +18,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography import x509 as crypto_x509
 
 from ipalib import x509
-from ipalib.constants import DOMAIN_LEVEL_0, KRA_TRACKING_REQS
+from ipalib.constants import DOMAIN_LEVEL_0
 from ipalib.constants import IPA_CA_RECORD
 from ipalib.constants import ALLOWED_NETBIOS_CHARS
 from ipalib.sysrestore import SYSRESTORE_STATEFILE, SYSRESTORE_INDEXFILE
@@ -30,7 +30,7 @@ from ipaplatform.paths import paths
 from ipaplatform.tasks import tasks as platformtasks
 from ipapython import ipautil
 from ipaserver.install.certs import get_key_type_and_strength
-from ipatests.pytest_ipa.integration import tasks
+from ipatests.pytest_ipa.integration import ca_backend, tasks
 from ipatests.pytest_ipa.integration.env_config import get_global_config
 from ipatests.test_integration.base import IntegrationTest
 from ipatests.test_integration.test_caless import CALessBase, ipa_certs_cleanup
@@ -688,20 +688,14 @@ class TestADTrustInstallWithDNS_KRA_ADTrust(ADTrustInstallTestBase):
         self.install_replica(self.replicas[1], setup_ca=True, setup_kra=True)
 
 
-def get_pki_tomcatd_pid(host):
-    pid = ''
-    cmd = host.run_command(['systemctl', 'status', 'pki-tomcatd@pki-tomcat'])
-    for line in cmd.stdout_text.split('\n'):
-        if "Main PID" in line:
-            pid = line.split()[2]
-            break
-    return(pid)
+def get_ca_pid(host):
+    """Main PID of the CA service (ipa-ca, pki-tomcatd for Dogtag)."""
+    return ca_backend.get_ca_backend(host).pid()
 
 
 def get_ipa_services_pids(host):
     ipa_services_name = [
         "krb5kdc", "kadmin", "named", "httpd", "ipa-custodia",
-        "pki_tomcatd"
     ]
     pids_of_ipa_services = {}
     for name in ipa_services_name:
@@ -710,6 +704,8 @@ def get_ipa_services_pids(host):
             ["systemctl", "-p", "MainPID", "--value", "show", service_name]
         )
         pids_of_ipa_services[service_name] = int(result.stdout_text.strip())
+    backend = ca_backend.get_ca_backend(host)
+    pids_of_ipa_services[backend.service_name] = backend.pid()
     return pids_of_ipa_services
 
 
@@ -782,33 +778,35 @@ class TestInstallMaster(IntegrationTest):
             extra_args=['--dnssec-master', '--no-dnssec-validation']
         )
 
-    def test_ipactl_restart_pki_tomcat(self):
-        """ Test if ipactl restart restarts the pki-tomcatd
+    def test_ipactl_restart_ca(self):
+        """ Test if ipactl restart restarts the CA service
 
         Wrong logic was triggering the start instead of restart
-        for pki-tomcatd. This test validates that restart
-        called on pki-tomcat properly.
+        for the CA (pki-tomcatd at the time). This test validates that
+        restart is called on the CA service properly.
 
         related ticket : https://codeberg.org/freeipa/freeipa/issues/7927
         """
-        # get process id of pki-tomcatd
-        pki_pid = get_pki_tomcatd_pid(self.master)
+        backend = ca_backend.get_ca_backend(self.master)
+        restart_msg = "Restarting {} Service".format(backend.ipactl_name)
+        # get process id of the CA
+        ca_pid = get_ca_pid(self.master)
 
-        # check if pki-tomcad restarted
+        # check if the CA restarted
         cmd = self.master.run_command(['ipactl', 'restart'])
-        assert "Restarting pki-tomcatd Service" in cmd.stdout_text
+        assert restart_msg in cmd.stdout_text
 
-        # check if pid for pki-tomcad changed
-        pki_pid_after_restart = get_pki_tomcatd_pid(self.master)
-        assert pki_pid != pki_pid_after_restart
+        # check if pid for the CA changed
+        ca_pid_after_restart = get_ca_pid(self.master)
+        assert ca_pid != ca_pid_after_restart
 
-        # check if pki-tomcad restarted
+        # check if the CA restarted
         cmd = self.master.run_command(['ipactl', 'restart'])
-        assert "Restarting pki-tomcatd Service" in cmd.stdout_text
+        assert restart_msg in cmd.stdout_text
 
-        # check if pid for pki-tomcad changed
-        pki_pid_after_restart_2 = get_pki_tomcatd_pid(self.master)
-        assert pki_pid_after_restart != pki_pid_after_restart_2
+        # check if pid for the CA changed
+        ca_pid_after_restart_2 = get_ca_pid(self.master)
+        assert ca_pid_after_restart != ca_pid_after_restart_2
 
     def test_ipactl_scenario_check(self):
         """ Test if ipactl starts services stopped by systemctl
@@ -821,7 +819,8 @@ class TestInstallMaster(IntegrationTest):
         # listing all services
         ipa_services_name = [
             "Directory", "krb5kdc", "kadmin", "named", "httpd", "ipa-custodia",
-            "pki-tomcatd", "ipa-otpd", "ipa-dnskeysyncd"
+            ca_backend.get_ca_backend(self.master).ipactl_name, "ipa-otpd",
+            "ipa-dnskeysyncd"
         ]
 
         # checking the service status
@@ -914,38 +913,21 @@ class TestInstallMaster(IntegrationTest):
         exp_str = ("ipa: ERROR: No YubiKey found")
         assert exp_str in cmd.stderr_text
 
-    def test_pki_certs(self):
-        certs, keys = tasks.certutil_certs_keys(
-            self.master,
-            paths.PKI_TOMCAT_ALIAS_DIR,
-            paths.PKI_TOMCAT_ALIAS_PWDFILE_TXT
-        )
+    def test_ca_system_certs(self):
+        """The CA and KRA system certificates of the token: nicknames,
+        NSS trust flags (audit signing u,u,Pu), keys, key sizes and the
+        signature algorithm. The native CA has no Server-Cert cert-pki-ca
+        (httpd serves the CA)."""
+        backend = ca_backend.get_ca_backend(self.master)
+        certs, keys = backend.certs_keys()
 
-        expected_certs = {
-            # CA
-            'caSigningCert cert-pki-ca': 'CTu,Cu,Cu',
-            'ocspSigningCert cert-pki-ca': 'u,u,u',
-            'subsystemCert cert-pki-ca': 'u,u,u',
-            'auditSigningCert cert-pki-ca': 'u,u,Pu',  # why P?
-            # KRA
-            'transportCert cert-pki-kra': 'u,u,u',
-            'storageCert cert-pki-kra': 'u,u,u',
-            'auditSigningCert cert-pki-kra': 'u,u,Pu',
-            # server
-            'Server-Cert cert-pki-ca': 'u,u,u',
-        }
-        assert certs == expected_certs
+        assert certs == dict(backend.system_certs(kra=True))
         assert len(certs) == len(keys)
 
         for nickname in sorted(certs):
-            cert = tasks.certutil_fetch_cert(
-                self.master,
-                paths.PKI_TOMCAT_ALIAS_DIR,
-                paths.PKI_TOMCAT_ALIAS_PWDFILE_TXT,
-                nickname
-            )
+            cert = backend.fetch_cert(nickname)
             key_size = cert.public_key().key_size
-            if nickname == 'caSigningCert cert-pki-ca':
+            if nickname == ca_backend.CA_SIGNING_NICKNAME:
                 assert key_size == 3072
             else:
                 assert key_size == 2048
@@ -973,8 +955,9 @@ class TestInstallMaster(IntegrationTest):
 
     def test_p11_kit_softhsm2(self):
         # check that p11-kit-proxy does not inject SoftHSM2
+        token_dir = ca_backend.get_ca_backend(self.master).token_dir
         result = self.master.run_command([
-            "modutil", "-dbdir", paths.PKI_TOMCAT_ALIAS_DIR, "-list"
+            "modutil", "-dbdir", token_dir, "-list"
         ])
         assert "softhsm" not in result.stdout_text.lower()
         assert "opendnssec" not in result.stdout_text.lower()
@@ -1289,40 +1272,6 @@ class TestInstallMaster(IntegrationTest):
             if reinstall:
                 tasks.install_packages(self.master, [package_name])
 
-    def test_backup_of_cs_cfg_is_created(self, server_cleanup):
-        """
-        Test that the installer backs up CS.cfg configuration before it's
-        being modified.
-
-        https://codeberg.org/freeipa/freeipa/issues/4166
-        """
-        bcp_location = paths.CA_CS_CFG_PATH + '.ipabkp'
-        original_cfg_content = None
-        if self.master.transport.file_exists(paths.CA_CS_CFG_PATH):
-            original_cfg_content = self.master.get_file_contents(
-                paths.CA_CS_CFG_PATH, encoding='utf-8')
-
-        time_before_install = int(self.master.run_command(
-            ['date', '+%s']).stdout_text.strip())
-        tasks.install_master(self.master)
-        ipaserver_install_log = self.master.get_file_contents(
-            paths.IPASERVER_INSTALL_LOG, encoding='utf-8')
-        assert 'backing up CS.cfg' in ipaserver_install_log
-        assert self.master.transport.file_exists(bcp_location)
-
-        cfg_mod_time = int(self.master.run_command(
-            ['stat', '-c', '%Y', paths.CA_CS_CFG_PATH]).stdout_text.strip())
-        bcp_mod_time = int(self.master.run_command(
-            ['stat', '-c', '%Y', bcp_location]).stdout_text.strip())
-
-        # check if the backup file was modified/created during the installation
-        # and before the original file was modified
-        assert time_before_install <= bcp_mod_time <= cfg_mod_time
-        bcp_cfg_content = self.master.get_file_contents(
-            paths.CA_CS_CFG_PATH + '.ipabkp', encoding='utf-8')
-        if original_cfg_content is not None:
-            assert original_cfg_content == bcp_cfg_content
-
 
 class TestInstallMasterKRA(IntegrationTest):
 
@@ -1356,17 +1305,13 @@ class TestInstallMasterKRA(IntegrationTest):
         """
         Test that the KRA subsystem certificates renew properly
         """
-        for nickname in KRA_TRACKING_REQS:
-            cert = tasks.certutil_fetch_cert(
-                self.master,
-                paths.PKI_TOMCAT_ALIAS_DIR,
-                paths.PKI_TOMCAT_ALIAS_PWDFILE_TXT,
-                nickname
-            )
+        backend = ca_backend.get_ca_backend(self.master)
+        for nickname in ca_backend.KRA_TRACKING_PROFILES:
+            cert = backend.fetch_cert(nickname)
             starting_serial = int(cert.serial_number)
             cmd_arg = [
                 'ipa-getcert', 'resubmit', '-v', '-w',
-                '-d', paths.PKI_TOMCAT_ALIAS_DIR,
+                '-d', backend.token_dir,
                 '-n', nickname,
             ]
             result = self.master.run_command(cmd_arg)
@@ -1375,12 +1320,7 @@ class TestInstallMasterKRA(IntegrationTest):
             status = tasks.wait_for_request(self.master, request_id[0], 120)
             assert status == "MONITORING"
 
-            cert = tasks.certutil_fetch_cert(
-                self.master,
-                paths.PKI_TOMCAT_ALIAS_DIR,
-                paths.PKI_TOMCAT_ALIAS_PWDFILE_TXT,
-                nickname
-            )
+            cert = backend.fetch_cert(nickname)
             assert starting_serial != int(cert.serial_number)
 
     def test_install_replica_after_kracert_renewal(self):
@@ -1581,15 +1521,22 @@ class TestKRAinstallAfterCertRenew(IntegrationTest):
 
         tasks.install_master(self.master)
 
-        # get ca-agent cert and load as pem
+        # get the CA agent cert and load as pem
         dm_pass = self.master.config.dirman_password
         admin_pass = self.master.config.admin_password
-        args = [paths.OPENSSL, "pkcs12", "-in",
-                paths.DOGTAG_ADMIN_P12, "-nodes",
-                "-passin", "pass:{}".format(dm_pass)]
-        cmd = self.master.run_command(args)
-
-        certs = x509.load_certificate_list(cmd.stdout_text.encode('utf-8'))
+        backend = ca_backend.get_ca_backend(self.master)
+        if backend.native:
+            # the RA agent certificate is the agent of the native CA
+            certs = x509.load_certificate_list(
+                self.master.get_file_contents(paths.RA_AGENT_PEM))
+        else:
+            # Dogtag peer: the admin agent of pkispawn
+            args = [paths.OPENSSL, "pkcs12", "-in",
+                    paths.DOGTAG_ADMIN_P12, "-nodes",
+                    "-passin", "pass:{}".format(dm_pass)]
+            cmd = self.master.run_command(args)
+            certs = x509.load_certificate_list(
+                cmd.stdout_text.encode('utf-8'))
 
         # get expiry date of agent cert
         cert_expiry = certs[0].not_valid_after_utc
@@ -1631,10 +1578,11 @@ class TestKRAinstallAfterCertRenew(IntegrationTest):
         try:
             # With PKI 11.6 the validity of the cert in
             # /root/.dogtag/pki-tomcat/ca_admin.cert is checked
-            # and KRA install fails. Known IPA issue
-            pki_version = tasks.get_pki_version(self.master)
+            # and KRA install fails. Known IPA issue (Dogtag only)
+            dogtag_bug = (not backend.native and not
+                          ca_backend.dogtag_older_than(self.master, '11.6.0'))
             with xfail_context(
-                pki_version >= tasks.parse_version('11.6.0'),
+                dogtag_bug,
                 'https://codeberg.org/freeipa/freeipa/issues/9763'
             ):
                 cmd = self.master.run_command([
@@ -1665,8 +1613,6 @@ class TestKRAinstallOnReplicaWithCAHost(IntegrationTest):
         new_content = content + '\n' + ca_host_line
         self.replicas[0].put_file_contents(paths.IPA_DEFAULT_CONF,
                                            new_content)
-
-        self.master.run_command(['firewall-cmd', '--add-port=8443/tcp'])
 
         result = tasks.install_kra(self.replicas[0], raiseonerr=False)
 
@@ -2047,26 +1993,22 @@ class TestInstallwithSHA384withRSA(IntegrationTest):
         """
         Setup a master
         Stop services
-        Modify default.params.signingAlg in CS.cfg
+        Modify the default signing algorithm of the CA and of the OCSP
+        responder (ipa-ca.conf [ca]/[ocsp] signing_algorithm, CS.cfg
+        ca.signing/ca.ocsp_signing.defaultSigningAlgorithm for Dogtag)
         Restart services
         Resubmit cert (Resubmitted cert should have new Algorithm)
         """
         tasks.install_master(self.master)
         self.master.run_command(['ipactl', 'stop'])
-        cs_cfg_content = self.master.get_file_contents(paths.CA_CS_CFG_PATH,
-                                                       encoding='utf-8')
-        new_lines = []
-        replace_str = "ca.signing.defaultSigningAlgorithm=SHA384withRSA"
-        ocsp_rep_str = "ca.ocsp_signing.defaultSigningAlgorithm=SHA384withRSA"
-        for line in cs_cfg_content.split('\n'):
-            if line.startswith('ca.signing.defaultSigningAlgorithm'):
-                new_lines.append(replace_str)
-            elif line.startswith('ca.ocsp_signing.defaultSigningAlgorithm'):
-                new_lines.append(ocsp_rep_str)
-            else:
-                new_lines.append(line)
-        self.master.put_file_contents(paths.CA_CS_CFG_PATH,
-                                      '\n'.join(new_lines))
+        backend = ca_backend.get_ca_backend(self.master, refresh=True)
+        if backend.native:
+            keys = ('ca.signing_algorithm', 'ocsp.signing_algorithm')
+        else:
+            keys = ('ca.signing.defaultSigningAlgorithm',
+                    'ca.ocsp_signing.defaultSigningAlgorithm')
+        for key in keys:
+            backend.ca_config_set(key, 'SHA384withRSA')
         self.master.run_command(['ipactl', 'start'])
 
         cmd = ['getcert', 'list', '-f', paths.RA_AGENT_PEM]
@@ -2200,12 +2142,12 @@ class TestNsslapdIgnoreTimeSkew(IntegrationTest):
         installation (replication of the suffix) and during
         the CA replica (replication of o=ipaca).
         It also checks that the time skew is reverted during
-        pki_tomcat setup stage.
+        the CA setup stage.
         """
         DIRSRV_LOG = (
             "ignore time skew for initial replication"
         )
-        PKI_TOMCAT_LOG = (
+        CA_LOG = (
             "revert time skew after initial replication"
         )
         install_msg = self.replicas[0].get_file_contents(
@@ -2213,7 +2155,7 @@ class TestNsslapdIgnoreTimeSkew(IntegrationTest):
         )
         dirsrv_msg = re.findall(DIRSRV_LOG, install_msg)
         assert len(dirsrv_msg) == 2
-        assert PKI_TOMCAT_LOG in install_msg
+        assert CA_LOG in install_msg
 
     def test_forcesync_does_not_overwrite_ignore_time_skew(
             self, update_time_skew):
@@ -2334,10 +2276,12 @@ class TestInstallPQCBase(IntegrationTest):
         if "ML-DSA-" in key_type:
             key_type = "mldsa"
 
-        result = host.run_command(
-            f"certutil -K -d {paths.PKI_TOMCAT_ALIAS_DIR} "
-            f"-f {paths.PKI_TOMCAT_ALIAS_PWDFILE_TXT} | grep -c {key_type}")
-        assert "5" in result.stdout_text
+        backend = ca_backend.get_ca_backend(host)
+        result = backend.certutil(['-K'])
+        count = sum(1 for line in result.stdout_text.splitlines()
+                    if key_type in line)
+        # one key per CA system certificate (Dogtag: plus Server-Cert)
+        assert count == len(backend.system_certs())
 
     def test_master_key_sizes(self):
         self.check_key_sizes(self.master)

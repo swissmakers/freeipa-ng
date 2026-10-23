@@ -381,9 +381,9 @@ interface(`ipa_custodia_domtrans',`
 	domtrans_pattern($1, ipa_custodia_exec_t, ipa_custodia_t)
 ')
 
-######################################
+########################################
 ## <summary>
-##	Execute ipa-pki-retrieve-key in the caller domain.
+##	Read the configuration of the native CA (/etc/ipa/ca).
 ## </summary>
 ## <param name="domain">
 ##	<summary>
@@ -391,13 +391,100 @@ interface(`ipa_custodia_domtrans',`
 ##	</summary>
 ## </param>
 #
-interface(`ipa_pki_retrieve_key_exec',`
+interface(`ipa_ca_read_config',`
 	gen_require(`
-		type ipa_pki_retrieve_key_exec_t;
+		type ipa_ca_etc_t;
 	')
 
-	corecmd_search_bin($1)
-	can_exec($1, ipa_pki_retrieve_key_exec_t)
+	files_search_etc($1)
+	list_dirs_pattern($1, ipa_ca_etc_t, ipa_ca_etc_t)
+	read_files_pattern($1, ipa_ca_etc_t, ipa_ca_etc_t)
+')
+
+########################################
+## <summary>
+##	Manage the state of the native CA (/var/lib/ipa/ca): NSS key
+##	token, password.conf, keytab, Custodia KEM keys, CRL and audit
+##	state.
+## </summary>
+## <param name="domain">
+##	<summary>
+##	Domain allowed access.
+##	</summary>
+## </param>
+#
+interface(`ipa_ca_manage_lib',`
+	gen_require(`
+		type ipa_ca_var_lib_t;
+	')
+
+	ipa_search_lib($1)
+	manage_dirs_pattern($1, ipa_ca_var_lib_t, ipa_ca_var_lib_t)
+	manage_files_pattern($1, ipa_ca_var_lib_t, ipa_ca_var_lib_t)
+')
+
+########################################
+## <summary>
+##	Manage the log files of the native CA (/var/log/ipa-ca).
+## </summary>
+## <param name="domain">
+##	<summary>
+##	Domain allowed access.
+##	</summary>
+## </param>
+#
+interface(`ipa_ca_manage_log',`
+	gen_require(`
+		type ipa_ca_log_t;
+	')
+
+	logging_search_logs($1)
+	manage_files_pattern($1, ipa_ca_log_t, ipa_ca_log_t)
+')
+
+########################################
+## <summary>
+##	Manage the runtime files of the native CA (/run/ipa-ca).
+## </summary>
+## <param name="domain">
+##	<summary>
+##	Domain allowed access.
+##	</summary>
+## </param>
+#
+interface(`ipa_ca_manage_pid_files',`
+	gen_require(`
+		type ipa_ca_var_run_t;
+	')
+
+	files_search_pids($1)
+	manage_dirs_pattern($1, ipa_ca_var_run_t, ipa_ca_var_run_t)
+	manage_files_pattern($1, ipa_ca_var_run_t, ipa_ca_var_run_t)
+')
+
+########################################
+## <summary>
+##	Manage the published CRLs of the native CA
+##	(/var/lib/ipa/pki-ca/publish). The directory keeps the label
+##	that the system pki policy gives it.
+## </summary>
+## <param name="domain">
+##	<summary>
+##	Domain allowed access.
+##	</summary>
+## </param>
+#
+interface(`ipa_ca_manage_publish',`
+	ipa_search_lib($1)
+
+	optional_policy(`
+		gen_require(`
+			type pki_tomcat_cert_t;
+		')
+
+		manage_files_pattern($1, pki_tomcat_cert_t, pki_tomcat_cert_t)
+		manage_lnk_files_pattern($1, pki_tomcat_cert_t, pki_tomcat_cert_t)
+	')
 ')
 
 ######################################

@@ -1,5 +1,4 @@
 # Copyright (C) 2015  Custodia Project Contributors - see LICENSE file
-from __future__ import absolute_import
 
 import atexit
 import errno
@@ -7,14 +6,11 @@ import os
 import shutil
 import socket
 import struct
-import sys
 import warnings
 
 from http.server import BaseHTTPRequestHandler
 from socketserver import ForkingTCPServer, BaseServer
 from urllib.parse import parse_qs, unquote, urlparse
-
-import six
 
 from ipaserver.custodia import log
 from ipaserver.custodia.plugin import HTTPError
@@ -327,7 +323,7 @@ class HTTPRequestHandler(BaseHTTPRequestHandler):
                 return
 
             self.send_response(response.get('code', 200))
-            for header, value in six.iteritems(response.get('headers', {})):
+            for header, value in response.get('headers', {}).items():
                 self.send_header(header, value)
             self.end_headers()
 
@@ -492,10 +488,6 @@ class HTTPServer:
                 )
             logger.info('Using systemd socket activation on path %s', address)
             sock = socket.fromfd(fds[0], socket.AF_UNIX, socket.SOCK_STREAM)
-
-        if sys.version_info[0] < 3:
-            # Python 2.7's socket.fromfd() returns _socket.socket
-            sock = socket.socket(_sock=sock)
         return sock
 
     def get_socket(self):

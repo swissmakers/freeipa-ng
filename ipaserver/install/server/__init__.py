@@ -318,13 +318,13 @@ class ServerInstallInterface(ServerCertificateInstallInterface,
     )
     setup_ca = knob(
         None,
-        description="configure a dogtag CA",
+        description="configure a CA",
     )
     setup_ca = enroll_only(setup_ca)
 
     setup_kra = knob(
         None,
-        description="configure a dogtag KRA",
+        description="configure a KRA",
     )
     setup_kra = enroll_only(setup_kra)
 

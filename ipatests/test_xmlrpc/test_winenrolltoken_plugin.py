@@ -26,6 +26,9 @@ pytestmark = pytest.mark.tier1
 
 ENROLLER = 'tuser-winenroller'
 PASSWORD = 'Secret123'
+WEA_USER = 'tuser-wea'
+WEA_ROLE = 'ttok-wea-role'
+USERCLASS_HOST = 'ttok-userclass'
 
 
 @pytest.fixture(scope='class')
@@ -147,3 +150,68 @@ class TestWinEnrollTokenAuthorization(XMLRPC_test):
             with pytest.raises(errors.ACIError):
                 api.Command.winenrolltoken_add(
                     fngwinenrolltokensubject='ws-tok4.%s' % api.env.domain)
+
+
+@pytest.fixture(scope='class')
+def wea(request, xmlrpc_setup):
+    """A user whose only Windows privilege is Windows Enrollment
+    Administrators, and a non-server host the userClass right is checked
+    on."""
+    fqdn = '%s.%s' % (USERCLASS_HOST, api.env.domain)
+
+    def cleanup():
+        for command, args in (('user_del', (WEA_USER,)),
+                              ('role_del', (WEA_ROLE,)),
+                              ('host_del', (fqdn,))):
+            try:
+                api.Command[command](*args)
+            except errors.NotFound:
+                pass
+
+    cleanup()
+    request.addfinalizer(cleanup)
+    api.Command.user_add(WEA_USER, givenname='W', sn='Ea',
+                         userpassword=PASSWORD)
+    unlock_principal_password(WEA_USER, PASSWORD, PASSWORD)
+    api.Command.role_add(WEA_ROLE)
+    api.Command.role_add_privilege(
+        WEA_ROLE, privilege='Windows Enrollment Administrators')
+    api.Command.role_add_member(WEA_ROLE, user=WEA_USER)
+    api.Command.host_add(fqdn, force=True)
+
+
+@pytest.mark.usefixtures('wea')
+class TestWinEnrollTokenUserclass(XMLRPC_test):
+    """--userclass requires write access to userClass of Windows hosts
+    (windows-design 19.6)."""
+
+    def test_userclass_needs_userclass_write(self):
+        with change_principal(WEA_USER, PASSWORD):
+            result = api.Command.winenrolltoken_add(
+                fngwinenrolltokensubject='ws-tok5.%s' % api.env.domain)
+            api.Command.winenrolltoken_del(result['value'])
+            with pytest.raises(errors.ACIError, match='userClass'):
+                api.Command.winenrolltoken_add(
+                    fngwinenrolltokensubject='ws-tok5.%s' % api.env.domain,
+                    userclass=['ttok-class'])
+            with pytest.raises(errors.ACIError, match='userClass'):
+                api.Command.winenrolltoken_add(
+                    fngwinenrolltokensubject='ws-tok5.%s' % api.env.domain,
+                    addattr=['userclass=ttok-class'])
+
+    def test_userclass_with_host_administrators(self):
+        api.Command.role_add_privilege(WEA_ROLE,
+                                       privilege='Host Administrators')
+        with change_principal(WEA_USER, PASSWORD):
+            result = api.Command.winenrolltoken_add(
+                fngwinenrolltokensubject='ws-tok6.%s' % api.env.domain,
+                userclass=['ttok-class'])
+            assert list(result['result']['userclass']) == ['ttok-class']
+            api.Command.winenrolltoken_del(result['value'])
+
+    def test_admin_userclass(self):
+        result = api.Command.winenrolltoken_add(
+            fngwinenrolltokensubject='ws-tok7.%s' % api.env.domain,
+            userclass=['ttok-class'])
+        assert list(result['result']['userclass']) == ['ttok-class']
+        api.Command.winenrolltoken_del(result['value'])

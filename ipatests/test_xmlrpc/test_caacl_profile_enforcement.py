@@ -3,13 +3,10 @@
 # Copyright (C) 2015  FreeIPA Contributors see COPYING for license
 #
 
-from __future__ import absolute_import
-
 import os
 import pytest
 import tempfile
 
-import six
 
 from cryptography import x509
 from cryptography.x509.oid import NameOID
@@ -30,9 +27,6 @@ from ipatests.test_xmlrpc.tracker.host_plugin import HostTracker
 from ipatests.test_xmlrpc.tracker.service_plugin import ServiceTracker
 
 from ipapython.ipautil import run
-
-if six.PY3:
-    unicode = str
 
 BASE_DIR = os.path.dirname(__file__)
 
@@ -57,7 +51,7 @@ def generate_user_csr(username, domain=None):
                  CERT_OPENSSL_CONFIG_TEMPLATE, csr_values)])
 
         with open(csr_file.name, 'r') as f:
-            csr = unicode(f.read())
+            csr = str(f.read())
 
     return csr
 
@@ -244,7 +238,7 @@ class TestSignWithChangedProfile(XMLRPC_test):
                                                    iparealm=api.env.realm))
 
         with open(updated_profile_path) as f:
-            updated_profile = unicode(f.read())
+            updated_profile = str(f.read())
 
         updates = {u'file': updated_profile}
         update_smime_profile = smime_profile.make_update_command(updates)

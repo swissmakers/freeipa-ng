@@ -39,12 +39,13 @@ function wait_for_ipa_container() {
 	N="$1" ; shift
 	set -e
 	$docker logs -f "$N" &
+	# shellcheck disable=SC2064 # the pid of this tail, now
 	trap "kill $! 2> /dev/null || : ; trap - RETURN EXIT" RETURN EXIT
 	EXIT_STATUS=999
 	while true ; do
 		sleep 10
 		status=$( $docker inspect "$N" --format='{{.State.Status}}' )
-		if [ "$status" == exited -o "$status" == stopped ] ; then
+		if [ "$status" == exited ] || [ "$status" == stopped ] ; then
 			EXIT_STATUS=$( $docker inspect "$N" --format='{{.State.ExitCode}}' )
 			echo "The container has exited with .State.ExitCode [$EXIT_STATUS]."
 			break
@@ -125,7 +126,7 @@ function run_ipa_container() {
 	if [ -n "$seccomp" ] ; then
 		OPTS="$OPTS --security-opt seccomp=$seccomp"
 	fi
-	if [ "$(id -u)" != 0 -a "$docker" == podman -a "$replica" != none ] ; then
+	if [ "$(id -u)" != 0 ] && [ "$docker" == podman ] && [ "$replica" != none ] ; then
 		OPTS="$OPTS --network=bridge"
 	fi
 	OPTS="$OPTS -h $HOSTNAME"
@@ -139,15 +140,23 @@ function run_ipa_container() {
 	wait_for_ipa_container "$N" "$@"
 }
 
+# static uids and gids of the image; 290 is ipaca (native CA), 17 the
+# pkiuser of Dogtag files on volumes converted from FreeIPA 4.x images
 function check_uids_gids() {
 	local N="$1" ; shift
 	set -x
 	! $docker exec -w /data "$N" \
 		find . -xdev \( -uid +0 -o -gid +0 \) -exec stat --format="%u %g %n" {} \; 2> /dev/null \
-			| grep -v -E '^(0|65534|389|289|288|17|285|25|225|59|325) (0|65534|389|289|288|17|285|25|22|88|190|225|207|59|325) '
+			| grep -v -E '^(0|65534|389|289|288|290|17|285|25|225|59|325) (0|65534|389|289|288|290|17|285|25|22|88|190|225|207|59|325) '
 }
 
 IMAGE="$1"
+
+# test parameters from the environment
+readonly=${readonly:-}
+replica=${replica:-}
+ca=${ca:-}
+seccomp=${seccomp:-}
 
 DOCKER_RUN_OPTS="--dns=127.0.0.1"
 if [ "$readonly" == "--read-only" ] ; then
@@ -249,7 +258,7 @@ DOCKER_RUN_OPTS="--dns=$MASTER_IP"
 if [ "$readonly" == "--read-only" ] ; then
 	DOCKER_RUN_OPTS="$DOCKER_RUN_OPTS --read-only"
 fi
-if [ "$docker" != "sudo podman" -a "$docker" != "podman" ] ; then
+if [ "$docker" != "sudo podman" ] && [ "$docker" != "podman" ] ; then
 	DOCKER_RUN_OPTS="--link freeipa-master:ipa.example.test $DOCKER_RUN_OPTS"
 fi
 SETUP_CA=--setup-ca

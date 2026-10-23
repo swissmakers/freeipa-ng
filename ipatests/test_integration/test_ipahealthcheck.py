@@ -20,7 +20,7 @@ from ipalib import errors, x509
 from ipapython.dn import DN
 from ipapython.ipaldap import realm_to_serverid
 from ipapython.certdb import NSS_SQL_FILES
-from ipatests.pytest_ipa.integration import tasks
+from ipatests.pytest_ipa.integration import ca_backend, tasks
 from ipatests.util import xfail_context
 from ipaplatform.paths import paths
 from ipaplatform.osinfo import osinfo
@@ -126,8 +126,8 @@ metaservices_checks = [
 ]
 
 ipafiles_checks = ["IPAFileNSSDBCheck", "IPAFileCheck", "TomcatFileCheck"]
-dogtag_checks = ["DogtagCertsConfigCheck", "DogtagCertsConnectivityCheck"]
-pki_clone_checks = ["ClonesConnectivyAndDataCheck"]
+# DogtagCertsConfigCheck was removed (no CS.cfg on the native CA, D-INT-17)
+dogtag_checks = ["DogtagCertsConnectivityCheck"]
 iparoles_checks = ["IPACRLManagerCheck", "IPARenewalMasterCheck"]
 replication_checks = ["ReplicationCheck"]
 replication_checks_0_4 = ["ReplicationConflictCheck"]
@@ -139,25 +139,55 @@ ipatopology_checks = ["IPATopologyDomainCheck"]
 filesystem_checks = ["FileSystemSpaceCheck"]
 metacore_checks = ["MetaCheck"]
 
+# sources of the native CA (integration plan 3.11); absent on 4.x servers
+ng_sources = [
+    "ipahealthcheck.ca.native",
+    "ipahealthcheck.ca.crl",
+    "ipahealthcheck.ca.lwca",
+    "ipahealthcheck.ca.kra",
+    "ipahealthcheck.ca.acme",
+    "ipahealthcheck.ca.ocsp",
+    "ipahealthcheck.ipa.windows",
+]
+ng_ca_checks = {
+    "ipahealthcheck.ca.native": [
+        "CAServiceStatusCheck", "CASystemCertCheck", "CAConfigCheck",
+        "NGCAMarkerCheck", "TimezoneCheck", "AuditLogSigningCheck",
+        "HSMTokenCheck",
+    ],
+    "ipahealthcheck.ca.crl": [
+        "CRLGenerationMasterCheck", "CRLForeignWriterCheck",
+        "CRLFreshnessCheck", "CRLConsistencyCheck",
+    ],
+    "ipahealthcheck.ca.lwca": ["LWCAKeysPresentCheck"],
+    "ipahealthcheck.ca.kra": ["KRAConnectivityCheck"],
+    "ipahealthcheck.ca.acme": ["ACMEEndpointCheck"],
+    "ipahealthcheck.ca.ocsp": ["OCSPResponderCheck"],
+}
+
 DEFAULT_PKI_CA_CERTS = [
-    "caSigningCert cert-pki-ca",
-    "ocspSigningCert cert-pki-ca",
-    "subsystemCert cert-pki-ca",
-    "auditSigningCert cert-pki-ca",
-    "Server-Cert cert-pki-ca",
+    ca_backend.CA_SIGNING_NICKNAME,
+    ca_backend.OCSP_SIGNING_NICKNAME,
+    ca_backend.SUBSYSTEM_NICKNAME,
+    ca_backend.CA_AUDIT_NICKNAME,
 ]
 
 DEFAULT_PKI_KRA_CERTS = [
-    "transportCert cert-pki-kra",
-    "storageCert cert-pki-kra",
-    "auditSigningCert cert-pki-kra",
+    ca_backend.KRA_TRANSPORT_NICKNAME,
+    ca_backend.KRA_STORAGE_NICKNAME,
+    ca_backend.KRA_AUDIT_NICKNAME,
 ]
 
-TOMCAT_CONFIG_FILES = (
-    paths.PKI_TOMCAT_PASSWORD_CONF,
-    paths.PKI_TOMCAT_SERVER_XML,
-    paths.CA_CS_CFG_PATH,
-)
+# CA file checked by TomcatFileCheck in the permission tests: the native
+# CA's password.conf (ipaca:ipaca 0600)
+CA_CHECKED_FILE = paths.IPA_CA_PASSWORD_CONF
+CA_CHECKED_FILE_OWNER = 'ipaca'
+CA_CHECKED_FILE_MODE = '0600'
+
+
+def ca_check_key(path, kind):
+    """Result key of a FileCheck item (``_var_lib_..._owner``)."""
+    return '{}_{}'.format(path.replace('/', '_'), kind)
 
 def run_healthcheck(host, source=None, check=None, output_type="json",
                     failures_only=False, config=None):
@@ -241,7 +271,8 @@ def restart_service():
     def _stop_service(host, service_name):
         service_name = service_name.replace('_', '-')
         if service_name == 'pki-tomcatd':
-            service_name = 'pki-tomcatd@pki-tomcat'
+            # the meta.services check of the CA role (ipa-ca on ng)
+            service_name = ca_backend.get_ca_backend(host).service_name
         elif service_name == 'dirsrv':
             serverid = (realm_to_serverid(host.domain.realm)).upper()
             service_name = 'dirsrv@%s.service' % serverid
@@ -332,6 +363,22 @@ class TestIpaHealthCheck(IntegrationTest):
             sources_avail = sources_0_4
         for source in sources_avail:
             assert source in result.stdout_text
+        if ca_backend.get_ca_backend(self.master).native:
+            for source in ng_sources:
+                assert source in result.stdout_text
+
+    def test_ng_ca_checks_exist(self):
+        """
+        Testcase to verify the checks of the native CA sources
+        """
+        if not ca_backend.get_ca_backend(self.master).native:
+            pytest.skip("no native CA on this server")
+        for source, checks in ng_ca_checks.items():
+            result = self.master.run_command(
+                ["ipa-healthcheck", "--source", source]
+            )
+            for check in checks:
+                assert check in result.stdout_text
 
     def test_human_severity(self, restart_service):
         """
@@ -504,6 +551,7 @@ class TestIpaHealthCheck(IntegrationTest):
         # With healthcheck newer versions, the error msg for PKI tomcat
         # contains the string pki-tomcatd instead of pki_tomcatd
         always_replace = parse_version(version) >= parse_version("0.13")
+        backend = ca_backend.get_ca_backend(self.master)
 
         for service in svc_list:
             restart_service(self.master, service)
@@ -517,61 +565,34 @@ class TestIpaHealthCheck(IntegrationTest):
             for check in data:
                 if check["check"] != service:
                     continue
-                if service != 'pki_tomcatd' or always_replace:
-                    service = service.replace('_', '-')
+                if service == 'pki_tomcatd' and backend.native:
+                    # the CA role check reports the native CA service
+                    # (platform names ipa-ca and ipa_ca, D-INT-1)
+                    expected = {"%s: not running" % name
+                                for name in ('ipa-ca', 'ipa_ca')}
+                else:
+                    if service != 'pki_tomcatd' or always_replace:
+                        service = service.replace('_', '-')
+                    expected = {"%s: not running" % service}
                 assert check["result"] == "ERROR"
-                assert check["kw"]["msg"] == "%s: not running" % service
+                assert check["kw"]["msg"] in expected
                 assert check["kw"]["status"] is False
                 service_found = True
             assert service_found
 
-    def test_source_ipahealthcheck_dogtag_ca_dogtagcertsconfigcheck(self):
-        """
-        Testcase checks behaviour of check DogtagCertsConfigCheck in
-        ipahealthcheck.dogtag.ca when tomcat config file is removed
-        """
-        version = tasks.get_pki_version(self.master)
-        if version >= parse_version("11.5"):
-            pytest.skip("Skipping test for 11.5 pki version, since the "
-                        "check CADogtagCertsConfigCheck itself is skipped "
-                        "See ipa-healthcheck ticket 317")
-        returncode, data = run_healthcheck(
-            self.master,
-            "ipahealthcheck.dogtag.ca",
-            "DogtagCertsConfigCheck",
-        )
-        assert returncode == 0
-        for check in data:
-            assert check["result"] == "SUCCESS"
-            assert check["kw"]["configfile"] == paths.CA_CS_CFG_PATH
-            assert check["kw"]["key"] in DEFAULT_PKI_CA_CERTS
-        self.master.run_command(["mv", paths.CA_CS_CFG_PATH,
-                                 "%s.old" % paths.CA_CS_CFG_PATH])
-        returncode, data = run_healthcheck(
-            self.master,
-            "ipahealthcheck.dogtag.ca",
-            "DogtagCertsConfigCheck",
-        )
-        assert returncode == 1
-        assert data[0]["result"] == "CRITICAL"
-        self.master.run_command(["mv", "%s.old" % paths.CA_CS_CFG_PATH,
-                                 paths.CA_CS_CFG_PATH])
-        self.master.run_command(["ipactl", "restart"])
-
     @pytest.fixture
-    def restart_tomcat(self):
-        """Fixture to Stop and then start tomcat instance during test"""
-        self.master.run_command(
-            ["systemctl", "stop", "pki-tomcatd@pki-tomcat"]
-        )
+    def stop_ca_endpoint(self):
+        """Fixture to stop the service that serves the CA during the test
+        (httpd for the native CA, pki-tomcatd for Dogtag)"""
+        service = ca_backend.get_ca_backend(self.master).issuance_service
+        self.master.run_command(["systemctl", "stop", service])
         yield
-        self.master.run_command(
-            ["systemctl", "start", "pki-tomcatd@pki-tomcat"]
-        )
+        self.master.run_command(["systemctl", "start", service])
 
-    def test_ipahealthcheck_dogtag_ca_connectivity_check(self, restart_tomcat):
+    def test_ipahealthcheck_dogtag_ca_connectivity_check(
+            self, stop_ca_endpoint):
         """
-        This testcase checks that when the pki-tomcat service is stopped,
+        This testcase checks that when the CA cannot be reached,
         DogtagCertsConnectivityCheck displays the result as ERROR.
         """
         error_msg = "Request for certificate failed"
@@ -580,6 +601,7 @@ class TestIpaHealthCheck(IntegrationTest):
             "Unable to communicate with CMS "
             "(Failed to retrieve certificate: 503"
         )
+        native = ca_backend.get_ca_backend(self.master).native
         returncode, data = run_healthcheck(
             self.master, "ipahealthcheck.dogtag.ca",
             "DogtagCertsConnectivityCheck",
@@ -588,6 +610,9 @@ class TestIpaHealthCheck(IntegrationTest):
         for check in data:
             assert check["result"] == "ERROR"
             assert error_msg in check["kw"]["msg"]
+            if native:
+                assert check["kw"]["key"] == "cert_show_ra"
+                continue
             # pre ipa-healthcheck 0.11, the additional msg was in msg
             # but moved to "error" with 0.11+
             assert additional_msg in check["kw"]["msg"] or \
@@ -1100,62 +1125,60 @@ class TestIpaHealthCheck(IntegrationTest):
             else:
                 assert error_4_0_text in check["kw"]["msg"]
 
+    #: system certificate whose trust the NSS trust test breaks: the
+    #: Dogtag HTTPS certificate on 4.x, the subsystem certificate on ng
+    #: (no Server-Cert cert-pki-ca)
+    @staticmethod
+    def trust_test_nickname(backend):
+        if backend.native:
+            return ca_backend.SUBSYSTEM_NICKNAME
+        return ca_backend.SERVER_CERT_NICKNAME
+
     @pytest.fixture
     def modify_cert_trust_attr(self):
         """
-        Fixture to modify trust attribute for Server-cert and
+        Fixture to modify trust attribute for a system certificate and
         revert the change.
         """
-        self.master.run_command(
-            [
-                "certutil",
-                "-M",
-                "-d", paths.PKI_TOMCAT_ALIAS_DIR,
-                "-n", "Server-Cert cert-pki-ca",
-                "-t", "CTu,u,u",
-                "-f", paths.PKI_TOMCAT_ALIAS_PWDFILE_TXT,
-            ]
-        )
+        backend = ca_backend.get_ca_backend(self.master)
+        nickname = self.trust_test_nickname(backend)
+        backend.certutil(["-M", "-n", nickname, "-t", "CTu,u,u"])
         yield
-        self.master.run_command(
-            [
-                "certutil",
-                "-M",
-                "-d", paths.PKI_TOMCAT_ALIAS_DIR,
-                "-n", "Server-Cert cert-pki-ca",
-                "-t", "u,u,u",
-                "-f", paths.PKI_TOMCAT_ALIAS_PWDFILE_TXT,
-            ]
-        )
+        backend.certutil(["-M", "-n", nickname, "-t", "u,u,u"])
 
     def test_ipacertnsstrust_check(self, modify_cert_trust_attr):
         """
         Test for IPACertNSSTrust when trust attribute is modified
-        for Server-Cert
+        for a system certificate (u,u,u expected)
         """
         version = tasks.get_healthcheck_version(self.master)
+        backend = ca_backend.get_ca_backend(self.master)
+        nickname = self.trust_test_nickname(backend)
         error_msg = (
             "Incorrect NSS trust for {nickname} in {dbdir}. "
             "Got {got} expected {expected}."
         )
         error_msg_4_0 = (
-            "Incorrect NSS trust for Server-Cert cert-pki-ca. "
-            "Got CTu,u,u expected u,u,u"
+            "Incorrect NSS trust for {}. "
+            "Got CTu,u,u expected u,u,u".format(nickname)
         )
         returncode, data = run_healthcheck(
             self.master, "ipahealthcheck.ipa.certs", "IPACertNSSTrust",
         )
         assert returncode == 1
+        found = False
         for check in data:
-            if check["kw"]["key"] == "Server-Cert cert-pki-ca":
+            if check["kw"]["key"] == nickname:
+                found = True
                 assert check["result"] == "ERROR"
                 assert check["kw"]["expected"] == "u,u,u"
                 assert check["kw"]["got"] == "CTu,u,u"
-                assert check["kw"]["dbdir"] == paths.PKI_TOMCAT_ALIAS_DIR
+                assert check["kw"]["dbdir"] == backend.token_dir
                 if (parse_version(version) >= parse_version('0.6')):
                     assert check["kw"]["msg"] == error_msg
                 else:
                     assert check["kw"]["msg"] == error_msg_4_0
+        assert found
 
     @pytest.fixture
     def update_logging(self):
@@ -1242,26 +1265,6 @@ class TestIpaHealthCheck(IntegrationTest):
         for check in data:
             assert check["result"] == "CRITICAL"
             assert exception_msg in check["kw"]["exception"]
-
-    def test_source_pki_server_clones_connectivity_and_data(self):
-        """
-        This testcase checks that when ClonesConnectivyAndDataCheck
-        is run it doesn't display source not found error
-        """
-        if (tasks.get_pki_version(
-                self.master) >= tasks.parse_version('11.5.5')):
-            raise pytest.skip("PKI dropped ClonesConnectivyAndDataCheck")
-        error_msg = (
-            "Source 'pki.server.healthcheck.clones.connectivity_and_data' "
-            "not found"
-        )
-        result = self.master.run_command(
-            ["ipa-healthcheck", "--source",
-             "pki.server.healthcheck.clones.connectivity_and_data"]
-        )
-        assert error_msg not in result.stdout_text
-        for check in pki_clone_checks:
-            assert check in result.stdout_text
 
     @pytest.fixture
     def modify_tls(self, restart_service):
@@ -1486,26 +1489,22 @@ class TestIpaHealthCheck(IntegrationTest):
 
     def test_ipa_healthcheck_renew_internal_cert(self):
         """
-        This testcase checks that CADogtagCertsConfigCheck can handle
-        cert renewal, when there can be two certs with the same nickname
+        This testcase checks that the CA system certificate checks can
+        handle a CA certificate renewal, when there can be two certs with
+        the same nickname
         """
-        if (tasks.get_pki_version(
-                self.master) < tasks.parse_version('11.4.0')):
-            raise pytest.skip("PKI known issue #2022561")
-        elif (tasks.get_pki_version(
-                self.master) >= tasks.parse_version('11.5.0')):
-            raise pytest.skip("Skipping test for 11.5 pki version, since "
-                              "check CADogtagCertsConfigCheck is "
-                              "not present in source "
-                              "pki.server.healthcheck.meta.csconfig")
+        backend = ca_backend.get_ca_backend(self.master)
+        if not backend.native:
+            raise pytest.skip("CADogtagCertsConfigCheck is not present in "
+                              "the pki healthcheck of Dogtag 11.5+")
         self.master.run_command(
             ['ipa-cacert-manage', 'renew', '--self-signed']
         )
         returncode, data = run_healthcheck(
-            self.master, "pki.server.healthcheck.meta.csconfig",
-            "CADogtagCertsConfigCheck"
+            self.master, "ipahealthcheck.ca.native", "CASystemCertCheck"
         )
         assert returncode == 0
+        assert data
         for check in data:
             assert check["result"] == "SUCCESS"
 
@@ -1646,7 +1645,9 @@ class TestIpaHealthCheck(IntegrationTest):
             )
 
             assert returncode == 1
-            assert len(data) == 12  # KRA is 12 tracked certs
+            # all tracked certificates of a server with KRA
+            assert len(data) == ca_backend.get_ca_backend(
+                self.master).tracked_request_count(kra=True)
 
             for check in data:
                 if check["result"] == "SUCCESS":
@@ -1685,10 +1686,12 @@ class TestIpaHealthCheck(IntegrationTest):
         # Stop chronyd so it doesn't freak out with time so off
         restart_service(self.master, 'chronyd')
 
-        # Stop pki_tomcatd so certs are not renewable. Don't restart
-        # it because by the time the test is done the server is gone.
+        # Stop the CA endpoint (httpd on ng, pki-tomcatd for Dogtag) so
+        # certs are not renewable. Don't restart it because by the time
+        # the test is done the server is gone.
         self.master.run_command(
-            ["systemctl", "stop", "pki-tomcatd@pki-tomcat"]
+            ["systemctl", "stop",
+             ca_backend.get_ca_backend(self.master).issuance_service]
         )
 
         try:
@@ -2091,10 +2094,12 @@ class TestIpaHealthCheckFileCheck(IntegrationTest):
 
     num_replicas = 1
 
+    # the NSS database of the native CA token (ipaca:ipaca 0600)
     nssdb_testfiles = []
     for filename in NSS_SQL_FILES:
-        testfile = os.path.join(paths.PKI_TOMCAT_ALIAS_DIR, filename)
+        testfile = os.path.join(paths.IPA_CA_TOKEN_DIR, filename)
         nssdb_testfiles.append(testfile)
+    nssdb_owner = 'ipaca'
 
     @classmethod
     def install(cls, mh):
@@ -2237,12 +2242,12 @@ class TestIpaHealthCheckFileCheck(IntegrationTest):
             assert check["result"] == "WARNING"
             assert check["kw"]["path"] in self.nssdb_testfiles
             assert check["kw"]["type"] == 'owner'
-            assert check["kw"]["expected"] == 'pkiuser'
+            assert check["kw"]["expected"] == self.nssdb_owner
             assert check["kw"]["got"] == 'root'
             assert (
                 check["kw"]["msg"]
-                == "Ownership of %s is root and should be pkiuser"
-                % check["kw"]["path"]
+                == "Ownership of %s is root and should be %s"
+                % (check["kw"]["path"], self.nssdb_owner)
             )
 
     def test_nssdb_filecheck_bad_group(self, modify_permissions):
@@ -2260,12 +2265,12 @@ class TestIpaHealthCheckFileCheck(IntegrationTest):
             assert check["result"] == "WARNING"
             assert check["kw"]["path"] in self.nssdb_testfiles
             assert check["kw"]["type"] == 'group'
-            assert check["kw"]["expected"] == 'pkiuser'
+            assert check["kw"]["expected"] == self.nssdb_owner
             assert check["kw"]["got"] == 'root'
             assert (
                 check["kw"]["msg"]
-                == "Group of %s is root and should be pkiuser"
-                % check["kw"]["path"]
+                == "Group of %s is root and should be %s"
+                % (check["kw"]["path"], self.nssdb_owner)
             )
 
     def test_nssdb_filecheck_too_restrictive(self, modify_permissions):
@@ -2317,7 +2322,8 @@ class TestIpaHealthCheckFileCheck(IntegrationTest):
             )
 
     def test_tomcat_filecheck_bad_owner(self, modify_permissions):
-        modify_permissions(self.master, path=paths.CA_CS_CFG_PATH,
+        """TomcatFileCheck checks the files of the native CA"""
+        modify_permissions(self.master, path=CA_CHECKED_FILE,
                            owner='root')
         returncode, data = run_healthcheck(
             self.master,
@@ -2328,19 +2334,19 @@ class TestIpaHealthCheckFileCheck(IntegrationTest):
         assert returncode == 1
         for check in data:
             assert check["result"] == "WARNING"
-            assert check["kw"]["key"] == \
-                '_var_lib_pki_pki-tomcat_conf_ca_CS.cfg_owner'
+            assert check["kw"]["key"] == ca_check_key(CA_CHECKED_FILE,
+                                                      'owner')
             assert check["kw"]["type"] == 'owner'
-            assert check["kw"]["expected"] == 'pkiuser'
+            assert check["kw"]["expected"] == CA_CHECKED_FILE_OWNER
             assert check["kw"]["got"] == 'root'
             assert (
                 check["kw"]["msg"]
-                == "Ownership of %s is root and should be pkiuser"
-                % check["kw"]["path"]
+                == "Ownership of %s is root and should be %s"
+                % (check["kw"]["path"], CA_CHECKED_FILE_OWNER)
             )
 
     def test_tomcat_filecheck_bad_group(self, modify_permissions):
-        modify_permissions(self.master, path=paths.CA_CS_CFG_PATH,
+        modify_permissions(self.master, path=CA_CHECKED_FILE,
                            group='root')
         returncode, data = run_healthcheck(
             self.master,
@@ -2351,20 +2357,20 @@ class TestIpaHealthCheckFileCheck(IntegrationTest):
         assert returncode == 1
         for check in data:
             assert check["result"] == "WARNING"
-            assert check["kw"]["key"] == \
-                '_var_lib_pki_pki-tomcat_conf_ca_CS.cfg_group'
+            assert check["kw"]["key"] == ca_check_key(CA_CHECKED_FILE,
+                                                      'group')
             assert check["kw"]["type"] == 'group'
-            assert check["kw"]["expected"] == 'pkiuser'
+            assert check["kw"]["expected"] == CA_CHECKED_FILE_OWNER
             assert check["kw"]["got"] == 'root'
             assert (
                 check["kw"]["msg"]
-                == "Group of %s is root and should be pkiuser"
-                % check["kw"]["path"]
+                == "Group of %s is root and should be %s"
+                % (check["kw"]["path"], CA_CHECKED_FILE_OWNER)
             )
 
     def test_tomcat_filecheck_too_restrictive(self, modify_permissions):
-        modify_permissions(self.master, path=paths.CA_CS_CFG_PATH,
-                           mode="0600")
+        modify_permissions(self.master, path=CA_CHECKED_FILE,
+                           mode="0400")
         returncode, data = run_healthcheck(
             self.master,
             "ipahealthcheck.ipa.files",
@@ -2374,21 +2380,20 @@ class TestIpaHealthCheckFileCheck(IntegrationTest):
         assert returncode == 1
         for check in data:
             assert check["result"] == "ERROR"
-            assert check["kw"]["key"] == \
-                '_var_lib_pki_pki-tomcat_conf_ca_CS.cfg_mode'
+            assert check["kw"]["key"] == ca_check_key(CA_CHECKED_FILE,
+                                                      'mode')
             assert check["kw"]["type"] == 'mode'
-            assert check["kw"]["expected"] == '0660'
-            assert check["kw"]["got"] == '0600'
+            assert check["kw"]["expected"] == CA_CHECKED_FILE_MODE
+            assert check["kw"]["got"] == '0400'
             assert (
                 check["kw"]["msg"]
                 == "Permissions of %s are too restrictive: "
-                   "0600 and should be 0660"
-                % check["kw"]["path"]
+                   "0400 and should be %s"
+                % (check["kw"]["path"], CA_CHECKED_FILE_MODE)
             )
 
     def test_tomcat_filecheck_too_permissive(self, modify_permissions):
-        version = tasks.get_healthcheck_version(self.master)
-        modify_permissions(self.master, path=paths.CA_CS_CFG_PATH,
+        modify_permissions(self.master, path=CA_CHECKED_FILE,
                            mode="0666")
         returncode, data = run_healthcheck(
             self.master,
@@ -2399,25 +2404,17 @@ class TestIpaHealthCheckFileCheck(IntegrationTest):
         assert returncode == 1
         for check in data:
             assert check["result"] == "WARNING"
-            assert check["kw"]["key"] == \
-                '_var_lib_pki_pki-tomcat_conf_ca_CS.cfg_mode'
+            assert check["kw"]["key"] == ca_check_key(CA_CHECKED_FILE,
+                                                      'mode')
             assert check["kw"]["type"] == 'mode'
-            assert check["kw"]["expected"] == '0660'
+            assert check["kw"]["expected"] == CA_CHECKED_FILE_MODE
             assert check["kw"]["got"] == '0666'
-            if (parse_version(version) >= parse_version('0.5')):
-                assert (
-                    check["kw"]["msg"]
-                    == "Permissions of %s are too permissive: "
-                       "0666 and should be 0660"
-                    % check["kw"]["path"]
-                )
-            else:
-                assert (
-                    check["kw"]["msg"]
-                    == "Permissions of %s are 0666 and should "
-                       "be 0660"
-                    % check["kw"]["path"]
-                )
+            assert (
+                check["kw"]["msg"]
+                == "Permissions of %s are too permissive: "
+                   "0666 and should be %s"
+                % (check["kw"]["path"], CA_CHECKED_FILE_MODE)
+            )
 
     def test_ipahealthcheck_ds_fschecks(self, modify_permissions):
         """
@@ -2541,11 +2538,12 @@ class TestIpaHealthCLI(IntegrationTest):
         )
         tasks.install_packages(cls.master, HEALTHCHECK_PKG)
         set_excludes(cls.master, "key", "DSCLE0004")
-        # Because of issue PKI#4906, skip the check ipahealthcheck.ipa.files
-        # TomcatFileCheck if random serial numbers are enabled
-        cs_cfg = cls.master.get_file_contents(paths.CA_CS_CFG_PATH,
-                                              encoding='utf-8')
-        if "dbs.cert.id.generator=random" in cs_cfg:
+        # Because of issue PKI#4906 (Dogtag only), skip the check
+        # ipahealthcheck.ipa.files TomcatFileCheck if random serial
+        # numbers are enabled
+        backend = ca_backend.get_ca_backend(cls.master, refresh=True)
+        if (not backend.native
+                and backend.random_serial_numbers_configured()):
             set_excludes(cls.master, "check", "TomcatFileCheck")
 
     def test_indent(self):
@@ -2653,12 +2651,20 @@ class TestIpaHealthCLI(IntegrationTest):
 
     def test_pki_healthcheck(self):
         """
-        Ensure compatibility with pki-healthcheck
+        Ensure compatibility with the CA health checks (pki-healthcheck
+        for Dogtag, the ipahealthcheck.ca sources for the native CA)
 
         Running on a clean system should produce no errors. This will
         ensure ABI compatibility.
         """
-        self.master.run_command(["pki-healthcheck"])
+        if not ca_backend.get_ca_backend(self.master).native:
+            self.master.run_command(["pki-healthcheck"])
+            return
+        for source in ng_ca_checks:
+            returncode, data = run_healthcheck(
+                self.master, source=source, failures_only=True)
+            assert returncode == 0, data
+            assert not data
 
     def test_append_arguments_to_list_sources(self):
         """
@@ -2738,7 +2744,7 @@ class TestIpaHealthCheckWithExternalCA(IntegrationTest):
                 "-c",
                 "dogtag-ipa-ca-renew-agent",
                 "-e",
-                paths.DOGTAG_IPA_CA_RENEW_AGENT_SUBMIT,
+                ca_backend.get_ca_backend(self.master).renewal_helper,
             ]
         )
 
@@ -2808,10 +2814,10 @@ class TestIpaHealthCheckWithExternalCA(IntegrationTest):
         )
         self.master.run_command(
             [paths.CERTUTIL,
-             "-d", paths.PKI_TOMCAT_ALIAS_DIR,
+             "-d", ca_backend.get_ca_backend(self.master).token_dir,
              "-L",
              "-a",
-             "-n", "caSigningCert cert-pki-ca",
+             "-n", ca_backend.CA_SIGNING_NICKNAME,
              "-o", paths.IPA_CA_CRT]
         )
         yield

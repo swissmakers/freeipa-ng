@@ -20,9 +20,11 @@ install-exec-local:
 	cp -rp "dist/assets" "$(DESTDIR)$(appdir)/assets"
 
 dist-hook:
-	npm clean-install
-	## We need to build, but we only want the distributable dependencies in the .src.rpm
-	npm run build && rm -rf node_modules && npm clean-install --omit=dev
+	## A pre-built UI (dist/, for example from the webui stage of the
+	## container build) is shipped as it is. Otherwise we need to build,
+	## but we only want the distributable dependencies in the .src.rpm
+	test -d "dist" || npm clean-install
+	test -d "dist" || ( npm run build && rm -rf node_modules && npm clean-install --omit=dev )
 	cp -r "." "$(distdir)/"
 
 clean-local:

@@ -386,6 +386,7 @@ AstroidBuilder(MANAGER).string_build(textwrap.dedent(
         api.Backend.ra = dogtag.ra(api)
         api.Backend.ra_certprofile = dogtag.ra_certprofile(api)
         api.Backend.ra_lightweight_ca = dogtag.ra_lightweight_ca(api)
+        api.Backend.ra_securitydomain = dogtag.ra_securitydomain(api)
         api.Backend.serverroles = serverroles.serverroles(api)
 
     # ipalib.base.NameSpace

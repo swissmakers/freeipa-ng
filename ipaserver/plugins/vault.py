@@ -20,8 +20,6 @@
 import base64
 import contextlib
 
-import six
-
 from ipalib.frontend import Command, Object
 from ipalib import api, errors
 from ipalib import Bytes, Flag, Str, StrEnum
@@ -50,8 +48,6 @@ from ipaserver.ca import errors as ca_errors
 DES_EDE3_CBC_OID = ca_client.DES_EDE3_CBC_OID
 AES_128_CBC_OID = ca_client.AES_128_CBC_OID
 
-if six.PY3:
-    unicode = str
 
 __doc__ = _("""
 Vaults
@@ -368,7 +364,7 @@ class vaultcontainer(LDAPObject):
                 raise errors.NotImplementedError(
                     reason=_('Host is not supported'))
             elif principal.is_service:
-                service = unicode(principal)
+                service = str(principal)
             else:
                 user = principal.username
 
@@ -698,7 +694,7 @@ class vault(LDAPObject):
                 raise errors.NotImplementedError(
                     reason=_('Host is not supported'))
             elif principal.is_service:
-                service = unicode(principal)
+                service = str(principal)
             else:
                 user = principal.username
 
@@ -803,7 +799,7 @@ class vault_add_internal(LDAPCreate):
 
         principal = kerberos.Principal(getattr(context, 'principal'))
         if principal.is_service:
-            owner_dn = self.api.Object.service.get_dn(unicode(principal))
+            owner_dn = self.api.Object.service.get_dn(str(principal))
         else:
             owner_dn = self.api.Object.user.get_dn(principal.username)
 

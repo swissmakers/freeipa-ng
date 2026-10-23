@@ -3,7 +3,15 @@ default: objectClass: top
 default: objectClass: nsContainer
 default: cn: custodia
 
+# Dogtag peer: KEM keys of dogtag/<fqdn>, kept while 4.x Dogtag servers
+# retrieve lightweight CA keys with them (C-P1-12)
 dn: cn=dogtag,cn=custodia,cn=ipa,cn=etc,$SUFFIX
 default: objectClass: top
 default: objectClass: nsContainer
 default: cn: dogtag
+
+# KEM keys of the native CA's ipa-ca/<fqdn> principals (D-INT-12)
+dn: cn=ipa-ca,cn=custodia,cn=ipa,cn=etc,$SUFFIX
+default: objectClass: top
+default: objectClass: nsContainer
+default: cn: ipa-ca

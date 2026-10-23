@@ -14,6 +14,7 @@ from ipalib import api
 
 logger = logging.getLogger()
 
+
 def find_checks(data, source, check):
     """Look through the dict for a matching source and check.
 
@@ -105,7 +106,7 @@ class ClusterRegistry(Registry):
                 continue
 
             meta = find_checks(data, 'ipahealthcheck.meta.core',
-                                   'MetaCheck')
+                               'MetaCheck')
             if meta:
                 fqdn = meta[0].get('kw').get('fqdn')
                 self.json[fqdn] = deepcopy(data)

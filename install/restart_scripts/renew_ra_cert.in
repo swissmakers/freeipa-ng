@@ -67,7 +67,7 @@ def _main():
                 )
                 sys.exit(1)
 
-            # Load it into dogtag
+            # Update the RA agent entries of the CA (uid=ipara)
             cainstance.update_people_entry(cert)
     finally:
         if api.Backend.ldap2.isconnected():

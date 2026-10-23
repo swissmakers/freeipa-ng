@@ -1,0 +1,17 @@
+# Logs of the native CA (ipa-ca.service worker, ipa-ca mod_wsgi daemon and
+# the ipa-ca tool), mainly the signed audit log.
+#
+# Never add copytruncate: truncating the file in place would break the
+# signature chain of the audit log. No postrotate command is needed: the
+# writers detect the rotation (new inode) themselves and continue the chain
+# in the new file.
+/var/log/ipa-ca/*.log {
+    monthly
+    rotate 60
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 ipaca ipaca
+    su ipaca ipaca
+}

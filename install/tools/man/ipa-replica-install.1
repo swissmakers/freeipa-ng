@@ -1,7 +1,7 @@
 .\" A man page for ipa-replica-install
 .\" Copyright (C) 2008-2016  FreeIPA Contributors see COPYING for license
 .\"
-.TH "ipa-replica-install" "1" "Dec 19 2016" "IPA" "IPA Manual Pages"
+.TH "ipa-replica-install" "1" "Oct 23 2026" "IPA" "IPA Manual Pages"
 .SH "NAME"
 ipa\-replica\-install \- Create an IPA replica
 .SH "SYNOPSIS"
@@ -115,6 +115,9 @@ The path to LDIF file that will be used to modify configuration of dse.ldif duri
 \fB\-\-setup\-ca\fR
 Install and configure a CA on this replica. If a CA is not configured then
 certificate operations will be forwarded to a master with a CA installed.
+The shared CA keys come through Custodia from the CA server the replica is
+installed from, which may also be an IPA 4.x server with a Dogtag CA (see
+\fBMIXED TOPOLOGIES\fR).
 .TP
 \fB\-\-no\-pkinit\fR
 Disables pkinit setup steps.
@@ -147,7 +150,7 @@ Name of the Apache Server SSL certificate to install
 Name of the Kerberos KDC SSL certificate to install
 .TP
 \fB\-\-pki\-config\-override\fR=\fIFILE\fR
-File containing overrides for CA and KRA installation.
+File containing overrides for CA and KRA installation (see \fBipa\-ca\-install\fR(1)). A replica uses the shared keys of the topology; only \fBpki_default_ocsp_uri\fR changes its CA configuration.
 .TP
 \fB\-\-skip\-schema\-check\fR
 Skip check for updated CA DS schema on the remote master
@@ -309,6 +312,10 @@ rule to allow access to anyone to this rule on IPA masters.
 As '\fBsystem\-auth\fR' PAM service is not used directly by any other
 application, it is safe to use it for trusted domain users via compatibility
 path.
+.SH "MIXED TOPOLOGIES"
+While the topology contains CA servers of IPA 4.x (Dogtag), the CA and KRA of a new replica (\fB\-\-setup\-ca\fR, \fB\-\-setup\-kra\fR) stay \fBhidden\fR: 4.x servers do not route certificate or vault requests to them and the ipa\-ca DNS records do not list them. The installer prints the command that makes them visible after validation, \fBipa server\-state\fR \fIFQDN\fR \fB\-\-state=enabled\fR. From then on, never run ipa\-ca\-install or ipa\-kra\-install on a 4.x server again.
+
+A CA replica stores certificate dates in the time zone of the existing certificate records. When it differs from the time zone of this host, the installation stops; set the time zone of the host, or run the installation with the environment variable \fBIPA_NG_DOGTAG_TIMEZONE\fR set to the IANA name of that zone.
 .SH "EXIT STATUS"
 0 if the command was successful
 

@@ -879,6 +879,19 @@ class test_service(Declarative):
         ),
 
         dict(
+            desc=('Delete the current host (master?) %s ipa-ca service,'
+                  ' should be caught' % api.env.host),
+            command=('service_del', ['ipa-ca/%s' % api.env.host], {}),
+            expected=errors.ValidationError(
+                name='principal',
+                error='ipa-ca/%s@%s is required by the IPA master' % (
+                    api.env.host,
+                    api.env.realm
+                )
+            ),
+        ),
+
+        dict(
             desc=('Delete the current host (master?) %s ipa-dnskeysyncd'
                   ' service, should be caught' % api.env.host),
             command=('service_del', ['ipa-dnskeysyncd/%s' % api.env.host], {}),

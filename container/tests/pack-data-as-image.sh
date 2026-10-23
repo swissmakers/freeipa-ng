@@ -57,5 +57,5 @@ rm -f $SUM.tar $CSUM.json manifest.json
 echo "$CSUM" > "$2.image"
 
 TMPDIR=/tmp podman load -i "$2.tar.gz"
-podman tag $( cat $2.image ) quay.io/freeipa/freeipa-server:$2
+podman tag "$( cat "$2.image" )" "quay.io/freeipa/freeipa-server:$2"
 

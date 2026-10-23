@@ -19,6 +19,8 @@ SUBDIRS =			\
         oddjob			\
 	$(NULL)
 
+# /etc/ipa/ca, /var/lib/ipa/ca and /var/log/ipa-ca belong to the native CA;
+# their owners (root:ipaca, ipaca:ipaca) are set by the package
 install-exec-local:
 	$(INSTALL) -d -m 700 $(DESTDIR)$(IPA_SYSCONF_DIR)/custodia
 	$(INSTALL) -d -m 700 $(DESTDIR)$(localstatedir)/lib/ipa/backup
@@ -29,8 +31,16 @@ install-exec-local:
 	$(INSTALL) -d -m 755 $(DESTDIR)$(localstatedir)/lib/ipa/certs
 	$(INSTALL) -d -m 700 $(DESTDIR)$(localstatedir)/lib/ipa/private
 	$(INSTALL) -d -m 700 $(DESTDIR)$(localstatedir)/lib/ipa/passwds
+	$(INSTALL) -d -m 700 $(DESTDIR)$(localstatedir)/lib/ipa/ng-migration
+	$(INSTALL) -d -m 750 $(DESTDIR)$(IPA_SYSCONF_DIR)/ca
+	$(INSTALL) -d -m 750 $(DESTDIR)$(localstatedir)/lib/ipa/ca
+	$(INSTALL) -d -m 750 $(DESTDIR)$(localstatedir)/log/ipa-ca
 
 uninstall-local:
+	-rmdir $(DESTDIR)$(localstatedir)/log/ipa-ca
+	-rmdir $(DESTDIR)$(localstatedir)/lib/ipa/ca
+	-rmdir $(DESTDIR)$(IPA_SYSCONF_DIR)/ca
+	-rmdir $(DESTDIR)$(localstatedir)/lib/ipa/ng-migration
 	-rmdir $(DESTDIR)$(localstatedir)/lib/ipa/sysrestore
 	-rmdir $(DESTDIR)$(localstatedir)/lib/ipa/sysupgrade
 	-rmdir $(DESTDIR)$(localstatedir)/lib/ipa/certs

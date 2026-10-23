@@ -63,6 +63,7 @@ import os
 import time
 
 from ipalib import Backend, api, x509
+from ipalib.constants import RA_PLUGINS
 from ipapython.dn import DN
 from ipapython import dogtag
 from ipaserver.masters import find_providing_server
@@ -72,9 +73,6 @@ from ipaserver.ca import constants as ca_constants
 from ipaserver.ca import errors as ca_errors
 
 logger = logging.getLogger(__name__)
-
-#: ``ra_plugin`` values that select this module
-RA_PLUGINS = ('dogtag', 'ipaca')
 
 # ---------------------------------------------------------------------------
 
@@ -811,8 +809,8 @@ class ra(rabase.rabase, APIClient):
                      when the CRL has been generated
         """
         logger.debug('%s.updateCRL()', type(self).__name__)
-        # The servlet is reachable on 8443 of a Dogtag peer only; callers
-        # set override_port (cainstance.py); ng serves it on 443.
+        # Dogtag peer: a Dogtag server answers on 8443 only (the caller
+        # sets override_port); the native CA serves the servlet on 443.
         client = ca_client.DogtagClient(
             self.ca_host, port=self.override_port or 443,
             ca_bundle=self.ca_cert,
@@ -1117,10 +1115,19 @@ class ra_securitydomain(APIClient):
     def delete_domain(self, hostname, type):
         """
         Delete a security domain
+
+        A host without an entry for *type* (a server without KRA, or one
+        removed before) is not an error.
         """
         try:
             self.client.remove_security_domain_host(
                 type.lower(), hostname, 443)
+        except ca_errors.PKIException as e:
+            if not (isinstance(e, ca_errors.ResourceNotFoundException) or
+                    e.code == 404):
+                raise ca_client.ipa_error(e, 'delete_domain') from None
+            logger.debug('%s %s is not in the security domain', type,
+                         hostname)
         except ca_errors.CAError as e:
             # server_del turns this into a ServerRemovalWarning; the message
             # is the requests.HTTPError text 4.13.4 showed

@@ -1,0 +1,20 @@
+#!/usr/bin/python3
+#
+# Copyright (C) 2026  FreeIPA Contributors see COPYING for license
+#
+"""certmonger pre-save command of the IPA CA system certificates.
+
+Takes the renewal lock that renew_ca_cert releases. The native CA keeps
+running while certmonger saves the renewed certificate; renew_ca_cert
+makes it reload its token. The Dogtag-era name stop_pkicad is a symbolic
+link to this script. See ipaserver.install.ca_renewal.
+"""
+
+import syslog
+import traceback
+
+try:
+    from ipaserver.install import ca_renewal
+    ca_renewal.stop_ca_main()
+except Exception:
+    syslog.syslog(syslog.LOG_ERR, traceback.format_exc())

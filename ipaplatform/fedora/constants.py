@@ -26,9 +26,8 @@ __all__ = ("constants", "User", "Group")
 
 
 class FedoraConstantsNamespace(RedHatConstantsNamespace):
-    # Fedora allows installation of Python 2 and 3 mod_wsgi, but the modules
-    # can't coexist. For Apache to load correct module.
-    MOD_WSGI_PYTHON2 = "modules/mod_wsgi.so"
+    # Fedora ships the Python 3 mod_wsgi as mod_wsgi_python3.so; IPA loads
+    # it explicitly (02-ipa-wsgi.conf).
     MOD_WSGI_PYTHON3 = "modules/mod_wsgi_python3.so"
 
     if HAS_NFS_CONF:

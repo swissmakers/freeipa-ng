@@ -17,13 +17,13 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from __future__ import absolute_import
-
 import logging
 
+from ipaserver import masters
 from ipaserver.install import cainstance
 from ipalib import errors
 from ipalib import Updater
+from ipalib.constants import RENEWAL_CA_NAME
 from ipalib.install import certmonger
 from ipalib.plugable import Registry
 from ipaplatform.paths import paths
@@ -33,10 +33,15 @@ logger = logging.getLogger(__name__)
 
 register = Registry()
 
+
 @register()
 class update_ca_renewal_master(Updater):
     """
     Set CA renewal master in LDAP.
+
+    Without a ``caRenewalMaster`` flag in the topology, this server takes
+    the role when it is the CRL generation master (``crlGenerationMaster``,
+    D-INT-9) and its RA certificate request does not say otherwise.
     """
 
     def execute(self, **options):
@@ -93,23 +98,20 @@ class update_ca_renewal_master(Updater):
                 return False, []
             ca_name = ca_name.strip()
 
-            if ca_name == 'dogtag-ipa-renew-agent':
-                pass
-            elif ca_name == 'dogtag-ipa-retrieve-agent-submit':
+            if ca_name == RENEWAL_CA_NAME:
+                # every CA server tracks the RA certificate with the
+                # renewal agent; the request does not name the master
                 return False, []
-            elif ca_name == 'dogtag-ipa-ca-renew-agent':
-                return False, []
-            else:
-                logger.warning(
-                    "certmonger request for RA cert has unknown ca_name '%s', "
-                    "assuming local CA is not a renewal master", ca_name)
-                return False, []
-        else:
-            logger.debug("certmonger request for RA cert not found")
+            logger.warning(
+                "certmonger request for RA cert has unknown ca_name '%s', "
+                "assuming local CA is not a renewal master", ca_name)
+            return False, []
 
-            if not ca.is_crlgen_enabled():
-                # CA is not a renewal master
-                return False, []
+        logger.debug("certmonger request for RA cert not found")
+        if not masters.is_crl_generation_master(self.api.env.host,
+                                                api=self.api):
+            # CA is not a renewal master
+            return False, []
 
         update = {
                 'dn': dn,

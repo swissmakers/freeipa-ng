@@ -13,7 +13,7 @@ import logging
 from ipalib import x509
 from ipaplatform.paths import paths
 from ipapython.ipaldap import realm_to_serverid
-from ipatests.pytest_ipa.integration import tasks
+from ipatests.pytest_ipa.integration import ca_backend, tasks
 from ipatests.test_integration.base import IntegrationTest
 from ipatests.test_integration.test_caless import CALessBase, ipa_certs_cleanup
 from ipatests.test_integration.test_cert import get_certmonger_fs_id
@@ -94,6 +94,130 @@ def get_cert_expiry(host, nssdb_path, cert_nick):
     return cert.not_valid_after_utc
 
 
+def tracked_cert_count(host, kra=False):
+    """Number of certmonger requests of a CA server: the system
+    certificates of the CA token plus RA, HTTP, LDAP and KDC."""
+    return ca_backend.get_ca_backend(host).tracked_request_count(kra=kra)
+
+
+def expired_cert_count(host, kra=False):
+    """Requests that turn CA_UNREACHABLE after the date moved by three
+    years: all but the (20 years valid) CA signing certificate."""
+    return tracked_cert_count(host, kra=kra) - 1
+
+
+def cert_file_expiry(host, path):
+    """notAfter of a PEM certificate file on *host*."""
+    cert = x509.load_pem_x509_certificate(host.get_file_contents(path))
+    return cert.not_valid_after_utc
+
+
+def replica_followed_cert(replica):
+    """``(expiry function, request lookup)`` of the certificate that shows
+    that ipa-cert-fix on a replica renewed what it had to.
+
+    Dogtag replicas have their own HTTPS certificate (Server-Cert
+    cert-pki-ca) that only ipa-cert-fix on the replica renews. The native
+    CA has no per-server CA certificate (D-CA-10); the replica follows
+    the shared RA agent certificate renewed on the renewal master.
+    """
+    backend = ca_backend.get_ca_backend(replica)
+    if backend.native:
+        return (lambda: cert_file_expiry(replica, paths.RA_AGENT_PEM),
+                ['getcert', 'list', '-f', paths.RA_AGENT_PEM])
+    return (lambda: get_cert_expiry(replica, backend.token_dir,
+                                    ca_backend.SERVER_CERT_NICKNAME),
+            ['getcert', 'list', '-d', backend.token_dir,
+             '-n', ca_backend.SERVER_CERT_NICKNAME])
+
+
+def check_replica_cert_fix(master, replica):
+    """Renew the expired certificates of *replica* after ipa-cert-fix
+    repaired *master* (the renewal master)."""
+    expiry, lookup = replica_followed_cert(replica)
+    backend = ca_backend.get_ca_backend(replica)
+    if not backend.native:
+        # 'Server-Cert cert-pki-ca' cert will be in CA_UNREACHABLE state
+        cmd = replica.run_command(lookup)
+        req_id = get_certmonger_fs_id(cmd.stdout_text)
+        tasks.wait_for_certmonger_status(
+            replica, ('CA_UNREACHABLE'), req_id, timeout=600
+        )
+    # get initial expiry date to compare later with renewed cert
+    initial_expiry = expiry()
+
+    # check that HTTP,LDAP,PKINIT are renewed and in MONITORING state
+    instance = realm_to_serverid(master.domain.realm)
+    dirsrv_cert = paths.ETC_DIRSRV_SLAPD_INSTANCE_TEMPLATE % instance
+    for cert in (paths.KDC_CERT, paths.HTTPD_CERT_FILE):
+        cmd = replica.run_command(
+            ['getcert', 'list', '-f', cert]
+        )
+        req_id = get_certmonger_fs_id(cmd.stdout_text)
+        tasks.wait_for_certmonger_status(
+            replica, ('MONITORING'), req_id, timeout=600
+        )
+
+    cmd = replica.run_command(
+        ['getcert', 'list', '-d', dirsrv_cert]
+    )
+    req_id = get_certmonger_fs_id(cmd.stdout_text)
+    tasks.wait_for_certmonger_status(
+        replica, ('MONITORING'), req_id, timeout=600
+    )
+
+    # check if replication working fine
+    testuser = 'testuser1'
+    password = 'Secret@123'
+    stdin = (f"{master.config.admin_password}\n"
+             f"{master.config.admin_password}\n"
+             f"{master.config.admin_password}\n")
+    master.run_command(['kinit', 'admin'], stdin_text=stdin)
+    tasks.user_add(master, testuser, password=password)
+    replica.run_command(['kinit', 'admin'], stdin_text=stdin)
+    replica.run_command(['ipa', 'user-show', testuser])
+
+    # renew shared certificates by resubmitting to certmonger
+    cmd = replica.run_command(
+        ['getcert', 'list', '-f', paths.RA_AGENT_PEM]
+    )
+    req_id = get_certmonger_fs_id(cmd.stdout_text)
+    if needs_resubmit(replica, req_id):
+        replica.run_command(
+            ['getcert', 'resubmit', '-i', req_id]
+        )
+        tasks.wait_for_certmonger_status(
+            replica, ('MONITORING'), req_id, timeout=600
+        )
+    for cert_nick in (ca_backend.CA_AUDIT_NICKNAME,
+                      ca_backend.OCSP_SIGNING_NICKNAME,
+                      ca_backend.SUBSYSTEM_NICKNAME):
+        cmd = replica.run_command(
+            ['getcert', 'list',
+             '-d', backend.token_dir,
+             '-n', cert_nick]
+        )
+        req_id = get_certmonger_fs_id(cmd.stdout_text)
+        if needs_resubmit(replica, req_id):
+            replica.run_command(
+                ['getcert', 'resubmit', '-i', req_id]
+            )
+            tasks.wait_for_certmonger_status(
+                replica, ('MONITORING'), req_id, timeout=600
+            )
+
+    replica.run_command(
+        ['ipa-cert-fix', '-v'], stdin_text='yes\n'
+    )
+
+    check_status(replica, tracked_cert_count(replica), "MONITORING")
+
+    # Sometimes certmonger takes time to update the cert status
+    # So check the certificate instead of relying on getcert command
+    renewed_expiry = expiry()
+    assert renewed_expiry > initial_expiry
+
+
 @pytest.fixture
 def expire_cert_critical():
     """
@@ -155,84 +279,26 @@ class TestIpaCertFix(IntegrationTest):
         tasks.uninstall_master(self.master)
         tasks.move_date(self.master, 'start', '-20Years-1day')
 
-    def test_missing_csr(self, expire_cert_critical):
-        """
-        Test that ipa-cert-fix succeeds when CSR is missing from CS.cfg
-
-        Test case for https://codeberg.org/freeipa/freeipa/issues/8618
-        Scenario:
-        - move the date so that ServerCert cert-pki-ca is expired
-        - remove the ca.sslserver.certreq directive from CS.cfg
-        - call getcert resubmit in order to create the CSR in certmonger file
-        - use ipa-cert-fix, no issue should be seen
-        """
-        expire_cert_critical(self.master)
-        # pki must be stopped in order to edit CS.cfg
-        self.master.run_command(['ipactl', 'stop'])
-        self.master.run_command(['sed', '-i', r'/ca\.sslserver\.certreq=/d',
-                                 paths.CA_CS_CFG_PATH])
-        # dirsrv needs to be up in order to run ipa-cert-fix
-        self.master.run_command(['ipactl', 'start',
-                                 '--ignore-service-failures'])
-
-        # It's the call to getcert resubmit that creates the CSR in certmonger.
-        # In normal operations it would be launched automatically when the
-        # expiration date is near but in the test we force the CSR creation.
-        self.master.run_command(['getcert', 'resubmit',
-                                 '-n', 'Server-Cert cert-pki-ca',
-                                 '-d', paths.PKI_TOMCAT_ALIAS_DIR])
-        # Wait a few secs
-        time.sleep(3)
-
-        # Now the real test, call ipa-cert-fix and ensure it doesn't
-        # complain about missing sslserver.crt
-        result = self.master.run_command(['ipa-cert-fix', '-v'],
-                                         stdin_text='yes\n',
-                                         raiseonerr=False)
-        msg = ("No such file or directory: "
-               "'/etc/pki/pki-tomcat/certs/sslserver.crt'")
-        assert msg not in result.stderr_text
-
-        # Because of BZ 1897120, pki-cert-fix fails on pki-core 10.10.0
-        # https://bugzilla.redhat.com/show_bug.cgi?id=1897120
-        if (tasks.get_pki_version(self.master)
-           != tasks.parse_version('10.10.0')):
-            assert result.returncode == 0
-
-            # get the number of certs track by certmonger
-            cmd = self.master.run_command(['getcert', 'list'])
-            certs = cmd.stdout_text.count('Request ID')
-            timeout = 600
-            renewed = 0
-            start = time.time()
-            # wait up to 10 min for all certs to renew
-            while time.time() - start < timeout:
-                cmd = self.master.run_command(['getcert', 'list'])
-                renewed = cmd.stdout_text.count('status: MONITORING')
-                if renewed == certs:
-                    break
-                time.sleep(100)
-            else:
-                # timeout
-                raise AssertionError('Timeout: Failed to renew all the certs')
-
     def test_renew_expired_cert_on_master(self, expire_cert_critical):
         """Test if ipa-cert-fix renews expired certs
 
         Test moves system date to expire certs. Then calls ipa-cert-fix
         to renew them. This certs include subsystem, audit-signing,
-        OCSP signing, Dogtag HTTPS, IPA RA agent, LDAP and KDC certs.
+        OCSP signing, IPA RA agent, LDAP and KDC certs (and the Dogtag
+        HTTPS certificate on 4.x servers).
 
         related: https://codeberg.org/freeipa/freeipa/issues/7885
         """
         expire_cert_critical(self.master)
 
         # wait for cert expiry
-        check_status(self.master, 8, "CA_UNREACHABLE")
+        check_status(self.master, expired_cert_count(self.master),
+                     "CA_UNREACHABLE")
 
         self.master.run_command(['ipa-cert-fix', '-v'], stdin_text='yes\n')
 
-        check_status(self.master, 9, "MONITORING")
+        check_status(self.master, tracked_cert_count(self.master),
+                     "MONITORING")
 
         # second iteration of ipa-cert-fix
         result = self.master.run_command(
@@ -240,7 +306,8 @@ class TestIpaCertFix(IntegrationTest):
             stdin_text='yes\n'
         )
         assert "Nothing to do" in result.stdout_text
-        check_status(self.master, 9, "MONITORING")
+        check_status(self.master, tracked_cert_count(self.master),
+                     "MONITORING")
 
     def test_ipa_cert_fix_non_ipa(self):
         """Test ipa-cert-fix doesn't work on non ipa system
@@ -253,54 +320,6 @@ class TestIpaCertFix(IntegrationTest):
                                          stdin_text='yes\n',
                                          raiseonerr=False)
         assert result.returncode == 2
-
-    def test_missing_startup(self, expire_cert_critical):
-        """
-        Test ipa-cert-fix fails/warns when startup directive is missing
-
-        This test checks that if 'selftests.container.order.startup' directive
-        is missing from CS.cfg, ipa-cert-fix fails and throw proper error
-        message. It also checks that underlying command 'pki-server cert-fix'
-        should fail to renew the cert.
-
-        related: https://codeberg.org/freeipa/freeipa/issues/8721
-
-        With https://github.com/dogtagpki/pki/pull/3466, it changed to display
-        a warning than failing.
-
-        This test also checks that if 'selftests.container.order.startup'
-        directive is missing from CS.cfg, ipa-cert-fix dsplay proper warning
-        (depending on pki version)
-
-        related: https://codeberg.org/freeipa/freeipa/issues/8890
-        """
-        expire_cert_critical(self.master)
-        # pki must be stopped in order to edit CS.cfg
-        self.master.run_command(['ipactl', 'stop'])
-        self.master.run_command([
-            'sed', '-i', r'/selftests\.container\.order\.startup/d',
-            paths.CA_CS_CFG_PATH
-        ])
-        # dirsrv needs to be up in order to run ipa-cert-fix
-        self.master.run_command(['ipactl', 'start',
-                                 '--ignore-service-failures'])
-
-        result = self.master.run_command(['ipa-cert-fix', '-v'],
-                                         stdin_text='yes\n',
-                                         raiseonerr=False)
-
-        err_msg1 = "ERROR: 'selftests.container.order.startup'"
-        # check that pki-server cert-fix command fails
-        err_msg2 = ("ERROR: CalledProcessError(Command "
-                    "['pki-server', 'cert-fix'")
-        warn_msg = "WARNING: No selftests configured in"
-
-        if (tasks.get_pki_version(self.master)
-           < tasks.parse_version('10.11.0')):
-            assert (err_msg1 in result.stderr_text
-                    and err_msg2 in result.stderr_text)
-        else:
-            assert warn_msg in result.stderr_text
 
     def test_expired_CA_cert(self, expire_ca_cert):
         """Test to check ipa-cert-fix when CA certificate is expired
@@ -388,11 +407,13 @@ class TestCertFixKRA(IntegrationTest):
         expire_cert_critical(self.master, setup_kra=True)
 
         # check if all subsystem cert expired
-        check_status(self.master, 11, "CA_UNREACHABLE")
+        check_status(self.master, expired_cert_count(self.master, kra=True),
+                     "CA_UNREACHABLE")
 
         self.master.run_command(['ipa-cert-fix', '-v'], stdin_text='yes\n')
 
-        check_status(self.master, 12, "MONITORING")
+        check_status(self.master, tracked_cert_count(self.master, kra=True),
+                     "MONITORING")
 
 
 class TestCertFixReplica(IntegrationTest):
@@ -451,101 +472,13 @@ class TestCertFixReplica(IntegrationTest):
         related: https://codeberg.org/freeipa/freeipa/issues/7885
         """
         # wait for cert expiry
-        check_status(self.master, 8, "CA_UNREACHABLE")
+        check_status(self.master, expired_cert_count(self.master),
+                     "CA_UNREACHABLE")
 
         self.master.run_command(['ipa-cert-fix', '-v'], stdin_text='yes\n')
 
-        check_status(self.master, 9, "MONITORING")
+        check_status(self.master, tracked_cert_count(self.master),
+                     "MONITORING")
 
         # replica operations
-        # 'Server-Cert cert-pki-ca' cert will be in CA_UNREACHABLE state
-        cmd = self.replicas[0].run_command(
-            ['getcert', 'list',
-             '-d', paths.PKI_TOMCAT_ALIAS_DIR,
-             '-n', 'Server-Cert cert-pki-ca']
-        )
-        req_id = get_certmonger_fs_id(cmd.stdout_text)
-        tasks.wait_for_certmonger_status(
-            self.replicas[0], ('CA_UNREACHABLE'), req_id, timeout=600
-        )
-        # get initial expiry date to compare later with renewed cert
-        initial_expiry = get_cert_expiry(
-            self.replicas[0],
-            paths.PKI_TOMCAT_ALIAS_DIR,
-            'Server-Cert cert-pki-ca'
-        )
-
-        # check that HTTP,LDAP,PKINIT are renewed and in MONITORING state
-        instance = realm_to_serverid(self.master.domain.realm)
-        dirsrv_cert = paths.ETC_DIRSRV_SLAPD_INSTANCE_TEMPLATE % instance
-        for cert in (paths.KDC_CERT, paths.HTTPD_CERT_FILE):
-            cmd = self.replicas[0].run_command(
-                ['getcert', 'list', '-f', cert]
-            )
-            req_id = get_certmonger_fs_id(cmd.stdout_text)
-            tasks.wait_for_certmonger_status(
-                self.replicas[0], ('MONITORING'), req_id, timeout=600
-            )
-
-        cmd = self.replicas[0].run_command(
-            ['getcert', 'list', '-d', dirsrv_cert]
-        )
-        req_id = get_certmonger_fs_id(cmd.stdout_text)
-        tasks.wait_for_certmonger_status(
-            self.replicas[0], ('MONITORING'), req_id, timeout=600
-        )
-
-        # check if replication working fine
-        testuser = 'testuser1'
-        password = 'Secret@123'
-        stdin = (f"{self.master.config.admin_password}\n"
-                 f"{self.master.config.admin_password}\n"
-                 f"{self.master.config.admin_password}\n")
-        self.master.run_command(['kinit', 'admin'], stdin_text=stdin)
-        tasks.user_add(self.master, testuser, password=password)
-        self.replicas[0].run_command(['kinit', 'admin'], stdin_text=stdin)
-        self.replicas[0].run_command(['ipa', 'user-show', testuser])
-
-        # renew shared certificates by resubmitting to certmonger
-        cmd = self.replicas[0].run_command(
-            ['getcert', 'list', '-f', paths.RA_AGENT_PEM]
-        )
-        req_id = get_certmonger_fs_id(cmd.stdout_text)
-        if needs_resubmit(self.replicas[0], req_id):
-            self.replicas[0].run_command(
-                ['getcert', 'resubmit', '-i', req_id]
-            )
-            tasks.wait_for_certmonger_status(
-                self.replicas[0], ('MONITORING'), req_id, timeout=600
-            )
-        for cert_nick in ('auditSigningCert cert-pki-ca',
-                          'ocspSigningCert cert-pki-ca',
-                          'subsystemCert cert-pki-ca'):
-            cmd = self.replicas[0].run_command(
-                ['getcert', 'list',
-                 '-d', paths.PKI_TOMCAT_ALIAS_DIR,
-                 '-n', cert_nick]
-            )
-            req_id = get_certmonger_fs_id(cmd.stdout_text)
-            if needs_resubmit(self.replicas[0], req_id):
-                self.replicas[0].run_command(
-                    ['getcert', 'resubmit', '-i', req_id]
-                )
-                tasks.wait_for_certmonger_status(
-                    self.replicas[0], ('MONITORING'), req_id, timeout=600
-                )
-
-        self.replicas[0].run_command(
-            ['ipa-cert-fix', '-v'], stdin_text='yes\n'
-        )
-
-        check_status(self.replicas[0], 9, "MONITORING")
-
-        # Sometimes certmonger takes time to update the cert status
-        # So check in nssdb instead of relying on getcert command
-        renewed_expiry = get_cert_expiry(
-            self.replicas[0],
-            paths.PKI_TOMCAT_ALIAS_DIR,
-            'Server-Cert cert-pki-ca'
-        )
-        assert renewed_expiry > initial_expiry
+        check_replica_cert_fix(self.master, self.replicas[0])

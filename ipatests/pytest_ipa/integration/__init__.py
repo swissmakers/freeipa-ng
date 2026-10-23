@@ -37,7 +37,7 @@ from ipaplatform.constants import constants
 from . import fips
 from .config import Config
 from .env_config import get_global_config
-from . import tasks
+from . import ca_backend, tasks
 
 logger = logging.getLogger(__name__)
 
@@ -74,14 +74,8 @@ CLASS_LOGFILES = [
     paths.KRB5KDC_LOG,
     # httpd logs
     paths.VAR_LOG_HTTPD_DIR,
-    # dogtag logs
-    paths.VAR_LOG_PKI_DIR,
-    # dogtag conf
-    paths.PKI_TOMCAT_SERVER_XML,
-    paths.PKI_TOMCAT + "/ca/CS.cfg",
-    paths.PKI_TOMCAT + "/kra/CS.cfg",
-    paths.PKI_TOMCAT_ALIAS_DIR,
-    paths.PKI_TOMCAT_ALIAS_PWDFILE_TXT,
+    # CA logs and configuration: native CA, and Dogtag of 4.x peers
+    *ca_backend.all_log_files(),
     # selinux logs
     paths.VAR_LOG_AUDIT,
     # sssd

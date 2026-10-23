@@ -2,7 +2,7 @@
 #
 AUTOMAKE_OPTIONS = 1.7
 
-SUBDIRS = systemd tmpfilesd sysusersd
+SUBDIRS = systemd tmpfilesd sysusersd logrotate
 
 dist_sysconfenv_DATA = 		\
 	ipa-dnskeysyncd		\

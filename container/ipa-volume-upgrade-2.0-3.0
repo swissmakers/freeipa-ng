@@ -1,0 +1,69 @@
+#!/bin/bash
+#
+# Copyright (C) 2026  FreeIPA Contributors see COPYING for license
+#
+# Migrates a /data volume from layout 2.0 (freeipa-container images of
+# FreeIPA 4.x) to 3.0 (freeipa-ng). init-data runs it before systemd
+# starts, so it works offline: it only creates the directories of the
+# native CA with their owner (ipaca, static uid/gid 290). The conversion
+# of a Dogtag CA on the volume runs later, inside ipa-server-upgrade, and
+# leaves the Dogtag files where they are (doc/ng/migration.md).
+#
+# There is no 3.0 -> 2.0 migration: the images of FreeIPA 4.x refuse a
+# 3.0 volume (exit code 2). Going back means restoring the snapshot of
+# /data taken before the upgrade.
+
+set -e
+
+DATA=${NG_DATA:-/data}
+CA_USER=ipaca
+CA_UID=290
+
+if ! uid=$( id -u "$CA_USER" 2> /dev/null ) || ! gid=$( id -g "$CA_USER" ) ; then
+	echo "The image has no $CA_USER account." >&2
+	exit 1
+fi
+if [ "$uid" != "$CA_UID" ] || [ "$gid" != "$CA_UID" ] ; then
+	echo "The $CA_USER account of the image is $uid:$gid, expected $CA_UID:$CA_UID." >&2
+	exit 1
+fi
+
+if ! [ -d "$DATA" ] ; then
+	echo "No $DATA volume." >&2
+	exit 1
+fi
+
+# make_dir PATH MODE OWNER GROUP: create DATA/PATH; an existing directory
+# keeps its owner and mode
+make_dir () {
+	local path=$DATA$1
+	if [ -d "$path" ] ; then
+		return 0
+	fi
+	if [ -e "$path" ] || [ -L "$path" ] ; then
+		echo "$path exists and is not a directory." >&2
+		return 1
+	fi
+	mkdir -p "$(dirname "$path")"
+	mkdir -m "$2" "$path"
+	chown "$3:$4" "$path"
+	echo "Created $path ($3:$4 $2)."
+}
+
+# Files owned by uid 290 on a 2.0 volume would belong to someone else.
+foreign=$( find "$DATA" -xdev \( -uid "$CA_UID" -o -gid "$CA_UID" \) -print -quit 2> /dev/null || : )
+if [ -n "$foreign" ]; then
+	echo "Warning: $foreign is owned by uid or gid $CA_UID, which is the $CA_USER account in this image." >&2
+fi
+
+make_dir /etc/ipa/ca 0750 root "$CA_USER"
+make_dir /var/lib/ipa/ca 0750 "$CA_USER" "$CA_USER"
+make_dir /var/log/ipa-ca 0750 "$CA_USER" "$CA_USER"
+
+if [ -f "$DATA/var/lib/pki/pki-tomcat/conf/ca/CS.cfg" ] || [ -f "$DATA/etc/pki/pki-tomcat/ca/CS.cfg" ] ; then
+	echo "This volume has a Dogtag CA: ipa-server-upgrade converts it to the native CA."
+	echo "The Dogtag files stay on the volume, a copy goes to /var/lib/ipa/ng-migration/."
+	echo "Rolling back means restoring the snapshot of /data taken before this upgrade."
+fi
+
+exit 0

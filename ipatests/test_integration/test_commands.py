@@ -5,6 +5,7 @@
 """
 
 import base64
+import json
 import re
 import os
 import logging
@@ -33,7 +34,7 @@ from ipapython.certdb import get_ca_nickname
 
 from ipatests.test_integration.base import IntegrationTest
 
-from ipatests.pytest_ipa.integration import tasks
+from ipatests.pytest_ipa.integration import ca_backend, tasks
 from ipaplatform.tasks import tasks as platform_tasks
 from ipatests.create_external_ca import ExternalCA
 from ipatests.test_ipalib.test_x509 import good_pkcs7, badcert
@@ -1579,28 +1580,28 @@ class TestIPACommand(IntegrationTest):
         serverid = realm_to_serverid(self.master.domain.realm)
         return ("dirsrv@%s.service" % serverid)
 
-    def test_pkispawn_log_is_present(self):
+    def test_ca_audit_log_is_present(self):
         """
-        This testcase checks if pkispawn logged properly.
+        This testcase checks that the CA logged its installation and
+        operation: the signed audit log has records and verifies.
         It is a candidate from being moved out of test_commands.
         """
+        backend = ca_backend.get_ca_backend(self.master)
+        if not backend.native:
+            pytest.skip("Dogtag audit logs are not checked here")
+        audit_log = self.master.get_file_contents(
+            paths.IPA_CA_AUDIT_LOG, encoding='utf-8'
+        )
+        records = [json.loads(line) for line in audit_log.splitlines()
+                   if line.strip()]
+        assert records
+        events = {record['event'] for record in records}
+        assert 'AUDIT_LOG_STARTUP' in events
         result = self.master.run_command(
-            ["ls", "/var/log/pki/"]
-        )
-        pkispawnlogfile = None
-        for file in result.stdout_text.splitlines():
-            if file.startswith("pki-ca-spawn"):
-                pkispawnlogfile = file
-                break
-        assert pkispawnlogfile is not None
-        pkispawnlogfile = os.path.sep.join(("/var/log/pki", pkispawnlogfile))
-        pkispawnlog = self.master.get_file_contents(
-            pkispawnlogfile, encoding='utf-8'
-        )
-        # Totally arbitrary. pkispawn debug logs tend to be > 10KiB.
-        assert len(pkispawnlog) > 1024
-        assert "DEBUG" in pkispawnlog
-        assert "INFO" in pkispawnlog
+            [paths.IPA_CA_TOOL, 'audit-verify', '--json'])
+        report = json.loads(result.stdout_text)
+        assert not report.get('errors')
+        assert not report.get('gseq_gaps')
 
     def test_password_lock_ldap_logs(self):
         """

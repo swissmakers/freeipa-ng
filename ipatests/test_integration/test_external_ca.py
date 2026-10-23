@@ -15,8 +15,6 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from __future__ import absolute_import
-
 import os
 import re
 import time
@@ -26,7 +24,7 @@ from cryptography.hazmat.backends import default_backend
 from cryptography.x509.oid import ObjectIdentifier, NameOID
 from cryptography.hazmat.primitives import hashes, serialization
 
-from ipatests.pytest_ipa.integration import tasks, skip_if_fips
+from ipatests.pytest_ipa.integration import ca_backend, tasks, skip_if_fips
 from ipatests.test_integration.base import IntegrationTest
 from ipalib import x509 as ipa_x509
 from ipaplatform.paths import paths
@@ -38,16 +36,17 @@ from ipatests.create_external_ca import ExternalCA, ISSUER_CN
 IPA_CA = 'ipa_ca.crt'
 ROOT_CA = 'root_ca.crt'
 
-# string to identify PKI restart in the journal
-PKI_START_STR = 'Started pki_tomcatd'
+# string to identify a Dogtag restart in the journal (4.x peers)
+DOGTAG_START_STR = 'Started pki_tomcatd'
 
 
-def check_CA_flag(host, nssdb=paths.PKI_TOMCAT_ALIAS_DIR,
-                  cn=ISSUER_CN):
+def check_CA_flag(host, nssdb=None, cn=ISSUER_CN):
     """
     Check if external CA (by default 'example.test' in our test env) has
-    CA flag in nssdb.
+    CA flag in nssdb (default: the token of the host's CA).
     """
+    if nssdb is None:
+        nssdb = ca_backend.get_ca_backend(host).token_dir
     result = host.run_command(['certutil', '-L', '-d', nssdb])
     text = result.stdout_text
 
@@ -592,11 +591,20 @@ class TestSelfExternalSelf(IntegrationTest):
         assert not bool(result), ('"Traceback" keyword found in the journal.'
                                   'Please check further')
 
-        # Check if pki-tomcatd was started after switching back.
-        result = match_in_journal(self.master, since=switch_time,
-                                  string=PKI_START_STR)
-        assert bool(result), ('pki_tomcatd not started after switching back to'
-                              'self-signed CA')
+        backend = ca_backend.get_ca_backend(self.master)
+        if backend.native:
+            # the native CA reloads the renewed certificate from its token
+            # (token generation bump) instead of restarting
+            host_ca = backend.status()['host_ca']
+            assert host_ca['issuer'] == host_ca['subject']
+            assert host_ca['valid'] and host_ca['key_present']
+            assert backend.is_active()
+        else:
+            # Check if pki-tomcatd was started after switching back.
+            result = match_in_journal(self.master, since=switch_time,
+                                      string=DOGTAG_START_STR)
+            assert bool(result), ('pki_tomcatd not started after switching '
+                                  'back to self-signed CA')
 
         result = self.master.run_command([paths.IPA_CERTUPDATE])
         assert result.returncode == 0
@@ -875,9 +883,10 @@ class TestMultipleExternalCA(IntegrationTest):
         install_server_external_ca_step2(self.master, ipa_ca_fname1,
                                          root_ca_fname1)
 
-        cert_nick = "caSigningCert cert-pki-ca"
+        cert_nick = ca_backend.CA_SIGNING_NICKNAME
         result = self.master.run_command([
-            'certutil', '-L', '-d', paths.PKI_TOMCAT_ALIAS_DIR,
+            'certutil', '-L', '-d',
+            ca_backend.get_ca_backend(self.master).token_dir,
             '-n', cert_nick])
         assert "CN=RootCA1" in result.stdout_text
 
@@ -904,9 +913,10 @@ class TestMultipleExternalCA(IntegrationTest):
                                  '--external-cert-file', ipa_ca_fname2,
                                  '--external-cert-file', root_ca_fname2])
 
-        cert_nick = "caSigningCert cert-pki-ca"
+        cert_nick = ca_backend.CA_SIGNING_NICKNAME
         result = self.master.run_command([
-            'certutil', '-L', '-d', paths.PKI_TOMCAT_ALIAS_DIR,
+            'certutil', '-L', '-d',
+            ca_backend.get_ca_backend(self.master).token_dir,
             '-n', cert_nick])
         assert "CN=RootCA2" in result.stdout_text
 

@@ -108,3 +108,34 @@ class TestDNSSAN(BaseTest):
         assert result.kw.get('profile') == 'caIPAserviceCert'
         assert result.kw.get('ca') == 'IPA'
         assert result.kw.get('key') == '5678'
+
+    @patch('ipapython.certdb.NSSDatabase')
+    @patch('ipalib.install.certmonger.get_request_value')
+    def test_dnssan_nssdb_unreadable(self, mock_value, mock_nssdb):
+        """The error of an unreadable NSS certificate names the request
+           (it used to report the builtin id())"""
+        dbdir = '/etc/dirsrv/slapd-IPA-EXAMPLE'
+        set_requests(add={
+            'nickname': '9999',
+            'cert-database': dbdir,
+            'cert-nickname': 'Server-Cert',
+            'ca-name': 'IPA',
+        })
+        mock_value.side_effect = ['IPA', 'caIPAserviceCert']
+        mock_nssdb.return_value.get_cert.side_effect = RuntimeError(
+            'Failed to get Server-Cert')
+
+        framework = object()
+        registry.initialize(framework, config.Config)
+        f = IPACertDNSSAN(registry)
+        with patch('ipahealthcheck.ipa.certs.get_expected_requests',
+                   Mock(return_value=[{'cert-database': dbdir,
+                                       'cert-nickname': 'Server-Cert',
+                                       'ca-name': 'IPA'}])):
+            self.results = capture_results(f)
+
+        assert len(self.results) == 1
+        result = self.results.results[0]
+        assert result.result == constants.ERROR
+        assert result.kw.get('key') == '9999'
+        assert result.kw.get('msg').format(**result.kw)

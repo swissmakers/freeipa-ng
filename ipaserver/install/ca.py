@@ -4,19 +4,20 @@
 
 """
 CA installer module
-"""
 
-from __future__ import print_function, absolute_import
+The public functions keep their 4.x names and signatures: ipa-server-install,
+ipa-replica-install, ipa-ca-install and ansible-freeipa call them (no
+annotations, no keyword-only parameters). The CA itself is the native
+``ipaserver.ca``, installed by :mod:`ipaserver.install.cainstance`.
+"""
 
 import enum
 import logging
 import os.path
-import tempfile
 
-from ipalib.constants import IPA_CA_CN
+from ipalib.constants import IPA_CA_CN, IPA_CA_NICKNAME
 from ipalib.install import certstore
 from ipalib.install.service import enroll_only, master_install_only, replica_install_only
-from ipaplatform.constants import constants
 from ipaserver.install import sysupgrade
 from ipapython.install import typing
 from ipapython.install.core import group, knob, extend_knob
@@ -32,7 +33,7 @@ from ipalib import api, errors, x509
 from ipapython.dn import DN
 from ipaserver.ca import __version__ as NATIVE_CA_VERSION
 
-from . import conncheck, dogtag, cainstance
+from . import conncheck, dogtag
 
 
 VALID_SUBJECT_BASE_ATTRS = {
@@ -48,6 +49,44 @@ logger = logging.getLogger(__name__)
 
 external_cert_file = None
 external_ca_file = None
+
+#: knobs a caller may leave out (ansible-freeipa builds its own options
+#: object without them, HAT 2.8.1); every entry point sets the default
+_OPTIONAL_KNOBS = (
+    ('ca_key_type', None),
+    ('token_name', None),
+    ('token_library_path', None),
+    ('token_password', None),
+    ('token_password_file', None),
+    ('pki_config_override', None),
+    ('skip_schema_check', False),
+    ('random_serial_numbers', False),
+)
+
+
+def _normalize_options(options):
+    """Give *options* the knobs ansible-freeipa does not set.
+
+    ``setattr`` puts them into ``options.__dict__``, which
+    ``install_check`` (``'setup_ca' in options.__dict__``) and the knob
+    cache of the external CA install read.
+    """
+    for name, default in _OPTIONAL_KNOBS:
+        if hasattr(options, name):
+            continue
+        try:
+            setattr(options, name, default)
+        except AttributeError:
+            # the installer class removed the knob for its mode (a
+            # read-only property, ipalib.install.service, such as the
+            # replica-only skip_schema_check of ipa-server-install); the
+            # code paths of that mode never read it
+            logger.debug("Knob %s is not available here", name)
+
+
+def _knob_value(value):
+    """The string of an enum knob (``CAKeyType``, ``CASigningAlgorithm``)."""
+    return getattr(value, 'value', value)
 
 
 def subject_validator(valid_attrs, value):
@@ -170,10 +209,45 @@ def hsm_version():
     return True, NATIVE_CA_VERSION
 
 
+def _check_hsm_token(token_library, token_name, token_password):
+    """Open *token_library* with the PKCS#11 binding of the native CA,
+    find the token *token_name* and log in with *token_password*.
+
+    :raises ValueError: when the token is missing or the password wrong
+    """
+    from ipaserver.ca import errors as ca_errors
+    from ipaserver.ca.token.module import PKCS11Module
+    try:
+        module = PKCS11Module(token_library)
+        module.initialize()
+    except ca_errors.CAError as e:
+        raise ValueError(
+            "Cannot load the PKCS#11 library '%s': %s" % (token_library, e))
+    try:
+        try:
+            slot = module.find_slot(token_name)
+        except ca_errors.TokenError:
+            raise ValueError(
+                "Token named '%s' was not found. Check permissions"
+                % token_name
+            )
+        session = module.open_session(slot)
+        try:
+            session.login(token_password.encode('utf-8'))
+        except ca_errors.TokenLoginError:
+            raise ValueError('Invalid HSM token password')
+        except ca_errors.CAError as e:
+            raise ValueError("Validating HSM password failed: %s" % e)
+        finally:
+            session.close()
+    finally:
+        module.finalize()
+
+
 def hsm_validator(token_name, token_library, token_password):
     """Do some basic validation of the HSM information provided.
 
-       - The local PKI server supports IPA HSM
+       - The CA supports IPA HSM
        - The token library exists
        - The token name doesn't have a colon or semi-colon in it
        - The token name exists after loading the library
@@ -198,90 +272,24 @@ def hsm_validator(token_name, token_library, token_password):
         raise ValueError(
             "Token library path '%s' does not exist" % token_library
         )
-    pkiuser = constants.PKI_USER
-    pkigroup = constants.PKI_GROUP
-    group_list = os.getgrouplist(pkiuser, pkigroup.gid)
-    with (
-        tempfile.TemporaryDirectory(dir=paths.TMP) as tempnssdir,
-        tempfile.NamedTemporaryFile(mode="w+", dir=paths.TMP) as pwdfile,
-    ):
-        tempnssdb = certdb.NSSDatabase(nssdir=tempnssdir)
-        tempnssdb.create_db(user=str(pkiuser), group=str(pkigroup))
-        # Try adding the token library to the temporary database in
-        # case it isn't already available. Ignore all errors.
-        command = [
-            paths.MODUTIL,
-            '-dbdir', '{}:{}'.format(tempnssdb.dbtype, tempnssdb.secdir),
-            '-nocertdb',
-            '-add', 'test',
-            '-libfile', token_library,
-            '-force',
-        ]
-        # It may fail if p11-kit has already registered the library, that's
-        # ok.
-        ipautil.run(command, stdin='\n', cwd=tempnssdb.secdir,
-                    runas=pkiuser, suplementary_groups=group_list,
-                    raiseonerr=False)
+    _check_hsm_token(token_library, token_name, token_password)
 
-        command = [
-            paths.MODUTIL,
-            '-dbdir', '{}:{}'.format(tempnssdb.dbtype, tempnssdb.secdir),
-            '-list',
-            '-force'
-        ]
-        lines = ipautil.run(
-            command, cwd=tempnssdb.secdir, capture_output=True,
-            runas=pkiuser, suplementary_groups=group_list).output
-        found = False
-        token_line = f'token: {token_name}'
-        for line in lines.split('\n'):
-            if token_line in line.strip():
-                found = True
-                break
-        if not found:
-            raise ValueError(
-                "Token named '%s' was not found. Check permissions"
-                % token_name
-            )
-
-        pwdfile.write(token_password)
-        pwdfile.flush()
-        os.fchown(pwdfile.fileno(), pkiuser.uid, pkigroup.gid)
-        args = [
-            paths.CERTUTIL,
-            "-d", '{}:{}'.format(tempnssdb.dbtype, tempnssdb.secdir),
-            "-K",
-            "-h", token_name,
-            "-f", pwdfile.name,
-        ]
-        result = ipautil.run(args, cwd=tempnssdb.secdir,
-                             runas=pkiuser,
-                             suplementary_groups=group_list,
-                             capture_error=True, raiseonerr=False)
-        if result.returncode != 0 and len(result.error_output):
-            if 'SEC_ERROR_BAD_PASSWORD' in result.error_output:
-                raise ValueError('Invalid HSM token password')
-            else:
-                raise ValueError(
-                    "Validating HSM password failed: %s" % result.error_output
-                )
-        # validate that the appropriate SELinux module is installed
-        # Only warn in case the expected paths don't match.
-        if 'nfast' in token_library:
-            module = 'ipa-nfast'
-        elif 'luna' in token_library:
-            module = 'ipa-luna'
-        else:
-            module = None
-        if module:
-            args = [paths.SEMODULE, "-l"]
-            result = ipautil.run(args, cwd=tempnssdb.secdir,
-                                 capture_output=True, raiseonerr=False)
-            if module not in result.output:
-                logger.info('\nWARNING: The associated SELinux module ,%s, '
-                            'for this HSM was not detected.\nVerify '
-                            'that the appropriate subpackage is installed '
-                            'for this HSM\n', module)
+    # validate that the appropriate SELinux module is installed
+    # Only warn in case the expected paths don't match.
+    if 'nfast' in token_library:
+        module = 'ipa-nfast'
+    elif 'luna' in token_library:
+        module = 'ipa-luna'
+    else:
+        module = None
+    if module:
+        args = [paths.SEMODULE, "-l"]
+        result = ipautil.run(args, capture_output=True, raiseonerr=False)
+        if module not in result.output:
+            logger.info('\nWARNING: The associated SELinux module ,%s, '
+                        'for this HSM was not detected.\nVerify '
+                        'that the appropriate subpackage is installed '
+                        'for this HSM\n', module)
 
 
 def set_subject_base_in_config(subject_base):
@@ -312,7 +320,8 @@ def print_ca_configuration(options):
 
 
 def uninstall_check(options):
-    """IPA needs to be running so pkidestroy can unregister CA"""
+    """IPA needs to be running so the security domain registration and the
+    ACME account of this server can be removed (``server_del``)."""
     ca = cainstance.CAInstance(api.env.realm)
     if not ca.is_installed():
         return
@@ -369,6 +378,8 @@ def uninstall_crl_check(options):
 def install_check(standalone, replica_config, options):
     global external_cert_file
     global external_ca_file
+
+    _normalize_options(options)
 
     realm_name = options.realm_name
     host_name = options.host_name
@@ -445,6 +456,23 @@ def install_check(standalone, replica_config, options):
     if replica_config is not None and not replica_config.setup_ca:
         return
 
+    if (replica_config is not None or not options.external_cert_files) \
+            and os.path.exists(os.path.join(paths.IPA_CA_TOKEN_DIR,
+                                            'cert9.db')):
+        # the CA primitives reuse existing keys: never build a CA on the
+        # token of an old installation
+        raise ScriptError(
+            "The CA key token {} of a previous installation exists. "
+            "Uninstall the previous CA (ipa-server-install --uninstall) "
+            "first.".format(paths.IPA_CA_TOKEN_DIR))
+
+    if options.pki_config_override:
+        try:
+            dogtag.PKIIniLoader.verify_pki_config_override(
+                options.pki_config_override)
+        except ValueError as e:
+            raise ScriptError(str(e))
+
     if replica_config is not None:
         if standalone and api.env.ra_plugin == 'selfsign':
             raise ScriptError('A selfsign CA can not be added')
@@ -460,6 +488,25 @@ def install_check(standalone, replica_config, options):
             logger.info("Skipping CA DS schema check")
 
         return
+
+    ca_key_type = _knob_value(options.ca_key_type)
+    if ca_key_type:
+        try:
+            key_type, _key_size = certs.get_key_type_and_strength(
+                ca_key_type, True)
+        except ValueError as e:
+            raise ScriptError(str(e))
+        if key_type != 'rsa':
+            raise ScriptError(
+                "The IPA CA cannot generate {} keys; use an RSA CA key "
+                "(--ca-key-type rsa)".format(key_type))
+    ca_signing_algorithm = _knob_value(
+        getattr(options, 'ca_signing_algorithm', None))
+    if ca_signing_algorithm and (
+            str(ca_signing_algorithm).startswith('ML-DSA')
+            or ca_signing_algorithm == CASigningAlgorithm.SHA1_WITH_RSA.value):
+        raise ScriptError(
+            "The IPA CA cannot sign with {}".format(ca_signing_algorithm))
 
     if standalone:
         if api.Command.ca_is_enabled()['result']:
@@ -507,24 +554,14 @@ def install_check(standalone, replica_config, options):
                         options.external_ca_type)
                     )
 
-    if not options.external_cert_files:
-        if not cainstance.check_ports():
-            print(
-                "IPA requires ports 8005, 8009, 8080 and 8443 for PKI, but one "
-                "or more are currently in use."
-            )
-            raise ScriptError("Aborting installation")
-
     if standalone:
         dirname = dsinstance.config_dirname(
             ipaldap.realm_to_serverid(realm_name))
-        cadb = certs.CertDB(realm_name, nssdir=paths.PKI_TOMCAT_ALIAS_DIR,
-                            subject_base=options._subject_base)
         dsdb = certs.CertDB(
             realm_name, nssdir=dirname, subject_base=options._subject_base)
 
-        # Check that we can add our CA cert to DS and PKI NSS databases
-        for db in (cadb, dsdb):
+        # Check that we can add our CA cert to the DS NSS database
+        for db in (dsdb,):
             if not db.exists():
                 continue
             for nickname, _trust_flags in db.list_certs():
@@ -543,12 +580,19 @@ def install_check(standalone, replica_config, options):
                         "cannot continue." % (subject, db.secdir))
 
 
-def install(standalone, replica_config, options, custodia):
+def install(standalone, replica_config, options, custodia=None):
     install_step_0(standalone, replica_config, options, custodia=custodia)
     install_step_1(standalone, replica_config, options, custodia=custodia)
 
 
-def install_step_0(standalone, replica_config, options, custodia):
+def install_step_0(standalone, replica_config, options, custodia=None):
+    """Configure the CA (first CA, CA replica or RA key only).
+
+    External CA step 1 (``options.external_ca``) writes the CSR to
+    ``paths.ROOT_IPA_CSR``, prints the next step and raises
+    ``SystemExit(0)``.
+    """
+    _normalize_options(options)
     realm_name = options.realm_name
     dm_password = options.dm_password
     host_name = options.host_name
@@ -557,10 +601,8 @@ def install_step_0(standalone, replica_config, options, custodia):
     external_ca_profile = None
 
     if replica_config is None:
-        ca_signing_algorithm = options.ca_signing_algorithm
-        ca_key_type = options.ca_key_type
-        if ca_key_type is None:
-            ca_key_type = "rsa"
+        ca_signing_algorithm = _knob_value(options.ca_signing_algorithm)
+        ca_key_type = _knob_value(options.ca_key_type)
         if options.external_ca:
             ca_type = options.external_ca_type
             external_ca_profile = options.external_ca_profile
@@ -576,23 +618,12 @@ def install_step_0(standalone, replica_config, options, custodia):
             cert_chain_file = None
         token_name = options.token_name
 
-        pkcs12_info = None
         master_host = None
         master_replication_port = None
-        ra_p12 = None
+        replica = False
         ra_only = False
-        promote = False
     else:
-        _api = api if standalone else options._remote_api
         (token_name, _token_library_path) = lookup_hsm_configuration(api)
-        if not token_name:
-            cafile = os.path.join(replica_config.dir, 'cacert.p12')
-            if replica_config.setup_ca:
-                custodia.get_ca_keys(
-                    cafile,
-                    replica_config.dirman_password)
-        else:
-            cafile = None
 
         ca_key_type = None
         ca_signing_algorithm = None
@@ -601,12 +632,10 @@ def install_step_0(standalone, replica_config, options, custodia):
         cert_file = None
         cert_chain_file = None
 
-        pkcs12_info = (cafile,)
         master_host = replica_config.ca_host_name
         master_replication_port = replica_config.ca_ds_port
-        ra_p12 = os.path.join(replica_config.dir, 'ra.p12')
+        replica = True
         ra_only = not replica_config.setup_ca
-        promote = True
 
     # if upgrading from CA-less to CA-ful, need to rewrite
     # certmap.conf and subject_base configuration
@@ -616,15 +645,11 @@ def install_step_0(standalone, replica_config, options, custodia):
         'certmap.conf', 'subject_base', str(subject_base))
     dsinstance.write_certmap_conf(realm_name, ca_subject)
 
-    # use secure ldaps when installing a replica or upgrading to CA-ful
-    # In both cases, 389-DS is already configured to have a trusted cert.
-    use_ldaps = standalone or replica_config is not None
-
     ca = cainstance.CAInstance(
         realm=realm_name, host_name=host_name, custodia=custodia
     )
     ca.configure_instance(
-        host_name, dm_password, dm_password,
+        host_name, dm_password,
         subject_base=subject_base,
         ca_subject=ca_subject,
         ca_signing_algorithm=ca_signing_algorithm,
@@ -634,13 +659,11 @@ def install_step_0(standalone, replica_config, options, custodia):
         csr_file=csr_file,
         cert_file=cert_file,
         cert_chain_file=cert_chain_file,
-        pkcs12_info=pkcs12_info,
         master_host=master_host,
         master_replication_port=master_replication_port,
-        ra_p12=ra_p12,
+        replica=replica,
         ra_only=ra_only,
-        promote=promote,
-        use_ldaps=use_ldaps,
+        standalone=standalone,
         pki_config_override=options.pki_config_override,
         random_serial_numbers=options._random_serial_numbers,
         token_name=token_name,
@@ -649,7 +672,10 @@ def install_step_0(standalone, replica_config, options, custodia):
     )
 
 
-def install_step_1(standalone, replica_config, options, custodia):
+def install_step_1(standalone, replica_config, options, custodia=None):
+    """Finish the CA: publish the CA certificate of a first CA on a CA-less
+    server, restart 389-ds and httpd and start ``ipa-ca.service``."""
+    _normalize_options(options)
     if replica_config is not None and not replica_config.setup_ca:
         return
 
@@ -662,30 +688,17 @@ def install_step_1(standalone, replica_config, options, custodia):
         realm=realm_name, host_name=host_name, custodia=custodia
     )
 
-    ca.stop('pki-tomcat')
-
-    # This is done within stopped_service context, which restarts CA
-    ca.enable_client_auth_to_db()
-
-    # Lightweight CA key retrieval is configured in step 1 instead
-    # of CAInstance.configure_instance (which is invoked from step
-    # 0) because kadmin_addprinc fails until krb5.conf is installed
-    # by krb.create_instance.
-    #
-    ca.setup_lightweight_ca_key_retrieval()
-
     serverid = ipaldap.realm_to_serverid(realm_name)
 
     if standalone and replica_config is None:
         dirname = dsinstance.config_dirname(serverid)
 
         # Store the new IPA CA cert chain in DS NSS database and LDAP
-        cadb = certs.CertDB(
-            realm_name, nssdir=paths.PKI_TOMCAT_ALIAS_DIR,
-            subject_base=subject_base)
+        with cainstance.ca_runtime() as runtime:
+            cacert = x509.load_der_x509_certificate(
+                runtime.token.get_certificate(IPA_CA_NICKNAME))
         dsdb = certs.CertDB(
             realm_name, nssdir=dirname, subject_base=subject_base)
-        cacert = cadb.get_cert_from_db('caSigningCert cert-pki-ca')
         nickname = certdb.get_ca_nickname(realm_name)
         trust_flags = certdb.IPA_CA_TRUST_FLAGS
         dsdb.add_cert(cacert, nickname, trust_flags)
@@ -693,21 +706,16 @@ def install_step_1(standalone, replica_config, options, custodia):
                                   cacert, nickname, trust_flags,
                                   config_ipa=True, config_compat=True)
 
-        # Store DS CA cert in Dogtag NSS database
-        trust_flags = dict(reversed(dsdb.list_certs()))
-        server_certs = dsdb.find_server_certs()
-        trust_chain = dsdb.find_root_cert(server_certs[0][0])[:-1]
-        nickname = trust_chain[-1]
-        cert = dsdb.get_cert_from_db(nickname)
-        cadb.add_cert(cert, nickname, trust_flags[nickname])
-
     installutils.restart_dirsrv()
-
-    ca.start('pki-tomcat')
 
     if standalone or replica_config is not None:
         # We need to restart apache as we drop a new config file in there
         services.knownservices.httpd.restart(capture_output=True)
+        ca.start()
+    else:
+        # first server: httpd serves the CA (and its readiness check)
+        # once the HTTP instance is configured
+        ca.start(wait=False)
 
     if standalone:
         # Install CA DNS records

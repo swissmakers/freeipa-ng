@@ -22,8 +22,6 @@
 Contains RHEL-specific service class implementations.
 """
 
-from __future__ import absolute_import
-
 from ipaplatform.osinfo import osinfo
 from ipaplatform.redhat import services as redhat_services
 

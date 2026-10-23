@@ -17,52 +17,288 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from __future__ import absolute_import
+"""Native KRA of freeipa-ng (vault back end).
 
+The KRA is a part of the native CA (``ipaserver.ca.kra``): it is served by
+the ``ipa-ca`` mod_wsgi application and uses the CA token. Installing it
+adds the KRA system keys and certificates (``transportCert``,
+``storageCert`` and ``auditSigningCert cert-pki-kra``) to the token, the
+``o=kra,o=ipaca`` tree, the ``uid=ipakra`` agent, the vault containers and
+the ``cn=KRA`` role entry. Its presence is recorded in sysrestore module
+``ipa-ca`` key ``kra_installed`` (integration decision D-INT-2).
+"""
+
+import configparser
 import logging
 import os
-import shutil
 import tempfile
+
+import dbus
 
 from ipalib import api
 from ipalib import x509
-from ipalib.constants import KRA_TRACKING_REQS
+from ipalib.constants import KRA_TRACKING_REQS, RENEWAL_CA_NAME
+from ipalib.install import certmonger
+from ipalib.install.kinit import kinit_keytab
+from ipaplatform import services
+from ipaplatform.constants import constants as platform_constants
 from ipaplatform.paths import paths
-from ipapython import directivesetter
+from ipaplatform.tasks import tasks
 from ipapython import ipautil
 from ipapython.dn import DN
-from ipaserver.install import cainstance
+from ipaserver.ca import constants as ca_constants
 from ipaserver.install import certs
 from ipaserver.install import installutils
-from ipaserver.install.dogtaginstance import DogtagInstance
-from ipaserver.install.ca import (
-    lookup_random_serial_number_version,
-    lookup_hsm_configuration
-)
-
+from ipaserver.install import service
+from ipaserver.secrets import pkcs12
 
 logger = logging.getLogger(__name__)
 
-# When IPA is installed with DNS support, this CNAME should hold all IPA
-# replicas with KRA configured
-IPA_KRA_RECORD = "ipa-kra"
+KRA_BASEDN = ca_constants.KRA_SUFFIX
+KRA_AGENT_DN = ca_constants.KRA_AGENT_DN
+KRA_AGENT_GROUPS = (ca_constants.GROUP_DRM_AGENTS,)
+KRA_AGENT_FULL_NAME = 'IPA KRA User'
 
-ADMIN_GROUPS = [
-    'Enterprise CA Administrators',
-    'Enterprise KRA Administrators',
-    'Security Domain Administrators'
-]
+#: sysrestore module of the native CA and the KRA marker (D-INT-2)
+SYSRESTORE_MODULE = ca_constants.IPA_CA_SERVICE_NAME
+SYSRESTORE_KRA_INSTALLED = 'kra_installed'
 
-KRA_BASEDN = DN(('o', 'kra'), ('o', 'ipaca'))
-KRA_AGENT_DN = DN(('uid', 'ipakra'), ('ou', 'people'), KRA_BASEDN)
+#: certmonger pre-save and post-save commands of the KRA system
+#: certificates (integration plan 3.4 rows 6-8)
+PRE_SAVE_COMMAND = 'stop_ipaca'
+POST_SAVE_TEMPLATE = 'renew_ca_cert "%s"'
+
+#: keys written to /root/kracert.p12 (D-INT-18)
+KRA_BACKUP_NICKNAMES = (
+    ca_constants.KRA_TRANSPORT_NICKNAME,
+    ca_constants.KRA_STORAGE_NICKNAME,
+    ca_constants.KRA_AUDIT_SIGNING_NICKNAME,
+)
+
+#: KRA keys are RSA (transport and storage keys wrap session keys); 4.x
+#: used RSA 2048 for the transport and storage keys
+KRA_KEY_TYPE = 'rsa'
+DEFAULT_KRA_KEY_SIZE = 2048
+#: ``--pki-config-override`` keys the native KRA applies
+PKI_OVERRIDE_KEY_SIZES = ('pki_transport_key_size', 'pki_storage_key_size',
+                          'pki_audit_signing_key_size')
+PKI_OVERRIDE_KEY_TYPES = ('pki_transport_key_type', 'pki_storage_key_type',
+                          'pki_audit_signing_key_type')
+
+#: name of the NSS softoken in the CA configuration and password file
+INTERNAL_TOKEN = 'internal'
+
+#: storage session key wrapping where PKCS#1 v1.5 is not available (4.x:
+#: ``pki_use_oaep_rsa_keywrap`` in FIPS mode and for nShield HSMs)
+OAEP_KEY_WRAP = 'rsa-oaep'
 
 
-class KRAInstance(DogtagInstance):
+def _cainstance():
+    # imported on use: the CA installer module is large and imports the
+    # installer stack
+    from ipaserver.install import cainstance
+    return cainstance
+
+
+def _ca_config_path():
+    return paths.IPA_CA_CONF
+
+
+def _load_ca_config():
+    from ipaserver.ca import config as ca_config
+    return ca_config.load_config(_ca_config_path())
+
+
+def configured_token():
+    """``(token type, token name, module)`` of ``ipa-ca.conf [token]``
+    (``cainstance.token_settings``); ``('nss', 'internal', '')`` when the
+    CA is not installed locally."""
+    settings = _cainstance().token_settings()
+    if settings is None:
+        return 'nss', INTERNAL_TOKEN, ''
+    return settings.type, settings.token_name, settings.module or ''
+
+
+def kra_tracking_requests(token_name=None):
+    """certmonger requests of the KRA system certificates.
+
+    Rows 6-8 of the tracking table (integration plan 3.4): NSS database
+    ``paths.IPA_CA_TOKEN_DIR``, CA ``dogtag-ipa-ca-renew-agent``, pre-save
+    ``stop_ipaca``, post-save ``renew_ca_cert "<nickname>"``. With an HSM
+    the requests name the token and the key owner ``ipaca``.
+
+    :param token_name: token of the system keys; None reads
+        ``ipa-ca.conf [token]``
+    :returns: list of keyword dicts for
+        :func:`ipalib.install.certmonger.start_tracking`
     """
-    We assume that the CA has already been installed, and we use the
-    same tomcat instance to host both the CA and KRA.
-    The same RA agent certificate used with the CA will be used for the
-    KRA.
+    if token_name is None:
+        token_type, token_name, _module = configured_token()
+        if token_type != 'pkcs11':
+            token_name = INTERNAL_TOKEN
+    hsm = token_name != INTERNAL_TOKEN
+    try:
+        pin = _cainstance().token_pin(token_name)
+    except OSError as e:
+        # healthcheck and the conversion compare rows without the PIN
+        logger.debug("Cannot read the CA token PIN: %s", e)
+        pin = None
+    nss_user = str(platform_constants.IPA_CA_USER) if hsm else None
+    requests = []
+    for nickname, profile in KRA_TRACKING_REQS.items():
+        requests.append(dict(
+            certpath=paths.IPA_CA_TOKEN_DIR,
+            ca=RENEWAL_CA_NAME,
+            nickname=nickname,
+            token_name=token_name,
+            pin=pin,
+            pre_command=PRE_SAVE_COMMAND,
+            post_command=POST_SAVE_TEMPLATE % nickname,
+            profile=profile,
+            storage='NSSDB',
+            nss_user=nss_user,
+        ))
+    return requests
+
+
+def _pki_override_key_size(filename, default):
+    """KRA key size from a ``--pki-config-override`` file.
+
+    The native KRA issues the three KRA keys with one size; the keys of
+    :data:`PKI_OVERRIDE_KEY_SIZES` (``[KRA]`` before ``[DEFAULT]``) must
+    agree and the key types must be RSA.
+    """
+    if not filename:
+        return default
+    parser = configparser.RawConfigParser()
+    with open(filename) as f:
+        parser.read_file(f)
+
+    def lookup(key):
+        for section in ('KRA', 'DEFAULT'):
+            if section == 'DEFAULT':
+                value = parser.defaults().get(key)
+            elif parser.has_section(section) and \
+                    parser.has_option(section, key):
+                value = parser.get(section, key)
+            else:
+                value = None
+            if value is not None:
+                return value.strip()
+        return None
+
+    for key in PKI_OVERRIDE_KEY_TYPES:
+        value = lookup(key)
+        if value is not None and value.lower() != KRA_KEY_TYPE:
+            raise ValueError(
+                "{}={}: the KRA keys must be RSA keys".format(key, value))
+    sizes = set()
+    for key in PKI_OVERRIDE_KEY_SIZES:
+        value = lookup(key)
+        if value is None:
+            continue
+        try:
+            size = int(value)
+        except ValueError:
+            raise ValueError("{}={} is not a number".format(key, value))
+        if not 2048 <= size <= 8192:
+            raise ValueError("{}={} is out of range 2048..8192".format(
+                key, value))
+        sizes.add(size)
+    if len(sizes) > 1:
+        raise ValueError(
+            "the KRA keys are created with one key size; {} differ".format(
+                ', '.join(PKI_OVERRIDE_KEY_SIZES)))
+    return sizes.pop() if sizes else default
+
+
+def kra_key_size(key_type_size=None, pki_config_override=None):
+    """RSA key size of the KRA keys.
+
+    ``api.env.key_type_size`` when it is an RSA size (4.x used the IPA key
+    size for the KRA audit key and RSA 2048 for the other two), RSA 2048
+    for ML-DSA deployments; a ``--pki-config-override`` value wins.
+    """
+    if key_type_size is None:
+        key_type_size = api.env.key_type_size
+    key_type, size = certs.get_key_type_and_strength(key_type_size)
+    default = int(size) if key_type == KRA_KEY_TYPE else DEFAULT_KRA_KEY_SIZE
+    return _pki_override_key_size(pki_config_override, max(
+        default, DEFAULT_KRA_KEY_SIZE))
+
+
+def needs_oaep_key_wrap(token_module=''):
+    """True in FIPS mode and with nShield (nfast) HSMs."""
+    return tasks.is_fips_enabled() or 'nfast' in (token_module or '')
+
+
+def update_ca_config(changes):
+    """Set ``{section: {key: value}}`` in ``ipa-ca.conf``.
+
+    Only the given keys change; the other explicitly written keys are
+    kept. The file is written by ``ipaserver.ca.install.write_config``
+    (validated, 0640 root:ipaca).
+
+    :returns: True when the file changed
+    """
+    from ipaserver.ca import install as ca_install
+    path = _ca_config_path()
+    parser = configparser.RawConfigParser(interpolation=None)
+    parser.optionxform = str.lower
+    with open(path, encoding='utf-8') as f:
+        parser.read_file(f)
+    values = {section: dict(parser.items(section))
+              for section in parser.sections()}
+    changed = False
+    for section, items in changes.items():
+        current = values.setdefault(section, {})
+        for key, value in items.items():
+            if current.get(key) != value:
+                current[key] = value
+                changed = True
+    if changed:
+        ca_install.write_config(values, path)
+    return changed
+
+
+def write_kra_key_backup(path, password, nicknames=KRA_BACKUP_NICKNAMES):
+    """Write the KRA keys as one PKCS#12 file protected by *password*.
+
+    Each key is exported with ``ipa-ca export-key`` (audited,
+    ``SECURITY_DATA_EXPORT_KEY``) into a private temporary directory and
+    the files are merged (:func:`ipaserver.secrets.pkcs12.merge_pkcs12`).
+    The result is ``0600 root`` (``/root/kracert.p12``, D-INT-18). NSS
+    softoken only; HSM keys never leave the HSM.
+    """
+    with tempfile.TemporaryDirectory(prefix='ipa-kra-backup-') as tmpdir:
+        os.chmod(tmpdir, 0o700)
+        pwfile = os.path.join(tmpdir, 'password')
+        fd = os.open(pwfile, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            f.write(password)
+        blobs = []
+        for index, nickname in enumerate(nicknames):
+            out = os.path.join(tmpdir, 'key-%d.p12' % index)
+            result = ipautil.run(
+                [paths.IPA_CA_TOOL, 'export-key', nickname, '--out', out,
+                 '--password-file', pwfile],
+                raiseonerr=False, capture_output=True, capture_error=True,
+                nolog=(password,))
+            if result.returncode != 0:
+                raise RuntimeError(
+                    "Exporting the KRA key '{}' failed: {}".format(
+                        nickname, (result.error_output or '').strip()))
+            with open(out, 'rb') as f:
+                blobs.append(f.read())
+        bundle = pkcs12.merge_pkcs12(blobs, password)
+    pkcs12.write_pkcs12_file(path, bundle)
+
+
+class KRAInstance(service.Service):
+    """
+    The native KRA shares the CA's token, configuration and service
+    (``ipa-ca``); the RA agent certificate of the CA authenticates the
+    framework to the KRA as ``uid=ipakra``.
     """
 
     # Mapping of nicknames for tracking requests, and the profile to
@@ -70,243 +306,169 @@ class KRAInstance(DogtagInstance):
     # dict.  The profile MUST be specified.
     tracking_reqs = KRA_TRACKING_REQS
 
-    def __init__(self, realm):
+    def __init__(self, realm, host_name=None):
         super(KRAInstance, self).__init__(
-            realm=realm,
-            subsystem="KRA",
+            SYSRESTORE_MODULE,
             service_desc="KRA server",
-            config=paths.KRA_CS_CFG_PATH,
+            realm_name=realm,
         )
+        if host_name is not None:
+            self.fqdn = host_name
+        self.clone = False
+        self.custodia = None
+        self.subject_base = None
+        self.key_size = DEFAULT_KRA_KEY_SIZE
+        self._runtime = None
 
-    def uninstall(self):
-        DogtagInstance.uninstall(self)
+    # -- state ---------------------------------------------------------------
 
-        ipautil.remove_file(paths.KRACERT_P12)
+    def is_installed(self):
+        """True when a native KRA is configured (sysrestore ``ipa-ca`` /
+        ``kra_installed``)."""
+        return bool(self.sstore.get_state(SYSRESTORE_MODULE,
+                                          SYSRESTORE_KRA_INSTALLED))
+
+    def is_configured(self):
+        return self.is_installed()
+
+    @property
+    def token_name(self):
+        token_type, token_name, _module = configured_token()
+        return token_name if token_type == 'pkcs11' else INTERNAL_TOKEN
+
+    @property
+    def hsm_enabled(self):
+        return configured_token()[0] == 'pkcs11'
+
+    # -- installation --------------------------------------------------------
 
     def configure_instance(self, realm_name, host_name, dm_password,
-                           admin_password, pkcs12_info=None, master_host=None,
-                           subject_base=None, ca_subject=None,
-                           promote=False, pki_config_override=None,
-                           token_password=None):
-        """Create a KRA instance.
+                           subject_base=None, promote=False,
+                           pki_config_override=None, custodia=None):
+        """Configure the KRA on this CA server.
 
-           To create a clone, pass in pkcs12_info.
+        The first KRA of the topology issues the KRA system certificates;
+        a replica (*promote*) imports the shared KRA keys from its
+        Custodia peer (*custodia*, ``CustodiaInstance.fetch_ca_key``).
+        The ``o=ipaca`` replication was initialised by the CA installation,
+        so the idempotent ``o=kra,o=ipaca`` DIT step is safe on replicas.
+        An HSM PIN is not needed: the CA's password file holds it.
         """
         self.fqdn = host_name
-        self.dm_password = dm_password
-        self.admin_groups = ADMIN_GROUPS
-        self.admin_password = admin_password
-        self.pkcs12_info = pkcs12_info
-        if self.pkcs12_info is not None or promote:
-            self.clone = True
-        self.master_host = master_host
-        self.pki_config_override = pki_config_override
-        # The remaining token values are available via sysrestore
-        self.token_password = token_password
-
-        self.subject_base = \
-            subject_base or installutils.default_subject_base(realm_name)
-
-        # eagerly convert to DN to ensure validity
-        self.ca_subject = DN(ca_subject)
-
         self.realm = realm_name
         self.suffix = ipautil.realm_to_suffix(realm_name)
+        self.dm_password = dm_password
+        self.promote = promote
+        self.clone = bool(promote)
+        self.custodia = custodia
+        self.subject_base = DN(
+            subject_base or installutils.default_subject_base(realm_name))
+        self.key_size = kra_key_size(pki_config_override=pki_config_override)
 
-        # Confirm that a KRA does not already exist
         if self.is_installed():
+            raise RuntimeError("KRA already installed.")
+        if not _cainstance().is_ca_installed_locally():
             raise RuntimeError(
-                "KRA already installed.")
-        # Confirm that a Dogtag 10 CA instance already exists
-        ca = cainstance.CAInstance(self.realm)
-        if not ca.is_installed():
+                "KRA configuration failed. A CA must be installed first")
+        if self.clone and custodia is None:
             raise RuntimeError(
-                "KRA configuration failed.  "
-                "A Dogtag CA must be installed first")
+                "A KRA replica needs a Custodia peer to fetch the KRA keys")
 
-        if promote:
-            self.step("creating ACIs for admin", self.add_ipaca_aci)
-            self.step("creating installation admin user", self.setup_admin)
-        self.step("configuring KRA instance", self.__spawn_instance)
-        if not self.clone:
-            self.step("create KRA agent",
-                      self.__create_kra_agent)
-        if promote:
-            self.step("destroying installation admin user",
-                      self.teardown_admin)
-        self.step("enabling ephemeral requests", self.enable_ephemeral)
-        self.step("restarting KRA", self.restart_instance)
-        self.step("configure certmonger for renewals",
-                  self.configure_certmonger_renewal_helpers)
-        self.step("configure certificate renewals", self.configure_renewal)
-        if not self.clone:
-            self.step("add vault container", self.__add_vault_container)
-        self.step("apply LDAP updates", self.__apply_updates)
-
-        self.step("enabling KRA instance", self.__enable_instance)
-
-        try:
-            self.start_creation(runtime=120)
-        finally:
-            self.clean_pkispawn_files()
-
-    def __spawn_instance(self):
-        """
-        Create and configure a new KRA instance using pkispawn.
-        Creates a configuration file with IPA-specific
-        parameters and passes it to the base class to call pkispawn
-        """
-
-        self.tmp_agent_db = tempfile.mkdtemp(
-                prefix="tmp-", dir=paths.VAR_LIB_IPA)
-        tmp_agent_pwd = ipautil.ipa_generate_password()
-
-        # Create a temporary file for the admin PKCS #12 file
-        (admin_p12_fd, admin_p12_file) = tempfile.mkstemp()
-        os.close(admin_p12_fd)
-
-        cfg = dict(
-            pki_issuing_ca_uri="https://{}".format(
-                ipautil.format_netloc(self.fqdn, 443)),
-            # Client security database
-            pki_client_database_dir=self.tmp_agent_db,
-            pki_client_database_password=tmp_agent_pwd,
-            pki_client_database_purge=True,
-            pki_client_pkcs12_password=self.admin_password,
-            pki_import_admin_cert=False,
-            pki_client_admin_cert_p12=admin_p12_file,
-        )
-        if lookup_random_serial_number_version(api) > 0:
-            cfg['pki_key_id_generator'] = 'random'
-            cfg['pki_request_id_generator'] = 'random'
-        else:
-            cfg['pki_key_id_generator'] = 'legacy'
-            cfg['pki_request_id_generator'] = 'legacy'
-
-        if not (os.path.isdir(paths.PKI_TOMCAT_ALIAS_DIR) and
-                os.path.isfile(paths.PKI_TOMCAT_PASSWORD_CONF)):
-            # generate pin which we know can be used for FIPS NSS database
-            pki_pin = ipautil.ipa_generate_password()
-            cfg['pki_server_database_password'] = pki_pin
-        else:
-            pki_pin = None
-
-        ca = cainstance.CAInstance(self.realm)
-        if ca.hsm_enabled:
-            cfg['pki_hsm_enable'] = True
-            cfg['pki_token_name'] = ca.token_name
-            cfg['pki_token_password'] = self.token_password
-            cfg['pki_sslserver_token'] = 'internal'
-            # Require OAEP for nfast devices as they do not support
-            # PKCS1v15.
-            (_unused, token_library_path) = lookup_hsm_configuration(api)
-            if 'nfast' in token_library_path:
-                cfg['pki_use_oaep_rsa_keywrap'] = True
-
-        (ipa_key_algorithm, ipa_key_size) = (
-            certs.get_key_type_and_strength(api.env.key_type_size)
-        )
-
-        (ca_key_type, ipa_ca_key_size, ipa_ca_key_algorithm) = (
-            cainstance.get_ca_key_algorithm(api)
-        )
-        ipa_signing_algorithm = ipa_ca_key_algorithm
-
-        cfg['ipa_ca_key_size'] = ipa_ca_key_size
-        cfg['ipa_ca_key_algorithm'] = ipa_ca_key_algorithm
-
-        cfg['ipa_key_size'] = ipa_key_size
-        cfg['ipa_key_algorithm'] = ipa_key_algorithm
-        cfg['ipa_key_type'] = ca_key_type
-        cfg['ipa_signing_algorithm'] = ipa_signing_algorithm
-
-        p12_tmpfile_name = None
-
+        self.step("creating the KRA directory entries", self.__create_dit)
         if self.clone:
-            krafile = self.pkcs12_info[0]
-            if krafile:
-                _p12_tmpfile_handle, p12_tmpfile_name = tempfile.mkstemp(
-                    dir=paths.TMP
-                )
-                shutil.copy(krafile, p12_tmpfile_name)
-                self.service_user.chown(p12_tmpfile_name)
-
-            self._configure_clone(
-                cfg,
-                security_domain_hostname=self.fqdn,
-                clone_pkcs12_path=p12_tmpfile_name,
-            )
-            cfg.update(
-                pki_clone_setup_replication=False,
-            )
+            self.step("importing the KRA keys from %s" %
+                      custodia.custodia_peer, self.__import_keys)
         else:
-            # the admin cert file is needed for the first instance of KRA
-            cert = self.get_admin_cert()
-            # First make sure that the directory exists
-            parentdir = os.path.dirname(paths.ADMIN_CERT_PATH)
-            if not os.path.exists(parentdir):
-                os.makedirs(parentdir)
-            x509.write_certificate(cert, paths.ADMIN_CERT_PATH)
+            self.step("issuing the KRA system certificates",
+                      self.__issue_certificates)
+            self.step("creating the KRA agent", self.__create_kra_agent)
+        self.step("configuring the KRA key wrapping",
+                  self.__configure_key_wrapping)
+        if not self.clone:
+            self.step("adding the vault container",
+                      self.__add_vault_container)
+        self.step("applying LDAP updates", self.__apply_updates)
+        self.step("enabling the KRA role", self.__enable_instance)
+        self.step("registering the KRA in the security domain",
+                  self.__register_security_domain)
+        self.step("configuring certmonger for renewals",
+                  self.__configure_renewal_helpers)
+        self.step("configuring certificate renewals", self.configure_renewal)
+        self.step("recording the KRA installation", self.__record_install)
+        if not self.clone and not self.hsm_enabled:
+            self.step("backing up the KRA keys to %s" % paths.KRACERT_P12,
+                      self.__backup_keys)
 
-        # Generate configuration file
-        config = self._create_spawn_config(cfg)
-        with tempfile.NamedTemporaryFile('w', delete=False) as f:
-            config.write(f)
-            self.service_user.chown(f.fileno())
-            cfg_file = f.name
-
-        nolog_list = [
-            self.dm_password, self.admin_password, pki_pin, tmp_agent_pwd
-        ]
-
+        from ipaserver.ca.runtime import Runtime
+        runtime = Runtime(_load_ca_config())
+        self._runtime = runtime
         try:
-            DogtagInstance.spawn_instance(
-                self, cfg_file,
-                nolog_list=nolog_list
-            )
+            self.start_creation(runtime=30)
         finally:
-            if p12_tmpfile_name:
-                os.remove(p12_tmpfile_name)
-            os.remove(cfg_file)
-            os.remove(admin_p12_file)
+            self._runtime = None
+            runtime.close()
 
-        if config.getboolean(
-            self.subsystem, 'pki_backup_keys', fallback=True
-        ):
-            shutil.move(paths.KRA_BACKUP_KEYS_P12, paths.KRACERT_P12)
-        logger.debug("completed creating KRA instance")
+    def __create_dit(self):
+        from ipaserver.ca import install as ca_install
+        conn = api.Backend.ldap2
+        ca_install.create_dit(conn, self._runtime.config, with_kra=True)
+        ca_install.create_default_groups(conn, with_kra=True)
+        ca_install.add_acl_resources(conn, with_kra=True)
+
+    def __import_keys(self):
+        from ipaserver.ca import errors as ca_errors
+        from ipaserver.ca import install as ca_install
+        # the Custodia client waits for this host's KEM keys over LDAP
+        # (GSSAPI): use the host principal in a private ccache
+        with ipautil.private_ccache() as ccache:
+            kinit_keytab(
+                'host/{}@{}'.format(self.fqdn, self.realm),
+                paths.KRB5_KEYTAB, ccache)
+            try:
+                imported = ca_install.install_replica_keys(
+                    self._runtime.config, self._runtime.token,
+                    self.custodia.fetch_ca_key, kra=True)
+            except ca_errors.NotSupported as e:
+                raise RuntimeError(
+                    "The KRA keys are not on the HSM token of this server "
+                    "({}). HSM keys are shared through the HSM, not "
+                    "through Custodia.".format(e))
+        logger.debug("Imported KRA keys: %s", ', '.join(imported) or 'none')
+
+    def __issue_certificates(self):
+        from ipaserver.ca import install as ca_install
+        # the KRA system profiles (kept when the CA installation or a
+        # Dogtag server already stored them)
+        ca_install.import_profiles(
+            self._runtime, ca_install.NG_PROFILE_DIR, None,
+            profile_ids=[profile for _nickname, profile, _cn
+                         in ca_install.KRA_SYSTEM_CERTS])
+        ca_install.issue_system_certificates(
+            self._runtime, self.subject_base, key_type=KRA_KEY_TYPE,
+            key_size=self.key_size, kra=True)
 
     def __create_kra_agent(self):
         """
         Create KRA agent, assign a certificate, and add the user to
         the appropriate groups for accessing KRA services.
         """
-        conn = api.Backend.ldap2
-
-        # get RA agent certificate
+        from ipaserver.ca import install as ca_install
         cert = x509.load_certificate_from_file(paths.RA_AGENT_PEM)
+        ca_install.create_agent(
+            api.Backend.ldap2, ca_constants.KRA_AGENT_UID,
+            cert.public_bytes(x509.Encoding.DER), list(KRA_AGENT_GROUPS),
+            user_type=ca_constants.USER_TYPE_UNDEFINED,
+            suffix=KRA_BASEDN, full_name=KRA_AGENT_FULL_NAME,
+            user_state=None)
 
-        # create ipakra user with RA agent certificate
-        entry = conn.make_entry(
-            KRA_AGENT_DN,
-            objectClass=['top', 'person', 'organizationalPerson',
-                         'inetOrgPerson', 'cmsuser'],
-            uid=["ipakra"],
-            sn=["IPA KRA User"],
-            cn=["IPA KRA User"],
-            usertype=["undefined"],
-            userCertificate=[cert],
-            description=['2;%s;%s;%s' % (
-                cert.serial_number,
-                self.ca_subject,
-                DN(('CN', 'IPA RA'), self.subject_base))])
-        conn.add_entry(entry)
-
-        # add ipakra user to Data Recovery Manager Agents group
-        group_dn = DN(
-            ('cn', 'Data Recovery Manager Agents'), ('ou', 'groups'),
-            KRA_BASEDN)
-        conn.add_entry_to_group(KRA_AGENT_DN, group_dn, 'uniqueMember')
+    def __configure_key_wrapping(self):
+        token = self._runtime.config.token
+        if not needs_oaep_key_wrap(token.module):
+            return
+        if update_ca_config(
+                {'kra': {'storage_session_key_wrap': OAEP_KEY_WRAP}}):
+            logger.info("KRA storage key wrapping set to %s",
+                        OAEP_KEY_WRAP)
 
     def __add_vault_container(self):
         self._ldap_mod(
@@ -315,51 +477,73 @@ class KRAInstance(DogtagInstance):
     def __apply_updates(self):
         self._ldap_update(['40-vault.update'])
 
-    def enable_ephemeral(self):
-        """
-        Enable ephemeral KRA requests to reduce the number of LDAP
-        write operations.
-        """
-        with installutils.stopped_service('pki-tomcatd', 'pki-tomcat'):
-            directivesetter.set_directive(
-                self.config,
-                'kra.ephemeralRequests',
-                'true', quotes=False, separator='=')
-
-        # A restart is required
-
-    def enable_oaep_wrap_algo(self):
-        """
-        Enable KRA OAEP key wrap algorithm
-        """
-        with installutils.stopped_service('pki-tomcatd', 'pki-tomcat'):
-            directivesetter.set_directive(
-                self.config,
-                'keyWrap.useOAEP',
-                'true', quotes=False, separator='=')
-
-        # A restart is required
-
-    def update_cert_config(self, nickname, cert):
-        """
-        When renewing a KRA subsystem certificate the configuration file
-        needs to get the new certificate as well.
-
-        nickname is one of the known nicknames.
-        cert is a DER-encoded certificate.
-        """
-
-        # The cert directive to update per nickname
-        directives = {
-            'auditSigningCert cert-pki-kra': 'kra.audit_signing.cert',
-            'storageCert cert-pki-kra': 'kra.storage.cert',
-            'transportCert cert-pki-kra': 'kra.transport.cert',
-            'subsystemCert cert-pki-kra': 'kra.subsystem.cert',
-            'Server-Cert cert-pki-ca': 'kra.sslserver.cert'}
-
-        if nickname in directives:
-            super(KRAInstance, self).update_cert_cs_cfg(
-                directives[nickname], cert)
-
     def __enable_instance(self):
-        self.ldap_configure('KRA', self.fqdn, None, self.suffix)
+        from ipaserver.ca import install as ca_install
+        self.ldap_configure(ca_constants.SERVICE_KRA, self.fqdn, None,
+                            self.suffix)
+        ca_install.mark_ng_server(api.Backend.ldap2, self.suffix, self.fqdn,
+                                  services=(ca_constants.SERVICE_KRA,))
+
+    def __register_security_domain(self):
+        from ipaserver.ca import install as ca_install
+        ca_install.register_security_domain(
+            self._runtime, self.fqdn, subsystem=ca_constants.SERVICE_KRA,
+            domain_manager=False)
+
+    def __configure_renewal_helpers(self):
+        _cainstance().configure_certmonger_renewal_helpers()
+
+    def __record_install(self):
+        self.sstore.backup_state(SYSRESTORE_MODULE, SYSRESTORE_KRA_INSTALLED,
+                                 True)
+
+    def __backup_keys(self):
+        write_kra_key_backup(paths.KRACERT_P12, self.dm_password)
+
+    # -- renewal -------------------------------------------------------------
+
+    def configure_renewal(self):
+        """Track the KRA system certificates (plan 3.4 rows 6-8)."""
+        for request in kra_tracking_requests(self.token_name):
+            try:
+                certmonger.start_tracking(**request)
+            except RuntimeError as e:
+                logger.error(
+                    "certmonger failed to start tracking certificate: %s", e)
+            except dbus.exceptions.DBusException as e:
+                if e.get_dbus_name() == "org.freedesktop.DBus.Error.NoReply":
+                    logger.error(
+                        "Timeout encountered starting tracking of '%s'. "
+                        "This timeout can be tuned using "
+                        "certmonger_wait_timeout in /etc/ipa/installer.conf.",
+                        request['nickname'])
+                raise
+
+    def stop_tracking_certificates(self):
+        """Stop tracking the KRA system certificates (uninstall, upgrade)."""
+        logger.debug("Configuring certmonger to stop tracking the KRA "
+                     "system certificates")
+        if not services.knownservices.dbus.is_running():
+            # some platforms protect dbus with RefuseManualStart=True
+            services.knownservices.dbus.start()
+        services.knownservices.certmonger.start()
+        for nickname in self.tracking_reqs:
+            try:
+                certmonger.stop_tracking(paths.IPA_CA_TOKEN_DIR,
+                                         nickname=nickname)
+            except RuntimeError as e:
+                logger.error(
+                    "certmonger failed to stop tracking certificate: %s", e)
+
+    # -- removal -------------------------------------------------------------
+
+    def uninstall(self):
+        """Remove the local KRA state.
+
+        The KRA keys live in the CA token, which the CA uninstallation
+        removes; ``o=kra,o=ipaca`` is replicated data and stays.
+        """
+        if self.is_installed():
+            self.print_msg("Unconfiguring KRA")
+        ipautil.remove_file(paths.KRACERT_P12)
+        self.sstore.delete_state(SYSRESTORE_MODULE, SYSRESTORE_KRA_INSTALLED)

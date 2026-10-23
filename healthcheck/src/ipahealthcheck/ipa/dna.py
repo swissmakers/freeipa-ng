@@ -36,7 +36,8 @@ class IPADNARangeCheck(IPAPlugin):
                          key='agreement_creation_error_dna',
                          error=str(e),
                          msg='Connection to replica failed {error}')
-            logging.debug('Establishing agreement failed %s', e)
+            logger.debug('Establishing agreement failed %s', e)
+            return
 
         (range_start, range_max) = agmt.get_DNA_range(api.env.host)
         (next_start, next_max) = agmt.get_DNA_next_range(api.env.host)

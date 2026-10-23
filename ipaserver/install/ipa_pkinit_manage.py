@@ -2,8 +2,6 @@
 # Copyright (C) 2017  FreeIPA Contributors see COPYING for license
 #
 
-from __future__ import print_function, absolute_import
-
 import logging
 
 from ipalib import api

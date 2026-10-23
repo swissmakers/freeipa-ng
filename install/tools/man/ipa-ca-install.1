@@ -16,7 +16,7 @@
 .\"
 .\" Author: Rob Crittenden <rcritten@redhat.com>
 .\"
-.TH "ipa-ca-install" "1" "Mar 30 2017" "IPA" "IPA Manual Pages"
+.TH "ipa-ca-install" "1" "Oct 23 2026" "IPA" "IPA Manual Pages"
 .SH "NAME"
 ipa\-ca\-install \- Install a CA on a server
 .SH "SYNOPSIS"
@@ -26,6 +26,12 @@ ipa\-ca\-install [\fIOPTION\fR]...
 Adds a CA as an IPA\-managed service. This requires that the IPA server is already installed and configured.
 
 ipa\-ca\-install can be used to upgrade from CA-less to CA-full or to install the CA service on a replica.
+
+The CA is the native IPA CA: requests are served by the \fBipa\-ca\fR daemon of httpd on ports 80 and 443, scheduled jobs (CRL generation, lightweight CA renewal and key distribution, pruning) run in \fBipa\-ca.service\fR. Its configuration is \fI/etc/ipa/ca/ipa\-ca.conf\fR, its keys are in the NSS database \fI/var/lib/ipa/ca/alias\fR or on an HSM. Java, Tomcat and Dogtag are not used.
+
+The first CA of a deployment (CA-less to CA-full) becomes CA renewal master and CRL generation master.
+
+A CA replica receives the shared CA keys through Custodia from the CA server it is installed from. That server may be an IPA 4.x server with a Dogtag CA (mixed topology, see \fBMIXED TOPOLOGIES\fR).
 
 Domain level 0 is not supported anymore.
 
@@ -74,16 +80,16 @@ The CA certificate subject DN (default CN=Certificate Authority,O=REALM.NAME).  
 The subject base for certificates issued by IPA (default O=REALM.NAME).  RDNs are in LDAP order (most specific RDN first).
 .TP
 \fB\-\-pki\-config\-override\fR=\fIFILE\fR
-File containing overrides for CA installation.
+File containing overrides for CA installation, in the INI syntax of IPA 4.x (sections DEFAULT, CA and KRA). The settings of \fI/usr/share/ipa/ipaca_customize.ini\fR of IPA 4.x are supported: the key variables \fBipa_key_type\fR, \fBipa_key_size\fR, \fBipa_key_algorithm\fR, \fBipa_signing_algorithm\fR, \fBipa_ca_key_type\fR, \fBipa_ca_key_size\fR, \fBipa_ca_key_algorithm\fR, \fBipa_ca_signing_algorithm\fR, the \fBpki_ca_signing_*\fR, \fBpki_ocsp_signing_*\fR, \fBpki_audit_signing_*\fR, \fBpki_subsystem_*\fR, \fBpki_storage_*\fR and \fBpki_transport_*\fR key type, key size and algorithm settings (RSA sizes 2048 to 8192, EC curves nistp256, nistp384, nistp521), \fBpki_default_ocsp_uri\fR, \fBpki_backup_keys\fR and \fBpki_backup_password\fR. Settings IPA 4.x did not allow to override (for example the HSM settings, which come from the \fB\-\-token\-*\fR options) and settings without an equivalent in the IPA CA are rejected.
 .TP
 \fB\-\-ca\-signing\-algorithm\fR=\fIALGORITHM\fR
-Signing algorithm of the IPA CA certificate. Possible values are SHA1withRSA, SHA256withRSA, SHA384withRSA, SHA512withRSA. Default value is SHA256withRSA. Use this option with --external-ca if the external CA does not support the default signing algorithm.
+Signing algorithm of the IPA CA certificate and of the certificates the CA issues. Possible values are SHA256withRSA, SHA384withRSA, SHA512withRSA. Default value is SHA256withRSA. Use this option with --external-ca if the external CA does not support the default signing algorithm.
 .TP
 \fB\-\-no\-host\-dns\fR
 Do not use DNS for hostname lookup during installation
 .TP
 \fB\-\-random\-serial\-numbers\fR
-Enable Random Serial Numbers (RSN) and certificate pruning. This option is enabled by default if the system is installed with a 389-ds version that supports LMDB or if another CA in the topology is configured with Random Serial Numbers. This option remains present to avoid issues with automation. In mixed environments where existing CA servers are configured with sequential numbers, it is recommended to replace the sequential servers as soon as reasonably possible.
+Enable Random Serial Numbers (RSN) and certificate pruning. The IPA CA always issues random serial numbers (RSNv3); this option remains present to avoid issues with automation. In mixed environments where existing Dogtag CA servers are configured with sequential numbers, it is recommended to replace the sequential servers as soon as reasonably possible.
 .TP
 \fB\-\-token\-name\fR=\fITOKEN_NAME\fR
 The PKCS#11 token name if using an HSM to store and generate private keys.
@@ -98,7 +104,7 @@ The PKCS#11 token password for the HSM.
 The full path to a file containing the PKCS#11 token password.
 .TP
 \fB\-\-ca-key\-type\fR=\fITYPE[:STRENGTH]\fR
-Specifies the private key algorithm to use for the Certificate Authority (CA). The format is type with an optional key strength delimited with a colon. The RSA and ML-DSA algorithms are supported with strengths of 2048, 3072, 4096, 8192 and 44, 65 and 87 respectively. This setting also sets the algorithm used by CA subsystem certificate keys. RSA:3072 is the default.
+Specifies the private key algorithm to use for the Certificate Authority (CA). The format is type with an optional key strength delimited with a colon. The IPA CA generates RSA keys with strengths of 2048, 3072, 4096, 7168 and 8192; ML-DSA keys are not supported. RSA:3072 is the default.
 .TP
 \fB\-\-skip\-conncheck\fR
 Skip connection check to remote master
@@ -108,6 +114,24 @@ Skip check for updated CA DS schema on the remote master
 .TP
 \fB\-U\fR, \fB\-\-unattended\fR
 An unattended installation that will never prompt for user input
+.SH "MIXED TOPOLOGIES"
+While the topology contains CA servers of IPA 4.x (Dogtag), a new CA replica stays \fBhidden\fR: 4.x servers do not send certificate requests to it and the ipa\-ca DNS records do not list it. After it has been validated, make it visible with \fBipa server\-state\fR \fIFQDN\fR \fB\-\-state=enabled\fR. From then on, never run ipa\-ca\-install or ipa\-kra\-install on a 4.x server again: they cannot use an IPA CA server as their source.
+
+The IPA CA stores certificate dates like Dogtag in a fixed time zone. A CA replica takes the zone the existing certificate records were written in. When it differs from the time zone of this host, the installation stops; set the time zone of the host, or run the installation with the environment variable \fBIPA_NG_DOGTAG_TIMEZONE\fR set to the IANA name of that zone.
+.SH "ENVIRONMENT"
+.TP
+\fBIPA_NG_DOGTAG_TIMEZONE\fR
+IANA time zone of the dates stored by the CA servers of the topology (for example Europe/Zurich). Needed only when it differs from the time zone of this host.
+.SH "FILES"
+.TP
+\fI/etc/ipa/ca/ipa\-ca.conf\fR
+Configuration of the IPA CA.
+.TP
+\fI/var/lib/ipa/ca/alias\fR
+NSS database with the CA keys (unless an HSM is used).
+.TP
+\fI/root/cacert.p12\fR
+Backup of the CA keys and certificates of the first CA, protected by the Directory Manager password. Not written when an HSM is used.
 .SH "EXIT STATUS"
 0 if the command was successful
 

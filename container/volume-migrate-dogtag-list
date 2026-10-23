@@ -1,0 +1,6 @@
+/etc/pki/pki-tomcat
+/etc/pki/pki.version
+/root/ca-agent.p12
+/root/.dogtag/
+/var/lib/pki/
+/var/log/pki/

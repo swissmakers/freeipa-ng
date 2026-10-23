@@ -1,6 +1,7 @@
 #!/bin/bash
 
 # Copyright 2015--2019 Jan Pazdziora
+# Copyright (C) 2026  FreeIPA Contributors (freeipa-ng changes)
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -14,8 +15,17 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Initialization of /data (bind-mounted volume) from /data-template
-# we IPA server was not yet configured.
+# Entrypoint of the freeipa-ng server image (/usr/local/sbin/init):
+# initializes /data (bind-mounted volume) from /data-template when the IPA
+# server is not configured yet, refreshes it on an image change, records
+# the installer options in /run/ipa and execs systemd.
+#
+# Exit codes (the contract of the freeipa-container images): 2 the /data
+# volume belongs to an incompatible image, 7 invalid installer
+# environment (IPA_SERVER_INSTALL_OPTS with another command, unreadable
+# PASSWORD_FILE), 8 command not supported, 10 exec of systemd failed,
+# 13 migration of the /data volume failed, 15 no fully-qualified
+# hostname.
 
 set -e
 
@@ -25,15 +35,19 @@ test -z "$DEBUG_TRACE" || set -x
 cd /
 
 case "$1" in
-	/bin/install.sh|/bin/uninstall.sh|/bin/bash|bash)
+	/bin/bash|bash)
 		exec "$@"
 	;;
 esac
 
+NG_LIBEXEC=/usr/libexec/ipa-ng/container
+# shellcheck source=ipa-ng-lib.sh
+. $NG_LIBEXEC/lib.sh
+
 for i in /run/* /tmp/var/tmp/* /tmp/* ; do
 	if [ "$i" == '/run/secrets' ] ; then
 		:
-	elif [ -L "$i" -o -f "$i" ] ; then
+	elif [ -L "$i" ] || [ -f "$i" ] ; then
 		rm -f "$i"
 	else
 		for j in "$i"/* ; do
@@ -52,7 +66,7 @@ DATA_TEMPLATE=/data-template
 mkdir -p /run/ipa /run/log $DATA/var/log/journal
 ln -s $DATA/var/log/journal /run/log/journal
 
-if [ "$1" == 'no-exit' -o -n "$DEBUG_NO_EXIT" ] ; then
+if [ "$1" == 'no-exit' ] || [ -n "$DEBUG_NO_EXIT" ] ; then
 	if [ "$1" == 'no-exit' ] ; then
 		shift
 	fi
@@ -76,11 +90,7 @@ test -z "$DEBUG_TRACE" || touch /run/ipa/debug-trace
 COMMAND=
 if [ -n "$1" ] ; then
 	case "$1" in
-		ipa-server-install)
-			COMMAND="$1"
-			shift
-		;;
-		ipa-replica-install)
+		ipa-server-install|ipa-replica-install)
 			COMMAND="$1"
 			shift
 		;;
@@ -101,43 +111,32 @@ if [ -z "$COMMAND" ] ; then
 	fi
 fi
 
-if [ -n "$IPA_SERVER_INSTALL_OPTS" -a "$COMMAND" != 'ipa-server-install' -a "$COMMAND" != 'ipa-replica-install' ] ; then
+if [ -n "$IPA_SERVER_INSTALL_OPTS" ] && [ "$COMMAND" != 'ipa-server-install' ] && [ "$COMMAND" != 'ipa-replica-install' ] ; then
 	echo "Invocation error: IPA_SERVER_INSTALL_OPTS should only be used with ipa-server-install or ipa-replica-install." >&2
 	exit 7
 fi
 
+# The installer options of this start: NUL-separated in OPTIONS_FILE (the
+# command line arguments and the options derived from PASSWORD), the raw
+# IPA_SERVER_INSTALL_OPTS line in OPTIONS_ENV_FILE (xargs quoting, like
+# $DATA/$COMMAND-options). Both live on the /run tmpfs only and are
+# removed by ipa-server-configure-first after a successful installation.
 OPTIONS_FILE=/run/ipa/$COMMAND-options
-
+OPTIONS_ENV_FILE=/run/ipa/$COMMAND-options-env
 DATA_OPTIONS_FILE=$DATA/$COMMAND-options
-touch $OPTIONS_FILE
-chmod 600 $OPTIONS_FILE
-for i in "$@" ; do
-	printf '%q\n' "$i" >> $OPTIONS_FILE
-done
+ng_write_args "$OPTIONS_FILE" "$@"
 
-_HOSTNAME_IN_NEXT=false
-for i in $( cat $OPTIONS_FILE ) ; do
-	if $_HOSTNAME_IN_NEXT ; then
-		IPA_SERVER_HOSTNAME="$i"
-		break
-	fi
-        case "$i" in
-                --hostname)
-			_HOSTNAME_IN_NEXT=true
-                        ;;
-                --hostname=*)
-                        IPA_SERVER_HOSTNAME="${i#--hostname=}"
-                        break
-                        ;;
-	esac
-done
+_HOSTNAME_OPTION=$( ng_hostname_from_args "$@" )
+if [ -n "$_HOSTNAME_OPTION" ] ; then
+	IPA_SERVER_HOSTNAME=$_HOSTNAME_OPTION
+fi
 
 if [ -f "$DATA/hostname" ] ; then
 	STORED_HOSTNAME="$( cat $DATA/hostname )"
 	if ! [ "$HOSTNAME" == "$STORED_HOSTNAME" ] ; then
 		# Attempt to set hostname from within container, this
 		# will pass if the container has SYS_ADMIN capability.
-		if hostname $STORED_HOSTNAME 2> /dev/null ; then
+		if hostname "$STORED_HOSTNAME" 2> /dev/null ; then
 			HOSTNAME=$( hostname )
 			if [ "$HOSTNAME" == "$STORED_HOSTNAME" ] && ! [ "$IPA_SERVER_HOSTNAME" == "$HOSTNAME" ] ; then
 				echo "Using stored hostname $STORED_HOSTNAME, ignoring $IPA_SERVER_HOSTNAME."
@@ -155,10 +154,12 @@ if [ "$HOSTNAME_SHORT" == "$HOSTNAME" ] ; then
 		echo "Consider using -h FQDN option to docker run." >&2
 		exit 15
 	fi
-	# Container is run without FQDN set, we try to "set" it in /etc/hosts
-	cp /etc/hosts /etc/hosts.dist
-	sed "s/$HOSTNAME/$IPA_SERVER_HOSTNAME $IPA_SERVER_HOSTNAME. &/" /etc/hosts.dist > /etc/hosts
-	rm -f /etc/hosts.dist
+	# Container is run without FQDN set, we try to "set" it in /etc/hosts.
+	# /etc/hosts is a file of the container runtime: rewrite it in place
+	# (no temporary file in /etc, which is read-only with --read-only).
+	sed "s/$HOSTNAME/$IPA_SERVER_HOSTNAME $IPA_SERVER_HOSTNAME. &/" /etc/hosts > /run/ipa/hosts
+	cat /run/ipa/hosts > /etc/hosts
+	rm -f /run/ipa/hosts
 	HOSTNAME=$IPA_SERVER_HOSTNAME
 fi
 
@@ -168,12 +169,18 @@ fi
 
 function create_machine_id () {
 	# only triggers when /etc/machine-id is a symlink and not bind-mounted into
-	# the container by a container runtime.
-	if [ -L /etc/machine-id -a ! -f $DATA/etc/machine-id ] ; then
+	# the container by a container runtime; the image template carries an
+	# empty machine-id, every server gets its own.
+	if [ -L /etc/machine-id ] && ! [ -s $DATA/etc/machine-id ] ; then
+		rm -f $DATA/etc/machine-id
 		dbus-uuidgen --ensure=$DATA/etc/machine-id
 		chmod 444 $DATA/etc/machine-id
 	fi
 }
+
+if ! ng_load_password ; then
+	exit 7
+fi
 
 if ! [ -f /etc/ipa/ca.crt ] ; then
 	if ! [ -f $DATA/ipa.csr ] ; then
@@ -181,71 +188,90 @@ if ! [ -f /etc/ipa/ca.crt ] ; then
 		/usr/local/bin/populate-volume-from-template $DATA
 		create_machine_id
 	fi
+	if [ -n "$IPA_SERVER_INSTALL_OPTS" ] ; then
+		( umask 077 && printf '%s\n' "$IPA_SERVER_INSTALL_OPTS" > "$OPTIONS_ENV_FILE" )
+	fi
 	if [ -n "$PASSWORD" ] ; then
+		# options given on the command line, in the option file on the
+		# volume and in IPA_SERVER_INSTALL_OPTS
+		# shellcheck disable=SC2034 # read by ng_args_have (nameref)
+		GIVEN_ARGS=("$@")
+		ng_append_args GIVEN_ARGS xargs "$DATA_OPTIONS_FILE" 2> /dev/null || :
+		ng_append_args GIVEN_ARGS xargs "$OPTIONS_ENV_FILE" 2> /dev/null || :
 		if [ "$COMMAND" == 'ipa-server-install' ] ; then
-			printf '%q\n' "--admin-password=$PASSWORD" >> $OPTIONS_FILE
-			if ! grep -sq '^--ds-password' $OPTIONS_FILE $DATA_OPTIONS_FILE ; then
-				printf '%q\n' "--ds-password=$PASSWORD" >> $OPTIONS_FILE
+			ng_write_args "$OPTIONS_FILE" "--admin-password=$PASSWORD"
+			if ! ng_args_have GIVEN_ARGS --ds-password -p ; then
+				ng_write_args "$OPTIONS_FILE" "--ds-password=$PASSWORD"
 			fi
 		elif [ "$COMMAND" == 'ipa-replica-install' ] ; then
-			if grep -sq '^--principal' $OPTIONS_FILE $DATA_OPTIONS_FILE ; then
-				printf '%q\n' "--admin-password=$PASSWORD" >> $OPTIONS_FILE
+			if ng_args_have GIVEN_ARGS --principal -P ; then
+				ng_write_args "$OPTIONS_FILE" "--admin-password=$PASSWORD"
 			else
-				printf '%q\n' "--password=$PASSWORD" >> $OPTIONS_FILE
+				ng_write_args "$OPTIONS_FILE" "--password=$PASSWORD"
 			fi
 		else
 			echo "Warning: ignoring environment variable PASSWORD." >&2
 		fi
-	fi
-	if [ -n "$IPA_SERVER_INSTALL_OPTS" ] ; then
-		if [ "$COMMAND" == 'ipa-server-install' -o "$COMMAND" = 'ipa-replica-install' ] ; then
-			echo "$IPA_SERVER_INSTALL_OPTS" >> $OPTIONS_FILE
-		else
-			echo "Warning: ignoring environment variable IPA_SERVER_INSTALL_OPTS." >&2
-		fi
+		unset GIVEN_ARGS
 	fi
 	if [ -n "$DEBUG" ] ; then
-		echo "--debug" >> $OPTIONS_FILE
+		ng_write_args "$OPTIONS_FILE" --debug
 	fi
+elif [ -n "$PASSWORD" ] ; then
+	echo "Warning: the FreeIPA server is already configured, PASSWORD${PASSWORD_FILE:+ (PASSWORD_FILE)} is ignored." >&2
+	echo "Remove it from the container configuration: it is still visible there." >&2
 fi
+# The password reaches the installer through /run/ipa only: systemd (and
+# so /proc/1/environ and every service) never sees it.
+unset PASSWORD PASSWORD_FILE IPA_SERVER_INSTALL_OPTS
 
-# Check the volume-version of the bind-mounted volume, upgrade if it's
-# different from the one in this image.
-# The volume-upgrade file names are in format:
-#         ipa-volume-upgrade-$OLDVERSION-$NEWVERSION
+# Check the volume-version of the bind-mounted volume and migrate it when
+# it differs from the one in this image. The migration scripts are named
+# ipa-volume-upgrade-$OLDVERSION-$NEWVERSION and are chained. A volume
+# that no chain leads from (one created by a newer or an incompatible
+# image) is refused before the volume is changed.
 if [ -f "$DATA/volume-version" ] ; then
 	DATA_VERSION=$(cat $DATA/volume-version)
 	IMAGE_VERSION=$(cat /etc/volume-version)
 	if ! [ "$DATA_VERSION" == "$IMAGE_VERSION" ] ; then
-		if [ -x /usr/sbin/ipa-volume-upgrade-$DATA_VERSION-$IMAGE_VERSION ] ; then
-			echo "Migrating $DATA data volume version $DATA_VERSION to $IMAGE_VERSION."
-			if /usr/sbin/ipa-volume-upgrade-$DATA_VERSION-$IMAGE_VERSION ; then
-				cat /etc/volume-version > $DATA/volume-version
-			else
-				echo "Migration of $DATA volume to version $IMAGE_VERSION failed."
-				exit 13
-			fi
+		upgrade_status=0
+		NG_DATA=$DATA ng_volume_upgrade "$DATA_VERSION" "$IMAGE_VERSION" /usr/sbin || upgrade_status=$?
+		if [ "$upgrade_status" == 13 ] ; then
+			exit 13
+		elif [ "$upgrade_status" != 0 ] ; then
+			echo "The /data volume was created using incompatible image." >&2
+			echo "Volume version $DATA_VERSION, image version $IMAGE_VERSION: there is no migration between them." >&2
+			echo "To go back to an older image, restore the snapshot of /data taken before the upgrade." >&2
+			exit 2
 		fi
 	fi
 fi
+
+# Files of a Dogtag CA on volumes of FreeIPA 4.x images (input of the
+# conversion that ipa-server-upgrade runs) must be found at their
+# standard paths.
+if ! NG_DATA=$DATA ng_link_migration_paths /etc/volume-migrate-dogtag-list ; then
+	exit 13
+fi
+
 if [ -f "$DATA/build-id" ] ; then
 	if ! cmp -s $DATA/build-id $DATA_TEMPLATE/build-id ; then
 		echo "FreeIPA server is already configured but with different version, volume update."
 		/usr/local/bin/populate-volume-from-template $DATA
 		create_machine_id
 		sha256sum -c /etc/volume-data-autoupdate 2> /dev/null | awk -F': ' '/OK$/ { print $1 }' \
-			| while read f ; do
+			| while read -r f ; do
 				rm -f "$DATA/$f"
 				if [ -e "$DATA_TEMPLATE/$f" ] ; then
 					( cd $DATA_TEMPLATE && tar cf - "./$f" ) | ( cd $DATA && tar xvf - )
 				fi
 			done
-		cat /etc/volume-data-list | while read i ; do
-			if [ -e $DATA_TEMPLATE$i -a -e $DATA$i ] ; then
-				chown --reference=$DATA_TEMPLATE$i $DATA$i
-				chmod --reference=$DATA_TEMPLATE$i $DATA$i
+		while read -r i ; do
+			if [ -e "$DATA_TEMPLATE$i" ] && [ -e "$DATA$i" ] ; then
+				chown --reference="$DATA_TEMPLATE$i" "$DATA$i"
+				chmod --reference="$DATA_TEMPLATE$i" "$DATA$i"
 			fi
-		done
+		done < /etc/volume-data-list
 		SYSTEMD_OPTS=--unit=ipa-server-upgrade.service
 	fi
 	if [ -f /etc/ipa/ca.crt ] ; then
@@ -253,10 +279,10 @@ if [ -f "$DATA/build-id" ] ; then
 	fi
 fi
 
-echo "$(date) $0 $@" >> /var/log/ipa-server-configure-first.log
+echo "$(date) $0 $(ng_mask_args "$@")" >> /var/log/ipa-server-configure-first.log
 
 SHOW_LOG=${SHOW_LOG:-1}
-if [ $SHOW_LOG == 1 ] ; then
+if [ "$SHOW_LOG" == 1 ] ; then
 	for i in /var/log/ipa-server-configure-first.log /var/log/ipa-server-run.log ; do
 		if ! [ -f $i ] ; then
 			touch $i
@@ -272,6 +298,14 @@ if [ -n "$IPA_SERVER_IP" ] ; then
 	echo "$IPA_SERVER_IP" > /run/ipa/ipa-server-ip
 fi
 
+# Time zone of the Dogtag CA of a converted 4.x volume, when it cannot be
+# detected (ipa-server-upgrade --dogtag-timezone, doc/ng/migration.md).
+if [ -n "$IPA_NG_DOGTAG_TIMEZONE" ] ; then
+	echo "$IPA_NG_DOGTAG_TIMEZONE" > /run/ipa/dogtag-timezone
+fi
+unset IPA_NG_DOGTAG_TIMEZONE
+
+# shellcheck disable=SC2086 # SYSTEMD_OPTS is empty or one option
 exec /usr/sbin/init --show-status=false $SYSTEMD_OPTS
 
 exit 10

@@ -37,9 +37,9 @@ ipa\-cacert\-manage \- Manage CA certificates in IPA
 \- Renew the IPA CA certificate
 .sp
 .RS
-This command can be used to manually renew the CA certificate of the IPA CA (NSS database nickname: "caSigningCert cert-pki-ca"). To renew other certificates, use getcert-resubmit(1).
+This command can be used to manually renew the CA certificate of the IPA CA (nickname "caSigningCert cert-pki-ca" in the CA token /var/lib/ipa/ca/alias). To renew other certificates, use getcert-resubmit(1).
 .sp
-When the IPA CA is the root CA (the default), it is not usually necessary to manually renew the CA certificate, as it will be renewed automatically when it is about to expire, but you can do so if you wish.
+When the IPA CA is the root CA (the default), it is not usually necessary to manually renew the CA certificate, as it will be renewed automatically when it is about to expire, but you can do so if you wish. The renewed self-signed certificate gets the full validity period of the CA certificate profile; it does not end on the expiration date of the old certificate. The command makes the current server the CA renewal master; the other CA servers retrieve the renewed certificate from LDAP.
 .sp
 When the IPA CA is subordinate of an external CA, the renewal process involves submitting a CSR to the external CA and installing the newly issued certificate in IPA, which cannot be done automatically. It is necessary to manually renew the CA certificate in this setup.
 .sp

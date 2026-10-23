@@ -135,22 +135,56 @@ def fuzzy_set_optional_oc(s, oc):
                  == set(y.lower() for y in s if y != oc))
 
 
-server_available = None
-try:
-    if not api.Backend.rpcclient.isconnected():
-        api.Backend.rpcclient.connect()
-    api.Command["user_show"]("notfound")
-    server_available = True
-except (errors.NetworkError, IOError):
-    server_available = False
-except errors.NotFound:
-    server_available = True
+def _probe_server():
+    """Return ``(available, reason)`` for the configured IPA server.
 
-adtrust_is_enabled = api.Command['adtrust_is_enabled']()['result']
-sidgen_was_run = api.Command['sidgen_was_run']()['result']
+    Runs when the module is imported (test collection); no exception
+    escapes, so every module collects without a reachable server and its
+    tests skip with the reason.
+    """
+    try:
+        if not api.Backend.rpcclient.isconnected():
+            api.Backend.rpcclient.connect()
+        api.Command["user_show"]("notfound")
+    except errors.NotFound:
+        return True, None
+    except Exception as e:
+        return False, '%s: %s' % (type(e).__name__, e)
+    return True, None
+
+
+server_available, server_unavailable_reason = _probe_server()
+
+
+def server_value(default, func, *args, **kwargs):
+    """Result of a server call made while a test module is imported, or
+    *default* without a server (the module then collects and its tests
+    skip in :meth:`XMLRPC_test.xmlrpc_setup`)."""
+    if not server_available:
+        return default
+    return func(*args, **kwargs)
+
+
+_adtrust_state = {}
+
+
+def adtrust_state():
+    """``(adtrust_is_enabled, sidgen_was_run)`` of the server, asked once
+    and only when a test needs it; ``(False, False)`` without a server."""
+    if not _adtrust_state:
+        enabled = sidgen = False
+        if server_available:
+            try:
+                enabled = api.Command['adtrust_is_enabled']()['result']
+                sidgen = api.Command['sidgen_was_run']()['result']
+            except errors.PublicError:
+                enabled = sidgen = False
+        _adtrust_state.update(enabled=enabled, sidgen=sidgen)
+    return _adtrust_state['enabled'], _adtrust_state['sidgen']
 
 
 def add_oc(l, oc, check_sidgen=False):
+    adtrust_is_enabled, sidgen_was_run = adtrust_state()
     if adtrust_is_enabled and (not check_sidgen or sidgen_was_run):
         return l + [oc]
     return l
@@ -202,9 +236,9 @@ class XMLRPC_test:
     @pytest.fixture(autouse=True, scope="class")
     def xmlrpc_setup(self, request):
         if not server_available:
-            pytest.skip('%r: Server not available: %r' %
+            pytest.skip('%r: Server not available: %r (%s)' %
                         (request.cls.__module__,
-                         api.env.xmlrpc_uri))
+                         api.env.xmlrpc_uri, server_unavailable_reason))
         if not api.Backend.rpcclient.isconnected():
             api.Backend.rpcclient.connect()
 

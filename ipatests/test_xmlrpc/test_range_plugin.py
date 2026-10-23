@@ -25,7 +25,7 @@ from ipalib import api, errors, messages
 from ipalib import constants
 from ipaplatform import services
 from ipatests.test_xmlrpc.xmlrpc_test import (
-    Declarative, fuzzy_uuid, Fuzzy, fuzzy_sequence_of)
+    Declarative, fuzzy_uuid, Fuzzy, fuzzy_sequence_of, server_value)
 from ipatests.test_xmlrpc import objectclasses
 from ipatests.util import MockLDAP
 from ipapython.dn import DN
@@ -40,7 +40,8 @@ import pytest
 id_shift = 0
 rid_shift = 0
 
-for idrange in api.Command['idrange_find']()['result']:
+for idrange in server_value(
+        [], lambda: api.Command['idrange_find']()['result']):
     size = int(idrange['ipaidrangesize'][0])
     base_id = int(idrange['ipabaseid'][0])
     rtype = idrange['iparangetype'][0]

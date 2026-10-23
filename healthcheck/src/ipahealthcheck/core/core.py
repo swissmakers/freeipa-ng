@@ -3,16 +3,12 @@
 #
 
 import argparse
+from importlib import metadata as importlib_metadata
 import json
 import logging
-try:
-    from importlib import metadata as importlib_metadata
-except ImportError:
-    import importlib_metadata
 import signal
 import sys
 import traceback
-import warnings
 
 from datetime import datetime, timezone
 
@@ -27,25 +23,69 @@ logging.basicConfig(format='%(message)s')
 logger = logging.getLogger()
 
 
-def find_registries(entry_points):
+#: check name of the results that report a source which could not be
+#: loaded or initialized (the source is the module or registry name)
+LOAD_ERROR_CHECK = 'PluginLoadCheck'
+
+
+def load_error(source, error, what):
+    """Return a CRITICAL Result for a source that cannot be used.
+
+       An entry point that fails to import (for example a third-party
+       check pack whose dependencies were removed) must not abort the
+       whole run and must not silently drop its checks.
+
+       :param source: module or registry name
+       :param error: the exception
+       :param what: 'load' or 'initialize'
+    """
+    return Result(None, constants.CRITICAL, source=source,
+                  check=LOAD_ERROR_CHECK,
+                  key=source,
+                  exception=str(error) or error.__class__.__name__,
+                  msg='Unable to %s {key}: {exception}' % what)
+
+
+def find_registries(entry_points, load_errors=None):
+    """Load the registries of the given entry point groups.
+
+       :param load_errors: a Results object that collects a CRITICAL
+                           result for every registry that cannot be
+                           loaded, or None to only log them
+       :returns: dict of registry name -> registry
+    """
     # Loading the resources may reset the log level, save it.
     log_level = logger.level
     registries = {}
     for entry_point in entry_points:
-        registries.update({
-            ep.name: ep.load()
-            for ep in importlib_metadata.entry_points().select(
-                group=entry_point
-            )
-        })
+        for ep in importlib_metadata.entry_points().select(group=entry_point):
+            try:
+                registries[ep.name] = ep.load()
+            except Exception as e:
+                logger.error('Unable to load registry %s: %s', ep.name, e)
+                logger.debug(traceback.format_exc())
+                if load_errors is not None:
+                    load_errors.add(load_error(ep.name, e, 'load'))
     logger.setLevel(log_level)
     return registries
 
 
-def find_plugins(name, registry):
+def find_plugins(name, registry, load_errors=None):
+    """Import the plugin modules of a registry and return its plugins.
+
+       A module that cannot be imported is skipped, the other modules
+       of the registry are still loaded.
+    """
     for ep in importlib_metadata.entry_points().select(group=name):
         # load module
-        ep.load()
+        try:
+            ep.load()
+        except Exception as e:
+            module = ep.value.split(':', 1)[0]
+            logger.error('Unable to load %s: %s', module, e)
+            logger.debug(traceback.format_exc())
+            if load_errors is not None:
+                load_errors.add(load_error(module, e, 'load'))
     return registry.get_plugins()
 
 
@@ -337,6 +377,8 @@ class RunChecks:
             options = parse_options(self.parser)
         except ValueError as e:
             sys.exit(str(e))
+        # validate_options() of a subclass reads the parsed options
+        self.options = options
 
         if options.version:
             for registry in self.entry_points:
@@ -396,25 +438,40 @@ class RunChecks:
         # ca_configured is False which means that it was set by IPA. So
         # we initialize ca_configured to None so that the pki checks
         # will always be executed with pki-healthcheck.
+        #
+        # freeipa-ng runs a native CA. The Dogtag checks shipped by an
+        # idm-pki-server package that is still installed after the
+        # conversion of a Dogtag CA would only report the stopped Dogtag
+        # instance, so they are also skipped when a registry reports
+        # pki_configured = False (no unconverted local Dogtag instance).
         ca_configured = None
-        for name, registry in find_registries(self.entry_points).items():
+        pki_configured = None
+        load_errors = Results()
+        failed = set()
+        registries = find_registries(self.entry_points, load_errors)
+        for name, registry in registries.items():
             try:
                 registry.initialize(framework, config, options)
             except Exception as e:
-                warnings.warn("Trying deprecated initialization API: %s" % e,
-                              DeprecationWarning)
-                try:
-                    registry.initialize(framework, config)
-                except Exception as e:
-                    logger.error("Unable to initialize %s: %s", name, e)
-                    continue
+                logger.error("Unable to initialize %s: %s", name, e)
+                logger.debug(traceback.format_exc())
+                load_errors.add(load_error(name, e, 'initialize'))
+                failed.add(name)
+                continue
             if hasattr(registry, 'ca_configured'):
                 ca_configured = registry.ca_configured
-        for name, registry in find_registries(self.entry_points).items():
+            if getattr(registry, 'pki_configured', None) is False:
+                pki_configured = False
+        for name, registry in registries.items():
+            if name in failed:
+                continue
             if 'pkihealthcheck' in name and ca_configured is False:
                 logger.debug('IPA CA is not configured, skipping %s', name)
                 continue
-            for plugin in find_plugins(name, registry):
+            if 'pkihealthcheck' in name and pki_configured is False:
+                logger.debug('No Dogtag CA is configured, skipping %s', name)
+                continue
+            for plugin in find_plugins(name, registry, load_errors):
                 plugins.append(plugin)
 
         for out in self.output_registry.plugins:
@@ -448,6 +505,10 @@ class RunChecks:
             results.extend(run_plugins(plugins, available,
                                        options.source, options.check, config,
                                        config.timeout))
+            if options.source:
+                load_errors = limit_results(load_errors, options.source,
+                                            options.check)
+            results.extend(load_errors)
 
         if options.source and len(results.results) == 0:
             for plugin in plugins:

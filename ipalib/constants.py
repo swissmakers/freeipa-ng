@@ -226,11 +226,9 @@ DEFAULT_CONFIG = (
 
     # CA plugin:
     ('ca_host', FQDN),  # Set in Env._finalize_core()
+    # unauthenticated CA endpoints (getStatus, getCertChain, OCSP, CRL)
     ('ca_port', 80),
     ('ca_agent_port', 443),
-    # For the following ports, None means a default specific to the installed
-    # Dogtag version.
-    ('ca_install_port', None),
 
     # Topology plugin
     ('recommended_max_agmts', 4),  # Recommended maximum number of replication
@@ -245,6 +243,8 @@ DEFAULT_CONFIG = (
     # Enable certain optional plugins:
     ('enable_ra', False),
     ('ra_plugin', 'selfsign'),
+    # Written as 10 by every installer and read only by 4.x tools and
+    # certmonger's non-JSON-RPC Dogtag helper; nothing in freeipa-ng uses it.
     ('dogtag_version', 9),
 
     # Used when verifying that the API hasn't changed. Not for production.
@@ -324,6 +324,11 @@ IPA_CA_NICKNAME = 'caSigningCert cert-pki-ca'
 RENEWAL_CA_NAME = 'dogtag-ipa-ca-renew-agent'
 RENEWAL_REUSE_CA_NAME = 'dogtag-ipa-ca-renew-agent-reuse'
 RENEWAL_SELFSIGNED_CA_NAME = 'dogtag-ipa-ca-renew-agent-selfsigned'
+# ``ra_plugin`` values of /etc/ipa/default.conf that select the CA backend
+# (``ipaserver/plugins/dogtag.py``): ``dogtag`` is what every installer and
+# ansible-freeipa write, ``ipaca`` is the freeipa-ng alias. Every comparison
+# of ``api.env.ra_plugin`` uses this tuple.
+RA_PLUGINS = ('dogtag', 'ipaca')
 # The RA agent cert is used for client cert authentication. In the past IPA
 # used caServerCert profile, which adds clientAuth and serverAuth EKU. The
 # serverAuth EKU caused trouble with NamedConstraints, see RHBZ#1670239.
@@ -378,14 +383,15 @@ SUBID_RANGE_SIZE = SUBID_RANGE_MAX - SUBID_RANGE_START
 # threshold before DNA plugin requests a new range
 SUBID_DNA_THRESHOLD = 500
 
-# moved from ipaserver/install/cainstance.py::CAInstance to make importing
-# the values easier without pulling in half the installer codebase.
+# Token nickname -> renewal profile of the CA system certificates that
+# certmonger tracks on a CA server (``cainstance.ca_tracking_requests()``).
+# The native CA has no Tomcat TLS certificate, so ``Server-Cert cert-pki-ca``
+# is neither created nor tracked.
 CA_TRACKING_REQS = {
     'auditSigningCert cert-pki-ca': 'caSignedLogCert',
     'ocspSigningCert cert-pki-ca': 'caOCSPCert',
     'subsystemCert cert-pki-ca': 'caSubsystemCert',
     'caSigningCert cert-pki-ca': 'caCACert',
-    'Server-Cert cert-pki-ca': 'caServerCert',
 }
 
 # moved from ipaserver/install/krainstance.py::KRAInstance to avoid duplication

@@ -2,8 +2,6 @@
 # Copyright (C) 2015  FreeIPA Contributors see COPYING for license
 #
 
-from __future__ import print_function, absolute_import
-
 import errno
 import logging
 import os
@@ -14,8 +12,6 @@ import sys
 import time
 import tempfile
 import textwrap
-
-import six
 
 from ipaclient.install import timeconf
 from ipaclient.install.client import (
@@ -49,9 +45,6 @@ from ipaserver.install.installutils import (
     validate_mask)
 from ipaserver.install.certs import get_key_type_and_strength
 
-if six.PY3:
-    unicode = str
-
 NoneType = type(None)
 
 logger = logging.getLogger(__name__)
@@ -67,17 +60,15 @@ def validate_dm_password(password):
     if any(ord(c) >= 0x7F for c in password):
         raise ValueError("Password must only contain ASCII characters")
 
-    # Disallow characters that pkisilent doesn't process properly:
+    # The 4.x rules stay: Dogtag peers of a mixed topology and their
+    # tools (pkisilent) do not process a backslash properly
     bad_characters = '\\'
     if any(c in bad_characters for c in password):
         raise ValueError('Password must not contain these characters: %s' %
                          ', '.join('"%s"' % c for c in bad_characters))
 
-    # TODO: Check https://fedorahosted.org/389/ticket/47849
-    # Actual behavior of setup-ds.pl is that it does not accept white
-    # space characters in password when called interactively but does when
-    # provided such password in INF file. But it ignores leading and trailing
-    # whitespaces in INF file.
+    # 389-ds ignores leading and trailing whitespace of the Directory
+    # Manager password in its setup file
 
     # Disallow leading/trailing whaitespaces
     if password.strip() != password:
@@ -92,7 +83,8 @@ def validate_admin_password(password):
     if any(ord(c) >= 0x7F for c in password):
         raise ValueError("Password must only contain ASCII characters")
 
-    # Disallow characters that pkisilent doesn't process properly:
+    # The 4.x rules stay: Dogtag peers of a mixed topology and their
+    # tools (pkisilent) do not process a backslash properly
     bad_characters = '\\'
     if any(c in bad_characters for c in password):
         raise ValueError('Password must not contain these characters: %s' %
@@ -322,17 +314,21 @@ def remove_master_from_managed_topology(api_instance, options):
         logger.warning("Failed to delete master: %s", e)
 
 
-def cleanup_dogtag_server_specific_data():
+def cleanup_ca_server_specific_data():
     """
-    There are data in Dogtag database related to specific servers.
-    Some of these data should be left alone, e.g. range assignments.
-    Some of these data should be cleaned up; that's what this
-    subroutine does.
+    There are data in the CA database (o=ipaca) related to specific
+    servers. Some of these data should be left alone, e.g. range
+    assignments. The ACME account and the security domain registrations
+    of this server are removed.
 
     """
-    # remove ACME user
-    acme_uid = cainstance.CAInstance.acme_uid(api.env.host)
-    cainstance.CAInstance.delete_user(acme_uid)
+    if not cainstance.is_ca_installed_locally():
+        return
+    try:
+        cainstance.cleanup_server_specific_data(api.env.host)
+    except errors.PublicError as e:
+        logger.warning("Failed to remove the CA data of %s: %s",
+                       api.env.host, e)
 
 
 @common_cleanup
@@ -465,15 +461,14 @@ def install_check(installer):
     print("")
     print("This includes:")
     if setup_ca:
-        print("  * Configure a stand-alone CA (dogtag) for certificate "
-              "management")
+        print("  * Configure a stand-alone CA for certificate management")
     if not options.no_ntp:
         print("  * Configure the NTP client (chronyd)")
     print("  * Create and configure an instance of Directory Server")
     print("  * Create and configure a Kerberos Key Distribution Center (KDC)")
     print("  * Configure Apache (httpd)")
     if options.setup_kra:
-        print("  * Configure KRA (dogtag) for secret management")
+        print("  * Configure KRA for secret management")
     if options.setup_dns:
         print("  * Configure DNS (bind)")
     print("  * Configure SID generation")
@@ -549,7 +544,7 @@ def install_check(installer):
         try:
             validate_domain_name(domain_name)
         except ValueError as e:
-            raise ScriptError("Invalid domain name: %s" % unicode(e))
+            raise ScriptError("Invalid domain name: %s" % str(e))
     else:
         domain_name = options.domain_name
 
@@ -565,7 +560,7 @@ def install_check(installer):
         try:
             validate_domain_name(realm_name, entity="realm")
         except ValueError as e:
-            raise ScriptError("Invalid realm name: {}".format(unicode(e)))
+            raise ScriptError("Invalid realm name: {}".format(str(e)))
     else:
         realm_name = options.realm_name.upper()
 
@@ -1132,12 +1127,14 @@ def install(installer):
                "forward to upstream DoT servers."))
 
     print("")
-    if setup_ca and not options.token_name:
+    if setup_ca and not options.token_name and \
+            os.path.exists(paths.CACERT_P12):
         print(("Be sure to back up the CA certificates stored in " +
               paths.CACERT_P12))
-        print("These files are required to create replicas. The password for "
-              "these")
-        print("files is the Directory Manager password")
+        print("They are the backup of the CA keys (replicas receive the keys "
+              "through")
+        print("Custodia). The password of the file is the Directory Manager "
+              "password")
 
     if os.path.isfile(paths.ROOT_IPA_CACHE):
         os.remove(paths.ROOT_IPA_CACHE)
@@ -1207,7 +1204,7 @@ def uninstall_check(installer):
 
         ca.uninstall_crl_check(options)
 
-        cleanup_dogtag_server_specific_data()
+        cleanup_ca_server_specific_data()
 
         if domain_level == DOMAIN_LEVEL_0:
             rm = replication.ReplicationManager(
@@ -1334,7 +1331,7 @@ def uninstall(installer):
     # Note that this name will be wrong after the first uninstall.
     dirname = dsinstance.config_dirname(
         ipaldap.realm_to_serverid(api.env.realm))
-    dirs = [dirname, paths.PKI_TOMCAT_ALIAS_DIR, paths.HTTPD_ALIAS_DIR]
+    dirs = [dirname, paths.IPA_CA_TOKEN_DIR, paths.HTTPD_ALIAS_DIR]
     ids = certmonger.check_state(dirs)
     if ids:
         logger.error('Some certificates may still be tracked by '

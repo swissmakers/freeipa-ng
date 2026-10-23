@@ -4,8 +4,6 @@
 
 import base64
 
-import six
-
 from ipalib import api, errors, messages, output
 from ipalib import Bytes, DNParam, Flag, Str, Int
 from ipalib.constants import IPA_CA_CN
@@ -339,7 +337,7 @@ class ca_add(LDAPCreate):
         }
         x509_attrs = {
             attr.lower()
-            for attr in six.viewvalues(ATTR_NAME_BY_OID)
+            for attr in ATTR_NAME_BY_OID.values()
         }
         unknown_attrs = dn_attrs - x509_attrs
         if len(unknown_attrs) > 0:

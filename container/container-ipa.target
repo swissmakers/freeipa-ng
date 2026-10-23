@@ -4,3 +4,8 @@ DefaultDependencies=false
 AllowIsolate=yes
 Requires=systemd-tmpfiles-setup.service systemd-journald.service dbus.service
 After=systemd-tmpfiles-setup.service systemd-journald.service dbus.service
+# basic.target does not pull timers.target in this image (minimal systemd
+# setup): without it logrotate.timer, ipa-ccache-sweep.timer and
+# ipa-healthcheck.timer would never fire
+Wants=timers.target
+After=timers.target

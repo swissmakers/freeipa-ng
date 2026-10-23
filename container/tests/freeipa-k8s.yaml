@@ -106,7 +106,7 @@ spec:
       value: no-update
     readinessProbe:
       exec:
-        command: [ "/usr/bin/systemctl", "status", "ipa" ]
+        command: [ "/usr/libexec/ipa-ng/container/healthcheck", "ready" ]
       initialDelaySeconds: 60
       timeoutSeconds: 10
       periodSeconds: 10

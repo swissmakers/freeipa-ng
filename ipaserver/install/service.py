@@ -17,8 +17,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from __future__ import absolute_import
-
 import logging
 import sys
 import os
@@ -26,8 +24,6 @@ import time
 import traceback
 import tempfile
 import warnings
-
-import six
 
 from ipalib.install import certstore, sysrestore
 from ipapython import ipautil
@@ -39,15 +35,13 @@ from ipaplatform import services
 from ipaplatform.constants import User
 from ipaplatform.paths import paths
 from ipaserver.masters import (
-    CONFIGURED_SERVICE, ENABLED_SERVICE, HIDDEN_SERVICE, SERVICE_LIST
+    CONFIGURED_SERVICE, ENABLED_SERVICE, HIDDEN_SERVICE, NG_CA,
+    SERVICE_LIST, find_dogtag_ca_servers
 )
 from ipaserver.servroles import HIDDEN
 from ipaserver.install.ldapupdate import LDAPUpdate, run_ldapi_reload_task
 
 logger = logging.getLogger(__name__)
-
-if six.PY3:
-    unicode = str
 
 
 def print_msg(message, output_fd=sys.stdout):
@@ -183,11 +177,20 @@ def set_service_entry_config(name, fqdn, config_values,
         raise e
 
 
+#: services of the native CA that a Dogtag topology phases in hidden
+_PHASE_IN_SERVICES = ('CA', 'KRA')
+
+
 def enable_services(fqdn):
     """Change all services to enabled state
 
     Server.ldap_configure() only marks a service as configured. Services
     are enabled at the very end of installation.
+
+    Hidden phase-in (doc/ng/integration-plan.md D-INT-8): while the
+    topology contains a Dogtag CA server, a newly configured CA or KRA of
+    the native CA (``ngCA``) becomes hidden instead of enabled. Hidden
+    services are enabled (``ipa server-state --state=enabled``).
 
     Note: DNS records must be updated with dns_update_system_records, too.
 
@@ -223,15 +226,44 @@ def sync_services_state(fqdn):
         # one hidden server role
         hide_services(fqdn)
     else:
-        # IPA master is either enabled or configured, enable all
-        enable_services(fqdn)
+        # IPA master is either enabled or configured, enable all; a CA or
+        # KRA of the native CA that is still phased in hidden stays hidden
+        _set_services_state(fqdn, ENABLED_SERVICE, keep_phase_in=True)
 
 
-def _set_services_state(fqdn, dest_state):
+def _service_name(entry):
+    return (entry.get('cn') or [None])[0]
+
+
+def _phase_in_services(fqdn, entries):
+    """Names of the native CA services of *fqdn* (*entries*) that are
+    phased in hidden: some other CA server is a Dogtag server (no
+    ``ngCA``)."""
+    names = set()
+    for entry in entries:
+        name = _service_name(entry)
+        if name in _PHASE_IN_SERVICES and case_insensitive_attr_has_value(
+                entry.get('ipaConfigString', []), NG_CA):
+            names.add(name)
+    if not names:
+        return names
+    own = fqdn.lower()
+    dogtag = find_dogtag_ca_servers(conn=api.Backend.ldap2, api=api)
+    if not any(server != own for server in dogtag):
+        return set()
+    return names
+
+
+def _set_services_state(fqdn, dest_state, keep_phase_in=False):
     """Change all services of a host
+
+    While Dogtag CA servers exist, a configured CA or KRA of the native CA
+    becomes hidden instead of enabled (hidden phase-in); with
+    *keep_phase_in* such a hidden service also stays hidden.
 
     :param fqdn: hostname of server
     :param dest_state: destination state
+    :param keep_phase_in: keep phased-in services hidden
     """
     ldap2 = api.Backend.ldap2
     search_base = DN(('cn', fqdn), api.env.container_masters, api.env.basedn)
@@ -266,14 +298,27 @@ def _set_services_state(fqdn, dest_state):
                      list(source_states))
         return
 
+    if dest_state == ENABLED_SERVICE:
+        phase_in = _phase_in_services(fqdn, entries)
+    else:
+        phase_in = set()
+
     for entry in entries:
         name = entry['cn']
         cfgstrings = entry.setdefault('ipaConfigString', [])
+        target = dest_state
+        if _service_name(entry) in phase_in:
+            if case_insensitive_attr_has_value(cfgstrings,
+                                               CONFIGURED_SERVICE):
+                target = HIDDEN_SERVICE
+            elif keep_phase_in:
+                logger.debug("service %s stays hidden (phase-in)", name)
+                continue
         for value in list(cfgstrings):
             if value.lower() in source_states:
                 cfgstrings.remove(value)
-        if not case_insensitive_attr_has_value(cfgstrings, dest_state):
-            cfgstrings.append(dest_state)
+        if not case_insensitive_attr_has_value(cfgstrings, target):
+            cfgstrings.append(target)
 
         try:
             ldap2.update_entry(entry)
@@ -284,7 +329,7 @@ def _set_services_state(fqdn, dest_state):
             raise
         else:
             logger.debug(
-                "Set service %s for %s to %s", name, fqdn, dest_state
+                "Set service %s for %s to %s", name, fqdn, target
             )
 
 
@@ -330,7 +375,7 @@ class Service:
                                          self.service_prefix)):
             return None
 
-        return unicode(
+        return str(
             kerberos.Principal(
                 (self.service_prefix, self.fqdn), realm=self.realm))
 

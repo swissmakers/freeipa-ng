@@ -21,13 +21,9 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from __future__ import print_function
-
 import logging
 import os
 import sys
-
-import six
 
 from ipalib.install import sysrestore
 from ipaserver.install import adtrust, service
@@ -42,9 +38,6 @@ from ipalib import api, errors, krb_utils
 from ipapython.config import IPAOptionParser, SUPPRESS_HELP
 from ipaplatform.paths import paths
 from ipapython.ipa_log_manager import standard_logging_setup
-
-if six.PY3:
-    unicode = str
 
 logger = logging.getLogger(os.path.basename(__file__))
 

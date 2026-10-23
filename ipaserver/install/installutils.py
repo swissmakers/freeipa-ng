@@ -17,10 +17,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
 import logging
 import socket
 import getpass
@@ -36,8 +32,6 @@ import traceback
 import textwrap
 import warnings
 from contextlib import contextmanager
-from configparser import ConfigParser as SafeConfigParser
-from configparser import NoOptionError
 
 from dns import rrset, rdatatype, rdataclass
 from dns.exception import DNSException
@@ -430,10 +424,6 @@ def kadmin_addprinc(principal):
     return kadmin("addprinc -randkey " + principal)
 
 
-def kadmin_modprinc(principal, options):
-    return kadmin("modprinc " + options + " " + principal)
-
-
 def create_keytab(path, principal):
     try:
         if os.path.isfile(path):
@@ -651,57 +641,6 @@ def decrypt_file(source, dest, password, workdir=None):
     ]
 
     gpg_command(extra_args, password, workdir)
-
-
-def expand_replica_info(filename, password):
-    """
-    Decrypt and expand a replica installation file into a temporary
-    location. The caller is responsible to remove this directory.
-    """
-    top_dir = tempfile.mkdtemp("ipa")
-    tarfile = top_dir+"/files.tar"
-    dir_path = top_dir + "/realm_info"
-    decrypt_file(filename, tarfile, password, top_dir)
-    ipautil.run([paths.TAR, "xf", tarfile, "-C", top_dir])
-    os.remove(tarfile)
-
-    return top_dir, dir_path
-
-def read_replica_info(dir_path, rconfig):
-    """
-    Read the contents of a replica installation file.
-
-    rconfig is a ReplicaConfig object
-    """
-    filename = os.path.join(dir_path, "realm_info")
-    config = SafeConfigParser()
-    config.read(filename)
-
-    rconfig.realm_name = config.get("realm", "realm_name")
-    rconfig.master_host_name = config.get("realm", "master_host_name")
-    rconfig.domain_name = config.get("realm", "domain_name")
-    rconfig.host_name = config.get("realm", "destination_host")
-    rconfig.subject_base = config.get("realm", "subject_base")
-    try:
-        rconfig.version = int(config.get("realm", "version"))
-    except NoOptionError:
-        pass
-
-def read_replica_info_dogtag_port(config_dir):
-    portfile = config_dir + "/dogtag_directory_port.txt"
-    default_port = 7389
-    if not os.path.isfile(portfile):
-        dogtag_master_ds_port = default_port
-    else:
-        with open(portfile) as fd:
-            try:
-                dogtag_master_ds_port = int(fd.read())
-            except (ValueError, IOError) as e:
-                logger.debug('Cannot parse dogtag DS port: %s', e)
-                logger.debug('Default to %d', default_port)
-                dogtag_master_ds_port = default_port
-
-    return dogtag_master_ds_port
 
 
 def check_server_configuration():
@@ -1069,6 +1008,15 @@ def in_container():
     return any(checks)
 
 
+#: RAM IPA needs without a CA (DS, KDC, httpd with the framework, SSSD)
+BASE_MEMORY_REQUIREMENT = 1050 * 1000 * 1000
+#: additional RAM of the native CA: ipa-ca.service and the two mod_wsgi
+#: "ipa-ca" daemon processes, about 70 MB each with the key token loaded
+#: (measured on EL10 with Python 3.12, 2026-10); the Dogtag JVM figure of
+#: 4.x was 150 MB
+CA_MEMORY_REQUIREMENT = 220 * 1000 * 1000
+
+
 def check_available_memory(ca=False):
     """
     Raise an exception if there isn't enough memory for IPA to install.
@@ -1080,14 +1028,14 @@ def check_available_memory(ca=False):
     2GB is the rule-of-thumb minimum but the server is installable with
     much less.
 
-    The CA uses ~150MB in a fresh install.
+    The native CA adds CA_MEMORY_REQUIREMENT.
 
     Use Kb instead of KiB to leave a bit of slush for the OS
     """
     available = None
-    minimum_suggested = 1000 * 1000 * 1000 * 1.2
-    if not ca:
-        minimum_suggested -= 150 * 1000 * 1000
+    minimum_suggested = BASE_MEMORY_REQUIREMENT
+    if ca:
+        minimum_suggested += CA_MEMORY_REQUIREMENT
     if in_container():
         logger.debug("container detected")
         # cgroup v1
@@ -1136,10 +1084,12 @@ def check_available_memory(ca=False):
     logger.debug("Available memory is %sB", available)
     if available < minimum_suggested:
         raise ScriptError(
-            "Less than the minimum 1.2GB of RAM is available, "
+            "Less than the minimum %.2fGB of RAM is available, "
             "%.2fGB available.  Use --skip-mem-check to suppress this check."
-            % (available / (1024 * 1024 * 1024))
+            % (minimum_suggested / (1000 * 1000 * 1000),
+               available / (1024 * 1024 * 1024))
         )
+
 
 def load_external_cert(files, ca_subject):
     """
@@ -1607,6 +1557,7 @@ def lookup_key_type(api):
 
     Returns a tuple of (type, size) or (None, None)
     """
+    ret = None
     try:
         ret = api.Command['config_show']()
     except errors.PublicError as e:

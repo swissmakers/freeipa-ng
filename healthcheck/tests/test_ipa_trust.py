@@ -29,17 +29,8 @@ from ipahealthcheck.ipa.trust import (IPATrustAgentCheck,
 
 from ipalib import errors
 from ipapython.dn import DN
-from ipapython.ipaldap import LDAPClient, LDAPEntry
-try:
-    from ipaserver.masters import ENABLED_SERVICE, HIDDEN_SERVICE
-except ImportError:
-    from ipaserver.install.service import ENABLED_SERVICE, HIDDEN_SERVICE
-
-
-try:
-    from ipapython.ipaldap import realm_to_serverid
-except ImportError:
-    from ipaserver.install.installutils import realm_to_serverid
+from ipapython.ipaldap import LDAPClient, LDAPEntry, realm_to_serverid
+from ipaserver.masters import ENABLED_SERVICE, HIDDEN_SERVICE
 
 from ldap import OPT_X_SASL_SSF_MIN
 from SSSDConfig import NoOptionError

@@ -35,15 +35,10 @@ libipa_extdom_extop_la_LIBADD = 	\
 	$(SSSNSSIDMAP_LIBS)		\
 	$(NULL)
 
-# We have two backends for nss operations:
-# (1) directly loading nss_sss.so.2
-# (2) using timeout-enabled API from libsss_nss_idmap
-# We prefer (2) if available
-if USE_SSS_NSS_TIMEOUT
+# nss operations use the timeout-enabled API of libsss_nss_idmap (required
+# by configure). The unit tests use back_extdom_nss_sss.c, which loads
+# nss_sss.so.2 directly, so that they can run against a fake NSS module.
 libipa_extdom_extop_la_SOURCES += back_extdom_sss_idmap.c
-else
-libipa_extdom_extop_la_SOURCES += back_extdom_nss_sss.c
-endif
 
 
 TESTS =

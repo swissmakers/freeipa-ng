@@ -80,6 +80,8 @@ class CAInstance(DogtagInstance):
         return self.enabled
 
     def is_crlgen_enabled(self):
+        if isinstance(self.crlgen, Exception):
+            raise self.crlgen
         return self.crlgen
 
 

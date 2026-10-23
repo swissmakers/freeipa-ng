@@ -22,7 +22,7 @@ while [ -n "$VOLUME" ] ; do
 			if [ -e "$VOLUME/$f" ] && ! [ -e "$VOLUME-template/.configfiles/$f" ] ; then
 				echo "Removing $VOLUME/$f which is no longer a config file."
 				if cmp -s "$VOLUME/.configfiles/$f" "$VOLUME/$f" ; then
-					rm -rf "$VOLUME/$f" "$VOLUME/.configfiles/$f" "$VOLUME/.configfiles-noreplace/$f"
+					rm -rf "${VOLUME:?}/$f" "$VOLUME/.configfiles/$f" "$VOLUME/.configfiles-noreplace/$f"
 				else
 					mv -vf "$VOLUME/$f" "$VOLUME/$f.rpmsave"
 					rm -rf "$VOLUME/.configfiles/$f" "$VOLUME/.configfiles-noreplace/$f"

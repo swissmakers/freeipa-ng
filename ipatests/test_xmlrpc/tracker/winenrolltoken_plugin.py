@@ -69,6 +69,11 @@ class WinEnrollTokenTracker(Tracker):
             'https://%s/ipa/session/winjoin' % api.env.host)
         assert len(entry['ca_sha256']) == 64
         assert 'fngwinenrolltokendigest' not in entry
+        # the token is returned once; the msiexec command names the token
+        # file instead (windows-design 19.6)
+        assert self.token not in entry['msiexec_command']
+        assert 'ENROLL_TOKEN_FILE=' in entry['msiexec_command']
+        assert 'ENROLL_TOKEN=' not in entry['msiexec_command']
 
     def check_delete(self, result):
         assert result['value'] == [self.jti]

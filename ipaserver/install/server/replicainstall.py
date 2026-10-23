@@ -2,14 +2,11 @@
 # Copyright (C) 2015  FreeIPA Contributors see COPYING for license
 #
 
-from __future__ import print_function, absolute_import
-
 import contextlib
 import logging
 
 import dns.exception as dnsexception
 import dns.name as dnsname
-import itertools
 import os
 import shutil
 import socket
@@ -19,7 +16,6 @@ import textwrap
 import traceback
 
 from packaging.version import parse as parse_version
-import six
 
 from ipaclient.install.client import check_ldap_conf, sssd_enable_ifp
 import ipaclient.install.timeconf
@@ -40,9 +36,8 @@ from ipalib.util import no_matching_interface_for_ip_address_warning
 from ipaclient.install.client import configure_krb5_conf, purge_host_keytab
 from ipaserver.install import (
     adtrust, bindinstance, ca, cainstance, dns, dsinstance, httpinstance,
-    installutils, kra, krainstance, krbinstance, otpdinstance,
+    installutils, kra, krbinstance, otpdinstance,
     custodiainstance, service,)
-from ipaserver.install import certs
 from ipaserver.install.installutils import (
     ReplicaConfig, load_pkcs12, validate_mask)
 from ipaserver.install.replication import (
@@ -50,9 +45,6 @@ from ipaserver.install.replication import (
 from ipaserver.masters import find_providing_servers, find_providing_server
 import SSSDConfig
 from subprocess import CalledProcessError
-
-if six.PY3:
-    unicode = str
 
 NoneType = type(None)
 
@@ -634,18 +626,18 @@ def enroll_dl0_replica(installer, fstore, remote_api, debug=False):
         installer._enrollment_performed = True
         # pylint: disable=E0606
         host_result = remote_api.Command.host_add(
-            unicode(config.host_name), force=installer.no_host_dns
+            str(config.host_name), force=installer.no_host_dns
         )['result']
         # pylint: enable=E0606
 
-        host_princ = unicode(host_result['krbcanonicalname'][0])
+        host_princ = str(host_result['krbcanonicalname'][0])
         purge_host_keytab(config.realm_name)
 
         getkeytab_args = [
             paths.IPA_GETKEYTAB,
             '-s', config.master_host_name,
             '-p', host_princ,
-            '-D', unicode(ipaldap.DIRMAN_DN),
+            '-D', str(ipaldap.DIRMAN_DN),
             '-w', config.dirman_password,
             '-k', paths.KRB5_KEYTAB,
             '--cacert', os.path.join(config.dir, 'ca.crt')
@@ -772,59 +764,28 @@ def promotion_check_host_principal_auth_ind(conn, hostdn):
 
 
 def clean_up_hsm_nicknames(api):
-    """Ensure that all of the nicknames on the token are visible on
-       the NSS softoken.
+    """Make the system certificates on the HSM visible to certmonger.
+
+    The PKCS#11 module of the HSM is registered in the NSS database of the
+    CA token and the HSM-held system certificates get their trust flags
+    (``cainstance.configure_hsm_nssdb``). A no-op for the NSS softoken.
     """
-    # Hardcode the token names. NSS tooling does not provide a
-    # public way to determine it other than scraping modutil
-    # output.
-    api.Backend.ldap2.connect()
-    (token_name, _unused) = ca.lookup_hsm_configuration(api)
-    api.Backend.ldap2.disconnect()
+    connected = api.Backend.ldap2.isconnected()
+    if not connected:
+        api.Backend.ldap2.connect()
+    try:
+        (token_name, token_library_path) = ca.lookup_hsm_configuration(api)
+    finally:
+        if not connected:
+            api.Backend.ldap2.disconnect()
     if not token_name:
         return
 
-    cai = cainstance.CAInstance(api.env.realm, host_name=api.env.host)
-    dogtag_reqs = cai.tracking_reqs.items()
-    kra = krainstance.KRAInstance(api.env.realm)
-    if kra.is_installed():
-        dogtag_reqs = itertools.chain(dogtag_reqs,
-                                      kra.tracking_reqs.items())
-
-    try:
-        tmpdir = tempfile.mkdtemp(prefix="tmp-")
-        pwd_file = cai.get_token_pwd_file(tmpdir)
-        db = certs.CertDB(api.env.realm,
-                          nssdir=paths.PKI_TOMCAT_ALIAS_DIR,
-                          pwd_file=pwd_file)
-        for (nickname, _unused) in dogtag_reqs:
-            try:
-                if nickname in (
-                    'caSigningCert cert-pki-ca',
-                    'Server-Cert cert-pki-ca'
-                ):
-                    continue
-                if nickname in (
-                    'auditSigningCert cert-pki-ca',
-                    'auditSigningCert cert-pki-kra',
-                ):
-                    trust = ',,P'
-                else:
-                    trust = ',,'
-                db.run_certutil(['-M',
-                                 '-n', f"{token_name}:{nickname}",
-                                 '-t', trust])
-            except CalledProcessError as e:
-                logger.debug("Modifying trust on %s failed: %s",
-                             nickname, e)
-
-        if db.has_nickname('Directory Server CA certificate'):
-            db.run_certutil(['--rename',
-                             '-n', 'Directory Server CA certificate',
-                             '--new-n', 'caSigningCert cert-pki-ca'],
-                            raiseonerr=False)
-    finally:
-        shutil.rmtree(tmpdir)
+    settings = cainstance.token_settings()
+    if settings is not None and settings.module:
+        # the library path of this server (--token-library-path)
+        token_library_path = settings.module
+    cainstance.configure_hsm_nssdb(token_name, token_library_path)
 
 
 def remote_connection(config):
@@ -1044,7 +1005,7 @@ def promote_check(installer):
         # Check authorization
         result = remote_api.Command['hostgroup_find'](
             cn=u'ipaservers',
-            host=[unicode(api.env.host)]
+            host=[str(api.env.host)]
         )['result']
         add_to_ipaservers = not result
 
@@ -1336,7 +1297,7 @@ def install(installer):
             conn.connect(ccache=installer._ccache)
             remote_api.Command['hostgroup_add_member'](
                 u'ipaservers',
-                host=[unicode(api.env.host)],
+                host=[str(api.env.host)],
             )
         finally:
             if conn.isconnected():
@@ -1466,6 +1427,10 @@ def install(installer):
     else:
         # Enable configured services
         service.enable_services(config.host_name)
+    if options.setup_ca or (options.setup_kra and kra_enabled):
+        # an ng CA or KRA stays hidden while Dogtag CA servers exist
+        # (hidden phase-in, D-INT-8)
+        cainstance.apply_ng_phase_in(config.host_name)
     # update DNS SRV records. Although it's only really necessary in
     # enabled-service case, also perform update in hidden replica case.
     api.Command.dns_update_system_records()

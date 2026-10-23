@@ -5,9 +5,7 @@
 import pytest
 import textwrap
 
-from ipaplatform.paths import paths
-
-from ipatests.pytest_ipa.integration import tasks
+from ipatests.pytest_ipa.integration import ca_backend, tasks
 from ipatests.test_integration.base import IntegrationTest
 from ipatests.test_integration.test_installation import (
     TestInstallWithCA_DNS1,
@@ -20,7 +18,7 @@ from ipatests.test_integration.test_commands import TestIPACommand
 
 def pki_supports_RSNv3(host):
     """
-    Return whether the host supports RNSv3 based on the pki version
+    Return whether the CA of the host supports RNSv3
     """
     script = ("from ipaserver.install.ca import "
               "random_serial_numbers_version; "
@@ -32,15 +30,11 @@ def pki_supports_RSNv3(host):
 
 
 def check_pki_config_params(host):
-    # Check CS.cfg
-    try:
-        cs_cfg = host.get_file_contents(paths.CA_CS_CFG_PATH)
-        kra_cfg = host.get_file_contents(paths.KRA_CS_CFG_PATH)
-        assert "dbs.cert.id.generator=random".encode() in cs_cfg
-        assert "dbs.request.id.generator=random".encode() in cs_cfg
-        assert "dbs.key.id.generator=random".encode() in kra_cfg
-    except IOError:
-        pytest.skip("PKI config not present.Skipping test")
+    """The CA and the KRA of *host* issue random serial numbers."""
+    backend = ca_backend.get_ca_backend(host)
+    if not backend.is_installed():
+        pytest.skip("No CA configured on %s" % host.hostname)
+    assert backend.random_serial_numbers_configured(kra=True)
 
 
 class TestInstallWithCA_DNS1_RSN(TestInstallWithCA_DNS1):
@@ -156,8 +150,8 @@ class TestInstall_RSN_MDB(IntegrationTest):
         output = result.stdout_text.lower()
         assert 'ipacarandomserialnumberversion: 3' in output
 
-        cs_cfg = host.get_file_contents(paths.CA_CS_CFG_PATH)
-        assert "dbs.cert.id.generator=random".encode() in cs_cfg
+        backend = ca_backend.get_ca_backend(host, refresh=True)
+        assert backend.random_serial_numbers_configured()
 
     @classmethod
     def install(cls, mh):

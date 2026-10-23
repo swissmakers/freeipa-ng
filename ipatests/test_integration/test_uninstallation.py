@@ -14,7 +14,10 @@ from difflib import unified_diff
 import os
 
 from ipatests.test_integration.base import IntegrationTest
-from ipatests.pytest_ipa.integration import tasks
+from ipatests.pytest_ipa.integration import ca_backend, tasks
+from ipatests.test_integration.test_crlgen_manage import (
+    break_crlgen_with_rewriterule,
+)
 from ipaplatform.paths import paths
 from ipapython.ipaldap import realm_to_serverid
 
@@ -240,7 +243,10 @@ class TestUninstallReinstall(IntegrationTest):
 class TestUninstallCRLGen(IntegrationTest):
     """Test uninstallation of a replica with broken CRL configuration.
 
-       Removing ca.crl.MasterCRL.enableCRLCache from CS.cfg crashed.
+       Removing ca.crl.MasterCRL.enableCRLCache from CS.cfg crashed
+       (Dogtag); the native CA keeps the role in the crlGenerationMaster
+       flag and the httpd configuration of the CA, which are made to
+       disagree here.
        https://codeberg.org/freeipa/freeipa/issues/9921
     """
 
@@ -253,26 +259,52 @@ class TestUninstallCRLGen(IntegrationTest):
         tasks.install_replica(cls.master, cls.replicas[0])
 
     def test_uninstall_replica_with_broken_crlgen(self):
-        self.replicas[0].run_command(['ipa-crlgen-manage', 'enable'])
+        replica = self.replicas[0]
+        backend = ca_backend.get_ca_backend(replica)
+        if backend.native:
+            # a single CRL generation master: release it on the master
+            self.master.run_command(['ipa-crlgen-manage', 'disable'])
+        replica.run_command(['ipa-crlgen-manage', 'enable'])
 
-        self.replicas[0].run_command([
-            '/bin/sed',
-            '-i',
-            '/ca.crl.MasterCRL.enableCRLCache=true/d',
-            paths.CA_CS_CFG_PATH,
-        ])
+        if backend.native:
+            break_crlgen_with_rewriterule(replica)
+            expected_msgs = (
+                "Configuration is inconsistent, please check the "
+                "crlGenerationMaster flag of {}".format(replica.hostname),
+                "ipa-crlgen-manage [enable|disable] to repair",
+            )
+        else:
+            replica.run_command([
+                '/bin/sed',
+                '-i',
+                '/ca.crl.MasterCRL.enableCRLCache=true/d',
+                paths.CA_CS_CFG_PATH,
+            ])
+            expected_msgs = (
+                "Configuration is inconsistent, please check "
+                "ca.crl.MasterCRL.enableCRLCache, "
+                "ca.crl.MasterCRL.enableCRLUpdates and "
+                "ca.listenToCloneModifications in {} and run "
+                "ipa-crlgen-manage [enable|disable] to repair".format(
+                    paths.CA_CS_CFG_PATH),
+            )
 
-        result = self.replicas[0].run_command([
+        result = replica.run_command([
             'ipa-server-install',
             '--ignore-last-of-role',
             '--uninstall', '-U',
         ])
 
-        expected_msg = "Configuration is inconsistent, please check " \
-                       "ca.crl.MasterCRL.enableCRLCache, " \
-                       "ca.crl.MasterCRL.enableCRLUpdates and " \
-                       "ca.listenToCloneModifications in {} and run " \
-                       "ipa-crlgen-manage [enable|disable] to repair".format(
-                           paths.CA_CS_CFG_PATH)
+        for expected_msg in expected_msgs:
+            assert expected_msg in result.stdout_text
 
-        assert expected_msg in result.stdout_text
+    def test_uninstall_removed_the_ca(self):
+        """The uninstall removed the CA of the replica: no configuration,
+        no token and no certmonger request on the CA token."""
+        replica = self.replicas[0]
+        backend = ca_backend.get_ca_backend(replica)
+        for path in backend.instance_files():
+            assert not replica.transport.file_exists(path), path
+        result = replica.run_command(
+            ['getcert', 'list', '-d', backend.token_dir], raiseonerr=False)
+        assert 'Request ID' not in result.stdout_text

@@ -17,13 +17,9 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from __future__ import print_function, absolute_import
-
 import logging
 import itertools
 
-import re
-import six
 import time
 import datetime
 import sys
@@ -42,9 +38,6 @@ from ipapython.dn import DN
 from ipapython.ipaldap import ldap_initialize
 from ipaplatform.paths import paths
 from ipaserver.install import installutils
-
-if six.PY3:
-    unicode = str
 
 logger = logging.getLogger(__name__)
 
@@ -100,6 +93,12 @@ def replica_conn_check(master_host, host_name, realm, check_ca,
     Check the ports used by the replica both locally and remotely to be sure
     that replication will work.
 
+    ``check_ca`` and ``dogtag_master_ds_port`` are kept for the callers
+    (ansible-freeipa passes them positionally) and ignored: the CA is
+    reached through httpd (80/443) and the merged directory server (389),
+    which the connection check always tests. ``--check-ca`` only checked
+    the separate PKI directory server of Dogtag 9 (port 7389).
+
     Does not return a value, will raise ScriptError on failure.
     """
     print("Run connection check to master")
@@ -114,9 +113,6 @@ def replica_conn_check(master_host, host_name, realm, check_ca,
     if admin_password:
         args.extend(["--password", admin_password])
         nolog=(admin_password,)
-
-    if check_ca and dogtag_master_ds_port == 7389:
-        args.append('--check-ca')
 
     if ca_cert_file:
         args.extend(["--ca-cert-file", ca_cert_file])
@@ -215,22 +211,6 @@ def wait_for_entry(connection, dn, timeout, attr=None, attrvalue='*',
             if i % 10 == 0:
                 logger.debug("Still waiting for replication of %s", dn)
             time.sleep(1)
-
-
-def get_ds_version(conn):
-    """Returns the DS version
-
-    Retrieves the DS version from the vendorVersion attribute stored in LDAP.
-    :param conn: LDAP connection established and authenticated to the server
-                 for which we need the version
-    :return: a tuple containing the DS version
-    """
-    # Find which 389-ds is installed
-    rootdse = conn.get_entry(DN(''), ['vendorVersion'])
-    version = rootdse.single_value.get('vendorVersion')
-    mo = re.search(r'(\d+)\.(\d+)\.(\d+)[\.\d]*', version)
-    vendor_version = tuple(int(v) for v in mo.groups())
-    return vendor_version
 
 
 class ReplicationManager:
@@ -554,16 +534,8 @@ class ReplicationManager:
             # Add the new replication manager
             binddns.append(replica_binddn)
 
-        # If the remote server has 389-ds < 1.3, it does not
-        # support the attributes we are trying to set.
-        # Find which 389-ds is installed
-        vendor_version = get_ds_version(conn)
-        if vendor_version >= (1, 3, 0):
-            for key, value in REPLICA_CREATION_SETTINGS.items():
-                entry[key] = value
-        else:
-            logger.debug("replication attributes not supported "
-                         "on remote master, skipping update.")
+        for key, value in REPLICA_CREATION_SETTINGS.items():
+            entry[key] = value
 
         try:
             conn.update_entry(entry)
@@ -666,17 +638,7 @@ class ReplicationManager:
             r_conn.simple_bind(r_binddn, r_bindpw)
         else:
             r_conn.gssapi_bind()
-        # If the remote server has 389-ds < 1.3, it does not
-        # support the attributes we are trying to set.
-        # Find which 389-ds is installed
-        vendor_version = get_ds_version(r_conn)
-        if vendor_version >= (1, 3, 0):
-            # 389-ds understands the replication attributes,
-            # we can safely modify them
-            self._finalize_replica_settings(r_conn)
-        else:
-            logger.debug("replication attributes not supported "
-                         "on remote master, skipping update.")
+        self._finalize_replica_settings(r_conn)
         r_conn.close()
 
     def setup_chaining_backend(self, conn):
@@ -1567,7 +1529,7 @@ class ReplicationManager:
 
         # delete DNS server configuration, if any
         try:
-            api.Command.dnsserver_del(unicode(replica))
+            api.Command.dnsserver_del(str(replica))
         except errors.NotFound:
             pass
         except Exception as e:
@@ -1933,13 +1895,17 @@ class ReplicationManager:
 
 
 class CSReplicationManager(ReplicationManager):
-    """ReplicationManager specific to CA agreements
+    """ReplicationManager specific to CA agreements (``o=ipaca``)
 
-    Note that in most cases we don't know if we're connecting to an old-style
-    separate PKI DS, or to a host with a merged DB.
-    Use the get_cs_replication_manager function to determine this and return
-    an appropriate CSReplicationManager.
+    Connects with StartTLS to the merged directory server of a CA server.
+    Use the get_cs_replication_manager function to get one for a remote
+    host.
     """
+
+    #: instance name in the agreement names pkispawn created for clones
+    #: (Dogtag 10+; the agreements of ng and of IPA-managed replicas are
+    #: named ``caTo<host>`` and managed by the topology plugin)
+    instance_name = 'pki-tomcat'
 
     def __init__(self, realm, hostname, dirman_passwd, port):
         super(CSReplicationManager, self).__init__(
@@ -1960,10 +1926,7 @@ class CSReplicationManager(ReplicationManager):
         """
         dn = None
         cn = None
-        if self.conn.port == 7389:
-            instance_name = 'pki-ca'
-        else:
-            instance_name = 'pki-tomcat'
+        instance_name = self.instance_name
 
         # if master is not None we know what dn to return:
         if master is not None:
@@ -2013,28 +1976,24 @@ class CSReplicationManager(ReplicationManager):
 def get_cs_replication_manager(realm, host, dirman_passwd):
     """Get a CSReplicationManager for a remote host
 
-    Detects if the host has a merged database, connects to appropriate port.
+    The CA database ``o=ipaca`` lives in the merged directory server of
+    every CA server (port 389, StartTLS). If the host cannot be reached at
+    all, it is no IPA server; the exception propagates.
+
+    :raises errors.NotFound: the host has no ``o=ipaca`` database
     """
+    port = DEFAULT_PORT
+    logger.debug('Looking for the CA database on %s:%s', host, port)
+    replication_manager = CSReplicationManager(
+        realm, host, dirman_passwd, port)
+    if replication_manager.has_ipaca():
+        logger.debug('CA database found on %s:%s', host, port)
+        return replication_manager
 
-    # Try merged database port first. If it has the ipaca tree, return
-    # corresponding replication manager
-    # If we can't connect to it at all, we're not dealing with an IPA master
-    # anyway; let the exception propagate up
-    # Fall back to the old PKI-only DS port. Check that it has the ipaca tree
-    # (IPA with merged DB theoretically leaves port 7389 free for anyone).
-    # If it doesn't, raise exception.
-    ports = [389, 7389]
-    for port in ports:
-        logger.debug('Looking for PKI DS on %s:%s', host, port)
-        replication_manager = CSReplicationManager(
-            realm, host, dirman_passwd, port)
-        if replication_manager.has_ipaca():
-            logger.debug('PKI DS found on %s:%s', host, port)
-            return replication_manager
-        else:
-            logger.debug('PKI tree not found on %s:%s', host, port)
-
-    raise errors.NotFound(reason='Cannot reach PKI DS at %s on ports %s' % (host, ports))
+    logger.debug('CA database not found on %s:%s', host, port)
+    raise errors.NotFound(
+        reason='Cannot find the CA database (%s) on %s:%s'
+        % (replication_manager.db_suffix, host, port))
 
 
 class CAReplicationManager(ReplicationManager):

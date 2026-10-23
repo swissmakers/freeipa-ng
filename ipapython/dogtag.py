@@ -17,16 +17,22 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""HTTP helpers for the CA endpoints every CA server publishes.
+
+The native CA (``ipa-ca.service`` behind httpd) and Dogtag peers of a mixed
+topology serve the same unauthenticated endpoints: ``getStatus`` and
+``getCertChain`` on HTTP port 80 (``api.env.ca_port``) and ACME on 443. No
+caller connects to the Tomcat ports 8080/8443.
+"""
+
 import collections
 import gzip
-import io
+import http.client as httplib
 import json
 import logging
 from urllib.parse import urlencode
 import xml.dom.minidom
 import zlib
-
-import six
 
 # pylint: disable=ipa-forbidden-import
 from ipalib import api, errors
@@ -36,17 +42,12 @@ from ipalib.text import _
 # pylint: enable=ipa-forbidden-import
 from ipapython import ipautil
 
-# Python 3 rename. The package is available in "six.moves.http_client", but
-# pylint cannot handle classes from that alias
-try:
-    import httplib
-except ImportError:
-    import http.client as httplib
-
-if six.PY3:
-    unicode = str
-
 logger = logging.getLogger(__name__)
+
+#: legacy servlet paths (``doc/ng/ca-design.md`` 9.6)
+CA_STATUS_PATH = '/ca/admin/ca/getStatus'
+CA_CERTCHAIN_PATH = '/ca/ee/ca/getCertChain'
+ACME_DIRECTORY_PATH = '/acme/directory'
 
 Profile = collections.namedtuple('Profile', ['profile_id', 'description', 'store_issued'])
 
@@ -73,13 +74,7 @@ KRA_STORAGE_PROFILE = 'caStorageCert'
 KRA_TRANSPORT_PROFILE = 'caTransportCert'
 
 
-if six.PY3:
-    gzip_decompress = gzip.decompress
-else:
-    # note: gzip.decompress available in Python >= 3.2
-    def gzip_decompress(data):
-        with gzip.GzipFile(fileobj=io.BytesIO(data)) as f:
-            return f.read()
+gzip_decompress = gzip.decompress
 
 
 def error_from_xml(doc, message_template):
@@ -93,16 +88,26 @@ def error_from_xml(doc, message_template):
 
 def get_ca_certchain(ca_host=None):
     """
-    Retrieve the CA Certificate chain from the configured Dogtag server.
+    Retrieve the CA certificate chain (base64 PKCS#7) from a CA server.
+
+    The chain is read from ``getCertChain`` on the plain HTTP port
+    ``api.env.ca_port`` (80), which the native CA and Dogtag peers serve.
     """
     if ca_host is None:
         ca_host = api.env.ca_host
     chain = None
     conn = httplib.HTTPConnection(
-        ca_host,
-        api.env.ca_install_port or 8080)
-    conn.request("GET", "/ca/ee/ca/getCertChain")
-    res = conn.getresponse()
+        ca_host, api.env.ca_port, timeout=api.env.http_timeout)
+    try:
+        conn.request("GET", CA_CERTCHAIN_PATH)
+        res = conn.getresponse()
+    except Exception as e:
+        conn.close()
+        raise NetworkError(
+            uri='http://%s%s' % (
+                ipautil.format_netloc(ca_host, api.env.ca_port),
+                CA_CERTCHAIN_PATH),
+            error=str(e))
     doc = None
     if res.status == 200:
         data = res.read()
@@ -123,6 +128,7 @@ def get_ca_certchain(ca_host=None):
                 if doc:
                     doc.unlink()
     else:
+        conn.close()
         raise errors.RemoteRetrieveError(
             reason=_("request failed with HTTP status %d") % res.status)
 
@@ -145,17 +151,20 @@ def _parse_ca_status(body):
 
 
 def ca_status(ca_host=None):
-    """Return the status of the CA, and the httpd proxy in front of it
+    """Return the status of the CA and of httpd in front of it
+
+    ``getStatus`` is read over plain HTTP on ``api.env.ca_port`` (80); the
+    platform's ``ipa-ca`` service uses it as its readiness probe.
 
     The returned status can be:
     - running
     - starting
-    - Service Temporarily Unavailable
+    - 503 (httpd answers, the CA application is not available yet)
     """
     if ca_host is None:
         ca_host = api.env.ca_host
     status, _headers, body = http_request(
-        ca_host, 8080, '/ca/admin/ca/getStatus',
+        ca_host, api.env.ca_port, CA_STATUS_PATH,
         # timeout: CA sometimes forgot to answer, we have to try again
         timeout=api.env.http_timeout)
     if status == 503:
@@ -179,7 +188,7 @@ def acme_status(ca_host=None):
         ca_host = api.env.ca_host
     status, _headers, _body = https_request(
         ca_host, 443,
-        url='/acme/directory',
+        url=ACME_DIRECTORY_PATH,
         cafile=api.env.tls_ca_cert,
         client_certfile=None,
         client_keyfile=None,

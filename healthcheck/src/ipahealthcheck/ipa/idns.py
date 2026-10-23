@@ -12,10 +12,7 @@ from ipahealthcheck.core import constants
 
 from ipalib import api
 
-try:
-    from dns.resolver import resolve
-except ImportError:
-    from dns.resolver import query as resolve
+from dns.resolver import resolve
 
 
 logger = logging.getLogger()

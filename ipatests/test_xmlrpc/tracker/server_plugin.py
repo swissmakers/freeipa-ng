@@ -1,8 +1,6 @@
 #
 # Copyright (C) 2016  FreeIPA Contributors see COPYING for license
 #
-from __future__ import absolute_import
-
 from ipalib import errors
 from ipapython.dn import DN
 from ipatests.util import assert_deepequal

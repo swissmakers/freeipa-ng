@@ -1,5 +1,4 @@
 # Copyright (C) 2016  Custodia Project Contributors - see LICENSE file
-from __future__ import absolute_import
 
 import abc
 import configparser
@@ -10,8 +9,6 @@ import pwd
 import re
 
 from jwcrypto.common import json_encode
-
-import six
 
 from .log import CustodiaLoggingAdapter, auditlog, getLogger
 
@@ -284,8 +281,7 @@ class CustodiaPluginMeta(abc.ABCMeta):
         return ncls
 
 
-@six.add_metaclass(CustodiaPluginMeta)
-class CustodiaPlugin:
+class CustodiaPlugin(metaclass=CustodiaPluginMeta):
     """Abstract base class for all Custodia plugins
     """
     _options = ()
@@ -376,19 +372,20 @@ class CSStore(CustodiaPlugin):
     def set(self, key, value, replace=False):
         pass
 
-    # relax ABC for now, see https://github.com/latchset/custodia/issues/84
+    # Optional operations; a store that does not offer them makes the
+    # consumer answer 501 (see https://github.com/latchset/custodia/issues/84)
 
-    # @abc.abstractmethod
     def span(self, key):
-        raise NotImplementedError
+        raise CSStoreUnsupported("{} does not create containers".format(
+            type(self).__name__))
 
-    # @abc.abstractmethod
     def list(self, keyfilter=None):
-        raise NotImplementedError
+        raise CSStoreUnsupported("{} does not list keys".format(
+            type(self).__name__))
 
-    # @abc.abstractmethod
     def cut(self, key):
-        raise NotImplementedError
+        raise CSStoreUnsupported("{} does not delete keys".format(
+            type(self).__name__))
 
 
 class HTTPAuthorizer(CustodiaPlugin):
@@ -465,7 +462,7 @@ class HTTPConsumer(CustodiaPlugin):
         response['output'] = output
 
         if output is not None and not hasattr(output, 'read') \
-                and not isinstance(output, six.binary_type):
+                and not isinstance(output, bytes):
             msg = "Handler {} returned unsupported type {} ({}):\n{!r}"
             raise TypeError(msg.format(handler, type(output), ct, output))
 

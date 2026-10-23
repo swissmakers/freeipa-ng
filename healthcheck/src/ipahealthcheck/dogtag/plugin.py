@@ -16,7 +16,7 @@ class DogtagPlugin(Plugin):
 
 class DogtagRegistry(Registry):
     def initialize(self, framework, config, options=None):
-        super().initialize(framework, config)
+        super().initialize(framework, config, options)
         installutils.check_server_configuration()
         if not api.isdone('bootstrap'):
             api.bootstrap(in_server=True,

@@ -23,7 +23,6 @@
 This module contains default Red Hat OS family-specific implementations of
 system tasks.
 '''
-from __future__ import print_function, absolute_import
 
 import ctypes
 import logging
@@ -34,7 +33,6 @@ import traceback
 import errno
 import urllib
 import subprocess
-import sys
 import textwrap
 
 from ctypes.util import find_library
@@ -513,10 +511,7 @@ class RedHatTaskNamespace(BaseTaskNamespace):
         See https://codeberg.org/freeipa/freeipa/issues/7394
         """
         conf = paths.HTTPD_IPA_WSGI_MODULES_CONF
-        if sys.version_info.major == 2:
-            wsgi_module = constants.MOD_WSGI_PYTHON2
-        else:
-            wsgi_module = constants.MOD_WSGI_PYTHON3
+        wsgi_module = constants.MOD_WSGI_PYTHON3
 
         if conf is None or wsgi_module is None:
             logger.info("Nothing to do for configure_httpd_wsgi_conf")

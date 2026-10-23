@@ -104,6 +104,7 @@ import decimal
 import base64
 import binascii
 import datetime
+import hashlib
 import inspect
 import typing
 from xmlrpc.client import MAXINT, MININT
@@ -272,6 +273,23 @@ class DefaultFrom(ReadOnly):
         return self.keys
 
 
+def _log_digest(value):
+    """Return the log representation of a ``no_log`` parameter value.
+
+    The representation is ``<N bytes, sha256:HEX>`` over the value as
+    bytes: ``bytes`` as is, ``str`` encoded as UTF-8, anything else as the
+    UTF-8 encoding of ``str(value)``.
+    """
+    if isinstance(value, bytes):
+        data = value
+    elif isinstance(value, str):
+        data = value.encode('utf-8')
+    else:
+        data = str(value).encode('utf-8')
+    return u'<%d bytes, sha256:%s>' % (len(data),
+                                       hashlib.sha256(data).hexdigest())
+
+
 def parse_param_spec(spec):
     """
     Parse shorthand ``spec`` into to ``(name, kw)``.
@@ -378,6 +396,9 @@ class Param(ReadOnly):
               LDAP and thus attribute `attribute` is not enabled
             * suppress_empty (Output parameters only): do not display parameter
               value when empty
+            * no_log: the value is never logged; log lines and the API audit
+              record show its size and SHA-256 digest instead (see
+              `Param.safe_value()`). Use `Password` for low-entropy secrets
             * ask_create: CLI asks for parameter value even when the parameter
               is not `required`. Applied for all crud.Create based commands
             * ask_update: CLI asks for parameter value even when the parameter
@@ -719,9 +740,21 @@ class Param(ReadOnly):
         >>> s = Str('my_str')
         >>> s.safe_value(u'Some arbitrary value')
         u'Some arbitrary value'
+
+        A parameter with the ``no_log`` flag is logged as the size and the
+        SHA-256 digest of its value (of each value for multivalue
+        parameters):
+
+        >>> b = Bytes('my_bytes', flags=['no_log'])
+        >>> b.safe_value(b'abc')  # doctest: +ELLIPSIS
+        '<3 bytes, sha256:ba7816bf8f01cfea41...61f20015ad>'
         """
         if self.password and value is not None:
             return u'********'
+        if value is not None and 'no_log' in self.flags:
+            if isinstance(value, (tuple, list)):
+                return tuple(_log_digest(v) for v in value)
+            return _log_digest(value)
         return value
 
     def clone(self, **overrides):

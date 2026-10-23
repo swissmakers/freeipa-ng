@@ -5,6 +5,8 @@ NULL =
 ngdir = $(IPA_DATA_DIR)/ng
 dist_ng_DATA =					\
 	README					\
+	ipa-ca-httpd.conf.template		\
+	ipa-ca.wsgi				\
 	$(NULL)
 
 # Dogtag 11.9 database LDIFs, byte copies of /usr/share/pki/<path>

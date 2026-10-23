@@ -18,8 +18,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from __future__ import print_function, absolute_import
-
 import logging
 import shutil
 import os
@@ -85,6 +83,14 @@ IPA_SCHEMA_FILES = ("60kerberos.ldif",
 
 ALL_SCHEMA_FILES = IPA_SCHEMA_FILES + ("05rfc2247.ldif", )
 DS_INSTANCE_PREFIX = 'slapd-'
+
+#: database of the CA (o=ipaca), replicated between CA servers
+IPACA_SUFFIX = DN(('o', 'ipaca'))
+IPACA_BACKEND = 'ipaca'
+LDBM_DATABASE_DN = DN(('cn', 'ldbm database'), ('cn', 'plugins'),
+                      ('cn', 'config'))
+LDBM_CONFIG_DN = DN(('cn', 'config'), LDBM_DATABASE_DN)
+MAPPING_TREE_DN = DN(('cn', 'mapping tree'), ('cn', 'config'))
 
 
 def find_server_root():
@@ -174,6 +180,100 @@ def get_domain_level(api=api):
             return constants.DOMAIN_LEVEL_0
         else:
             return int(entry.single_value['ipaDomainLevel'])
+
+
+def get_backend_implementation(conn):
+    """Database implementation of the local 389-ds instance.
+
+    389-ds runs one implementation for all backends of an instance
+    (``nsslapd-backend-implement`` of the ldbm configuration).
+
+    :returns: ``'bdb'`` or ``'mdb'``
+    """
+    try:
+        entry = conn.get_entry(LDBM_CONFIG_DN, ['nsslapd-backend-implement'])
+    except errors.NotFound:
+        return 'bdb'
+    value = entry.single_value.get('nsslapd-backend-implement') or 'bdb'
+    return value.lower()
+
+
+def ensure_ipaca_backend(conn):
+    """Ensure the ``o=ipaca`` database of the CA in the local 389-ds.
+
+    Creates the backend ``cn=ipaca,cn=ldbm database,cn=plugins,cn=config``
+    and the mapping tree ``cn=o\\3Dipaca,cn=mapping tree,cn=config`` with
+    the attributes Dogtag's pkispawn uses
+    (``LDAPConfigurator.createBackendEntry``, ``createMappingEntry``). The
+    backend gets no implementation-specific attributes, so it uses the
+    implementation of ``userRoot`` (bdb or mdb). The function is
+    idempotent; the CA installer calls it before the ``o=ipaca`` DIT is
+    created (first CA) or initialised by replication (CA replica).
+
+    :param conn: ``LDAPClient`` with write access to ``cn=config`` (root
+        over LDAPI or Directory Manager)
+    :returns: True when an entry was created
+    :raises RuntimeError: the backend or the mapping tree exists for
+        another suffix or backend
+    """
+    implementation = get_backend_implementation(conn)
+    backend_dn = DN(('cn', IPACA_BACKEND), LDBM_DATABASE_DN)
+    mapping_dn = DN(('cn', str(IPACA_SUFFIX)), MAPPING_TREE_DN)
+    created = False
+
+    backend = conn.make_entry(
+        backend_dn,
+        objectclass=['top', 'extensibleObject', 'nsBackendInstance'],
+        cn=[IPACA_BACKEND],
+    )
+    backend['nsslapd-suffix'] = [str(IPACA_SUFFIX)]
+    existing = _add_or_get(conn, backend, ['nsslapd-suffix'])
+    if existing is None:
+        logger.debug("Created %s backend %s", implementation, backend_dn)
+        created = True
+    else:
+        suffix = existing.single_value.get('nsslapd-suffix')
+        if suffix is None or DN(suffix) != IPACA_SUFFIX:
+            raise RuntimeError(
+                "Backend {} serves {}, not {}".format(
+                    IPACA_BACKEND, suffix, IPACA_SUFFIX))
+
+    mapping = conn.make_entry(
+        mapping_dn,
+        objectclass=['top', 'extensibleObject', 'nsMappingTree'],
+        cn=[str(IPACA_SUFFIX)],
+    )
+    mapping['nsslapd-state'] = ['Backend']
+    mapping['nsslapd-backend'] = [IPACA_BACKEND]
+    existing = _add_or_get(conn, mapping, ['nsslapd-backend'])
+    if existing is None:
+        logger.debug("Created mapping tree %s", mapping_dn)
+        created = True
+    else:
+        name = existing.single_value.get('nsslapd-backend') or ''
+        if name.lower() != IPACA_BACKEND:
+            raise RuntimeError(
+                "Mapping tree of {} points to backend {}, not {}".format(
+                    IPACA_SUFFIX, name or None, IPACA_BACKEND))
+    return created
+
+
+def _add_or_get(conn, entry, attrs):
+    """Add *entry* unless it exists.
+
+    :returns: None when the entry was added, else the existing entry
+        (with *attrs*)
+    """
+    try:
+        return conn.get_entry(entry.dn, attrs)
+    except errors.NotFound:
+        pass
+    try:
+        conn.add_entry(entry)
+    except errors.DuplicateEntry:
+        # created concurrently
+        return conn.get_entry(entry.dn, attrs)
+    return None
 
 
 def get_all_external_schema_files(root):
@@ -870,7 +970,8 @@ class DsInstance(service.Service):
             # rewrite the pin file with current password
             dsdb.create_pin_file()
             if self.master_fqdn is None:
-                (keytype, _keysize) = installutils.lookup_key_type(api)
+                # first server: the local CA issues in-process
+                # (CertDB.pki_issue_certificate), httpd is not set up yet
                 with tempfile.TemporaryDirectory() as tmpdir:
                     tmpdb = certs.CertDB(api.env.realm, nssdir=tmpdir)
                     tmpdb.create_from_cacert()

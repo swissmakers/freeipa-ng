@@ -13,6 +13,7 @@ fi
 ( set +x ; for i in $( seq 1 10 ) ; do kubectl logs pod/freeipa-server > /dev/null && break ; sleep 3 ; done )
 kubectl logs -f pod/freeipa-server &
 MASTER_LOGS_PID=$!
+# shellcheck disable=SC2064 # the pid of this kubectl, now
 trap "kill $MASTER_LOGS_PID 2> /dev/null || : ; trap - EXIT" EXIT
 ( set +x ; while true ; do if kubectl get pod/freeipa-server | grep -Eq 'Error|\b1/1\b' ; then kill $MASTER_LOGS_PID ; break ; else sleep 5 ; fi ; done )
 kubectl describe pod/freeipa-server
@@ -53,6 +54,7 @@ fi
 ( set +x ; for i in $( seq 1 10 ) ; do kubectl logs pod/freeipa-replica > /dev/null && break ; sleep 3 ; done )
 kubectl logs -f pod/freeipa-replica &
 REPLICA_LOGS_PID=$!
+# shellcheck disable=SC2064 # the pid of this kubectl, now
 trap "kill $REPLICA_LOGS_PID 2> /dev/null || : ; trap - EXIT" EXIT
 ( set +x ; while true ; do if kubectl get pod/freeipa-replica | grep -Eq 'Error|\b1/1\b' ; then kill $REPLICA_LOGS_PID ; break ; else sleep 5 ; fi ; done )
 kubectl describe pod/freeipa-replica

@@ -36,18 +36,13 @@ ipadb_la_SOURCES = 		\
 	ipa_kdb_mspac.c	\
 	ipa_kdb_mspac_private.h	\
 	ipa_kdb_mspac_trust.c	\
+	ipa_kdb_mspac_v9.c	\
 	ipa_kdb_delegation.c	\
 	ipa_kdb_audit_as.c	\
 	ipa_kdb_winhbac.c	\
 	$(NULL)
 
 dist_noinst_DATA = ipa_kdb.exports
-
-if BUILD_IPA_ISSUE_PAC
-ipadb_la_SOURCES += ipa_kdb_mspac_v9.c
-else
-ipadb_la_SOURCES += ipa_kdb_mspac_v6.c
-endif
 
 if BUILD_IPA_CERTAUTH_PLUGIN
 ipadb_la_SOURCES += ipa_kdb_certauth.c
@@ -89,16 +84,11 @@ ipa_kdb_tests_SOURCES =        \
        ipa_kdb_pwdpolicy.c     \
        ipa_kdb_mspac.c         \
        ipa_kdb_mspac_trust.c	\
+       ipa_kdb_mspac_v9.c      \
        ipa_kdb_delegation.c    \
        ipa_kdb_audit_as.c      \
        ipa_kdb_winhbac.c       \
        $(NULL)
-
-if BUILD_IPA_ISSUE_PAC
-ipa_kdb_tests_SOURCES += ipa_kdb_mspac_v9.c
-else
-ipa_kdb_tests_SOURCES += ipa_kdb_mspac_v6.c
-endif
 
 if BUILD_IPA_CERTAUTH_PLUGIN
 ipa_kdb_tests_SOURCES += ipa_kdb_certauth.c
@@ -137,18 +127,13 @@ ipa_kdb_winhbac_tests_SOURCES =		\
        ipa_kdb_pwdpolicy.c		\
        ipa_kdb_mspac.c			\
        ipa_kdb_mspac_trust.c		\
+       ipa_kdb_mspac_v9.c		\
        ipa_kdb_delegation.c		\
        ipa_kdb_audit_as.c		\
        ipa_kdb_winhbac.c		\
        $(NULL)
 
 ipa_kdb_winhbac_tests_CFLAGS = $(CMOCKA_CFLAGS)
-
-if BUILD_IPA_ISSUE_PAC
-ipa_kdb_winhbac_tests_SOURCES += ipa_kdb_mspac_v9.c
-else
-ipa_kdb_winhbac_tests_SOURCES += ipa_kdb_mspac_v6.c
-endif
 
 if BUILD_IPA_CERTAUTH_PLUGIN
 ipa_kdb_winhbac_tests_SOURCES += ipa_kdb_certauth.c

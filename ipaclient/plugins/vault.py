@@ -17,8 +17,6 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from __future__ import print_function
-
 import base64
 import errno
 import io
@@ -29,7 +27,6 @@ import ssl
 import tempfile
 
 from cryptography.fernet import Fernet, InvalidToken
-from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives.asymmetric import padding
@@ -99,8 +96,7 @@ def generate_symmetric_key(password, salt):
         algorithm=hashes.SHA256(),
         length=32,
         salt=salt,
-        iterations=100000,
-        backend=default_backend()
+        iterations=100000
     )
 
     return base64.b64encode(kdf.derive(password.encode('utf-8')))
@@ -120,8 +116,7 @@ def encrypt(data, symmetric_key=None, public_key=None):
 
     elif public_key is not None:
         public_key_obj = load_pem_public_key(
-            data=public_key,
-            backend=default_backend()
+            data=public_key
         )
         return public_key_obj.encrypt(
             data,
@@ -155,8 +150,7 @@ def decrypt(data, symmetric_key=None, private_key=None):
         try:
             private_key_obj = load_pem_private_key(
                 data=private_key,
-                password=None,
-                backend=default_backend()
+                password=None
             )
             return private_key_obj.decrypt(
                 data,
@@ -333,8 +327,7 @@ class vault_add(Local):
             # sending a private key to the server.
             try:
                 load_pem_public_key(
-                    data=public_key,
-                    backend=default_backend()
+                    data=public_key
                 )
             except ValueError as e:
                 raise errors.ValidationError(
@@ -872,7 +865,7 @@ class vault_archive(ModVaultData):
         padded_data = padder.update(json_vault_data)
         padded_data += padder.finalize()
 
-        cipher = Cipher(algo, modes.CBC(nonce), backend=default_backend())
+        cipher = Cipher(algo, modes.CBC(nonce))
         encryptor = cipher.encryptor()
         wrapped_vault_data = encryptor.update(padded_data) + encryptor.finalize()
 
@@ -1111,7 +1104,7 @@ class vault_retrieve(ModVaultData):
         return self.api.Command.vault_retrieve_internal.output()
 
     def _unwrap_response(self, algo, nonce, vault_data):
-        cipher = Cipher(algo, modes.CBC(nonce), backend=default_backend())
+        cipher = Cipher(algo, modes.CBC(nonce))
         # decrypt
         decryptor = cipher.decryptor()
         padded_data = decryptor.update(vault_data)

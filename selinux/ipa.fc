@@ -53,11 +53,17 @@
 
 /var/run/ipa(/.*)?              gen_context(system_u:object_r:ipa_var_run_t,s0)
 
+# native CA; /var/lib/ipa/pki-ca/publish keeps the label of the system pki
+# policy (pki_tomcat_cert_t)
+/etc/ipa/ca(/.*)?               gen_context(system_u:object_r:ipa_ca_etc_t,s0)
+/var/lib/ipa/ca(/.*)?           gen_context(system_u:object_r:ipa_ca_var_lib_t,s0)
+/var/log/ipa-ca(/.*)?           gen_context(system_u:object_r:ipa_ca_log_t,s0)
+/run/ipa-ca(/.*)?               gen_context(system_u:object_r:ipa_ca_var_run_t,s0)
+
 /usr/libexec/ipa/ipa-custodia					--	gen_context(system_u:object_r:ipa_custodia_exec_t,s0)
 /usr/libexec/ipa/custodia/ipa-custodia-dmldap			--	gen_context(system_u:object_r:ipa_custodia_dmldap_exec_t,s0)
-/usr/libexec/ipa/custodia/ipa-custodia-pki-tomcat		--	gen_context(system_u:object_r:ipa_custodia_pki_tomcat_exec_t,s0)
-/usr/libexec/ipa/custodia/ipa-custodia-pki-tomcat-wrapped	--	gen_context(system_u:object_r:ipa_custodia_pki_tomcat_exec_t,s0)
+/usr/libexec/ipa/custodia/ipa-custodia-ipa-ca			--	gen_context(system_u:object_r:ipa_custodia_ipa_ca_exec_t,s0)
+/usr/libexec/ipa/custodia/ipa-custodia-ipa-ca-wrapped		--	gen_context(system_u:object_r:ipa_custodia_ipa_ca_exec_t,s0)
 /usr/libexec/ipa/custodia/ipa-custodia-ra-agent		--	gen_context(system_u:object_r:ipa_custodia_ra_agent_exec_t,s0)
-/usr/libexec/ipa/ipa-pki-retrieve-key				--	gen_context(system_u:object_r:ipa_pki_retrieve_key_exec_t,s0)
 
 /var/log/ipa-custodia.audit.log(/.*)?				--	gen_context(system_u:object_r:ipa_custodia_log_t,s0)

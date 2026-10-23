@@ -37,6 +37,14 @@ if __name__ == '__main__':
             'ipaserver',
             'ipaserver.advise',
             'ipaserver.advise.plugins',
+            'ipaserver.ca',
+            'ipaserver.ca.acme',
+            'ipaserver.ca.asn1',
+            'ipaserver.ca.profile',
+            'ipaserver.ca.storage',
+            'ipaserver.ca.token',
+            'ipaserver.ca.web',
+            'ipaserver.ca.x509',
             'ipaserver.custodia',
             'ipaserver.custodia.httpd',
             'ipaserver.custodia.message',
@@ -53,9 +61,6 @@ if __name__ == '__main__':
             "cryptography",
             "dbus-python",
             "dnspython",
-            # dogtag-pki is just the client package on PyPI. ipaserver
-            # requires the full pki package.
-            # "dogtag-pki",
             "ipaclient",
             "ipalib",
             "ipaplatform",
@@ -65,6 +70,7 @@ if __name__ == '__main__':
             "netaddr",
             "psutil",
             "pyasn1",
+            "pyasn1-modules",
             "requests",
             "six",
             "python-augeas",
@@ -82,7 +88,6 @@ if __name__ == '__main__':
             ],
             'ipaserver.custodia.consumers': [
                 'Secrets = ipaserver.custodia.secrets:Secrets',
-                'Root = ipaserver.custodia.root:Root',
             ],
             'ipaserver.custodia.stores': [
                 'IPASecStore = ipaserver.secrets.store:IPASecStore',

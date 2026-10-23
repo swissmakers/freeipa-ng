@@ -13,9 +13,13 @@ from ipaplatform.paths import paths
 
 logger = logging.getLogger(__name__)
 
-# Used to determine install status
+# Used to determine install status. 'ipa-ca' is the sysrestore module of
+# the native CA.
+# migration-only: 'pki-tomcatd' is the module of a Dogtag server that
+# ipa-server-upgrade has not converted yet (it moves it to 'ipa-ca')
 IPA_MODULES = [
-    'httpd', 'kadmin', 'dirsrv', 'pki-tomcatd', 'install', 'krb5kdc', 'named']
+    'httpd', 'kadmin', 'dirsrv', 'ipa-ca', 'pki-tomcatd', 'install',
+    'krb5kdc', 'named']
 
 
 def is_ipa_configured():

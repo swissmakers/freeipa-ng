@@ -1,8 +1,6 @@
 #
 # Copyright (C) 2017  FreeIPA Contributors.  See COPYING for license
 #
-from __future__ import absolute_import
-
 import binascii
 import os
 import psutil

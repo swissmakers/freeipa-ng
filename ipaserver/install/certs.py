@@ -17,47 +17,35 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from __future__ import absolute_import
-
 import configparser
 import logging
 import os
 import stat
 import sys
-import tempfile
-import shutil
-import xml.dom.minidom
 import grp
 import pwd
-import base64
 import fcntl
 import time
 import datetime
 
 from ipalib.install import certmonger, sysrestore
-from ipapython import dogtag
 from ipapython import ipautil
 from ipapython.certdb import EMPTY_TRUST_FLAGS, IPA_CA_TRUST_FLAGS
 from ipapython.certdb import get_ca_nickname, find_cert_from_txt, NSSDatabase
 from ipapython.dn import DN
-from ipapython.ipautil import log_level_override
-from ipalib import x509, api, constants
-from ipalib.errors import CertificateOperationError
+from ipalib import x509, api
 from ipalib.install import certstore
-from ipalib.util import strip_csr_header
 from ipalib.text import _
 from ipaplatform.paths import paths
 from ipaplatform.tasks import tasks
 from ipaserver.masters import find_providing_server
 
-
 logger = logging.getLogger(__name__)
 
 default_ca_key_strength = dict(
-    # FIXME: The default should be ML-DSA-87 but this requires a
-    # larger AJP proxy buffer setting in both Apache and Tomcat.
-    # This is fixed upstream in dogtag but needs a new build.
     rsa="3072",
+    # the native CA cannot generate ML-DSA keys; the CA installer refuses
+    # --ca-key-type mldsa (ipaserver.install.ca.install_check)
     mldsa="65"
 )
 
@@ -246,7 +234,6 @@ class CertDB:
       CA certificates into the certificate database.
 
     """
-    # TODO: Remove all selfsign code
     def __init__(self, realm, nssdir, fstore=None,
                  host_name=None, subject_base=None, ca_subject=None,
                  user=None, group=None, mode=None, create=False,
@@ -259,9 +246,6 @@ class CertDB:
 
         self.pk12_fname = os.path.join(self.secdir, "cacert.p12")
         self.pin_fname = os.path.join(self.secdir + "pin.txt")
-        self.reqdir = None
-        self.certreq_fname = None
-        self.certder_fname = None
         self.host_name = host_name
         self.ca_subject = ca_subject
         self.subject_base = subject_base
@@ -333,25 +317,7 @@ class CertDB:
         return self.nssdb.exists()
 
     def __del__(self):
-        if self.reqdir is not None:
-            shutil.rmtree(self.reqdir, ignore_errors=True)
-            self.reqdir = None
         self.nssdb.close()
-
-    def setup_cert_request(self):
-        """
-        Create a temporary directory to store certificate requests and
-        certificates. This should be called before requesting certificates.
-
-        This is set outside of __init__ to avoid creating a temporary
-        directory every time we open a cert DB.
-        """
-        if self.reqdir is not None:
-            return
-
-        self.reqdir = tempfile.mkdtemp('', 'ipa-', paths.VAR_LIB_IPA)
-        self.certreq_fname = self.reqdir + "/tmpcertreq"
-        self.certder_fname = self.reqdir + "/tmpcert.der"
 
     def set_perms(self, fname, write=False):
         perms = stat.S_IRUSR
@@ -512,104 +478,6 @@ class CertDB:
             logger.error("certmonger failed to stop tracking certificate: %s",
                          str(e))
 
-    def create_server_cert(self, nickname, hostname, subject=None):
-        """
-        If we are using a dogtag CA then other_certdb contains the RA agent key
-        that will issue our cert.
-
-        You can override the certificate Subject by specifying a subject.
-
-        Returns a certificate in DER format.
-        """
-        if subject is None:
-            subject=DN(('CN', hostname), self.subject_base)
-        self.request_cert(subject, san_dnsnames=[hostname])
-        try:
-            self.issue_server_cert(self.certreq_fname, self.certder_fname)
-            self.import_cert(self.certder_fname, nickname)
-
-            with open(self.certder_fname, "rb") as f:
-                dercert = f.read()
-                return x509.load_der_x509_certificate(dercert)
-        finally:
-            for fname in (self.certreq_fname, self.certder_fname):
-                try:
-                    os.unlink(fname)
-                except OSError:
-                    pass
-
-    def request_cert(
-            self, subject, certtype="rsa", keysize="2048",
-            san_dnsnames=None):
-        assert isinstance(subject, DN)
-        self.create_noise_file()
-        self.setup_cert_request()
-        args = ["-R", "-s", str(subject),
-                "-o", self.certreq_fname,
-                "-k", certtype,
-                "-g", keysize,
-                "-z", self.noise_fname,
-                "-f", self.passwd_fname,
-                "-a"]
-        if san_dnsnames is not None and len(san_dnsnames) > 0:
-            args += ['-8', ','.join(san_dnsnames)]
-        result = self.run_certutil(args,
-                                   capture_output=True, capture_error=True)
-        os.remove(self.noise_fname)
-        return (result.output, result.error_output)
-
-    def issue_server_cert(self, certreq_fname, cert_fname):
-        self.setup_cert_request()
-
-        if self.host_name is None:
-            raise RuntimeError("CA Host is not set.")
-
-        with open(certreq_fname, "rb") as f:
-            csr = f.read()
-
-        # We just want the CSR bits, make sure there is no thing else
-        csr = strip_csr_header(csr).decode('utf8')
-
-        params = {'profileId': dogtag.DEFAULT_PROFILE,
-                'cert_request_type': 'pkcs10',
-                'requestor_name': 'IPA Installer',
-                'cert_request': csr,
-                'xmlOutput': 'true'}
-
-        # Send the request to the CA
-        result = dogtag.https_request(
-            self.host_name, 8443,
-            url="/ca/ee/ca/profileSubmitSSLClient",
-            cafile=api.env.tls_ca_cert,
-            client_certfile=paths.RA_AGENT_PEM,
-            client_keyfile=paths.RA_AGENT_KEY,
-            **params)
-        http_status, _http_headers, http_body = result
-        logger.debug("CA answer: %r", http_body)
-
-        if http_status != 200:
-            raise CertificateOperationError(
-                error=_('Unable to communicate with CMS (status %d)') % http_status)
-
-        # The result is an XML blob. Pull the certificate out of that
-        doc = xml.dom.minidom.parseString(http_body)
-        item_node = doc.getElementsByTagName("b64")
-        try:
-            try:
-                cert = item_node[0].childNodes[0].data
-            except IndexError:
-                raise RuntimeError("Certificate issuance failed")
-        finally:
-            doc.unlink()
-
-        # base64-decode the result for uniformity
-        cert = base64.b64decode(cert)
-
-        # Write the certificate to a file. It will be imported in a later
-        # step. This file will be read later to be imported.
-        with open(cert_fname, "wb") as f:
-            f.write(cert)
-
     def add_cert(self, cert, nick, flags):
         self.nssdb.add_cert(cert, nick, flags)
 
@@ -765,21 +633,6 @@ class CertDB:
     def export_pem_cert(self, nickname, location):
         return self.nssdb.export_pem_cert(nickname, location)
 
-    def request_service_cert(self, nickname, principal, host,
-                             resubmit_timeout=None):
-        if resubmit_timeout is None:
-            resubmit_timeout = api.env.certmonger_wait_timeout
-        return certmonger.request_and_wait_for_cert(
-            certpath=self.secdir,
-            storage='NSSDB',
-            nickname=nickname,
-            principal=principal,
-            subject=host,
-            dns=[host],
-            passwd_fname=self.passwd_fname,
-            resubmit_timeout=resubmit_timeout
-        )
-
     def is_ipa_issued_cert(self, api, nickname):
         """
         Return True if the certificate contained in the CertDB with the
@@ -818,93 +671,23 @@ class CertDB:
         """
         self.nssdb.convert_db()
 
-    def pki_issue_ra_certificate(self, csrfile, certfile, dm_password):
-        """Using a user-provided CSR submit it to the CA using its
-           python API.
-
-        `csrfile` points to the CSR.  `certfile` is the path where we
-        write the issued certificate.
-
-        Dogtag bootstrap only: it authenticates with the Dogtag admin
-        PKCS#12 (``DOGTAG_ADMIN_P12``) that ``pkispawn`` creates, so the
-        ``pki`` client library is imported here and nowhere at module
-        level. freeipa-ng servers issue the RA certificate with the native
-        CA (``ipaserver.ca.install``).
-        """
-        # pylint: disable=import-error
-        import pki.ca
-        import pki.cert
-        import pki.client
-        # pylint: enable=import-error
-
-        pk12pwfile = ipautil.write_tmp_file(dm_password)
-        agent_key = ipautil.write_tmp_file("")
-        agent_cert = ipautil.write_tmp_file("")
-        cmd = [
-            paths.OPENSSL, 'pkcs12',
-            '-in', paths.DOGTAG_ADMIN_P12,
-            '-out', agent_cert.name,
-            '-nokeys',
-            '-password', 'file:{pk12pwfile}'.format(pk12pwfile=pk12pwfile.name),
-        ]
-        # the PKCS12 MAC requires PKCS12KDF which is not an approved FIPS
-        # algorithm and cannot be supported by the FIPS provider.
-        # Do not require mac verification in FIPS mode
-        fips_enabled = tasks.is_fips_enabled()
-        if fips_enabled:
-            cmd.append('-nomacver')
-        ipautil.run(cmd)
-
-        cmd = [
-            paths.OPENSSL, 'pkcs12',
-            '-in', paths.DOGTAG_ADMIN_P12,
-            '-out', agent_key.name,
-            '-nocerts',
-            '-noenc',
-            '-password', 'file:{pk12pwfile}'.format(pk12pwfile=pk12pwfile.name),
-        ]
-        if fips_enabled:
-            cmd.append('-nomacver')
-        ipautil.run(cmd)
-
-        pki_client = pki.client.PKIClient(
-            url='https://localhost:8443', verify=False)
-        pki_client.set_client_auth(
-            client_cert=agent_cert.name,
-            client_key=agent_key.name,
-        )
-        ca_client = pki.ca.CAClient(pki_client)
-        cert_client = pki.cert.CertClient(ca_client)
-
-        inputs = dict()
-        inputs['cert_request_type'] = 'pkcs10'
-        with open(csrfile, 'r') as f:
-            inputs['cert_request'] = f.read()
-        with log_level_override():
-            result = cert_client.enroll_cert(
-                constants.RA_AGENT_PROFILE, inputs)[0]
-
-        request_data = result.request
-        if request_data.request_status != pki.cert.CertRequestStatus.COMPLETE:
-            raise RuntimeError(
-                "The certificate submission is not complete")
-        if request_data.operation_result != "success":
-            raise RuntimeError(
-                "The certificate submission was not successful")
-
-        cert_data = result.cert
-        c = cert_client.get_cert(cert_data.serial_number)
-        with open(certfile, "w") as fd:
-            fd.write(c.encoded)
-
     def pki_issue_certificate(self, service, profile, keyfile, certfile,
                               key_passwd_file=None, dns_2_san='',
                               othername_2_san=''):
-        """Use openssl to generate a CSR and submit it to the CA REST API
-           (``ipaserver.ca.client``), using the IPA RA certificate.
+        """Use openssl to generate a key and CSR and have the IPA CA issue
+           the certificate (PEM) to *certfile*.
 
-           The CA's TLS certificate is verified against ``paths.IPA_CA_CRT``
-           (4.13.4 disabled verification here).
+           Used where certmonger cannot request yet: the DS, HTTP and KDC
+           certificates of the first server and ``ipa-pkinit-manage``.
+
+           * With a local CA (``ipa-ca.conf`` exists) the certificate is
+             issued in-process by the native CA engine, which needs
+             neither httpd nor ``ipa-ca.service``
+             (``ipaserver.ca.runtime.Runtime(config).ca.issue_direct``).
+           * Otherwise the CSR goes to the REST API of a CA server on
+             port 443 (``ipaserver.ca.client.DogtagClient``) with the IPA
+             RA certificate; the CA's TLS certificate is verified against
+             ``paths.IPA_CA_CRT``.
         """
         (keytype, keysize) = (
             get_key_type_and_strength(api.env.key_type_size)
@@ -954,69 +737,101 @@ class CertDB:
                 ["-aes256",
                  "-pass", "file:{}".format(key_passwd_file)]
             )
-        result = ipautil.run(args, capture_output=True)
+        ipautil.run(args, capture_output=True)
 
         # Generate a CSR using the private key
+        csrfile = os.path.join(self.secdir, "csr")
         args = ["openssl", "req", "-new",
                 "-key", keyfile,
-                "-out", os.path.join(self.secdir, "csr"),
+                "-out", csrfile,
                 "-config", destfile]
         if key_passwd_file:
             args.extend(
                 ["-passin", "file:{}".format(key_passwd_file)]
             )
-        result = ipautil.run(args, capture_output=True)
+        ipautil.run(args, capture_output=True)
+        with open(csrfile, 'r') as f:
+            csr = f.read()
 
-        preferred = [api.env.ca_host]
-        if api.env.host != api.env.ca_host:
-            preferred.append(api.env.host)
-        ca_host = find_providing_server(
-            'CA', conn=api.Backend.ldap2, preferred_hosts=preferred,
-            api=api
-        )
-        if ca_host is None:
-            ca_host = api.env.ca_host
-
-        # during initial bootstrap we need to talk directly to the
-        # CA. So if the operation takes place on a CA-enabled server
-        # then use port 8443.
-        if ca_host == api.env.host:
-            port = 8443
+        if os.path.exists(paths.IPA_CA_CONF):
+            cert_pem = issue_certificate_locally(profile, csr)
         else:
-            port = 443
-
-        from ipaserver.ca import client as ca_client
-        from ipaserver.ca import errors as ca_errors
-
-        inputs = dict()
-        inputs['cert_request_type'] = 'pkcs10'
-        with open(os.path.join(self.secdir, "csr"), 'r') as f:
-            inputs['cert_request'] = f.read()
-
-        try:
-            with ca_client.DogtagClient(
-                    ca_host, port=port, ca_bundle=paths.IPA_CA_CRT,
-                    client_cert=paths.RA_AGENT_PEM,
-                    client_key=paths.RA_AGENT_KEY) as client:
-                client.detect_api()
-                results = client.enroll(profile, inputs)
-        except ca_errors.CAError as e:
-            raise RuntimeError(
-                "The certificate submission failed: %s" % e) from e
-        if len(results) != 1:
-            raise RuntimeError(
-                "Expected one certificate and got %d" % len(results))
-        result = results[0]
-
-        request_data = result.request
-        encoded = (result.certificate or {}).get('Encoded')
-        if request_data.get('operationResult') != "success" or \
-                not isinstance(encoded, str):
-            raise RuntimeError(
-                "The certificate submission was not successful")
+            cert_pem = issue_certificate_remotely(profile, csr)
 
         with open(certfile, "w") as fd:
-            fd.write(encoded)
+            fd.write(cert_pem)
+
+
+def issue_certificate_locally(profile, csr):
+    """Issue *csr* (PEM) with *profile* through the local native CA.
+
+    The engine runs in this process with the system authentication token
+    (the installer is root and binds to the local 389-ds through the
+    LDAPI root autobind); no httpd and no ``ipa-ca.service`` are needed.
+
+    :returns: the PEM certificate
+    """
+    from ipaserver.ca import config as ca_config
+    from ipaserver.ca import errors as ca_errors
+    from ipaserver.ca.runtime import Runtime
+
+    try:
+        config = ca_config.load_config(paths.IPA_CA_CONF)
+        with Runtime(config) as runtime:
+            record = runtime.ca.issue_direct(profile, csr)
+            cert_der = record.certificate
+    except ca_errors.CAError as e:
+        raise RuntimeError(
+            "The certificate submission failed: %s" % e) from e
+    cert = x509.load_der_x509_certificate(cert_der)
+    return cert.public_bytes(x509.Encoding.PEM).decode('ascii')
+
+
+def issue_certificate_remotely(profile, csr):
+    """Issue *csr* (PEM) with *profile* through a CA server of the
+    topology (REST API on port 443, IPA RA client certificate).
+
+    :returns: the PEM certificate
+    """
+    from ipaserver.ca import client as ca_client
+    from ipaserver.ca import errors as ca_errors
+
+    preferred = [api.env.ca_host]
+    if api.env.host != api.env.ca_host:
+        preferred.append(api.env.host)
+    ca_host = find_providing_server(
+        'CA', conn=api.Backend.ldap2, preferred_hosts=preferred,
+        api=api
+    )
+    if ca_host is None:
+        ca_host = api.env.ca_host
+
+    inputs = dict()
+    inputs['cert_request_type'] = 'pkcs10'
+    inputs['cert_request'] = csr
+
+    try:
+        with ca_client.DogtagClient(
+                ca_host, port=443, ca_bundle=paths.IPA_CA_CRT,
+                client_cert=paths.RA_AGENT_PEM,
+                client_key=paths.RA_AGENT_KEY) as client:
+            client.detect_api()
+            results = client.enroll(profile, inputs)
+    except ca_errors.CAError as e:
+        raise RuntimeError(
+            "The certificate submission failed: %s" % e) from e
+    if len(results) != 1:
+        raise RuntimeError(
+            "Expected one certificate and got %d" % len(results))
+    result = results[0]
+
+    request_data = result.request
+    encoded = (result.certificate or {}).get('Encoded')
+    if request_data.get('operationResult') != "success" or \
+            not isinstance(encoded, str):
+        raise RuntimeError(
+            "The certificate submission was not successful")
+    return encoded
 
 
 class _CrossProcessLock:

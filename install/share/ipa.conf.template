@@ -1,5 +1,5 @@
 #
-# VERSION 42 - DO NOT REMOVE THIS LINE
+# VERSION 43 - DO NOT REMOVE THIS LINE
 #
 # This file may be overwritten on upgrades.
 #
@@ -51,6 +51,10 @@ AddOutputFilterByType DEFLATE text/html text/plain text/xml \
 # FIXME: WSGISocketPrefix is a server-scope directive.  The mod_wsgi package
 # should really be fixed by adding this its /etc/httpd/conf.d/wsgi.conf:
 WSGISocketPrefix $WSGI_PREFIX_DIR
+
+# All IPA WSGI applications (ipa, ipa-ca, kdcproxy) run in daemon process
+# groups; no Python interpreter is initialised in the httpd processes.
+WSGIRestrictEmbedded On
 
 # Configure mod_wsgi handler for /ipa
 WSGIDaemonProcess ipa processes=$WSGI_PROCESSES threads=1 maximum-requests=500 \
@@ -254,6 +258,8 @@ Alias /ipa/wsgi "/usr/share/ipa/wsgi"
     Require all granted
     Options ExecCGI
     AddHandler wsgi-script .py
+    WSGIProcessGroup ipa
+    WSGIApplicationGroup %{GLOBAL}
 </Directory>
 
 # migration related pages
@@ -264,4 +270,6 @@ Alias /ipa/migration "/usr/share/ipa/migration"
     Require all granted
     Options ExecCGI
     AddHandler wsgi-script .py
+    WSGIProcessGroup ipa
+    WSGIApplicationGroup %{GLOBAL}
 </Directory>

@@ -4,11 +4,10 @@
 
 import os
 import logging
-import time
 import contextlib
 
 from ipaplatform.base import services as base_services
-from ipapython import ipautil, dogtag
+from ipapython import ipautil
 from ipaplatform.paths import paths
 
 logger = logging.getLogger(__name__)
@@ -18,6 +17,11 @@ suse_system_units = dict(
 )
 suse_system_units["httpd"] = "apache2.service"
 suse_system_units["dirsrv"] = "dirsrv@.service"
+# The native CA: one unit for the CA and KRA roles (ipaserver.masters)
+suse_system_units["ipa-ca"] = "ipa-ca.service"
+suse_system_units["ipa_ca"] = suse_system_units["ipa-ca"]
+# migration-only: Dogtag instance unit (stop/disable/mask during the
+# conversion to the native CA); removed in 5.1
 suse_system_units["pki-tomcatd"] = "pki-tomcatd@pki-tomcat.service"
 suse_system_units["pki_tomcatd"] = suse_system_units["pki-tomcatd"]
 suse_system_units["ipa-otpd"] = "ipa-otpd.socket"
@@ -126,40 +130,8 @@ class SuseIPAService(SuseService):
         self.restart(instance_name)
 
 
-class SuseCAService(SuseService):
-    # Credits to upstream developer
-    def wait_until_running(self):
-        logger.debug("Waiting until the CA is running")
-        timeout = float(self.api.env.startup_timeout)
-        op_timeout = time.time() + timeout
-        while time.time() < op_timeout:
-            try:
-                # check status of CA instance on this host, not remote ca_host
-                status = dogtag.ca_status(self.api.env.host)
-            except Exception as e:
-                status = "check interrupted due to error: %s" % e
-            logger.debug("The CA status is: %s", status)
-            if status == "running":
-                break
-            logger.debug("Waiting for CA to start...")
-            time.sleep(1)
-        else:
-            raise RuntimeError("CA did not start in %ss" % timeout)
-
-    def is_running(self, instance_name="", wait=True):
-        if instance_name:
-            return super().is_running(instance_name)
-        try:
-            status = dogtag.ca_status()
-            if status == "running":
-                return True
-            elif status == "starting" and wait:
-                # Exception is raised if status is 'starting' even after wait
-                self.wait_until_running()
-                return True
-        except Exception as e:
-            logger.debug("Failed to check CA status: %s", e)
-        return False
+class SuseIPACAService(base_services.IPACAService, SuseService):
+    """ipa-ca.service; readiness see IPACAService"""
 
 
 # For services which have no SUSE counterpart
@@ -183,8 +155,8 @@ def suse_service_class_factory(name, api):
         return SuseNoService(name, api)
     if name == "ipa":
         return SuseIPAService(name, api)
-    if name in ("pki-tomcatd", "pki_tomcatd"):
-        return SuseCAService(name, api)
+    if name in ("ipa-ca", "ipa_ca"):
+        return SuseIPACAService(name, api)
     return SuseService(name, api)
 
 

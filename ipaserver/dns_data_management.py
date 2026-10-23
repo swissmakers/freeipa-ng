@@ -18,7 +18,6 @@ from ipalib import errors
 from ipalib.constants import IPA_CA_RECORD
 from ipalib.dns import record_name_format
 from ipapython.dnsutil import DNSName
-from ipaserver.install import installutils
 
 logger = logging.getLogger(__name__)
 
@@ -181,6 +180,10 @@ class IPASystemRecords:
 
     def __add_ca_records_from_hostname(self, zone_obj, hostname):
         assert isinstance(hostname, DNSName) and hostname.is_absolute()
+        # imported here: the server plugins (dns, location, server) must not
+        # load the installer modules at import time
+        from ipaserver.install import installutils
+
         r_name = DNSName(IPA_CA_RECORD) + self.domain_abs
         rrsets = None
         end_time = time() + CA_RECORDS_DNS_TIMEOUT

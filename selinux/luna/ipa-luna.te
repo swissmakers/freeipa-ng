@@ -1,4 +1,12 @@
-policy_module(ipa-luna, 1.0.0)
+policy_module(ipa-luna, 1.1.0)
+
+#
+# Thales Luna network HSMs: the PKCS#11 client connects to the appliance
+# (port 1792, ibm_dt_2_port_t). certmonger tracks the HSM-held system
+# certificates; the native CA uses the token in the ipa-ca.service worker
+# (ipa_ca_t), the ipa-ca mod_wsgi daemon (httpd_t) and the Custodia
+# handlers of the CA keys (ipa_custodia_t).
+#
 
 require {
     type certmonger_t;
@@ -7,3 +15,24 @@ require {
 }
 
 allow certmonger_t ibm_dt_2_port_t:tcp_socket name_connect;
+
+optional_policy(`
+    gen_require(`
+        type ipa_ca_t;
+    ')
+    allow ipa_ca_t ibm_dt_2_port_t:tcp_socket name_connect;
+')
+
+optional_policy(`
+    gen_require(`
+        type httpd_t;
+    ')
+    allow httpd_t ibm_dt_2_port_t:tcp_socket name_connect;
+')
+
+optional_policy(`
+    gen_require(`
+        type ipa_custodia_t;
+    ')
+    allow ipa_custodia_t ibm_dt_2_port_t:tcp_socket name_connect;
+')

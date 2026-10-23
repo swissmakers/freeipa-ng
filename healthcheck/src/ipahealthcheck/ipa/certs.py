@@ -4,13 +4,11 @@
 from __future__ import division
 
 from datetime import datetime, timezone, timedelta
-import itertools
-from inspect import signature
 import logging
 import os
 import socket
-import tempfile
 
+from ipahealthcheck.ca.plugin import read_token_pin
 from ipahealthcheck.ipa.plugin import IPAPlugin, registry
 from ipahealthcheck.core.plugin import Result, generalized_time
 from ipahealthcheck.core.plugin import duration
@@ -20,9 +18,17 @@ from ipalib import api
 from ipalib import errors
 from ipalib import x509
 from ipalib.install import certmonger
-from ipalib.constants import RENEWAL_CA_NAME, IPA_CA_RECORD
+from ipalib.constants import (
+    IPA_CA_RECORD,
+    RENEWAL_CA_NAME,
+    RENEWAL_REUSE_CA_NAME,
+    RENEWAL_SELFSIGNED_CA_NAME,
+)
 from ipaplatform.paths import paths
 from ipaplatform.tasks import tasks
+from ipaserver import masters
+from ipaserver.ca import constants as ca_constants
+from ipaserver.install import cainstance
 from ipaserver.install import certs
 from ipaserver.install import dsinstance
 from ipaserver.install import krainstance
@@ -47,19 +53,57 @@ def is_ipa_issued_cert(myapi, cert):
     return certs.is_ipa_issued_cert(myapi, cert)
 
 
+def tracking_criteria(request):
+    """Return the certmonger search criteria of a tracking request
+
+       :param request: keyword arguments of
+                       ipalib.install.certmonger.start_tracking(), as
+                       returned by cainstance.ca_tracking_requests() and
+                       krainstance.kra_tracking_requests()
+       :returns: dict of certmonger request properties for
+                 certmonger.get_request_id()
+    """
+    template = paths.CERTMONGER_COMMAND_TEMPLATE
+    criteria = {}
+    if request.get('storage', 'NSSDB') == 'FILE':
+        certfile, keyfile = request['certpath']
+        criteria['cert-file'] = certfile
+        criteria['key-file'] = keyfile
+    else:
+        criteria['cert-database'] = request['certpath']
+        criteria['cert-nickname'] = request['nickname']
+    criteria['ca-name'] = request.get('ca', 'IPA')
+    for arg, name in (('pre_command', 'cert-presave-command'),
+                      ('post_command', 'cert-postsave-command')):
+        command = request.get(arg)
+        if command:
+            if not os.path.isabs(command):
+                command = template % command
+            criteria[name] = command
+    if request.get('profile'):
+        criteria['template-profile'] = request['profile']
+    token = request.get('token_name')
+    if token not in (None, cainstance.INTERNAL_TOKEN):
+        criteria['key-token'] = token
+    return criteria
+
+
 def get_expected_requests(ca, ds, serverid, conn):
     """Provide the expected certmonger tracking request data
 
-       This list is based in part on certificate_renewal_update() in
-       ipaserver/install/server/upgrade.py and various
-       start_tracking_certificates() methods in *instance.py.
-
-       The list is filtered depending on whether a CA is running
-       and the certificates have been issued by IPA.
+       The CA rows come from the installer's tracking table
+       (cainstance.ca_tracking_requests() and
+       krainstance.kra_tracking_requests(), integration plan 3.4): the
+       IPA RA certificate on every server of a realm with a CA, the CA
+       and KRA system certificates of the native CA token on CA servers.
+       Lightweight CA certificates are renewed by the native CA itself
+       and are never tracked by certmonger. The HTTP, LDAP, KDC and
+       DNS-over-TLS certificates are expected when IPA issued them.
 
        :param ca: the CAInstance
        :param ds: the DSInstance
        :param serverid: the DS serverid name
+       :param conn: the LDAP connection
     """
     global expected_requests
 
@@ -67,48 +111,28 @@ def get_expected_requests(ca, ds, serverid, conn):
         return expected_requests
 
     template = paths.CERTMONGER_COMMAND_TEMPLATE
+    requests = []
 
+    ca_requests = []
     if api.Command.ca_is_enabled()['result']:
-        requests = [
-            {
-                'cert-file': paths.RA_AGENT_PEM,
-                'key-file': paths.RA_AGENT_KEY,
-                'ca-name': RENEWAL_CA_NAME,
-                'cert-presave-command': template % 'renew_ra_cert_pre',
-                'cert-postsave-command': template % 'renew_ra_cert',
-            },
-        ]
-    else:
-        requests = []
+        ca_requests = cainstance.ca_tracking_requests()
+        # the IPA RA certificate is on every server of a CA-ful realm
+        requests.extend(
+            tracking_criteria(r) for r in ca_requests
+            if r.get('storage') == 'FILE'
+        )
 
     if ca.is_configured():
-        dogtag_reqs = ca.tracking_reqs.items()
+        requests.extend(
+            tracking_criteria(r) for r in ca_requests
+            if r.get('storage') != 'FILE'
+        )
         kra = krainstance.KRAInstance(api.env.realm)
         if kra.is_installed():
-            dogtag_reqs = itertools.chain(dogtag_reqs,
-                                          kra.tracking_reqs.items())
-        for nick, profile in dogtag_reqs:
-            if profile in ('caSignedLogCert', 'caOCSPCert',
-                           'caSubsystemCert', 'caCACert',
-                           'caAuditSigningCert', 'caTransportCert',
-                           'caStorageCert'):
-                token = ca.token_name
-            else:
-                token = None
-
-            req = {
-                'cert-database': paths.PKI_TOMCAT_ALIAS_DIR,
-                'cert-nickname': nick,
-                'ca-name': RENEWAL_CA_NAME,
-                'cert-presave-command': template % 'stop_pkicad',
-                'cert-postsave-command':
-                    (template % 'renew_ca_cert "{}"'.format(nick)),
-                'template-profile': profile,
-            }
-            if token and token != 'internal':
-                req['key-token'] = token
-            requests.append(req)
-        requests.extend(get_lwca_requests(conn))
+            requests.extend(
+                tracking_criteria(r)
+                for r in krainstance.kra_tracking_requests()
+            )
     else:
         logger.debug('CA is not configured, skipping CA tracking')
 
@@ -116,7 +140,8 @@ def get_expected_requests(ca, ds, serverid, conn):
     issued = is_ipa_issued_cert(api, cert)
     if issued is None:
         logger.debug('Unable to determine if \'%s\' was issued by IPA '
-                     'because no LDAP connection, assuming yes.')
+                     'because no LDAP connection, assuming yes.',
+                     paths.HTTPD_CERT_FILE)
     if issued or issued is None:
         requests.append(
             {
@@ -137,7 +162,8 @@ def get_expected_requests(ca, ds, serverid, conn):
     connected = api.Backend.ldap2.isconnected()
     if not connected:
         logger.debug('Unable to determine if \'%s\' was issued by IPA '
-                     'because no LDAP connection, assuming yes.')
+                     'because no LDAP connection, assuming yes.',
+                     ds_nickname)
     if not connected or ds_db.is_ipa_issued_cert(api, ds_nickname):
         requests.append(
             {
@@ -166,6 +192,26 @@ def get_expected_requests(ca, ds, serverid, conn):
     else:
         logger.debug('No KDC pkinit certificate')
 
+    # The DNS-over-TLS certificate of named, requested from the IPA CA
+    # by ipa-dns-install --dns-over-tls without a post-save command. A
+    # user-provided certificate (--dns-over-tls-cert) is not tracked.
+    if os.path.exists(paths.BIND_DNS_OVER_TLS_CRT):
+        try:
+            dot_cert = x509.load_certificate_from_file(
+                paths.BIND_DNS_OVER_TLS_CRT)
+        except Exception as e:
+            logger.debug('Unable to load %s: %s',
+                         paths.BIND_DNS_OVER_TLS_CRT, e)
+        else:
+            if is_ipa_issued_cert(api, dot_cert) is not False:
+                requests.append(
+                    {
+                        'cert-file': paths.BIND_DNS_OVER_TLS_CRT,
+                        'key-file': paths.BIND_DNS_OVER_TLS_KEY,
+                        'ca-name': 'IPA',
+                    }
+                )
+
     # See if a host certificate was issued. This is only to
     # prevent a false-positive if one is indeed installed.
     local = {
@@ -188,44 +234,6 @@ def get_expected_requests(ca, ds, serverid, conn):
     return requests
 
 
-def get_lwca_requests(conn):
-    """
-    Retrieve the known LWCA certificates.
-    """
-    lwca_requests = []
-    try:
-        entries, truncated = conn.find_entries(
-            base_dn=DN(api.env.container_ca, api.env.basedn),
-            filter="(&(objectclass=ipaca)(!(cn=ipa)))",
-        )
-    except (errors.EmptyResult, errors.NotFound) as e:
-        logger.debug("Search for LWCA entries result: %s", e)
-        return lwca_requests
-
-    template = paths.CERTMONGER_COMMAND_TEMPLATE
-    for entry in entries:
-        try:
-            id = entry.get('ipacaid')[0]
-        except Exception as e:
-            logger.debug("Malformed LDAP entry, unable to get LWCA id %s: %s",
-                         entry.get('dn'), e)
-            continue
-        nickname = f'caSigningCert cert-pki-ca {id}'
-
-        req = {
-            'cert-database': paths.PKI_TOMCAT_ALIAS_DIR,
-            'cert-nickname': nickname,
-            'ca-name': RENEWAL_CA_NAME,
-            'cert-presave-command': template % 'stop_pkicad',
-            'cert-postsave-command':
-                (template % 'renew_ca_cert "{}"'.format(nickname)),
-            'template-profile': 'caCACert',
-        }
-        lwca_requests.append(req)
-
-    return lwca_requests
-
-
 def expected_token(token_name, certmonger_token):
     """The value is stored in two places, do some sanity checking"""
     if token_name != certmonger_token:
@@ -239,18 +247,11 @@ def expected_token(token_name, certmonger_token):
 
 
 def get_token_password(hsm_enabled, token):
+    """The PIN of the HSM token of the CA, None without an HSM"""
     if not hsm_enabled:
         return None
 
-    with open(paths.PKI_TOMCAT_PASSWORD_CONF, "r") as passfile:
-        contents = passfile.readlines()
-
-    for line in contents:
-        data = line.split('=', 1)
-        if data[0] == 'hardware-' + token:
-            return data[1]
-
-    return None
+    return read_token_pin(token)
 
 
 def get_token_password_file(hsm_enabled, token):
@@ -262,23 +263,6 @@ def get_token_password_file(hsm_enabled, token):
         pwdfile = ipautil.write_tmp_file(token_pw)
 
     return pwdfile
-
-
-def get_dogtag_cert_password():
-    """Return the NSSDB token password
-
-       Will raise IOError if there is a problem reading the file.
-    """
-    ca_passwd = None
-    token = 'internal'
-    with open(paths.PKI_TOMCAT_PASSWORD_CONF, 'r') as f:
-        for line in f:
-            (tok, pin) = line.split('=', 1)
-            if token == tok:
-                ca_passwd = pin.strip()
-                break
-
-    return ca_passwd
 
 
 @registry
@@ -323,7 +307,7 @@ class IPACertmongerExpirationCheck(IPAPlugin):
                 try:
                     cert = x509.load_certificate_list(cert.encode('utf-8'))[0]
                 except Exception as e:
-                    logger.debug("Failed to load certificate: ", e)
+                    logger.debug("Failed to load certificate: %s", e)
                 else:
                     is_ipa_issued = is_ipa_issued_cert(api, cert)
 
@@ -420,13 +404,9 @@ class IPACertfileExpirationCheck(IPAPlugin):
                                                    token)
 
                 try:
-                    if 'pwd_file' in signature(certdb.NSSDatabase).parameters:
-                        db = certdb.NSSDatabase(
-                            dbdir, token=token,
-                            pwd_file=pwd_file.name if pwd_file else None)
-                    else:
-                        # Fall back to older API
-                        db = certdb.NSSDatabase(dbdir)
+                    db = certdb.NSSDatabase(
+                        dbdir, token=token,
+                        pwd_file=pwd_file.name if pwd_file else None)
                 except Exception as e:
                     yield Result(self, constants.ERROR,
                                  key=id,
@@ -477,7 +457,7 @@ class IPACertfileExpirationCheck(IPAPlugin):
                              days=diff,
                              msg='Request id {key} expires in {days} '
                                  'days. certmonger should renew this '
-                                 'automatically. Watch the status with'
+                                 'automatically. Watch the status with '
                                  'getcert list -i {key}.')
             else:
                 yield Result(self, constants.SUCCESS, key=id)
@@ -713,7 +693,7 @@ class IPACertDNSSAN(IPAPlugin):
                     cert = db.get_cert(nickname)
                 except Exception as e:
                     yield Result(self, constants.ERROR,
-                                 key=id,
+                                 key=request_id,
                                  dbdir=dbdir,
                                  nickname=nickname,
                                  error=str(e),
@@ -749,7 +729,13 @@ class IPACertDNSSAN(IPAPlugin):
 
 @registry
 class IPACertNSSTrust(IPAPlugin):
-    """Compare the NSS trust for the CA certs to a known good value"""
+    """Compare the NSS trust for the CA certs to a known good value
+
+       The NSS database of the native CA token holds the CA and KRA system
+       certificates with the trust flags pkispawn gave them (an HSM token
+       is registered in that database, its certificates carry the token
+       prefix). There is no Server-Cert cert-pki-ca on freeipa-ng.
+    """
 
     @duration
     def check(self):
@@ -766,7 +752,6 @@ class IPACertNSSTrust(IPAPlugin):
             f'{token}ocspSigningCert cert-pki-ca': 'u,u,u',
             f'{token}subsystemCert cert-pki-ca': 'u,u,u',
             f'{token}auditSigningCert cert-pki-ca': 'u,u,Pu',
-            'Server-Cert cert-pki-ca': 'u,u,u',
         }
         kra = krainstance.KRAInstance(api.env.realm)
         if kra.is_installed():
@@ -777,7 +762,7 @@ class IPACertNSSTrust(IPAPlugin):
             }
             expected_trust.update(kra_trust)
 
-        db = certdb.NSSDatabase(paths.PKI_TOMCAT_ALIAS_DIR)
+        db = certdb.NSSDatabase(paths.IPA_CA_TOKEN_DIR)
         certlist = db.list_certs()
         if token:
             token = token[:-1]  # Strip off trailing colon
@@ -786,12 +771,18 @@ class IPACertNSSTrust(IPAPlugin):
                                                token)
 
             db = certdb.NSSDatabase(
-                paths.PKI_TOMCAT_ALIAS_DIR, token=token,
+                paths.IPA_CA_TOKEN_DIR, token=token,
                 pwd_file=pwd_file.name if pwd_file else None)
 
             certlist += db.list_certs()
+            token = token + ':'
 
+        seen = set()
         for nickname, _trust_flags in certlist:
+            # the token certificates may be listed by both lookups
+            if nickname in seen:
+                continue
+            seen.add(nickname)
             flags = certdb.unparse_trust_flags(_trust_flags)
             if nickname == f'{token}caSigningCert cert-pki-ca':
                 expected = 'CTu,Cu,Cu'
@@ -802,7 +793,7 @@ class IPACertNSSTrust(IPAPlugin):
                     logger.debug(
                         "%s not found in %s, assuming 3rd party",
                         nickname,
-                        paths.PKI_TOMCAT_ALIAS_DIR,
+                        paths.IPA_CA_TOKEN_DIR,
                     )
                     continue
             try:
@@ -815,7 +806,7 @@ class IPACertNSSTrust(IPAPlugin):
                     expected=expected,
                     got=flags,
                     nickname=nickname,
-                    dbdir=paths.PKI_TOMCAT_ALIAS_DIR,
+                    dbdir=paths.IPA_CA_TOKEN_DIR,
                     msg='Incorrect NSS trust for {nickname} in {dbdir}. '
                         'Got {got} expected {expected}.')
                 continue
@@ -827,7 +818,7 @@ class IPACertNSSTrust(IPAPlugin):
                 self, constants.ERROR,
                 key=nickname,
                 nickname=nickname,
-                dbdir=paths.PKI_TOMCAT_ALIAS_DIR,
+                dbdir=paths.IPA_CA_TOKEN_DIR,
                 msg='Certificate {nickname} missing from {dbdir} while '
                     'verifying trust')
 
@@ -881,17 +872,18 @@ class IPACertMatchCheck(IPAPlugin):
                                  dbdir=dbpath,
                                  certdir=paths.IPA_CA_CRT,
                                  msg=('CA Certificate nickname {nickname} '
-                                      'with serial number {serial} '
-                                      'is in {dbdir} but is not in'
-                                      '%s' % paths.IPA_CA_CRT))
+                                      'with serial number {serial_number} '
+                                      'is in {dbdir} but is not in '
+                                      '{certdir}'))
             return ok
 
         try:
             cacerts = x509.load_certificate_list_from_file(paths.IPA_CA_CRT)
-        except Exception:
+        except Exception as e:
             yield Result(self, constants.ERROR,
                          key=paths.IPA_CA_CRT.replace(os.path.sep, '_'),
                          path=paths.IPA_CA_CRT,
+                         error=str(e),
                          msg='Unable to load CA cert file {path}: {error}')
             return
 
@@ -918,9 +910,10 @@ class IPACertMatchCheck(IPAPlugin):
                              key=str(dn),
                              dn=str(dn),
                              serial_number=cert.serial_number,
-                             msg=('CA Certificate serial number {serial} is '
-                                  'in LDAP \'{dn}\' but is not in '
-                                  '%s' % paths.IPA_CA_CRT))
+                             path=paths.IPA_CA_CRT,
+                             msg=('CA Certificate serial number '
+                                  '{serial_number} is in LDAP \'{dn}\' '
+                                  'but is not in {path}'))
 
         # Ensure NSS DBs have matching CA certs for /etc/ipa/ca.crt
         serverid = realm_to_serverid(api.env.realm)
@@ -943,7 +936,19 @@ class IPACertMatchCheck(IPAPlugin):
 @registry
 class IPADogtagCertsMatchCheck(IPAPlugin):
     """
-    Check if dogtag certs present in both NSS DB and LDAP match
+    Check if the CA system certificates match their copies in LDAP
+
+    The certificates of the native CA token must match:
+
+    * caSigningCert cert-pki-ca: the CA certificate entry of the IPA
+      certificate store (cn=<REALM> IPA CA,cn=certificates,cn=ipa,cn=etc)
+    * subsystemCert cert-pki-ca: uid=pkidbuser,ou=people,o=ipaca, the
+      account Dogtag peers bind with. The entry only exists in realms that
+      had a Dogtag CA; it is required while Dogtag CA servers remain.
+    * the CA and KRA system certificates: a record with the same subject
+      in ou=certificateRepository,ou=ca,o=ipaca
+
+    The name of the check is kept (integration plan D-INT-17).
     """
     requires = ('dirsrv',)
 
@@ -958,17 +963,19 @@ class IPADogtagCertsMatchCheck(IPAPlugin):
                 entry = ldap.get_entry(cert_dn)
             except errors.NotFound:
                 yield Result(plugin, constants.ERROR,
-                             key=cert_dn,
-                             msg='%s entry not found in LDAP' % cert_dn)
+                             key=str(cert_dn),
+                             dn=str(cert_dn),
+                             msg='{dn} entry not found in LDAP')
                 return False
             try:
                 nsscert = db.get_cert_from_db(cert_nick)
             except Exception as e:
                 yield Result(plugin, constants.ERROR,
                              key=cert_nick,
+                             nickname=cert_nick,
                              error=str(e),
-                             msg=('Unable to load %s certificate:'
-                                  '{error}' % cert_nick))
+                             msg='Unable to load {nickname} certificate: '
+                                 '{error}')
                 return False
             cert_matched = any(cert == nsscert for cert in entry[attr])
             if not cert_matched:
@@ -985,11 +992,24 @@ class IPADogtagCertsMatchCheck(IPAPlugin):
                                             expected_nicks_subjects):
             all_ok = True
             for nick, subject in expected_nicks_subjects.items():
-                entries = ldap.get_entries(
-                    dn,
-                    filter=f'subjectname={subject}'
-                )
-                cert = db.get_cert_from_db(nick)
+                try:
+                    cert = db.get_cert_from_db(nick)
+                except Exception as e:
+                    all_ok = False
+                    yield Result(plugin, constants.ERROR,
+                                 key=nick,
+                                 nickname=nick,
+                                 error=str(e),
+                                 msg='Unable to load {nickname} certificate: '
+                                     '{error}')
+                    continue
+                try:
+                    entries = ldap.get_entries(
+                        dn,
+                        filter=f'subjectname={subject}'
+                    )
+                except errors.NotFound:
+                    entries = []
                 ok = any(
                     cert in entry["userCertificate"]
                     for entry in entries
@@ -1011,53 +1031,57 @@ class IPADogtagCertsMatchCheck(IPAPlugin):
             token = ''
         pwd_file = get_token_password_file(self.ca.hsm_enabled,
                                            self.ca.token_name)
-        if 'pwd_file' in signature(certs.CertDB).parameters:
-            # pylint: disable=unexpected-keyword-arg
-            db = certs.CertDB(api.env.realm, paths.PKI_TOMCAT_ALIAS_DIR,
-                              pwd_file=pwd_file.name if pwd_file else None)
+        db = certs.CertDB(api.env.realm, paths.IPA_CA_TOKEN_DIR,
+                          pwd_file=pwd_file.name if pwd_file else None)
+
+        subsystem_nick = f'{token}{ca_constants.SUBSYSTEM_NICKNAME}'
+        subsystem_ok = None
+        dn = DN(('uid', ca_constants.PKIDBUSER_UID), ca_constants.PEOPLE_DN)
+        try:
+            self.conn.get_entry(dn, ['uid'])
+        except errors.NotFound:
+            dogtag_servers = masters.find_dogtag_ca_servers(conn=self.conn)
+            if dogtag_servers:
+                subsystem_ok = False
+                yield Result(self, constants.ERROR,
+                             key=str(dn),
+                             dn=str(dn),
+                             servers=dogtag_servers,
+                             msg='{dn} entry not found in LDAP, the Dogtag '
+                                 'CA servers {servers} cannot connect to '
+                                 'LDAP')
+            else:
+                logger.debug('%s does not exist and no Dogtag CA server '
+                             'remains, skipping', dn)
         else:
-            # Fall back to older API
-            db = certs.CertDB(api.env.realm, paths.PKI_TOMCAT_ALIAS_DIR)
-        dn = DN('uid=pkidbuser,ou=people,o=ipaca')
-        subsystem_nick = f'{token}subsystemCert cert-pki-ca'
-        subsystem_ok = yield from match_ldap_nss_cert(self, self.conn,
-                                                      db, dn,
-                                                      'userCertificate',
-                                                      subsystem_nick)
+            subsystem_ok = yield from match_ldap_nss_cert(
+                self, self.conn, db, dn, 'userCertificate', subsystem_nick)
+
         dn = DN('cn=%s IPA CA' % api.env.realm,
                 'cn=certificates,cn=ipa,cn=etc',
                 api.env.basedn)
-        casigning_nick = f'{token}caSigningCert cert-pki-ca'
+        casigning_nick = f'{token}{ca_constants.CA_SIGNING_NICKNAME}'
         casigning_ok = yield from match_ldap_nss_cert(self, self.conn,
                                                       db, dn, 'CACertificate',
                                                       casigning_nick)
 
         config = api.Command.config_show()
         subject_base = config['result']['ipacertificatesubjectbase'][0]
-        expected_nicks_subjects = {
-            f'{token}ocspSigningCert cert-pki-ca':
-                f'CN=OCSP Subsystem,{subject_base}',
-            f'{token}subsystemCert cert-pki-ca':
-                f'CN=CA Subsystem,{subject_base}',
-            f'{token}auditSigningCert cert-pki-ca':
-                f'CN=CA Audit,{subject_base}',
-            'Server-Cert cert-pki-ca':
-                f'CN={api.env.host},{subject_base}',
-        }
+        nicknames = [ca_constants.OCSP_SIGNING_NICKNAME,
+                     ca_constants.SUBSYSTEM_NICKNAME,
+                     ca_constants.CA_AUDIT_SIGNING_NICKNAME]
 
         kra = krainstance.KRAInstance(api.env.realm)
         if kra.is_installed():
-            kra_expected_nicks_subjects = {
-                f'{token}transportCert cert-pki-kra':
-                    f'CN=KRA Transport Certificate,{subject_base}',
-                f'{token}storageCert cert-pki-kra':
-                    f'CN=KRA Storage Certificate,{subject_base}',
-                f'{token}auditSigningCert cert-pki-kra':
-                    f'CN=KRA Audit,{subject_base}',
-            }
-            expected_nicks_subjects.update(kra_expected_nicks_subjects)
+            nicknames.extend(ca_constants.KRA_SYSTEM_NICKNAMES)
 
-        ipaca_basedn = DN('ou=certificateRepository,ou=ca,o=ipaca')
+        expected_nicks_subjects = {
+            f'{token}{nick}':
+                f'CN={ca_constants.SYSTEM_CERT_CNS[nick]},{subject_base}'
+            for nick in nicknames
+        }
+
+        ipaca_basedn = ca_constants.CERT_REPOSITORY_DN
         ipaca_certs_ok = yield from match_ldap_nss_certs_by_subject(
                                     self, self.conn, db,
                                     ipaca_basedn,
@@ -1077,7 +1101,13 @@ class IPADogtagCertsMatchCheck(IPAPlugin):
 
 @registry
 class IPANSSChainValidation(IPAPlugin):
-    """Validate the certificate chain of the certs."""
+    """Validate the certificate chain of the LDAP server certificate.
+
+       The native CA has no TLS server certificate of its own (httpd
+       serves it), so only the 389-ds server certificate is validated
+       with certutil. The chains of the CA system certificates are
+       verified by ipahealthcheck.ca.native:CASystemCertCheck.
+    """
 
     def validate_nss(self, dbdir, dbtype, pinfile, nickname):
         """Call out to certutil to verify a certificate.
@@ -1093,83 +1123,44 @@ class IPANSSChainValidation(IPAPlugin):
 
     @duration
     def check(self):
-        validate = []
-        ca_pw_fname = None
+        dbdir = dsinstance.config_dirname(self.serverid)
+        nickname = self.ds.get_server_cert_nickname(self.serverid)
+        pinfile = os.path.join(dbdir, 'pwdfile.txt')
 
-        if self.ca.is_configured():
-            try:
-                ca_passwd = get_dogtag_cert_password()
-            except IOError as e:
+        # detect the database type so we have the right prefix
+        db = certdb.NSSDatabase(dbdir)
+
+        key = os.path.normpath(dbdir) + ':' + nickname
+        try:
+            response = self.validate_nss(dbdir, db.dbtype, pinfile,
+                                         nickname)
+        except ipautil.CalledProcessError as e:
+            logger.debug('Validation of NSS certificate failed %s', e)
+            yield Result(
+                self, constants.ERROR,
+                key=key,
+                dbdir=dbdir,
+                nickname=nickname,
+                reason=str(e),
+                msg='Validation of {nickname} in {dbdir} failed: '
+                    '{reason}')
+        else:
+            if 'certificate is valid' not in \
+                    response.raw_output.decode('utf-8'):
                 yield Result(
                     self, constants.ERROR,
-                    key='db_authenticate',
-                    error=str(e),
-                    msg='Unable to read CA NSSDB token password: {error}')
-                return
+                    key=key,
+                    dbdir=dbdir,
+                    nickname=nickname,
+                    reason="%s: %s" %
+                    (response.raw_output.decode('utf-8'),
+                     response.error_log),
+                    msg='Validation of {nickname} in {dbdir} failed: '
+                        '{reason}')
             else:
-                with tempfile.NamedTemporaryFile(mode='w',
-                                                 delete=False) as ca_pw_file:
-                    ca_pw_file.write(ca_passwd)
-                    ca_pw_fname = ca_pw_file.name
-
-                validate.append(
-                    (
-                        paths.PKI_TOMCAT_ALIAS_DIR,
-                        'Server-Cert cert-pki-ca',
-                        ca_pw_fname,
-                    ),
-                )
-
-        validate.append(
-            (
-                dsinstance.config_dirname(self.serverid),
-                self.ds.get_server_cert_nickname(self.serverid),
-                os.path.join(dsinstance.config_dirname(self.serverid),
-                             'pwdfile.txt'),
-            )
-        )
-
-        # Wrap in try/except to ensure the temporary password file is
-        # removed
-        try:
-            for (dbdir, nickname, pinfile) in validate:
-                # detect the database type so we have the right prefix
-                db = certdb.NSSDatabase(dbdir)
-
-                key = os.path.normpath(dbdir) + ':' + nickname
-                try:
-                    response = self.validate_nss(dbdir, db.dbtype, pinfile,
-                                                 nickname)
-                except ipautil.CalledProcessError as e:
-                    logger.debug('Validation of NSS certificate failed %s', e)
-                    yield Result(
-                        self, constants.ERROR,
-                        key=key,
-                        dbdir=dbdir,
-                        nickname=nickname,
-                        reason=str(e),
-                        msg='Validation of {nickname} in {dbdir} failed: '
-                            '{reason}')
-                else:
-                    if 'certificate is valid' not in \
-                            response.raw_output.decode('utf-8'):
-                        yield Result(
-                            self, constants.ERROR,
-                            key=key,
-                            dbdir=dbdir,
-                            nickname=nickname,
-                            reason="%s: %s" %
-                            (response.raw_output.decode('utf-8'),
-                             response.error_log),
-                            msg='Validation of {nickname} in {dbdir} failed: '
-                                '{reason}')
-                    else:
-                        yield Result(self, constants.SUCCESS,
-                                     dbdir=dbdir, nickname=nickname,
-                                     key=key)
-        finally:
-            if ca_pw_fname:
-                ipautil.remove_file(ca_pw_fname)
+                yield Result(self, constants.SUCCESS,
+                             dbdir=dbdir, nickname=nickname,
+                             key=key)
 
 
 @registry
@@ -1412,14 +1403,10 @@ class IPACertRevocation(IPAPlugin):
                     token = None
                 dbdir = request.get('cert-database')
                 try:
-                    if 'pwd_file' in signature(certdb.NSSDatabase).parameters:
-                        db = certdb.NSSDatabase(
-                            dbdir, token=token,
-                            pwd_file=pwd_file.name if pwd_file else None
-                        )
-                    else:
-                        # Fall back to older API that doesn't support tokens
-                        db = certdb.NSSDatabase(dbdir)
+                    db = certdb.NSSDatabase(
+                        dbdir, token=token,
+                        pwd_file=pwd_file.name if pwd_file else None
+                    )
                 except Exception as e:
                     yield Result(self, constants.ERROR,
                                  key=id,
@@ -1489,11 +1476,24 @@ class IPACertRevocation(IPAPlugin):
                                  'status for {key}: {error}')
 
 
+#: certmonger CAs of the CA system certificates and the arguments of the
+#: renewal helper paths.IPA_CA_RENEW_AGENT_SUBMIT they run (D-INT-3)
+RENEWAL_HELPER_ARGS = {
+    RENEWAL_CA_NAME: '',
+    RENEWAL_REUSE_CA_NAME: ' --reuse-existing',
+    RENEWAL_SELFSIGNED_CA_NAME: ' --force-self-signed',
+}
+
+
 @registry
 class IPACertmongerCA(IPAPlugin):
     """Ensure that the required CAs are available in certmonger
 
        Addresses symptom of https://pagure.io/freeipa/issue/7870
+
+       On a CA server the renewal CAs of the system certificates keep
+       their Dogtag-era names and must run the renewal helper of the
+       native CA (ipa-ca-renew-agent-submit).
     """
 
     def find_ca(self, name):
@@ -1503,24 +1503,49 @@ class IPACertmongerCA(IPAPlugin):
                                           certmonger.DBUS_CM_CA_IF,
                                           certmonger.DBUS_CM_IF, True)
 
+    def get_helper(self, ca_obj):
+        """Return the external helper command of a certmonger CA"""
+        return str(ca_obj.prop_if.Get(certmonger.DBUS_CM_CA_IF,
+                                      'external-helper'))
+
     @duration
     def check(self):
         ca_list = ['IPA']
         if self.ca.is_configured():
-            ca_list.extend([
-               'dogtag-ipa-ca-renew-agent',
-               'dogtag-ipa-ca-renew-agent-reuse'
-            ])
+            ca_list.extend(RENEWAL_HELPER_ARGS)
         for ca in ca_list:
             logger.debug('Checking for existence of certmonger CA \'%s\'',
                          ca)
             try:
-                self.find_ca(ca)
+                ca_obj = self.find_ca(ca)
             except Exception as e:
                 logger.debug('Search for certmonger CA %s failed: %s', ca, e)
                 yield Result(self, constants.ERROR,
                              key=ca,
                              msg='Certmonger CA \'{key}\' missing')
+                continue
+
+            if ca not in RENEWAL_HELPER_ARGS:
+                yield Result(self, constants.SUCCESS,
+                             key=ca)
+                continue
+
+            expected = (paths.IPA_CA_RENEW_AGENT_SUBMIT +
+                        RENEWAL_HELPER_ARGS[ca])
+            try:
+                helper = self.get_helper(ca_obj)
+            except Exception as e:
+                logger.debug('Reading the helper of certmonger CA %s '
+                             'failed: %s', ca, e)
+                helper = None
+            if helper != expected:
+                yield Result(self, constants.WARNING,
+                             key=ca,
+                             expected=expected,
+                             got=helper,
+                             msg='Certmonger CA \'{key}\' runs {got} '
+                                 'instead of {expected}. Run '
+                                 'ipa-server-upgrade to update it.')
             else:
                 yield Result(self, constants.SUCCESS,
                              key=ca)
@@ -1544,7 +1569,7 @@ class IPACAChainExpirationCheck(IPAPlugin):
             return
         except ValueError as e:
             logger.debug(
-                "% contains an invalid certificate", paths.IPA_CA_CRT
+                "%s contains an invalid certificate", paths.IPA_CA_CRT
             )
             yield Result(self, constants.ERROR,
                          key=paths.IPA_CA_CRT,

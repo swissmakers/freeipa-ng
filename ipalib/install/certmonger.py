@@ -771,23 +771,55 @@ def modify_ca_helper(ca_name, helper):
                                   'external-helper')
         ca_iface.Set('org.fedorahosted.certmonger.ca',
                      'external-helper', helper,
-                     # Give dogtag extra time to generate cert
+                     # Give the CA extra time to generate cert
                      timeout=CA_DBUS_TIMEOUT)
         return old_helper
 
 
-def get_pin(token="internal"):
+def _ca_password_file():
+    """``password.conf`` of the CA token.
+
+    The native CA keeps it in ``/var/lib/ipa/ca/password.conf``.
     """
-    Dogtag stores its NSS pin in a file formatted as token:PIN.
+    ng_file = paths.IPA_CA_PASSWORD_CONF
+    if os.path.exists(ng_file):
+        return ng_file
+    # migration-only: a Dogtag CA that has not been converted yet
+    # (between the RPM upgrade and ipa-server-upgrade) keeps its PINs in
+    # /etc/pki/pki-tomcat/password.conf.
+    if os.path.exists(paths.PKI_TOMCAT_PASSWORD_CONF):
+        return paths.PKI_TOMCAT_PASSWORD_CONF
+    return ng_file
+
+
+def get_pin(token="internal", password_file=None):
+    """
+    Return the NSS PIN of a CA token, or None if it is not stored.
+
+    The CA token's ``password.conf`` has one ``name=PIN`` line per token:
+    ``internal`` for the NSS softoken and ``hardware-<token name>`` for an
+    HSM token.
+
+    :param token: ``internal`` (or None) or the HSM token name
+    :param password_file: read this file instead of the CA token's
+        ``password.conf`` (the Dogtag-to-ng conversion reads
+        ``paths.PKI_TOMCAT_PASSWORD_CONF``)
 
     The caller is expected to handle any exceptions raised.
     """
     if token and token != 'internal':
         token = 'hardware-' + token
-    with open(paths.PKI_TOMCAT_PASSWORD_CONF, 'r') as f:
+    else:
+        token = 'internal'
+    if password_file is None:
+        password_file = _ca_password_file()
+    with open(password_file, 'r') as f:
         for line in f:
-            (tok, pin) = line.split('=', 1)
-            if token == tok:
+            line = line.rstrip('\r\n')
+            if not line.strip() or line.lstrip().startswith('#'):
+                continue
+            tok, sep, pin = line.partition('=')
+            if sep and tok.strip() == token:
                 return pin.strip()
     return None
 

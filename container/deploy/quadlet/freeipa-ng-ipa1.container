@@ -1,0 +1,55 @@
+# freeipa-ng: first server of a realm, as a podman quadlet (rootful:
+# /etc/containers/systemd/, rootless: ~/.config/containers/systemd/).
+# Replace the names and addresses, then (see container/README-ng.md):
+#
+#   mkdir -p /srv/ipa1/data
+#   printf '%s' 'the admin and Directory Manager password' \
+#       | podman secret create ipa-admin-password -
+#   systemctl daemon-reload && systemctl start freeipa-ng-ipa1
+#
+# After the installation, remove the Secret= and PASSWORD_FILE lines (the
+# entrypoint warns while they are set) and podman secret rm the secret.
+
+[Unit]
+Description=freeipa-ng server ipa1.ipa.example.com
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image=localhost/freeipa-ng-server:wave4
+ContainerName=ipa1
+HostName=ipa1.ipa.example.com
+Volume=/srv/ipa1/data:/data:Z
+ReadOnly=true
+DNS=127.0.0.1
+AddHost=ipa1.ipa.example.com:192.0.2.11
+PublishPort=192.0.2.11:53:53/udp
+PublishPort=192.0.2.11:53:53/tcp
+PublishPort=192.0.2.11:80:80/tcp
+PublishPort=192.0.2.11:443:443/tcp
+PublishPort=192.0.2.11:389:389/tcp
+PublishPort=192.0.2.11:636:636/tcp
+PublishPort=192.0.2.11:88:88/tcp
+PublishPort=192.0.2.11:88:88/udp
+PublishPort=192.0.2.11:464:464/tcp
+PublishPort=192.0.2.11:464:464/udp
+# the published address is the server address in DNS
+Environment=IPA_SERVER_IP=no-update
+Environment=PASSWORD_FILE=/run/secrets/ipa-password
+Secret=ipa-admin-password,target=ipa-password,mode=0400
+Exec=-U -r IPA.EXAMPLE.COM -n ipa.example.com --setup-dns --forwarder=192.0.2.1 --ip-address=192.0.2.11 --no-ntp
+HealthCmd=/usr/libexec/ipa-ng/container/healthcheck ready
+HealthStartPeriod=60m
+HealthInterval=30s
+HealthTimeout=60s
+HealthRetries=5
+StopTimeout=300
+
+[Service]
+Restart=on-failure
+# the first start installs the server, an image change upgrades it
+TimeoutStartSec=3600
+TimeoutStopSec=330
+
+[Install]
+WantedBy=multi-user.target default.target
