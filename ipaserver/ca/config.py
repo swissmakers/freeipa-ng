@@ -473,6 +473,7 @@ SCHEMA = {
         'dns01_max_records': _O(_int_range(1, 1000), '100'),
         'validation_deny_networks': _O(parse_networks, _DENY_NETWORKS),
         'validation_allow_networks': _O(parse_networks, ''),
+        'validation_deny_self': _O(parse_bool, 'true'),
         'maintenance_interval': _O(_duration_range(10, 86400), '5m'),
     },
     'kra': {

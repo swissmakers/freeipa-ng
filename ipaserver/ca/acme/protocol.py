@@ -296,9 +296,8 @@ class JWSMessage:
 
 def _bad_algorithm(detail, algorithms=ALLOWED_JWS_ALGORITHMS):
     """``badSignatureAlgorithm`` carrying the RFC 8555 6.2 list."""
-    problem = errors.BadSignatureAlgorithm(detail)
-    problem.algorithms = list(algorithms)
-    return problem
+    return errors.BadSignatureAlgorithm(detail,
+                                        algorithms=list(algorithms))
 
 
 def parse_jws(body, max_size):
@@ -1128,16 +1127,12 @@ def replay_nonce_header(nonce):
 def problem_document(problem):
     """RFC 8555 problem document of *problem* as a dict.
 
-    Adds the ``algorithms`` member of a ``badSignatureAlgorithm`` problem
-    (RFC 8555 6.2) that :meth:`ACMEProblem.to_dict` does not know.
+    Includes the ``algorithms`` member of a ``badSignatureAlgorithm``
+    problem (RFC 8555 6.2, :meth:`ACMEProblem.to_dict`).
     """
     if not isinstance(problem, errors.ACMEProblem):
         raise errors.CAValueError("problem must be an ACMEProblem")
-    document = problem.to_dict()
-    algorithms = getattr(problem, 'algorithms', None)
-    if algorithms:
-        document['algorithms'] = [str(a) for a in algorithms]
-    return document
+    return problem.to_dict()
 
 
 def problem_response(problem, nonce=None, base_url=None, retry_after=None):

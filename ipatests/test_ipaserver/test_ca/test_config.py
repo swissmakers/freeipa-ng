@@ -46,7 +46,15 @@ def test_defaults(ca_config):
     assert cfg.acme.max_nonces == 100000
     assert cfg.acme.dogtag_compatible_keys == 'auto'
     assert cfg.acme.dns01_nameservers == ()
+    assert cfg.acme.validation_deny_self is True
     assert cfg.worker.orphan_key_grace == 600
+
+
+def test_validation_deny_self(ca_config_factory):
+    cfg = ca_config_factory({'acme': {'validation_deny_self': 'false'}})
+    assert cfg.acme.validation_deny_self is False
+    with pytest.raises(ConfigError):
+        ca_config_factory({'acme': {'validation_deny_self': 'maybe'}})
 
 
 def test_dns01_nameservers(ca_config_factory, ca_tmpdir):

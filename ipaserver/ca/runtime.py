@@ -37,7 +37,8 @@ def _default_pool_factory(config):
 
 def _build_repositories(runtime):
     from ipaserver.ca.storage import Repositories
-    return Repositories(runtime.ldap_pool, runtime.config)
+    return Repositories(runtime.ldap_pool, runtime.config,
+                        clock=runtime.clock)
 
 
 def _build_profiles(runtime):

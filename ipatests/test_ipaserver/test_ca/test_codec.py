@@ -384,9 +384,11 @@ def test_metainfo():
 
 
 def test_metainfo_string_tokenizer_semantics():
-    # StringTokenizer(s, ":"): empty tokens are skipped, extra dropped
+    # StringTokenizer(s, ":"): empty tokens are skipped, extra dropped;
+    # MetaInfo.set is Hashtable.put, so the last value of a name wins
+    # (MetaInfoMapper.java:121-124, MetaInfo.java:91-92)
     assert codec.metainfo_from_db(['::a:b:c', 'k:v', 'k:w', 'broken']) == {
-        'a': 'b', 'k': 'v'}
+        'a': 'b', 'k': 'w'}
     assert codec.metainfo_from_db(
         [b'payloadEncryptionIV:AQEBAQEBAQE=']) == {
             'payloadEncryptionIV': 'AQEBAQEBAQE='}

@@ -481,7 +481,11 @@ def metainfo_to_db(items):
 def metainfo_from_db(values):
     """Decode metaInfo values emulating ``StringTokenizer(s, ":")``.
 
-    :returns: dict name -> value (first occurrence wins)
+    Like ``MetaInfoMapper.mapLDAPAttributeSetToObject`` (``MetaInfo.set``
+    is a ``Hashtable.put``), a later value of the same name replaces an
+    earlier one.
+
+    :returns: dict name -> value (last occurrence wins)
     """
     result = {}
     for raw in values or ():
@@ -492,7 +496,7 @@ def metainfo_from_db(values):
             logger.warning("ignoring malformed metaInfo value %r",
                            text[:64])
             continue
-        result.setdefault(tokens[0], tokens[1])
+        result[tokens[0]] = tokens[1]
     return result
 
 

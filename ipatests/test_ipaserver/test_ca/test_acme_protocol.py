@@ -1190,7 +1190,6 @@ class TestNonces:
     def test_host_nonce_store(self, ca_tmpdir, fixed_clock):
         """NonceManager on the real host-local store (when available)."""
         from ipaserver.ca.acme import nonces
-        import os
         store = nonces.HostNonceStore(
             os.path.join(ca_tmpdir, nonces.NONCE_DB_NAME), 1000,
             fixed_clock)

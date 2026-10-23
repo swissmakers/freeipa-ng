@@ -472,13 +472,16 @@ class ACMEProblem(CAError):
     :param status: HTTP status (default: the class status)
     :param subproblems: list of :class:`ACMEProblem`
     :param identifier: ``{'type': 'dns', 'value': ...}`` for subproblems
+    :param algorithms: JWS algorithm names the server accepts, sent as the
+        ``algorithms`` member of a ``badSignatureAlgorithm`` problem
+        (RFC 8555 6.2)
     """
 
     problem_type = 'serverInternal'
     status = 500
 
     def __init__(self, detail='', status=None, subproblems=(),
-                 identifier=None):
+                 identifier=None, algorithms=None):
         super().__init__(detail)
         self.detail = self.message
         if status is not None:
@@ -493,6 +496,12 @@ class ACMEProblem(CAError):
         if identifier is not None and not isinstance(identifier, dict):
             raise CAValueError("identifier must be a dict")
         self.identifier = identifier
+        if algorithms is not None:
+            if isinstance(algorithms, str) or not all(
+                    isinstance(a, str) and a for a in algorithms):
+                raise CAValueError("algorithms must be a list of names")
+            algorithms = list(algorithms)
+        self.algorithms = algorithms
 
     @property
     def type_urn(self):
@@ -507,6 +516,8 @@ class ACMEProblem(CAError):
             result['subproblems'] = [s.to_dict() for s in self.subproblems]
         if self.identifier is not None:
             result['identifier'] = dict(self.identifier)
+        if self.algorithms:
+            result['algorithms'] = [str(a) for a in self.algorithms]
         return result
 
     def to_json(self):
@@ -531,8 +542,13 @@ class ACMEProblem(CAError):
         identifier = data.get('identifier')
         if not isinstance(identifier, dict):
             identifier = None
+        algorithms = data.get('algorithms')
+        if not isinstance(algorithms, list) or not all(
+                isinstance(a, str) and a for a in algorithms):
+            algorithms = None
         return klass(data.get('detail') or '', status=status,
-                     subproblems=subs, identifier=identifier)
+                     subproblems=subs, identifier=identifier,
+                     algorithms=algorithms)
 
 
 def _acme(name, problem_type, status):

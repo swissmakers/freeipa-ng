@@ -154,6 +154,23 @@ def test_acme_problem():
     assert unknown.status == 500
     with pytest.raises(errors.CAValueError):
         errors.Malformed('x', subproblems=['bad'])
+    assert 'algorithms' not in exc.to_dict()
+
+
+def test_acme_problem_algorithms():
+    # RFC 8555 6.2: badSignatureAlgorithm lists the accepted algorithms
+    exc = errors.BadSignatureAlgorithm('no HS256',
+                                       algorithms=('RS256', 'ES256'))
+    doc = json.loads(exc.to_json())
+    assert doc['algorithms'] == ['RS256', 'ES256']
+    again = errors.ACMEProblem.from_dict(doc)
+    assert type(again) is errors.BadSignatureAlgorithm
+    assert again.algorithms == ['RS256', 'ES256']
+    garbage = errors.ACMEProblem.from_dict(dict(doc, algorithms=[1]))
+    assert garbage.algorithms is None
+    for bad in ('RS256', [''], [None]):
+        with pytest.raises(errors.CAValueError):
+            errors.BadSignatureAlgorithm('x', algorithms=bad)
 
 
 def test_all_acme_types_registered():

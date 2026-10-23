@@ -31,9 +31,16 @@ from ipaserver.ca import constants
 try:
     # W1-storage provides the 389-ds fixtures (design section 20.1.3)
     from ipatests.test_ipaserver.test_ca.ldapserver import (  # noqa: F401
-        ldap_server, ipaca_conn)
+        ldap_server, ipaca_conn, ipaca_config_factory, golden_ipaca)
 except ImportError:
-    ldap_server = ipaca_conn = None
+    ldap_server = ipaca_conn = ipaca_config_factory = golden_ipaca = None
+
+# W1-token provides real PKCS#11 tokens (NSS softoken, SoftHSM2) inside the
+# builder container (design section 20.1); the dependent ``*_config``
+# fixtures are exported with them so the tokens resolve in every module.
+from ipatests.test_ipaserver.test_ca.test_token_helpers import (  # noqa: F401
+    any_token, hsm_config, hsm_token, make_nss_config, make_softhsm_config,
+    nss_config, nss_token)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(HERE, 'data')
@@ -280,18 +287,11 @@ def ca_keypair(ca_keypair_factory):
 
 @pytest.fixture
 def soft_token(ca_keypair):
-    """SoftToken holding the host CA key and certificate.
-
-    Skips while ``SoftToken`` is still a skeleton.
-    """
+    """SoftToken holding the host CA key and certificate."""
     from ipaserver.ca.token.softtoken import SoftToken
-    try:
-        return SoftToken.from_keys({
-            ca_keypair.nickname: (ca_keypair.private_key, ca_keypair.der),
-        })
-    except NotImplementedError:
-        pytest.skip('SoftToken is not implemented yet')
-    return None
+    return SoftToken.from_keys({
+        ca_keypair.nickname: (ca_keypair.private_key, ca_keypair.der),
+    })
 
 
 @pytest.fixture
