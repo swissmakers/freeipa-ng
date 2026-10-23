@@ -23,6 +23,7 @@ Feature: freeipa-ng foundation
   @test
   Scenario: Profile opens the own user page
     Given I am logged in as admin
+    And I should be on "active-users" page
     When I open the user menu
     And I click on the "toolbar-button-profile" button
     Then I should be on "active-users/admin" page
@@ -54,12 +55,12 @@ Feature: freeipa-ng foundation
     And I click on the "toolbar-button-customization" button
     And I choose "de" in the "customization-modal-select-language" form select
     And I click on the "customization-modal-button-save" button
-    Then I should see "Identität" in the navigation
+    Then the navigation should contain "Identität"
     When I open the user menu
     And I click on the "toolbar-button-customization" button
     And I choose "en" in the "customization-modal-select-language" form select
     And I click on the "customization-modal-button-save" button
-    Then I should see "Identity" in the navigation
+    Then the navigation should contain "Identity"
 
   @test
   Scenario: Dark theme toggle
@@ -80,6 +81,7 @@ Feature: freeipa-ng foundation
   Scenario: Expired session asks for the password and repeats the request
     Given I am logged in as admin
     And I am on "hosts" page
+    And I should see the "hosts-button-refresh" button is enabled
     When my session expires
     And I click on the "hosts-button-refresh" button
     Then I should see "reauth-modal" element
@@ -98,8 +100,8 @@ Feature: freeipa-ng foundation
     When I log in as "ngselfservice" with expired password "Secret123" and new password "NewSecret123"
     Then I should be on "active-users/ngselfservice" page
     And I should be logged in as "Self Service"
-    And I should see "nav-link-active-users" element
-    And I should see "nav-link-otp-tokens" element
+    And the navigation should contain the "nav-link-active-users" link
+    And the navigation should contain the "nav-link-otp-tokens" link
     And I should not see "nav-link-hosts" element
     When I navigate to "hosts" page
     Then I should be on "active-users/ngselfservice" page

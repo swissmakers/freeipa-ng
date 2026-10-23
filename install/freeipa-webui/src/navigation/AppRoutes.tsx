@@ -71,8 +71,9 @@ export const buildAppRoutes = ({
       element: <AppLayout />,
       children: [
         ...layoutChildren,
-        // Logged in: the login page leads to the landing page
-        { path: "login", element: <Navigate to="/" replace /> },
+        // Logged in: the login page leads to the landing page (directly, so
+        // there is only one redirect after logging in)
+        { path: "login", element: <Navigate to={landing} replace /> },
         { index: true, element: <Navigate to={landing} replace /> },
         {
           path: "*",

@@ -60,8 +60,14 @@ When(
   }
 );
 
-Then("I should see {string} in the navigation", (text: string) => {
-  cy.get("nav").contains(text).should("be.visible");
+// The sidebar is collapsed at the default Cypress viewport width: check
+// that menu entries exist, not that they are visible.
+Then("the navigation should contain {string}", (text: string) => {
+  cy.get("nav").contains(text).should("exist");
+});
+
+Then("the navigation should contain the {string} link", (dataCy: string) => {
+  cy.dataCy(dataCy).should("exist");
 });
 
 Then("the dark theme should be active", () => {

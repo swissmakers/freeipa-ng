@@ -14,27 +14,6 @@ const packageVersion: string = JSON.parse(
   readFileSync(path.join(__dirname, "package.json"), "utf-8")
 ).version;
 
-/** Vendor libraries in their own long-lived chunks. */
-const manualChunks = (id: string): string | undefined => {
-  if (!id.includes("node_modules")) return undefined;
-  if (
-    /node_modules\/(@patternfly\/react-topology|d3|d3-[^/]+|dagre|mobx|mobx-react|webcola)\//.test(
-      id
-    )
-  ) {
-    return "vendor-topology";
-  }
-  if (/node_modules\/@patternfly\//.test(id)) return "vendor-patternfly";
-  if (
-    /node_modules\/(react|react-dom|react-router|scheduler|@reduxjs|redux|react-redux|immer|reselect)\//.test(
-      id
-    )
-  ) {
-    return "vendor-react";
-  }
-  return undefined;
-};
-
 // https://vite.dev/config/
 export default defineConfig(async ({ mode }) => {
   const isDev = mode === "development";
@@ -53,9 +32,9 @@ export default defineConfig(async ({ mode }) => {
       // No source maps in production builds (they were 11.5 MB and ended up
       // in the RPM); `VITE_SOURCEMAP=true npm run build` for debugging.
       sourcemap: isDev || process.env.VITE_SOURCEMAP === "true",
-      rollupOptions: {
-        output: { manualChunks },
-      },
+      // No manualChunks: splitting React/PatternFly into vendor chunks
+      // creates circular chunk imports (React undefined at start-up). The
+      // lazy routes already give one chunk per page plus shared chunks.
     },
     plugins: [
       // Use SWC for development, Babel for production (due to s390x and ppc64)

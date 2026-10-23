@@ -38,7 +38,8 @@ Stored in `localStorage` under `freeipa-ng.ui.preferences`.
 
 ## Build
 
-- Every route is a lazily loaded chunk; vendor code is split into
-  `vendor-react`, `vendor-patternfly` and `vendor-topology` (only loaded by
-  the topology graph).
+- Every route is a lazily loaded chunk (`lazyPage`); Rollup builds the
+  shared chunks. Do not add `manualChunks` for React/PatternFly: vendor
+  chunks created circular chunk imports and React was undefined at start-up.
+  The topology libraries end up in the topology graph's chunk only.
 - Production builds have no source maps (`VITE_SOURCEMAP=true` to enable).
