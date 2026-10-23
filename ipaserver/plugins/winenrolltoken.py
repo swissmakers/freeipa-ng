@@ -23,6 +23,7 @@ from .baseldap import (
     LDAPRetrieve,
     LDAPSearch,
 )
+from .host import NOT_MEMBEROF_IPASERVERS
 from .winconfig import get_private_key
 
 __doc__ = _("""
@@ -38,6 +39,35 @@ add the new hosts to host groups the minting administrator may manage.
 The token is displayed only once, when it is created.  Only its digest is
 stored; delete the token entry to revoke it.  Tokens are redeemed only on
 the server that created them.
+
+The msiexec command shown with a new token never contains the token: it
+reads the token from C:\\ProgramData\\FreeIPA-ng\\Bootstrap\\enroll.jws, which
+the agent deletes after reading it.  Write the token to that file first
+(replace TOKEN with the token value), readable only by SYSTEM and
+Administrators.
+
+cmd.exe:
+  set D=C:\\ProgramData\\FreeIPA-ng\\Bootstrap
+  mkdir %D%
+  icacls %D% /grant:r Administrators:(OI)(CI)F SYSTEM:(OI)(CI)F
+  icacls %D% /inheritance:r
+  echo TOKEN> %D%\\enroll.jws
+
+PowerShell:
+  $d = 'C:\\ProgramData\\FreeIPA-ng\\Bootstrap'
+  New-Item -ItemType Directory -Force $d
+  icacls $d /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI)(CI)F'
+  icacls $d /inheritance:r
+  Set-Content -NoNewline -Encoding ASCII -Path "$d\\enroll.jws" -Value 'TOKEN'
+
+Install-FngAgent.ps1 -Token does the same with a temporary file.
+
+Host classes (--userclass) become the userClass values of the enrolled
+hosts.  Setting them requires write access to userClass of Windows hosts
+(for example members of admins, or of a role with the Host Administrators
+privilege).  Automember host rules apply to token-enrolled hosts: a rule
+with a userClass or host name condition adds the enrolled host to its
+host group, independent of the --hostgroup values of the token.
 
 EXAMPLES:
 
@@ -63,6 +93,12 @@ topic = 'windows'
 
 CLEANUP_AFTER = datetime.timedelta(days=7)
 DEFAULT_LIFETIME_HOURS = 24
+
+#: file the msiexec command reads the token from (MSI property
+#: ENROLL_TOKEN_FILE, design 13.15); the agent deletes it after reading
+TOKEN_FILE = r'C:\ProgramData\FreeIPA-ng\Bootstrap\enroll.jws'
+MSIEXEC_COMMAND = ('msiexec /i fng-agent-x64.msi /qn ENROLL_URL={url} '
+                   'ENROLL_TOKEN_FILE={token_file} CA_SHA256={ca}')
 
 _TOKEN_ATTRS = [
     'cn', 'description', 'fngwinenrolltokensubject', 'associateddomain',
@@ -97,6 +133,64 @@ def hostgroup_dn(name):
 
 def hostgroup_name(dn):
     return str(DN(dn)[0].value)
+
+
+def msiexec_command(url, ca_hex):
+    """The msiexec command for a new token; it never contains the token."""
+    return MSIEXEC_COMMAND.format(url=url, token_file=TOKEN_FILE, ca=ca_hex)
+
+
+def _representative_host(ldap):
+    """A host entry whose effective rights stand for a new Windows host.
+
+    389-ds cannot evaluate attribute rights on a template entry of an
+    auxiliary object class (``fngWindowsHost`` and ``ipaHost`` are
+    auxiliary: the template carries ``objectClass: top`` only and every
+    attribute right is ``none``, even for admins), so the check uses an
+    existing host that is not an IPA server: a Windows host if there is
+    one, otherwise any other host.  Returns its DN or None.
+    """
+    base = DN(api.env.container_host, api.env.basedn)
+    for objectclass in (winbase.OC_WINDOWS_HOST, 'ipahost'):
+        flt = '(&(objectclass=%s)%s)' % (objectclass, NOT_MEMBEROF_IPASERVERS)
+        try:
+            entries, _truncated = ldap.find_entries(
+                flt, [''], base, scope=ldap.SCOPE_ONELEVEL, size_limit=1)
+        except errors.NotFound:
+            continue
+        if entries:
+            return entries[0].dn
+    return None
+
+
+def can_set_windows_host_userclass(ldap):
+    """True if the caller may write userClass of Windows hosts.
+
+    A token's host classes become the userClass of the hosts it enrolls,
+    and automember rules on userClass can put those hosts into host groups
+    (design 19.6), so ``--userclass`` needs the same right as setting
+    userClass on a Windows host directly: members of admins (the "Admin
+    can manage any entry" ACI) have it; anyone else needs write access to
+    userClass of an existing non-server host entry (a Windows host when
+    one exists), checked with the effective rights of the caller.
+    """
+    try:
+        bound_dn = DN(ldap.conn.whoami_s()[4:])
+    except Exception:  # pylint: disable=broad-except
+        return False
+    if bound_dn == DN(('cn', 'Directory Manager')):
+        return True
+    admins = DN(('cn', 'admins'), api.env.container_group, api.env.basedn)
+    try:
+        caller = ldap.get_entry(bound_dn, ['memberof'])
+    except errors.NotFound:
+        return False
+    if any(DN(group) == admins for group in caller.get('memberof', [])):
+        return True
+    dn = _representative_host(ldap)
+    if dn is None:
+        return False
+    return ldap.can_write(dn, 'userclass')
 
 
 def entry_claims(entry):
@@ -241,7 +335,9 @@ class winenrolltoken(LDAPObject):
         Str('userclass*',
             cli_name='userclass',
             label=_('Host classes'),
-            doc=_('userClass values of the enrolled hosts'),
+            doc=_('userClass values of the enrolled hosts (requires write '
+                  'access to userClass of Windows hosts; automember host '
+                  'rules apply to the enrolled hosts)'),
         ),
     )
 
@@ -339,15 +435,24 @@ class winenrolltoken_add(LDAPCreate):
                     name)
             hostgroups.append(hg)
 
+        userclass = sorted(str(u) for u in entry_attrs.get('userclass', []))
+        if userclass and not can_set_windows_host_userclass(ldap):
+            raise errors.ACIError(info=_(
+                'insufficient access to set userClass on Windows hosts; '
+                '--userclass requires write access to the userClass '
+                'attribute of Windows hosts'))
+
         principal = winbase.caller_principal()
         entry_attrs['fngwinenrolltokenmaxuses'] = [max_uses]
         entry_attrs['fngwinenrolltokenusesleft'] = [max_uses]
         entry_attrs['fngwinenrolltokenexpiry'] = [expiry]
         entry_attrs['fngwinenrolltokenserver'] = [api.env.host]
         entry_attrs['fngwinenrolltokencreator'] = [str(principal)]
+        # only the host groups checked above, never --setattr/--addattr
         if hostgroups:
             entry_attrs['fngwinenrolltokenhostgroup'] = hostgroups
-        userclass = sorted(str(u) for u in entry_attrs.get('userclass', []))
+        else:
+            entry_attrs.pop('fngwinenrolltokenhostgroup', None)
 
         certs = winbase.ca_certificates(ldap)
         ca_hex = winbase.ca_sha256(certs)
@@ -429,9 +534,9 @@ class winenrolltoken_add(LDAPCreate):
             url = 'https://%s/ipa/session/winjoin' % api.env.host
             entry_attrs['enroll_url'] = url
             entry_attrs['ca_sha256'] = state['ca']
-            entry_attrs['msiexec_command'] = (
-                'msiexec /i fng-agent-x64.msi /qn ENROLL_URL=%s '
-                'ENROLL_TOKEN=%s CA_SHA256=%s' % (url, token, state['ca']))
+            # the token is in the output exactly once (design 19.6)
+            entry_attrs['msiexec_command'] = msiexec_command(url,
+                                                             state['ca'])
         return dn
 
 

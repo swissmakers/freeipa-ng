@@ -38,8 +38,6 @@ from ipapython.admintool import ScriptError
 from ipapython.dn import DN
 from ipapython.ipavalidate import Email
 from ipaserver.plugins.privilege import principal_has_privilege
-from ipaserver.install.adtrust import set_and_check_netbios_name
-from ipaserver.install.certs import validate_key_type_size
 
 logger = logging.getLogger(__name__)
 
@@ -133,6 +131,9 @@ def validate_emaildomain(ugettext, value):
 def validate_key_type_size_wrapper(ugettext, value):
     """Do some basic validation of key type and size.
     """
+    # imported here: the server plugins must not load the installer
+    # modules at import time
+    from ipaserver.install.certs import validate_key_type_size
     return validate_key_type_size(value)
 
 @register()
@@ -554,6 +555,10 @@ class config_mod(LDAPUpdate):
         if not principal_has_privilege(self.api, op_account, privilege):
             raise errors.ACIError(
                 info=_("not allowed to enable SID generation"))
+
+        # imported here: the server plugins must not load the installer
+        # modules at import time
+        from ipaserver.install.adtrust import set_and_check_netbios_name
 
         # NetBIOS name is either taken from options or generated
         try:

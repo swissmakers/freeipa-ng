@@ -2,8 +2,6 @@
 # Copyright (C) 2015  FreeIPA Contributors see COPYING for license
 #
 
-from __future__ import absolute_import
-
 import logging
 
 import dbus
@@ -27,10 +25,9 @@ from ipalib import output
 from ipaplatform import services
 from ipapython.dn import DN
 from ipapython.dnsutil import DNSName
+from ipaserver import masters
 from ipaserver import topology
 from ipaserver.servroles import ENABLED, HIDDEN
-from ipaserver.install import bindinstance, dnskeysyncinstance
-from ipaserver.install.service import hide_services, enable_services
 from ipaserver.plugins.privilege import principal_has_privilege
 
 __doc__ = _("""
@@ -50,6 +47,18 @@ EXAMPLES:
 logger = logging.getLogger(__name__)
 
 register = Registry()
+
+
+def is_crl_generation_master(api_instance, fqdn):
+    """True if *fqdn* carries the CRL generation master flag.
+
+    The flag is ``ipaConfigString: crlGenerationMaster`` on
+    ``cn=CA,cn=<fqdn>,cn=masters`` (ADR 4.10). Dogtag peers do not write it;
+    their CRL generation is configured in CS.cfg and is not visible here.
+    """
+    generators = masters.find_crl_generation_masters(
+        conn=api_instance.Backend.ldap2, api=api_instance)
+    return fqdn.lower() in {g.lower() for g in generators}
 
 
 @register()
@@ -469,7 +478,8 @@ class server_del(LDAPDelete):
         """
         1. When deleting server, check if there will be at least one remaining
            DNS and CA server.
-        2. Pick CA renewal master
+        2. Refuse to delete the CRL generation master
+        3. Pick CA renewal master
         """
         def handler(msg, ignore_last_of_role):
             if ignore_last_of_role:
@@ -529,6 +539,16 @@ class server_del(LDAPDelete):
                 handler(
                     _("Deleting this server is not allowed as it would "
                       "leave your installation without a CA."),
+                    ignore_last_of_role)
+
+            # The CRL generation master flag goes away with the server
+            # entry; nothing moves it, so the admin has to enable CRL
+            # generation on another CA server first (critic P1-8).
+            if is_crl_generation_master(self.api, hostname):
+                handler(
+                    _("Deleting this server is not allowed as it is the CRL "
+                      "generation master. Run 'ipa-crlgen-manage enable' on "
+                      "another CA server first."),
                     ignore_last_of_role)
 
             # change the renewal master if there is other master with CA
@@ -640,6 +660,11 @@ class server_del(LDAPDelete):
     def _remove_server_custodia_keys(self, ldap, master):
         """
         Delete all Custodia encryption and signing keys
+
+        The subtree search matches every key published for a principal of
+        the server: ``host/`` (``cn=custodia``), ``dogtag/``
+        (``cn=dogtag,cn=custodia``) and ``ipa-ca/``
+        (``cn=ipa-ca,cn=custodia``).
         """
         conn = self.Backend.ldap2
         env = self.api.env
@@ -701,10 +726,36 @@ class server_del(LDAPDelete):
                     message=_("Failed to cleanup server principals/keys: "
                               "%(err)s") % dict(err=e)))
 
+    def _remove_server_from_security_domain(self, hostname):
+        """Remove the KRA and CA security domain entries of the server.
+
+        Native CA and Dogtag servers both register there. A missing entry
+        is not an error (``ra_securitydomain.delete_domain``), and a
+        failure for one subsystem does not skip the other.
+        """
+        try:
+            with self.api.Backend.ra_securitydomain as domain_api:
+                for subsystem in ('KRA', 'CA'):
+                    try:
+                        domain_api.delete_domain(hostname, subsystem)
+                    except Exception as e:
+                        self.add_message(messages.ServerRemovalWarning(
+                            message=_(
+                                "Failed to remove server from security "
+                                "domain: %s") % e))
+        except Exception as e:
+            self.add_message(messages.ServerRemovalWarning(
+                message=_(
+                    "Failed to remove server from security domain: %s") % e))
+
     def _cleanup_server_dns_records(self, hostname, **options):
         if not self.api.Command.dns_is_enabled(
                 **options):
             return
+
+        # imported here: the server plugins must not load the installer
+        # modules at import time
+        from ipaserver.install import bindinstance, dnskeysyncinstance
 
         try:
             bindinstance.remove_master_dns_records(
@@ -756,16 +807,7 @@ class server_del(LDAPDelete):
         )
 
         if self.api.Command.ca_is_enabled()['result']:
-            try:
-                with self.api.Backend.ra_securitydomain as domain_api:
-                    domain_api.delete_domain(pkey, 'KRA')
-                    domain_api.delete_domain(pkey, 'CA')
-            except Exception as e:
-                self.add_message(messages.ServerRemovalWarning(
-                    message=_(
-                        "Failed to remove server from security domain: %s" % e
-                    ))
-                )
+            self._remove_server_from_security_domain(pkey)
 
         # remove the references to master's ldap/http principals
         self._remove_server_principal_references(pkey)
@@ -987,6 +1029,8 @@ class server_state(crud.PKQuery):
             err.append(_("Cannot hide CA renewal master."))
         if result.get("dnssec_key_master_server") == fqdn:
             err.append(_("Cannot hide DNSSec key master."))
+        if is_crl_generation_master(self.api, fqdn):
+            err.append(_("Cannot hide CRL generation master."))
         # multi value entries, only fail if we are the last one
         checks = [
             ("ca_server_server", "CA"),
@@ -1026,6 +1070,10 @@ class server_state(crud.PKQuery):
         if not from_roles:
             # no server role is in source status
             raise errors.EmptyModlist
+
+        # imported here: the server plugins must not load the installer
+        # modules at import time
+        from ipaserver.install.service import hide_services, enable_services
 
         if to_status == ENABLED:
             enable_services(fqdn)

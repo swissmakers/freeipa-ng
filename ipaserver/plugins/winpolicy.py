@@ -1098,11 +1098,14 @@ class winpolicy_import_bundle(LDAPQuery):
         output.Output('bundle_digest', str, _('Bundle digest')),
     )
     takes_options = LDAPQuery.takes_options + (
+        # never logged: log lines and the API audit record show the size
+        # and the SHA-256 digest, which equals the stored bundle digest
         Bytes('bundle',
               label=_('Bundle'),
               doc=_('GPO bundle: a ZIP (GPMC or LGPO backup layout), a '
                     'Registry.pol, a GptTmpl.inf or an audit.csv'),
               maxlength=winbundle.MAX_BUNDLE_SIZE,
+              flags=['no_log'],
         ),
         Flag('replace',
              label=_('Replace'),
