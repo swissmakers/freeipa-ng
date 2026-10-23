@@ -66,13 +66,13 @@ The following options are relevant for the server:
 Specifies the base DN to use when performing LDAP operations. The base must be in DN format (dc=example,dc=com).
 .TP
 .B ca_agent_port <port>
-Specifies the secure CA agent port. The default is 8443.
+Specifies the HTTPS port of the CA agent interface (served by httpd). The default is 443.
 .TP
 .B ca_host <hostname>
-Specifies the hostname of the dogtag CA server. The default is the hostname of the IPA server.
+Specifies the hostname of the CA server the IPA framework talks to. The default is the hostname of the IPA server.
 .TP
 .B ca_port <port>
-Specifies the insecure CA end user port. The default is 8080.
+Specifies the plain HTTP port of the unauthenticated CA interface (status, certificate chain, OCSP and CRL). The default is 80.
 .TP
 .B certmonger_wait_timeout <seconds>
 The time to wait for a certmonger request to complete during installation. The default value is 300 seconds. To tune this value, add it to /etc/ipa/installer.conf.
@@ -84,13 +84,13 @@ Specifies the context that IPA is being executed in. IPA may operate differently
 When True, provides detailed information. Specifically this sets the global log level to "debug". Default is False.
 .TP
 .B dogtag_version <version>
-Stores the version of Dogtag. Value 9 is assumed if not specified otherwise.
+Ignored. The installers write 10 for FreeIPA 4.x tools and for certmonger's Dogtag helper; the IPA CA does not read it.
 .TP
 .B domain <domain>
 The domain of the IPA server e.g. example.com.
 .TP
 .B enable_ra <boolean>
-Specifies whether the CA is acting as an RA agent, such as when dogtag is being used as the Certificate Authority. This setting only applies to the IPA server configuration.
+Specifies whether the IPA framework acts as an RA agent of the IPA CA (True in a deployment with an integrated CA). This setting only applies to the IPA server configuration.
 .TP
 .B fallback <boolean>
 Specifies whether an IPA client should attempt to fall back and try other services if the first connection fails.
@@ -173,7 +173,7 @@ Specifies the debug level of \fBpasskey_child\fR, a helper process used by \fBip
 Specifies that all options should be prompted for in the IPA client, even optional values. Default is False.
 .TP
 .B ra_plugin <name>
-Specifies the name of the CA back end to use. The current options are \fBdogtag\fR and \fBnone\fR. This is a server\-side setting. Changing this value is not recommended as the CA back end is only set up during initial installation.
+Specifies the name of the CA back end to use. \fBdogtag\fR (written by the installers) and its alias \fBipaca\fR select the IPA CA; \fBnone\fR means a deployment without an integrated CA. This is a server\-side setting. Changing this value is not recommended as the CA back end is only set up during initial installation.
 .TP
 .B realm <realm>
 Specifies the Kerberos realm.

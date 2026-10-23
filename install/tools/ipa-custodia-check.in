@@ -4,7 +4,6 @@
 The test script is expected to be executed on an IPA server with existing
 Custodia server keys.
 """
-from __future__ import print_function
 import argparse
 import logging
 import os
@@ -21,12 +20,7 @@ from ipalib.facts import is_ipa_configured
 from ipaplatform.paths import paths
 import ipapython.version
 
-try:
-    # FreeIPA >= 4.5
-    from ipaserver.secrets.client import CustodiaClient
-except ImportError:
-    # FreeIPA <= 4.4
-    from ipapython.secrets.client import CustodiaClient
+from ipaserver.secrets.client import CustodiaClient
 
 # Ignore security warning from vendored and non-vendored urllib3
 try:
@@ -44,15 +38,19 @@ else:
     warnings.simplefilter("ignore", SecurityWarning)
 
 
+# Keys a CA replica fetches from a CA server (native CA handlers
+# ipa-custodia-ipa-ca{,-wrapped}): the shared system keys as PKCS#12
+# (keys/ca) and the CA signing key wrapped for lightweight CA key
+# replication (keys/ca_wrapped, AES-128-CBC and the legacy 3DES default).
 KEYS = [
     'dm/DMHash',
     'ra/ipaCert',
-    'ca/auditSigningCert cert-pki-ca',
-    'ca_wrapped/auditSigningCert cert-pki-ca',
-    'ca_wrapped/auditSigningCert cert-pki-ca/1.2.840.113549.3.7',
     'ca/caSigningCert cert-pki-ca',
+    'ca/auditSigningCert cert-pki-ca',
     'ca/ocspSigningCert cert-pki-ca',
     'ca/subsystemCert cert-pki-ca',
+    'ca_wrapped/caSigningCert cert-pki-ca',
+    'ca_wrapped/caSigningCert cert-pki-ca/2.16.840.1.101.3.4.1.2',
 ]
 
 IPA_CUSTODIA_KEYFILE = os.path.join(paths.IPA_CUSTODIA_CONF_DIR,

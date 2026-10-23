@@ -18,13 +18,11 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from __future__ import print_function
-
 import logging
 
 from ipapython import ipachangeconf
 from ipapython.config import (IPAOptionParser, OptionGroup,
-                              OptionValueError)
+                              OptionValueError, SUPPRESS_HELP)
 from ipapython.admintool import admin_cleanup_global_argv
 from ipapython.dn import DN
 from ipapython import version
@@ -166,11 +164,12 @@ def parse_options():
     parser.add_option_group(master_group)
 
     common_group = OptionGroup(parser, "common options")
+    # The CA has no ports of its own (httpd serves it on 80 and 443, its
+    # data replicate over 389); the option is accepted for old scripts.
     common_group.add_option("-c", "--check-ca", dest="check_ca",
                       action="store_true",
                       default=False,
-                      help="Check also ports for Certificate Authority "
-                        "(for servers installed before IPA 3.1)")
+                      help=SUPPRESS_HELP)
 
     common_group.add_option("", "--hostname", dest="hostname",
                       help="The hostname of this server (FQDN). "
@@ -433,10 +432,9 @@ def main():
 
     required_ports = BASE_PORTS
     if options.check_ca:
-        # Check old Dogtag CA replication port
-        # New installs with unified databases use main DS port (checked above)
-        required_ports.append(CheckedPort(7389, SOCK_STREAM,
-                                          "PKI-CA: Directory Service port"))
+        logger.warning(
+            "The --check-ca option is deprecated and ignored: the CA uses "
+            "the HTTP and Directory Service ports checked anyway.")
 
     if options.replica:
         logger.info("Check connection from master to remote replica '%s':",

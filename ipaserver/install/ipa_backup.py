@@ -17,16 +17,13 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from __future__ import absolute_import, print_function
-
+from configparser import ConfigParser as SafeConfigParser
 import logging
 import os
 import shutil
 import sys
 import tempfile
 import time
-
-import six
 
 from ipaplatform.paths import paths
 from ipaplatform import services
@@ -42,13 +39,6 @@ from ipaplatform.constants import constants
 from ipaplatform.tasks import tasks
 from lib389.cli_ctl.dblib import run_dbscan
 
-# pylint: disable=import-error
-if six.PY3:
-    # The SafeConfigParser class has been renamed to ConfigParser in Py3
-    from configparser import ConfigParser as SafeConfigParser
-else:
-    from ConfigParser import SafeConfigParser
-# pylint: enable=import-error
 ISO8601_DATETIME_FMT = '%Y-%m-%dT%H:%M:%S'
 
 logger = logging.getLogger(__name__)
@@ -106,10 +96,6 @@ class Backup(admintool.AdminTool):
     description = "Back up IPA files and databases."
 
     dirs = (paths.IPA_HTML_DIR,
-            paths.ROOT_PKI,
-            paths.PKI_TOMCAT,
-            paths.SYSCONFIG_PKI,
-            paths.VAR_LIB_PKI_DIR,
             paths.SYSRESTORE,
             paths.IPA_CLIENT_SYSRESTORE,
             paths.IPA_DNSSEC_DIR,
@@ -128,7 +114,6 @@ class Backup(admintool.AdminTool):
         paths.NAMED_LOGGING_OPTIONS_CONF,
         paths.NAMED_KEYTAB,
         paths.RESOLV_CONF,
-        paths.SYSCONFIG_PKI_TOMCAT,
         paths.SYSCONFIG_DIRSRV,
         paths.SYSCONFIG_KRB5KDC_DIR,
         paths.SYSCONFIG_IPA_DNSKEYSYNCD,
@@ -147,7 +132,6 @@ class Backup(admintool.AdminTool):
         paths.HTTPD_PASSWORD_CONF,
         paths.HTTP_KEYTAB,
         paths.HTTPD_IPA_KDCPROXY_CONF,
-        paths.HTTPD_IPA_PKI_PROXY_CONF,
         paths.HTTPD_IPA_REWRITE_CONF,
         paths.HTTPD_SSL_CONF,
         paths.HTTPD_SSL_SITE_CONF,
@@ -168,7 +152,6 @@ class Backup(admintool.AdminTool):
         paths.CHRONY_CONF,
         paths.SMB_CONF,
         paths.SAMBA_KEYTAB,
-        paths.DOGTAG_ADMIN_P12,
         paths.RA_AGENT_PEM,
         paths.RA_AGENT_KEY,
         paths.CACERT_P12,
@@ -181,7 +164,6 @@ class Backup(admintool.AdminTool):
         paths.SYSTEMD_SYSTEM_HTTPD_IPA_CONF,
         paths.SYSTEMD_SSSD_SERVICE,
         paths.SYSTEMD_CERTMONGER_SERVICE,
-        paths.SYSTEMD_PKI_TOMCAT_SERVICE,
         paths.SVC_LIST_FILE,
         paths.OPENDNSSEC_CONF_FILE,
         paths.OPENDNSSEC_KASP_FILE,
@@ -196,7 +178,6 @@ class Backup(admintool.AdminTool):
         paths.IPA_CUSTODIA_CONF,
         paths.GSSPROXY_CONF,
         paths.HOSTS,
-        paths.SYSTEMD_PKI_TOMCAT_IPA_CONF,
         paths.NETWORK_MANAGER_IPA_CONF,
         paths.SYSTEMD_RESOLVED_IPA_CONF,
     ) + tuple(
@@ -205,7 +186,6 @@ class Backup(admintool.AdminTool):
     ) + tasks.get_pkcs11_modules()
 
     logs=(
-      paths.VAR_LOG_PKI_DIR,
       paths.VAR_LOG_HTTPD_DIR,
       paths.IPASERVER_INSTALL_LOG,
       paths.IPASERVER_ADTRUST_INSTALL_LOG,
@@ -223,15 +203,9 @@ class Backup(admintool.AdminTool):
       paths.NAMED_RUN,
     )
 
-    required_dirs=(
-      paths.TOMCAT_TOPLEVEL_DIR,
-      paths.TOMCAT_CA_DIR,
-      paths.TOMCAT_SIGNEDAUDIT_DIR,
-      paths.TOMCAT_CA_ARCHIVE_DIR,
-      paths.TOMCAT_KRA_DIR,
-      paths.TOMCAT_KRA_SIGNEDAUDIT_DIR,
-      paths.TOMCAT_KRA_ARCHIVE_DIR,
-    )
+    # directories whose structure is always backed up (without files when
+    # they are not backed up otherwise)
+    required_dirs = ()
 
     def __init__(self, options, args):
         super(Backup, self).__init__(options, args)
@@ -239,6 +213,7 @@ class Backup(admintool.AdminTool):
         self.files = list(self.files)
         self.dirs = list(self.dirs)
         self.logs = list(self.logs)
+        self.required_dirs = list(self.required_dirs)
 
     @classmethod
     def add_options(cls, parser):
@@ -319,6 +294,7 @@ class Backup(admintool.AdminTool):
             dirsrv = services.knownservices.dirsrv
 
             self.add_instance_specific_data()
+            self.add_ca_data()
 
             # We need the dirsrv running to get the list of services
             dirsrv.start(capture_output=False)
@@ -473,6 +449,25 @@ class Backup(admintool.AdminTool):
         )
 
         self.logs.append(paths.VAR_LOG_DIRSRV_INSTANCE_TEMPLATE % serverid)
+
+    def add_ca_data(self):
+        '''
+        Add the files of the IPA CA (ipa-ca.service).
+
+        The CA token, its PIN file, the CRL publish directory and the
+        Custodia keys live below /var/lib/ipa, which is backed up anyway.
+        The signed audit log is backed up with its state file, so the
+        audit signature chain stays verifiable after a restore.
+        '''
+        self.dirs.extend([
+            paths.IPA_CA_CONF_DIR,
+            paths.IPA_CA_LOG_DIR,
+        ])
+        self.files.extend([
+            paths.HTTPD_IPA_CA_CONF,
+            paths.SYSTEMD_IPA_CA_SERVICE,
+        ])
+        self.required_dirs.append(paths.IPA_CA_LOG_DIR)
 
     def get_connection(self):
         '''

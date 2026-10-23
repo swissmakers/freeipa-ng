@@ -1,2 +1,7 @@
 This directory contains scripts to be used by the command (-C) option
 of certmonger to restart services when the certificates are renewed.
+
+The IPA CA system certificates use the pre-save command stop_ipaca and
+the post-save command renew_ca_cert "<nickname>"; the IPA RA certificate
+uses renew_ra_cert_pre and renew_ra_cert. stop_pkicad is installed as a
+symbolic link to stop_ipaca for tracking requests created by FreeIPA 4.x.

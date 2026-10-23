@@ -19,6 +19,7 @@
 
 import logging
 import os
+import tempfile
 
 from urllib.parse import urlsplit
 
@@ -29,7 +30,8 @@ from ipaplatform import services
 from ipaplatform.paths import paths
 from ipaplatform.tasks import tasks
 from ipalib import api, errors, x509
-from ipalib.constants import FQDN, IPA_CA_NICKNAME, RENEWAL_CA_NAME
+from ipalib.constants import (
+    FQDN, IPA_CA_NICKNAME, RENEWAL_CA_NAME, RENEWAL_REUSE_CA_NAME)
 from ipalib.util import check_client_configuration
 
 logger = logging.getLogger(__name__)
@@ -125,11 +127,6 @@ def run_with_args(api, options=None):
     certs = certstore.get_ca_certs(
         ldap, api.env.basedn, api.env.realm, ca_enabled)
 
-    if ca_enabled:
-        lwcas = api.Command.ca_find()['result']
-    else:
-        lwcas = []
-
     # update client certs before KDC and HTTPd are restarted.
     update_client(certs)
 
@@ -147,14 +144,8 @@ def run_with_args(api, options=None):
         from ipaserver.install import cainstance, custodiainstance
         # pylint: enable=ipa-forbidden-import
 
-        # Add LWCA tracking requests.  Only execute if *this server*
-        # has CA installed (ca_enabled indicates CA-ful topology).
-        if cainstance.CAInstance().is_configured():
-            try:
-                cainstance.add_lightweight_ca_tracking_requests(lwcas)
-            except Exception:
-                logger.exception(
-                    "Failed to add lightweight CA tracking requests")
+        # Lightweight CA certificates are renewed by ipa-ca.service; they
+        # are never tracked by certmonger.
 
         try:
             update_server_ra_config(
@@ -205,46 +196,85 @@ def update_server(certs):
     if services.knownservices.dirsrv.is_running():
         services.knownservices.dirsrv.restart(instance)
 
+    # pylint: disable=ipa-forbidden-import
+    from ipaserver.install import cainstance
+    # pylint: enable=ipa-forbidden-import
+    if cainstance.is_ca_installed_locally():
+        update_ca_token(certs)
+
+    update_file(paths.CA_CRT, certs)
+    update_file(paths.CACERT_PEM, certs)
+
+
+def resubmit_ca_cert_request():
+    """Pull a renewed IPA CA certificate from cn=ca_renewal.
+
+    The dogtag-ipa-ca-renew-agent-reuse certmonger CA never actually
+    renews the certificate; it only pulls it from the ca_renewal LDAP cert
+    store.
+
+    Why is this needed?  If the CA cert gets renewed long before its
+    notAfter (expiry) date (e.g. to switch from self-signed to external,
+    or to switch to new external CA), then the other (i.e. not
+    caRenewalMaster) CA replicas will not promptly pick up the new CA
+    cert.  So we make ipa-certupdate always check for an updated CA cert.
+
+    :returns: False when the CA certificate is not tracked
+    """
     criteria = {
-        'cert-database': paths.PKI_TOMCAT_ALIAS_DIR,
+        'cert-database': paths.IPA_CA_TOKEN_DIR,
         'cert-nickname': IPA_CA_NICKNAME,
         'ca-name': RENEWAL_CA_NAME,
     }
     request_id = certmonger.get_request_id(criteria)
-    if request_id is not None:
-        timeout = api.env.startup_timeout + 60
+    if request_id is None:
+        logger.warning("The IPA CA certificate in %s is not tracked by "
+                       "certmonger", paths.IPA_CA_TOKEN_DIR)
+        return False
+    timeout = api.env.startup_timeout + 60
 
-        # The dogtag-ipa-ca-renew-agent-reuse Certmonger CA never
-        # actually renews the certificate; it only pulls it from the
-        # ca_renewal LDAP cert store.
-        #
-        # Why is this needed?  If the CA cert gets renewed long
-        # before its notAfter (expiry) date (e.g. to switch from
-        # self-signed to external, or to switch to new external CA),
-        # then the other (i.e. not caRenewalMaster) CA replicas will
-        # not promptly pick up the new CA cert.  So we make
-        # ipa-certupdate always check for an updated CA cert.
-        #
-        logger.debug("resubmitting certmonger request '%s'", request_id)
-        certmonger.resubmit_request(
-            request_id, ca='dogtag-ipa-ca-renew-agent-reuse')
-        try:
-            state = certmonger.wait_for_request(request_id, timeout)
-        except RuntimeError:
-            raise admintool.ScriptError(
-                "Resubmitting certmonger request '%s' timed out, "
-                "please check the request manually" % request_id)
-        ca_error = certmonger.get_request_value(request_id, 'ca-error')
-        if state != 'MONITORING' or ca_error:
-            raise admintool.ScriptError(
-                "Error resubmitting certmonger request '%s', "
-                "please check the request manually" % request_id)
+    logger.debug("resubmitting certmonger request '%s'", request_id)
+    certmonger.resubmit_request(request_id, ca=RENEWAL_REUSE_CA_NAME)
+    try:
+        state = certmonger.wait_for_request(request_id, timeout)
+    except RuntimeError:
+        raise admintool.ScriptError(
+            "Resubmitting certmonger request '%s' timed out, "
+            "please check the request manually" % request_id)
+    ca_error = certmonger.get_request_value(request_id, 'ca-error')
+    if state != 'MONITORING' or ca_error:
+        raise admintool.ScriptError(
+            "Error resubmitting certmonger request '%s', "
+            "please check the request manually" % request_id)
 
-        logger.debug("modifying certmonger request '%s'", request_id)
-        certmonger.modify(request_id, ca='dogtag-ipa-ca-renew-agent')
+    logger.debug("modifying certmonger request '%s'", request_id)
+    certmonger.modify(request_id, ca=RENEWAL_CA_NAME)
+    return True
 
-    update_file(paths.CA_CRT, certs)
-    update_file(paths.CACERT_PEM, certs)
+
+def update_ca_token(certs):
+    """Server with the native CA: renew the CA certificate from
+    cn=ca_renewal and import the CA chain into the CA token
+    (/var/lib/ipa/ca/alias)."""
+    # pylint: disable=ipa-forbidden-import
+    from ipaserver.install import ca_renewal
+    # pylint: enable=ipa-forbidden-import
+    resubmit_ca_cert_request()
+
+    ca_certs = [
+        (cert, nickname,
+         certstore.key_policy_to_trust_flags(trusted, True, eku))
+        for cert, nickname, trusted, eku, _serial in certs
+        if trusted is not False
+    ]
+    with tempfile.TemporaryDirectory() as tmpdir:
+        token_name = ca_renewal.hsm_token_name()
+        pwd_file = ca_renewal.write_token_password_file(tmpdir, token_name)
+        db = certdb.NSSDatabase(nssdir=paths.IPA_CA_TOKEN_DIR,
+                                pwd_file=pwd_file)
+        if ca_renewal.update_token_ca_chain(db, ca_certs, api.env.realm):
+            ca_renewal.set_token_trust(db, IPA_CA_NICKNAME, token_name)
+    ca_renewal.bump_token_generation()
 
 
 def update_server_ra_config(
@@ -269,7 +299,7 @@ def update_server_ra_config(
     if not enable_ra:
         # RA is not enabled, but deployment is CA-ful.
         # Retrieve IPA RA credential and update ipa.conf.
-        cainstance.CAInstance.configure_certmonger_renewal_helpers()
+        cainstance.configure_certmonger_renewal_helpers()
         custodia = custodiainstance.CustodiaInstance(
             host_name=api.env.host,
             realm=api.env.realm,

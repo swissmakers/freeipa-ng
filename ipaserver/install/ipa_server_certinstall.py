@@ -17,8 +17,6 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
-from __future__ import print_function, absolute_import
-
 import os
 import os.path
 import tempfile
@@ -106,6 +104,7 @@ class ServerCertInstall(admintool.AdminTool):
                     "Private key unlock password required")
 
     def validate_http_cert(self):
+        # ACME (served on 443 by every CA server) needs the ipa-ca SAN
         if dogtag.acme_status():
             cert, unused, _unused = self.load_pkcs12(
                 ca_chain_fname=paths.IPA_CA_CRT,
@@ -219,8 +218,7 @@ class ServerCertInstall(admintool.AdminTool):
 
         with tempfile.NamedTemporaryFile("rb") as temp:
             certs.install_key_from_p12(pkcs12_file.name, pin, temp.name)
-            key = x509.load_pem_private_key(
-                temp.read(), None, backend=x509.default_backend())
+            key = x509.load_pem_private_key(temp.read(), None)
 
         return cert, key, ca_cert
 

@@ -17,18 +17,16 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from __future__ import absolute_import, print_function
-
+from configparser import ConfigParser as SafeConfigParser
 import logging
 import os
+import re
 import shutil
 import sys
 import tempfile
 import time
 import ldif
 import itertools
-
-import six
 
 from ipaclient.install.client import update_ipa_nssdb
 from ipalib import api, errors
@@ -56,17 +54,46 @@ try:
 except ImportError:
     adtrustinstance = None
 
-# pylint: disable=import-error
-if six.PY3:
-    # The SafeConfigParser class has been renamed to ConfigParser in Py3
-    from configparser import ConfigParser as SafeConfigParser
-else:
-    from ConfigParser import SafeConfigParser
-# pylint: enable=import-error
-
 logger = logging.getLogger(__name__)
 
 backends = []  # global to save running dbscan multiple times
+
+#: configuration directory of the Dogtag CA, present in 4.x CA backups
+DOGTAG_BACKUP_MEMBER = 'etc/pki/pki-tomcat'
+#: first IPA release with the native CA
+NATIVE_CA_MAJOR_VERSION = 5
+
+DOGTAG_BACKUP_ERROR = (
+    "The backup was created on a FreeIPA {version} server with the Dogtag "
+    "CA and cannot be restored with this version. Restore it with the "
+    "FreeIPA version that created it, then upgrade that server: the upgrade "
+    "converts the CA in place.")
+
+
+def ipa_major_version(version):
+    """Major number of an IPA version string, or None."""
+    match = re.match(r'\s*(\d+)', version or '')
+    return int(match.group(1)) if match else None
+
+
+def is_dogtag_backup(ipa_version, services, files_tar=None):
+    """True for a backup of a FreeIPA 4.x CA server (Dogtag).
+
+    :param ipa_version: ``ipa_version`` of the backup header
+    :param services: ``services`` of the backup header
+    :param files_tar: ``files.tar`` of a full backup (it contains
+        ``/etc/pki/pki-tomcat`` when Dogtag was installed)
+    """
+    major = ipa_major_version(ipa_version)
+    if 'CA' in services and major is not None and \
+            major < NATIVE_CA_MAJOR_VERSION:
+        return True
+    if files_tar is not None and os.path.exists(files_tar):
+        result = run(['tar', '-tzf', files_tar, DOGTAG_BACKUP_MEMBER],
+                     raiseonerr=False, capture_output=True,
+                     capture_error=True)
+        return result.returncode == 0
+    return False
 
 
 def get_backends(db_dir):
@@ -353,6 +380,10 @@ class Restore(admintool.AdminTool):
                 "Host name %s does not match backup name %s" %
                 (FQDN, self.backup_host))
 
+        if is_dogtag_backup(self.backup_ipa_version, self.backup_services):
+            raise admintool.ScriptError(DOGTAG_BACKUP_ERROR.format(
+                version=self.backup_ipa_version))
+
         if self.backup_ipa_version != str(version.VERSION):
             logger.warning(
                 "Restoring data from a different release of IPA.\n"
@@ -397,6 +428,11 @@ class Restore(admintool.AdminTool):
             dirsrv = services.knownservices.dirsrv
 
             self.extract_backup()
+
+            if is_dogtag_backup(self.backup_ipa_version, self.backup_services,
+                                os.path.join(self.dir, 'files.tar')):
+                raise admintool.ScriptError(DOGTAG_BACKUP_ERROR.format(
+                    version=self.backup_ipa_version))
 
             if restore_type == 'FULL':
                 self.restore_default_conf()
@@ -472,7 +508,7 @@ class Restore(admintool.AdminTool):
                 self.file_restore(options.no_logs)
                 self.cert_restore()
                 if 'CA' in self.backup_services:
-                    self.__create_dogtag_log_dirs()
+                    self.create_ca_log_dir()
 
             # Always restore the data from ldif
             # We need to restore both userRoot and ipaca.
@@ -488,10 +524,6 @@ class Restore(admintool.AdminTool):
                 auth_backup_path = os.path.join(paths.VAR_LIB_IPA, 'auth_backup')
                 if os.path.exists(auth_backup_path):
                     tasks.restore_auth_configuration(auth_backup_path)
-                # explicitly enable then disable the pki tomcatd service to
-                # re-register its instance. FIXME, this is really wierd.
-                services.knownservices.pki_tomcatd.enable()
-                services.knownservices.pki_tomcatd.disable()
 
                 logger.info('Restarting GSS-proxy')
                 gssproxy = services.service('gssproxy', api)
@@ -514,6 +546,8 @@ class Restore(admintool.AdminTool):
                     paths.UPDATES_DIR, "49-autobind-services.update"
                 )
                 ld.update([autobind_update])
+                if 'CA' in self.backup_services:
+                    self.configure_ca_autobind()
                 # have the daemons pick up their restored configs
                 tasks.systemd_daemon_reload()
                 # Restart IPA a final time.
@@ -875,40 +909,62 @@ class Restore(admintool.AdminTool):
             # We can remove the decoded tarball
             os.unlink(filename)
 
-    def __create_dogtag_log_dirs(self):
+    def create_ca_log_dir(self):
         """
-        If we are doing a full restore and the dogtag log directories do
-        not exist then tomcat will fail to start.
-
-        The directory is different depending on whether we have a d9-based
-        or a d10-based installation.
+        ipa-ca.service cannot start without its log directory, which is
+        missing after a restore with --no-logs on a reinstalled host.
         """
-        dirs = []
-        # dogtag 10
-        if (os.path.exists(paths.VAR_LIB_PKI_TOMCAT_DIR) and
-                not os.path.exists(paths.TOMCAT_TOPLEVEL_DIR)):
-            dirs += [paths.TOMCAT_TOPLEVEL_DIR,
-                     paths.TOMCAT_CA_DIR,
-                     paths.TOMCAT_CA_ARCHIVE_DIR,
-                     paths.TOMCAT_SIGNEDAUDIT_DIR]
-
+        log_dir = paths.IPA_CA_LOG_DIR
+        if os.path.isdir(log_dir):
+            return
         try:
-            pent = constants.PKI_USER.entity
+            pent = constants.IPA_CA_USER.entity
         except KeyError:
             logger.debug("No %s user exists, skipping CA directory creation",
-                         constants.PKI_USER)
+                         constants.IPA_CA_USER)
             return
-        logger.debug('Creating log directories for dogtag')
-        for dir in dirs:
-            try:
-                logger.debug('Creating %s', dir)
-                os.mkdir(dir)
-                os.chmod(dir, 0o770)
-                os.chown(dir, pent.pw_uid, pent.pw_gid)
-                tasks.restore_context(dir)
-            except Exception as e:
-                # This isn't so fatal as to side-track the restore
-                logger.error('Problem with %s: %s', dir, e)
+        logger.debug('Creating %s', log_dir)
+        try:
+            os.mkdir(log_dir)
+            os.chmod(log_dir, 0o750)
+            os.chown(log_dir, pent.pw_uid, pent.pw_gid)
+            tasks.restore_context(log_dir)
+        except Exception as e:
+            # This isn't so fatal as to side-track the restore
+            logger.error('Problem with %s: %s', log_dir, e)
+
+    def configure_ca_autobind(self):
+        """
+        Map the uid/gid of the ipaca account to ipa-ca/<fqdn> again: the
+        restored LDAPI autobind entry carries the ids of the backed-up host,
+        and the account has dynamic ids on reinstalled hosts.
+        """
+        # pylint: disable=ipa-forbidden-import
+        from ipaserver.ca import install as ca_install
+        # pylint: enable=ipa-forbidden-import
+        if not cainstance.is_ca_installed_locally():
+            return
+        try:
+            pent = constants.IPA_CA_USER.entity
+        except KeyError:
+            logger.error("No %s user exists, the CA cannot bind to LDAP",
+                         constants.IPA_CA_USER)
+            return
+        principal_dn = DN(
+            ('krbprincipalname',
+             'ipa-ca/%s@%s' % (api.env.host, api.env.realm)),
+            api.env.container_service, api.env.basedn)
+        # the directory server was restarted since get_connection() ran
+        conn = ipaldap.LDAPClient.from_realm(api.env.realm)
+        try:
+            conn.external_bind()
+            ca_install.configure_ldapi_autobind(
+                conn, pent.pw_uid, pent.pw_gid, principal_dn)
+        except Exception as e:
+            logger.error("Updating the LDAPI autobind mapping of %s failed: "
+                         "%s", constants.IPA_CA_USER, e)
+        finally:
+            conn.close()
 
     def restore_selinux_booleans(self):
         bools = dict(constants.SELINUX_BOOLEAN_HTTPD)

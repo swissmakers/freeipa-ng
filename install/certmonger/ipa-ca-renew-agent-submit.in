@@ -1,0 +1,33 @@
+#!/usr/bin/python3
+#
+# Copyright (C) 2026  FreeIPA Contributors see COPYING for license
+#
+"""certmonger CA helper for the system certificates of the IPA CA.
+
+Registered as the helper of the certmonger CAs dogtag-ipa-ca-renew-agent
+(no option), dogtag-ipa-ca-renew-agent-reuse (--reuse-existing) and
+dogtag-ipa-ca-renew-agent-selfsigned (--force-self-signed). The old helper
+path dogtag-ipa-ca-renew-agent-submit is a symbolic link to this script.
+See ipaserver.install.ca_renewal and
+https://pagure.io/certmonger/blob/master/f/doc/submit.txt
+"""
+
+import os
+# Prevent garbage from readline on standard output
+# (see https://fedorahosted.org/freeipa/ticket/4064)
+if not os.isatty(1):
+    os.environ['TERM'] = 'dumb'
+import sys
+import syslog
+import traceback
+
+# certmonger: the CA could not be reached (submit-e.h)
+UNREACHABLE = 3
+
+try:
+    from ipaserver.install import ca_renewal
+    sys.exit(ca_renewal.renew_agent_main())
+except Exception:
+    syslog.syslog(syslog.LOG_ERR, traceback.format_exc())
+    print("Internal error")
+    sys.exit(UNREACHABLE)

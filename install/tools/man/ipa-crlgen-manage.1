@@ -1,28 +1,57 @@
 .\"
 .\" Copyright (C) 2019  FreeIPA Contributors see COPYING for license
 .\"
-.TH "ipa-crlgen-manage" "1" "Feb 12 2019" "IPA" "IPA Manual Pages"
+.TH "ipa-crlgen-manage" "1" "Oct 23 2026" "IPA" "IPA Manual Pages"
 .SH "NAME"
 ipa\-crlgen\-manage \- Enables or disables CRL generation
 .SH "SYNOPSIS"
 ipa\-crlgen\-manage [options] <enable|disable|status>
 .SH "DESCRIPTION"
-Run the command with the \fBenable\fR option to enable CRL generation on the
-local host. This requires that the IPA server is already installed and
-configured, including a CA. The command will restart Dogtag and Apache.
+Exactly one CA server of the topology, the CRL generation master, generates
+the certificate revocation list (MasterCRL) and publishes it at
+\fB/ipa/crl/MasterCRL.bin\fR. The role is recorded in LDAP
+(\fBipaConfigString: crlGenerationMaster\fR on the CA service entry of the
+server in \fBcn=masters\fR); every other CA server redirects
+\fB/ipa/crl/MasterCRL.bin\fR to the CRL stored in LDAP.
 
-Run the command with the \fBdisable\fR option to disable CRL generation on the
-local host. The command will restart Dogtag and Apache.
+Run the command with the \fBenable\fR option to make the local host the CRL
+generation master. This requires that the IPA server is already installed
+and configured, including a CA. The command refuses to run while another
+server carries the role, sets the flag, generates the first CRL (its number
+continues the number of the last CRL) and reconfigures and restarts Apache.
+
+Run the command with the \fBdisable\fR option to stop CRL generation on the
+local host. The command generates a final CRL, removes the flag, marks the
+stored CRL so that a Dogtag CA server rebuilds its CRL cache when it takes
+over, and reconfigures and restarts Apache.
 
 Run the command with the \fBstatus\fR option to determine the current status
-of CRL generation. If the local host is configured for CRL generation, the
-command also prints the last CRL generation date and number.
+of CRL generation. The command prints the last CRL generation date and
+number and the CRL generation master of the topology.
 
-Important: the administrator must ensure that there is only one IPA server
-generating CRLs. In order to transfer the CRL generation from one server to
-another, please run \fBipa-crlgen-manage disable\fR on the current CRL
-generation master, followed by \fBipa-crlgen-manage enable\fR on the new
-CRL generation master.
+In order to transfer the CRL generation from one server to another, run
+\fBipa\-crlgen\-manage disable\fR on the current CRL generation master,
+followed by \fBipa\-crlgen\-manage enable\fR on the new CRL generation
+master.
+.SH "MIXED TOPOLOGY WITH DOGTAG CA SERVERS"
+FreeIPA 4.x CA servers (Dogtag) keep their CRL generation setting in their
+local configuration, which this command cannot see. Move the role in this
+order:
+.TP
+From a Dogtag CA server to this server
+Run \fBipa\-crlgen\-manage disable\fR on the Dogtag server, then
+\fBipa\-crlgen\-manage enable\fR on this server. Because Dogtag CA servers
+exist, \fBenable\fR asks for confirmation that the Dogtag server no longer
+generates CRLs (\fB\-\-force\fR confirms it without asking) and then
+acknowledges the last Dogtag CRL (\fBipa\-ca crl\-generate \-\-takeover\fR).
+.TP
+From this server to a Dogtag CA server
+Run \fBipa\-crlgen\-manage disable\fR on this server and \fBimmediately\fR
+\fBipa\-crlgen\-manage enable\fR on the Dogtag server. Do not restart any other
+Dogtag CA server in between: the first Dogtag CA that starts rebuilds the
+CRL cache. Afterwards check with \fBipa\-ca crl\-verify\fR that every revoked
+certificate is listed on the CRL; if not, run \fBipa\-ca crl\-release
+\-\-mark\-new\fR and restart the Dogtag CRL generation master.
 .SH "OPTIONS"
 .TP
 \fB\-\-version\fR
@@ -30,6 +59,10 @@ Show the program's version and exit.
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Show the help for this program.
+.TP
+\fB\-\-force\fR
+With \fBenable\fR: confirm that CRL generation was disabled on the Dogtag
+CA servers of the topology.
 .TP
 \fB\-v\fR, \fB\-\-verbose\fR
 Print debugging information.
@@ -45,3 +78,6 @@ Log to the given file.
 1 if an error occurred
 
 2 if the local host is not an IPA server
+.SH "SEE ALSO"
+.BR ipa\-server\-install (1),
+.BR ipa\-ca\-install (1)
