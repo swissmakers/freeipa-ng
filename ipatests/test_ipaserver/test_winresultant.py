@@ -54,10 +54,11 @@ def reg(item_id, name, data, scope='machine', key=KEY, action='set',
 
 
 def policy(cn, priority=1000, items=(), enabled=True, hostcategory=None,
-           memberhost=(HG,), usercategory=None, memberuser=(), revision=0):
+           memberhost=(HG,), usercategory=None, memberuser=(), revision=0,
+           unrestricted=False):
     return {'cn': cn, 'ipauniqueid': 'id-' + cn, 'enabled': enabled,
             'priority': priority, 'revision': revision,
-            'unrestricted': False, 'hostcategory': hostcategory,
+            'unrestricted': unrestricted, 'hostcategory': hostcategory,
             'usercategory': usercategory, 'memberhost': list(memberhost),
             'memberuser': list(memberuser), 'items': list(items)}
 
@@ -155,7 +156,9 @@ class TestOrderingAndDigest:
             wb.normalize_item({'id': 'svc', 'type': 'service',
                                'name': 'Spooler', 'start': 'disabled'}),
         ]
-        res = wp.compute_resultant([policy('p', items=items)], HOST)
+        # the service item is unrestricted: only a flagged policy may carry it
+        res = wp.compute_resultant(
+            [policy('p', items=items, unrestricted=True)], HOST)
         order = [e['item']['id'] for e in res['machine']
                  if not e['item']['id'].startswith('baseline')]
         assert order == ['ck', 'dv', 'del', 'soft', 'dk', 's', 'aud', 'svc']
@@ -380,6 +383,48 @@ class TestStoredPolicies:
         wp.check_items_class([drive], False, ['corp.example'])
         with pytest.raises(errors.ValidationError):
             wp.check_items_class([drive], False, ['other.example'])
+
+    def test_unrestricted_items_dropped_from_restricted_policy(self):
+        """Regression: a restricted policy administrator can write
+        fngWinPolicyItem with plain LDAP; unrestricted items stored that way
+        must never reach the resultant (and so never the agent)."""
+        injected = [
+            reg('svcpath', 'ImagePath', 'C:\\evil.exe', vtype='REG_SZ',
+                key='SYSTEM\\CurrentControlSet\\Services\\Spooler'),
+            wb.normalize_item({'id': 'svc', 'type': 'service',
+                               'name': 'WinDefend', 'start': 'disabled'}),
+            wb.normalize_item({'id': 'priv', 'type': 'secedit',
+                               'section': 'Privilege Rights',
+                               'name': 'SeDebugPrivilege',
+                               'value': '*S-1-5-32-545'}),
+            wb.normalize_item({'id': 'drv', 'type': 'drive-map',
+                               'scope': 'user', 'letter': 'X:',
+                               'unc': '\\\\evil.example\\share'}),
+        ]
+        ok = [reg('ok', 'A', 1),
+              wb.normalize_item({'id': 'ntlm', 'type': 'ntlm-restrict',
+                                 'mode': 'audit'})]
+        p = policy('p', items=injected + ok, usercategory='all')
+        res = wp.compute_resultant([p], HOST, USER,
+                                   realm_domains=['corp.example'])
+        ids = {e['item']['id'] for e in res['machine'] + res['user']}
+        assert {'svcpath', 'svc', 'priv', 'drv'}.isdisjoint(ids)
+        assert 'ok' in ids and 'ntlm.1' in ids
+        assert sum('unrestricted item' in w for w in res['warnings']) == 4
+        flagged = policy('p', items=injected + ok, usercategory='all',
+                         unrestricted=True)
+        res = wp.compute_resultant([flagged], HOST, USER,
+                                   realm_domains=['corp.example'])
+        ids = {e['item']['id'] for e in res['machine'] + res['user']}
+        assert {'svcpath', 'svc', 'priv', 'drv', 'ok'} <= ids
+
+    def test_policy_section_drops_unrestricted(self):
+        item = wb.normalize_item({'id': 'svc', 'type': 'service',
+                                  'name': 'WinDefend', 'start': 'disabled'})
+        section, warnings = wp.policy_section(
+            [policy('p', items=[item])], HOST, {}, (), ['corp.example'])
+        assert all(e['item']['id'] != 'svc' for e in section['machine'])
+        assert any('unrestricted item svc' in w for w in warnings)
 
     def test_new_item_id(self):
         existing = set()

@@ -308,6 +308,30 @@ def sorted_applicable(policies, host):
     return applic
 
 
+def restricted_items(policy, realm_domains, warnings):
+    """The items of a policy without the unrestricted flag, minus every
+    unrestricted item (section 8.4).
+
+    The API refuses to store such items, but "System: Modify Windows
+    Policies" lets a restricted policy administrator write
+    fngWinPolicyItem with plain LDAP, bypassing that check.  The class is
+    therefore enforced again whenever items are read for a resultant, so
+    the agent never receives them.
+    """
+    kept = []
+    for item in policy['items']:
+        if (item['type'] not in winbundle.PRESET_TYPES and
+                winbundle.item_class(item, realm_domains) == 'unrestricted'):
+            warnings.append(
+                'policy %s: unrestricted item %s (%s) ignored; the policy '
+                'does not have --unrestricted=TRUE' % (
+                    policy['cn'], item.get('id', '?'),
+                    winbundle.precedence_key(item)))
+            continue
+        kept.append(item)
+    return kept
+
+
 def compute_resultant(policies, host, user=None, baseline=(),
                       realm_domains=(), applic=None):
     """Effective policy of *host* (and optionally *user*).
@@ -323,8 +347,11 @@ def compute_resultant(policies, host, user=None, baseline=(),
     expanded = []
     has_audit = False
     for p in applic:
+        stored = p['items']
+        if not p.get('unrestricted'):
+            stored = restricted_items(p, realm_domains, warnings)
         try:
-            items = expand_presets(p['items'], realm_domains)
+            items = expand_presets(stored, realm_domains)
         except BundleError as e:
             warnings.append('policy %s: preset expansion failed: %s' % (
                 p['cn'], e))

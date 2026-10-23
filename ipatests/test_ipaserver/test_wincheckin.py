@@ -324,6 +324,51 @@ class TestCheckin:
         assert record['arecord'] == ['10.0.0.5']
         assert 'aaaarecord' not in record
 
+    def _dns_world(self, world):
+        winbase.replace(world.conn, winbase.config_dn(),
+                        {'fngWinUpdateDns': [True]})
+        zone = DN(('idnsname', '%s.' % api.env.domain), api.env.container_dns,
+                  B)
+        world.conn.add(zone, idnsname='%s.' % api.env.domain,
+                       objectclass=['idnszone'], idnszoneactive=True,
+                       idnsallowdynupdate=True)
+        world.conn.entries[world.conn._key(HOST_DN)]['createtimestamp'] = [
+            NOW - datetime.timedelta(days=1)]
+        return zone
+
+    def test_dns_update_never_takes_over_older_records(self, world):
+        """Regression: a host enrolled under a name that already had an
+        A record (e.g. www, reachable with a wildcard token) must not
+        rewrite that record."""
+        zone = self._dns_world(world)
+        rec = DN(('idnsname', 'ws1'), zone)
+        world.conn.add(rec, idnsname='ws1', objectclass=['idnsrecord'],
+                       arecord=['192.0.2.80'],
+                       createtimestamp=NOW - datetime.timedelta(days=30))
+        checkin(world, report={'ip_addresses': ['10.0.0.5']})
+        assert world.conn.get_entry(rec)['arecord'] == ['192.0.2.80']
+
+    def test_dns_update_own_record(self, world):
+        zone = self._dns_world(world)
+        rec = DN(('idnsname', 'ws1'), zone)
+        world.conn.add(rec, idnsname='ws1', objectclass=['idnsrecord'],
+                       arecord=['10.0.0.4'],
+                       createtimestamp=NOW - datetime.timedelta(hours=1))
+        checkin(world, report={'ip_addresses': ['10.0.0.5']})
+        assert world.conn.get_entry(rec)['arecord'] == ['10.0.0.5']
+
+    def test_dns_update_unknown_timestamps(self, world):
+        zone = self._dns_world(world)
+        rec = DN(('idnsname', 'ws1'), zone)
+        world.conn.add(rec, idnsname='ws1', objectclass=['idnsrecord'],
+                       arecord=['10.0.0.4'])
+        checkin(world, report={'ip_addresses': ['10.0.0.5']})
+        assert world.conn.get_entry(rec)['arecord'] == ['10.0.0.4']
+
+    def test_checkin_rejects_non_ia5_inventory(self, world):
+        with pytest.raises(errors.ValidationError):
+            checkin(world, os_build='10.0.\u00e9')
+
 
 # ---------------------------------------------------------------------------
 # winhost_rotate_password
@@ -464,6 +509,43 @@ class TestWinjoin:
         entry = world.conn.get_entry(winbase.host_dn('ws7.x'))
         assert entry['fngwinenrolledvia'] == ['token:j1']
 
+    def test_token_path_records_progress(self, world):
+        add_host_cmd(world)
+        auth = winjoin.WinJoinAuth('token', jti='j1')
+        context.fng_winjoin_auth = auth
+        winjoin.winjoin(world.api).execute('ws7.x', **JOIN)
+        assert (auth.created, auth.keyed) == (True, True)
+
+    def test_token_path_netbios_bound_to_fqdn(self, world):
+        """Regression: the token path never stores a NetBIOS name (and
+        short-name SPNs) other than the first label of the FQDN."""
+        add_host_cmd(world)
+        auth = winjoin.WinJoinAuth('token', jti='j1')
+        context.fng_winjoin_auth = auth
+        with pytest.raises(winjoin.WinJoinError) as e:
+            winjoin.winjoin(world.api).execute('ws7.x', netbios_name='DC1',
+                                               **JOIN)
+        assert e.value.name == 'NotAllowedByToken'
+        assert not hasattr(world, 'created') and not auth.created
+        assert world.conn.extop_requests == []
+
+    @pytest.mark.parametrize('kind', ['token', 'otp', 'admin'])
+    def test_ia5_checked_before_keys(self, world, kind):
+        """Regression: an IA5String value the directory rejects used to
+        fail the enrollment after the keys were set; on the token path the
+        use was then refunded, so a single-use token enrolled any number of
+        hosts."""
+        add_host_cmd(world)
+        if kind == 'admin':
+            context.principal = 'admin@%s' % REALM
+        else:
+            context.fng_winjoin_auth = winjoin.WinJoinAuth(kind, jti='j1')
+        with pytest.raises((winjoin.WinJoinError, errors.ValidationError)):
+            winjoin.winjoin(world.api).execute(
+                FQDN if kind == 'otp' else 'ws7.x',
+                **dict(JOIN, os_build='10.0.26100.\u00e9'))
+        assert world.conn.extop_requests == []
+
     def test_never_logs_secrets(self, world, caplog):
         add_host_cmd(world)
         context.principal = 'admin@%s' % REALM
@@ -584,3 +666,64 @@ class TestReveal:
         assert winescrow.escrow_present(HOST_DN) is False
         self._escrow(world)
         assert winescrow.escrow_present(HOST_DN) is True
+
+
+class TestEscrowAudit:
+    """Regression: the audit trail was rewritten with MOD_REPLACE, so two
+    concurrent reveals (or reveals on two replicas) dropped a record."""
+
+    def record(self, ts, by='helpdesk@%s' % REALM):
+        return {'ts': ts, 'event': 'laps-reveal', 'by': by,
+                'server': 'ipa1.x', 'reason': '', 'detail': {'seq': [1]}}
+
+    def stored(self, world):
+        return [str(v) for v in world.conn.get_entry(HOST_DN).get(
+            'fngwinescrowaudit', [])]
+
+    def test_concurrent_appends_keep_both(self, world):
+        stale = self.stored(world)
+        winescrow.append_audit(world.conn, HOST_DN,
+                               self.record('2026-10-23T10:00:00Z', 'a@R'),
+                               stale)
+        winescrow.append_audit(world.conn, HOST_DN,
+                               self.record('2026-10-23T10:00:00Z', 'b@R'),
+                               stale)
+        by = sorted(json.loads(v)['by'] for v in self.stored(world))
+        assert by == ['a@R', 'b@R']
+        ops = [m for m in world.conn.modifications if m[0] == 'modify' and
+               any(attr.lower() == 'fngwinescrowaudit' for _op, attr, _v in
+                   m[2])]
+        assert all(op != winbase.MOD_REPLACE for m in ops
+                   for op, _a, _v in m[2])
+
+    def test_identical_record_stored_once(self, world):
+        rec = self.record('2026-10-23T10:00:00Z')
+        winescrow.append_audit(world.conn, HOST_DN, rec)
+        winescrow.append_audit(world.conn, HOST_DN, rec, [])
+        assert len(self.stored(world)) == 1
+
+    def test_prunes_to_limit(self, world):
+        for i in range(winescrow.AUDIT_MAX_RECORDS + 5):
+            winescrow.append_audit(world.conn, HOST_DN, self.record(
+                '2026-10-%02dT10:%02d:%02dZ' % (1 + i // 3600, i // 60 % 60,
+                                                 i % 60)))
+        values = self.stored(world)
+        assert len(values) == winescrow.AUDIT_MAX_RECORDS
+        stamps = sorted(json.loads(v)['ts'] for v in values)
+        assert stamps[0] == '2026-10-01T10:00:05Z'
+
+    def test_retry_after_concurrent_prune(self, world):
+        winescrow.append_audit(world.conn, HOST_DN,
+                               self.record('2026-10-01T00:00:00Z'))
+        gone = self.stored(world)
+        # the caller still believes the old record exists and that the
+        # trail is full, so it tries to prune it; it was pruned elsewhere
+        world.conn.modify_s(str(HOST_DN), [(winbase.MOD_DELETE,
+                                            'fngWinEscrowAudit',
+                                            [gone[0].encode()])])
+        full = gone + ['{"ts":"2026-10-02T00:00:%02dZ"}' % i
+                       for i in range(winescrow.AUDIT_MAX_RECORDS - 1)]
+        winescrow.append_audit(world.conn, HOST_DN,
+                               self.record('2026-10-23T10:00:00Z'), full)
+        assert any(json.loads(v)['ts'] == '2026-10-23T10:00:00Z'
+                   for v in self.stored(world))

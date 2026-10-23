@@ -218,8 +218,53 @@ class TestPrepare:
         e = error_of(winjoin.prepare_token, conn, token,
                      params('a-very-long-hostname.corp.example'), NOW)
         assert e.name == 'ValidationError'
-        winjoin.prepare_token(conn, token, params(
+        # a token never lets the requester pick another NetBIOS name: that
+        # would claim the short-name SPNs (cifs/ws1, host/ws1, ...) of an
+        # unrelated machine
+        e = error_of(winjoin.prepare_token, conn, token, params(
             'a-very-long-hostname.corp.example', netbios_name='WS1'), NOW)
+        assert e.name == 'ValidationError'
+        winjoin.prepare_token(conn, token, params(netbios_name='ws042'),
+                              NOW)
+
+    def test_netbios_must_be_first_label(self, key):
+        """Regression: the token holder must not choose the NetBIOS name,
+        otherwise a token for ws042 claims cifs/filesrv, host/filesrv, ..."""
+        conn, token = directory(key)
+        e = error_of(winjoin.prepare_token, conn, token,
+                     params(netbios_name='FILESRV'), NOW)
+        assert e.name == 'NotAllowedByToken'
+        e = error_of(winjoin.prepare_token, conn, token,
+                     params(netbios_name=['WS042']), NOW)
+        assert e.name == 'NotAllowedByToken'
+        stored = conn.get_entry(DN(('cn', JTI), winjoin.tokens_base()))
+        assert stored['fngwinenrolltokenusesleft'] == [1]
+
+    @pytest.mark.parametrize('fqdn', ['ipa-ca.corp.example',
+                                      'IPA-CA.corp.example'])
+    def test_reserved_ipa_ca(self, key, fqdn):
+        """Regression: a wildcard token must not enroll ipa-ca.<domain>
+        (host/HTTP principals and a certificate for the CA service name)."""
+        conn, token = directory(key)
+        e = error_of(winjoin.prepare_token, conn, token, params(fqdn.lower()),
+                     NOW)
+        assert e.name == 'NotAllowedByToken'
+
+    @pytest.mark.parametrize('fqdn', ['-ws.corp.example', 'w_s.corp.example',
+                                      '.corp.example'])
+    def test_invalid_hostname_before_consumption(self, key, fqdn):
+        conn, token = directory(key)
+        e = error_of(winjoin.prepare_token, conn, token, params(fqdn), NOW)
+        assert e.name == 'ValidationError'
+
+    @pytest.mark.parametrize('opt', ['os_build', 'agent_version'])
+    def test_ia5_inventory_before_consumption(self, key, opt):
+        """Regression: a value the directory would reject (IA5String) must
+        fail before the token is consumed and the keys are set."""
+        conn, token = directory(key)
+        e = error_of(winjoin.prepare_token, conn, token,
+                     params(**{opt: '10.0.26100.\u00e9'}), NOW)
+        assert (e.name, e.data['name']) == ('ValidationError', opt)
 
 
 class TestConsume:

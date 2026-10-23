@@ -11,7 +11,11 @@ from ipalib import _
 from ipalib.backend import Backend
 from ipalib.plugable import Registry
 from ipalib.request import context
-from ipalib.util import hostname_validator, normalize_hostname
+from ipalib.util import (
+    hostname_validator,
+    normalize_hostname,
+    validate_hostname,
+)
 from ipapython.dn import DN
 from ipapython.ipaldap import LDAPClient
 from ipapython.version import VERSION
@@ -85,7 +89,13 @@ class WinJoinError(Exception):
 
 class WinJoinAuth:
     """Result of the session endpoint's authentication, passed to the
-    command through ``context.fng_winjoin_auth`` (never from the wire)."""
+    command through ``context.fng_winjoin_auth`` (never from the wire).
+
+    The command records its progress in ``created`` (this request added
+    the host entry) and ``keyed`` (the host keys were set), so that a failed
+    token redemption removes only the entry it created and never refunds a
+    use that already produced an enrolled host (design 7.3.4 step 8).
+    """
 
     def __init__(self, kind, jti=None, hostgroups=(), userclass=()):
         assert kind in ('otp', 'token')
@@ -93,6 +103,8 @@ class WinJoinAuth:
         self.jti = jti
         self.hostgroups = list(hostgroups)
         self.userclass = list(userclass)
+        self.created = False
+        self.keyed = False
 
 
 def _fail(kind, error_name, message, std_error, **data):
@@ -176,6 +188,16 @@ class winjoin(Command):
                   errors.ValidationError(name='macaddress',
                                          error=_('at most 16 values')),
                   name='macaddress', error='at most 16 values')
+        # IA5 attributes are checked before anything is written: a value
+        # the directory rejects must not fail the enrollment after the keys
+        # were set (design 7.3.4 step 8)
+        for opt in winbase.IA5_INVENTORY_OPTIONS:
+            try:
+                winbase.validate_ia5(options.get(opt), opt)
+            except ValueError as e:
+                _fail(kind, 'ValidationError', str(e),
+                      errors.ValidationError(name=opt, error=str(e)),
+                      name=opt, error=str(e))
         password = options.get('machine_password')
         generated = password is None
         if generated:
@@ -202,12 +224,21 @@ class winjoin(Command):
                  'krbprincipalname', 'krbcanonicalname', 'ipauniqueid']
         netbios = options.get('netbios_name')
         if kind == 'token':
-            if netbios is None:
-                netbios = winbase.default_netbios_name(fqdn)
+            # A token holder may only claim the short-name SPNs of the name
+            # the token authorizes (prepare_token checks this before the
+            # token is consumed; repeated here as defence in depth).
+            expected = winbase.default_netbios_name(fqdn)
+            if expected is None or (netbios is not None and
+                                    netbios != expected):
+                raise WinJoinError('NotAllowedByToken', 'the NetBIOS name '
+                                   'must be the first label of the host '
+                                   'name', name='netbios_name')
+            netbios = expected
             create = dict(force=True, fngwinnetbiosname=netbios)
             if auth.userclass:
                 create['userclass'] = auth.userclass
             self.api.Command.winhost_add(fqdn, **create)
+            auth.created = True
             entry = ldap.get_entry(dn, attrs)
         else:
             try:
@@ -261,6 +292,8 @@ class winjoin(Command):
                          e.__class__.__name__)
             _fail(kind, 'RealmEnctypes', 'the realm rejected the AES-SHA1 '
                   'keys', e)
+        if auth is not None:
+            auth.keyed = True
 
         now = wincrypto.utcnow()
         inventory = {'fngWinDeviceId': [options['device_id']],
@@ -410,6 +443,22 @@ def prepare_token(priv, token, params, now):
         raise WinJoinError('TokenConsumed', 'the token has no uses left')
 
     fqdn = params['fqdn']
+    # Everything the command would reject is checked here, before the token
+    # is consumed (design 7.3.4: failures before step 6 leave it unused).
+    try:
+        validate_hostname(fqdn, check_fqdn=True)
+    except ValueError as e:
+        raise WinJoinError('ValidationError', str(e), name='fqdn',
+                           error=str(e))
+    for opt in winbase.IA5_INVENTORY_OPTIONS:
+        try:
+            winbase.validate_ia5(params.get(opt), opt)
+        except ValueError as e:
+            raise WinJoinError('ValidationError', str(e), name=opt,
+                               error=str(e))
+    if winbase.is_reserved_host_name(fqdn):
+        raise WinJoinError('NotAllowedByToken', 'this host name is reserved '
+                           'for IPA services')
     domains = [str(d).lower() for d in entry.get('associateddomain', [])]
     if claims['sub'] == '*':
         realm_domains = set(winbase.realm_domains(priv))
@@ -419,13 +468,22 @@ def prepare_token(priv, token, params, now):
     if not fqdn_allowed(fqdn, claims['sub'], domains):
         raise WinJoinError('NotAllowedByToken', 'the token does not allow '
                            'this host name')
-    netbios = params.get('netbios_name') or winbase.default_netbios_name(
-        fqdn)
-    try:
-        winbase.validate_netbios_name(netbios or '')
-    except ValueError as e:
-        raise WinJoinError('ValidationError', str(e), name='netbios_name',
-                           error=str(e))
+    # The NetBIOS name decides the short-name SPNs (host/<short>,
+    # cifs/<short>, ...).  A token only authorizes the name it scopes, so
+    # the NetBIOS name must be the first label of that name (the agent's
+    # own pre-check); any other value would let the token holder claim the
+    # short-name principals of an unrelated machine.
+    netbios = winbase.default_netbios_name(fqdn)
+    if netbios is None:
+        raise WinJoinError('ValidationError', 'the first label of the host '
+                           'name is not a valid NetBIOS name',
+                           name='netbios_name',
+                           error='not a valid NetBIOS name')
+    requested = params.get('netbios_name')
+    if requested is not None and (not isinstance(requested, str) or
+                                  requested.upper() != netbios):
+        raise WinJoinError('NotAllowedByToken', 'the NetBIOS name must be the '
+                           'first label of the host name')
     try:
         priv.get_entry(winbase.host_dn(fqdn), [''])
     except errors.NotFound:
@@ -676,25 +734,41 @@ class winjoin_session(Backend):
                 result = self._call_winjoin(auth, fqdn, params, version)
         except Exception:
             with winbase.privileged_ldap() as priv:
-                _refund(priv, entry.dn, uses, record)
-                self._cleanup_host(priv, fqdn)
+                keyed = auth.keyed
+                if auth.created:
+                    keyed = self._cleanup_host(priv, fqdn) or keyed
+                if keyed:
+                    # The host was enrolled (its keys are set with the
+                    # requester's password) before a later step failed: the
+                    # use is spent.  Refunding it would let one single-use
+                    # token enroll any number of hosts.
+                    logger.warning('winjoin: jti=%s: %s was keyed before the '
+                                   'failure; the token use is not refunded',
+                                   jti, fqdn)
+                else:
+                    _refund(priv, entry.dn, uses, record)
             raise
         return result, jti
 
     def _cleanup_host(self, priv, fqdn):
-        """Delete a half-created host entry if it has no keys."""
+        """Delete the host entry this request created if it has no keys.
+
+        Returns True if the entry still exists with keys (an enrolled
+        host), False if it is gone or keyless.
+        """
         dn = winbase.host_dn(fqdn)
         try:
             host = priv.get_entry(dn, ['krblastpwdchange', 'objectclass'])
         except errors.NotFound:
-            return
+            return False
         if _has_keys(host):
-            return
+            return True
         ocs = {o.lower() for o in host.get('objectclass', [])}
         if winbase.OC_WINDOWS_HOST not in ocs:
-            return
+            return False
         try:
             priv.delete_entry(dn)
         except errors.PublicError as e:
             logger.warning('winjoin: could not remove the half-created host '
                            '%s (%s)', fqdn, e.__class__.__name__)
+        return False

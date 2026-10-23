@@ -269,6 +269,7 @@ class TestToken:
 
         def failing(fqdn, **options):
             endpoint.world.add(host, objectclass=['fngwindowshost'])
+            context.fng_winjoin_auth.created = True
             raise errors.DatabaseError(desc='x', info='y')
 
         endpoint.ep.api.Command.winjoin = failing
@@ -277,6 +278,76 @@ class TestToken:
         assert out['error']['name'] == 'InternalError'
         with pytest.raises(errors.NotFound):
             endpoint.world.get_entry(host)
+
+    def test_no_refund_once_keyed(self, endpoint):
+        """Regression: a failure after the keys were set must not refund
+        the use (one single-use token enrolled any number of hosts)."""
+        token, dn = self.setup_token(endpoint)
+        host = winbase.host_dn('ws1.corp.example')
+
+        def fails_after_keys(fqdn, **options):
+            auth = context.fng_winjoin_auth
+            endpoint.world.add(host, objectclass=['fngwindowshost'],
+                               krblastpwdchange=datetime.datetime(2026, 1, 1))
+            auth.created = auth.keyed = True
+            raise errors.InvalidSyntax(attr='fngWinOSBuild')
+
+        endpoint.ep.api.Command.winjoin = fails_after_keys
+        _s, _h, out = call(endpoint.ep, body({'type': 'token',
+                                              'token': token}))
+        assert out['error']['name'] == 'InternalError'
+        entry = endpoint.world.get_entry(dn)
+        assert entry['fngwinenrolltokenusesleft'] == [0]
+        endpoint.world.get_entry(host)   # the enrolled host is kept
+        _s, _h, again = call(endpoint.ep, body(
+            {'type': 'token', 'token': token}, fqdn='ws2.corp.example'))
+        assert again['error']['name'] == 'TokenConsumed'
+
+    def test_no_refund_when_keys_exist(self, endpoint):
+        """Keys stored by the server although the command did not see the
+        reply (no keyed flag): the host is kept and the use is spent."""
+        token, dn = self.setup_token(endpoint)
+        host = winbase.host_dn('ws1.corp.example')
+
+        def keys_but_no_reply(fqdn, **options):
+            endpoint.world.add(host, objectclass=['fngwindowshost'],
+                               krblastpwdchange=datetime.datetime(2026, 1, 1))
+            context.fng_winjoin_auth.created = True
+            raise errors.DatabaseError(desc='x', info='y')
+
+        endpoint.ep.api.Command.winjoin = keys_but_no_reply
+        call(endpoint.ep, body({'type': 'token', 'token': token}))
+        assert endpoint.world.get_entry(dn)[
+            'fngwinenrolltokenusesleft'] == [0]
+        endpoint.world.get_entry(host)
+
+    def test_foreign_host_not_removed(self, endpoint):
+        """Regression: the cleanup removes only an entry this request
+        created, never a keyless host that someone else added meanwhile."""
+        token, dn = self.setup_token(endpoint)
+        host = winbase.host_dn('ws1.corp.example')
+
+        def lost_race(fqdn, **options):
+            endpoint.world.add(host, objectclass=['fngwindowshost'])
+            raise errors.DuplicateEntry()
+
+        endpoint.ep.api.Command.winjoin = lost_race
+        _s, _h, out = call(endpoint.ep, body({'type': 'token',
+                                              'token': token}))
+        assert out['error']['name'] == 'HostExists'
+        endpoint.world.get_entry(host)
+        assert endpoint.world.get_entry(dn)[
+            'fngwinenrolltokenusesleft'] == [1]
+
+    def test_netbios_mismatch_keeps_token(self, endpoint):
+        token, dn = self.setup_token(endpoint)
+        _s, _h, out = call(endpoint.ep, body({'type': 'token',
+                                              'token': token},
+                                             netbios_name='FILESRV'))
+        assert out['error']['name'] == 'NotAllowedByToken'
+        assert endpoint.calls == []
+        assert endpoint.world.get_entry(dn)[
+            'fngwinenrolltokenusesleft'] == [1]
 
     def test_wrong_server(self, endpoint, monkeypatch):
         token, _dn = self.setup_token(endpoint)

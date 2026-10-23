@@ -40,6 +40,7 @@ from pyasn1.type import namedtype, tag, univ
 from cryptography.hazmat.primitives import serialization
 
 from ipalib import api, errors, _
+from ipalib.constants import IPA_CA_RECORD
 from ipalib.parameters import Dict, Str
 from ipalib.request import context, Connection
 from ipapython import kerberos
@@ -231,6 +232,34 @@ def validate_netbios_name(name):
     if upper.isdigit():
         raise ValueError('a NetBIOS name must not consist of digits only')
     return upper
+
+
+#: winjoin/wincheckin options stored in IA5String attributes
+IA5_INVENTORY_OPTIONS = ('os_build', 'agent_version')
+_IA5_PRINTABLE_RE = re.compile(r'^[\x20-\x7e]*$')
+
+
+def validate_ia5(value, what):
+    """Raise ValueError unless *value* (or None) is printable ASCII, so that
+    the directory never rejects it with an invalid-syntax error."""
+    if value is None:
+        return value
+    if not isinstance(value, str) or not _IA5_PRINTABLE_RE.match(value):
+        raise ValueError('%s must be printable ASCII' % what)
+    return value
+
+
+#: First labels that name IPA services rather than machines
+RESERVED_HOST_LABELS = frozenset((IPA_CA_RECORD,))
+
+
+def is_reserved_host_name(fqdn):
+    """True for names such as ``ipa-ca.<domain>`` that a Windows host must
+    never hold: the host would get ``host/`` and ``HTTP/`` principals and a
+    certificate for the IPA CA service name."""
+    if not isinstance(fqdn, str):
+        return False
+    return fqdn.split('.', 1)[0].lower() in RESERVED_HOST_LABELS
 
 
 def default_netbios_name(fqdn):

@@ -443,6 +443,21 @@ def _usable_addresses(addresses):
     return sorted(v4)[:8], sorted(v6)[:8]
 
 
+def record_belongs_to_host(priv, fqdn, record):
+    """True if the DNS record entry was created no earlier than the host
+    entry (by host-add --ip-address or by an earlier update_dns).  Unknown
+    timestamps count as foreign (fail closed)."""
+    try:
+        host = priv.get_entry(winbase.host_dn(fqdn), ['createtimestamp'])
+    except errors.NotFound:
+        return False
+    host_created = _naive(winbase.single(host, 'createtimestamp'))
+    record_created = _naive(winbase.single(record, 'createtimestamp'))
+    if host_created is None or record_created is None:
+        return False
+    return record_created >= host_created
+
+
 def update_dns(priv, fqdn, addresses):
     """Replace the A/AAAA records of the host's own name (fng-winenroll)."""
     v4, v6 = _usable_addresses(addresses)
@@ -471,13 +486,21 @@ def update_dns(priv, fqdn, addresses):
     relative = fqdn[:-len(zone_name) - 1]
     dn = DN(('idnsname', relative), zone.dn)
     try:
-        record = priv.get_entry(dn, ['*'])
+        record = priv.get_entry(dn, ['*', 'createtimestamp'])
     except errors.NotFound:
         record = None
     if record is not None:
         others = [a for a in record if a.lower().endswith('record') and
                   a.lower() not in ('arecord', 'aaaarecord')]
         if others:
+            return
+        # A record that already existed when the host entry was created
+        # belongs to something else (for example a web server's A record
+        # under a name that a wildcard enrollment token allowed); a Windows
+        # host must never take it over.
+        if not record_belongs_to_host(priv, fqdn, record):
+            logger.warning('wincheckin: not updating the DNS records of %s: '
+                           'the record predates the host entry', fqdn)
             return
         if (sorted(str(v) for v in record.get('arecord', [])) == v4 and
                 sorted(str(v) for v in record.get('aaaarecord', [])) == v6):
@@ -559,6 +582,11 @@ class wincheckin(Command):
         netbios = str(netbios) if netbios else (
             winbase.default_netbios_name(fqdn) or '')
         now = wincrypto.utcnow()
+        for opt in winbase.IA5_INVENTORY_OPTIONS:
+            try:
+                winbase.validate_ia5(options.get(opt), opt)
+            except ValueError as e:
+                raise errors.ValidationError(name=opt, error=str(e))
         report = validate_report(options.get('report'))
         have = options.get('have') or {}
         if not isinstance(have, dict):

@@ -188,22 +188,55 @@ def intake_bitlocker(priv, host_conn, dn, fqdn, huid, envelopes, stored,
     return escrowed, warnings
 
 
-def append_audit(priv, dn, record, existing=None):
-    """Append an audit record as fng-winenroll; keep the newest 100."""
-    if existing is None:
-        entry = priv.get_entry(dn, ['fngwinescrowaudit'])
-        existing = [str(v) for v in entry.get('fngwinescrowaudit', [])]
+def _audit_prune(existing, new_value):
+    """Values of *existing* to delete so that, with *new_value*, at most
+    AUDIT_MAX_RECORDS records remain (oldest ``ts`` first; unparsable
+    values go first)."""
     records = []
     for value in existing:
-        try:
-            records.append((json.loads(value).get('ts', ''), value))
-        except (ValueError, AttributeError):
+        if value == new_value:
             continue
-    records.append((record['ts'], wincrypto.canonical_json(record).decode(
-        'utf-8')))
+        try:
+            ts = json.loads(value).get('ts', '')
+        except (ValueError, AttributeError):
+            ts = ''
+        records.append((str(ts), value))
     records.sort(key=lambda r: r[0])
-    records = records[-AUDIT_MAX_RECORDS:]
-    winbase.replace(priv, dn, {'fngWinEscrowAudit': [r[1] for r in records]})
+    excess = len(records) + 1 - AUDIT_MAX_RECORDS
+    return [value for _ts, value in records[:max(excess, 0)]]
+
+
+def append_audit(priv, dn, record, existing=None):
+    """Append an audit record as fng-winenroll; keep the newest 100.
+
+    The record is added with MOD_ADD and old records are pruned with
+    MOD_DELETE of their exact values.  Unlike a MOD_REPLACE of the whole
+    list, concurrent reveals (on this or on another replica) can never drop
+    each other's records.  An identical record (same second, caller, event
+    and detail) is stored once.
+    """
+    value = wincrypto.canonical_json(record).decode('utf-8')
+    for _attempt in range(3):
+        if existing is None:
+            entry = priv.get_entry(dn, ['fngwinescrowaudit'])
+            existing = [str(v) for v in entry.get('fngwinescrowaudit', [])]
+        if value in existing:
+            return
+        modlist = [(winbase.MOD_ADD, 'fngWinEscrowAudit', [value])]
+        pruned = _audit_prune(existing, value)
+        if pruned:
+            modlist.append((winbase.MOD_DELETE, 'fngWinEscrowAudit', pruned))
+        try:
+            winbase.modify(priv, dn, modlist)
+            return
+        except errors.DuplicateEntry:
+            # the identical record was stored concurrently
+            return
+        except errors.MidairCollision:
+            # a pruned value was removed concurrently: read again
+            existing = None
+    raise errors.ExecutionError(message=_(
+        'the escrow audit record could not be written'))
 
 
 def _audit_record(event, reason, detail):

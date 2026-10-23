@@ -426,6 +426,10 @@ class winhost_add(host_add):
             raise errors.ValidationError(
                 name='hostname',
                 error=_('Windows hosts need a fully qualified host name'))
+        if winbase.is_reserved_host_name(fqdn):
+            raise errors.ValidationError(
+                name='hostname',
+                error=_('%s is reserved for IPA services') % fqdn)
         netbios = winbase.single(entry_attrs, 'fngwinnetbiosname')
         if netbios is None:
             netbios = winbase.default_netbios_name(fqdn)
