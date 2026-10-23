@@ -20,7 +20,6 @@ The platform ids for ipaplatform providers are based on:
 3) ID field of /etc/os-release (Linux)
 4) ID_LIKE fields of /etc/os-release (Linux)
 """
-from __future__ import absolute_import
 
 from collections.abc import Mapping
 import importlib

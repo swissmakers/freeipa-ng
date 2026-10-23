@@ -18,9 +18,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from __future__ import absolute_import
 import logging
-import six
 import abc
 
 from ipaplatform.paths import paths
@@ -38,8 +36,7 @@ def get_auth_tool():
     return RedHatAuthSelect()
 
 
-@six.add_metaclass(abc.ABCMeta)
-class RedHatAuthToolBase:
+class RedHatAuthToolBase(metaclass=abc.ABCMeta):
 
     @abc.abstractmethod
     def configure(self, sssd, mkhomedir, statestore, sudo=True):

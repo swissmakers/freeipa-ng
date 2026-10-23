@@ -7,8 +7,6 @@ This OpenCloudOS family base platform module exports platform related constants.
 """
 
 # Fallback to default path definitions
-from __future__ import absolute_import
-
 from ipaplatform.redhat.constants import RedHatConstantsNamespace, User, Group
 
 
