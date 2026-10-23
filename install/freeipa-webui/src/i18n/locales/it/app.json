@@ -1,0 +1,70 @@
+{
+  "about": {
+    "apiVersion": "Versione API",
+    "domain": "Dominio",
+    "loggedInAs": "Connesso come",
+    "realm": "Realm",
+    "serverVersion": "Versione del server",
+    "title": "Informazioni",
+    "uiVersion": "Versione dell'interfaccia web",
+    "website": "Sito web del progetto"
+  },
+  "customization": {
+    "language": "Lingua",
+    "languageAuto": "Predefinita del browser",
+    "pageSize": "Righe per pagina nelle tabelle",
+    "pageSizeHelp": "Numero di righe mostrate per pagina nelle tabelle ({{min}}–{{max}}).",
+    "pageSizeInvalid": "Inserire un numero intero tra {{min}} e {{max}}.",
+    "saved": "Preferenze salvate",
+    "theme": "Tema",
+    "title": "Personalizzazione"
+  },
+  "features": {
+    "disabled": "Questa funzionalità non è attivata su questo server IPA."
+  },
+  "masthead": {
+    "logoAlt": "Logo {{product}}",
+    "skipToContent": "Vai al contenuto",
+    "toggleNavigation": "Navigazione globale",
+    "userMenu": "Menu utente"
+  },
+  "password": {
+    "notAvailable": "La password di questa identità non può essere modificata nell'interfaccia web."
+  },
+  "placeholder": {
+    "body": "Questa pagina non è ancora disponibile nell'interfaccia web moderna.",
+    "legacyLink": "Apri nell'interfaccia web classica"
+  },
+  "profile": {
+    "notAvailable": "Nessuna pagina del profilo disponibile per questa identità."
+  },
+  "session": {
+    "cancel": "Esci",
+    "denied": "Accesso negato.",
+    "expiredBody": "La sessione è scaduta. Accedi di nuovo per continuare. Le richieste in sospeso vengono ripetute dopo l'accesso e le modifiche non salvate in questa pagina vengono mantenute.",
+    "expiredTitle": "Sessione scaduta",
+    "failed": "Accesso non riuscito.",
+    "invalidCredentials": "Il nome utente o la password inseriti non sono corretti.",
+    "kerberosFailed": "Autenticazione Kerberos non riuscita.",
+    "login": "Accedi",
+    "loginWithKerberos": "Accedi con Kerberos",
+    "passwordExpired": "La password è scaduta. Esci e imposta una nuova password nella pagina di accesso.",
+    "principalExpired": "Il principal Kerberos è scaduto.",
+    "userLocked": "L'account utente è bloccato."
+  },
+  "theme": {
+    "dark": "Scuro",
+    "label": "Tema",
+    "light": "Chiaro",
+    "system": "Predefinito di sistema",
+    "toggleToDark": "Passa al tema scuro",
+    "toggleToLight": "Passa al tema chiaro"
+  },
+  "userMenu": {
+    "about": "Informazioni",
+    "changePassword": "Cambia password",
+    "customization": "Personalizzazione",
+    "logout": "Esci",
+    "profile": "Profilo"
+  }
+}

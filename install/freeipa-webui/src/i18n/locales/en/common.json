@@ -1,0 +1,55 @@
+{
+  "actions": {
+    "add": "Add",
+    "apply": "Apply",
+    "back": "Back",
+    "cancel": "Cancel",
+    "close": "Close",
+    "copy": "Copy",
+    "delete": "Delete",
+    "disable": "Disable",
+    "download": "Download",
+    "edit": "Edit",
+    "enable": "Enable",
+    "login": "Log in",
+    "logout": "Log out",
+    "next": "Next",
+    "ok": "OK",
+    "refresh": "Refresh",
+    "remove": "Remove",
+    "reset": "Reset",
+    "retry": "Retry",
+    "revert": "Revert",
+    "save": "Save",
+    "search": "Search",
+    "select": "Select"
+  },
+  "labels": {
+    "actions": "Actions",
+    "description": "Description",
+    "disabled": "Disabled",
+    "enabled": "Enabled",
+    "loading": "Loading…",
+    "name": "Name",
+    "no": "No",
+    "none": "None",
+    "password": "Password",
+    "settings": "Settings",
+    "status": "Status",
+    "username": "Username",
+    "yes": "Yes"
+  },
+  "messages": {
+    "httpError": "HTTP error {{status}}",
+    "ipaError": "IPA error {{code}}: {{name}}",
+    "networkError": "Cannot reach the server.",
+    "noResults": "No results found",
+    "requestFailed": "Request failed: {{message}}",
+    "truncated": "Query returned more results than the configured size limit. Displaying the first {{counter}} results.",
+    "unknownError": "Unknown error"
+  },
+  "pages": {
+    "notFound": "404: Page not found",
+    "underConstruction": "This page is under construction"
+  }
+}

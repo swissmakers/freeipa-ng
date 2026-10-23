@@ -1,13 +1,21 @@
 import { useSearchParams } from "react-router";
 import { MembershipDirection } from "src/components/MemberOf/MemberOfToolbar";
+import { getPreferences, usePreferences } from "src/preferences/preferences";
 
 export const parsePage = (value: string | null): number => {
   const parsedValue = parseInt(value || "1", 10);
   return isNaN(parsedValue) ? 1 : parsedValue;
 };
 
-export const parsePerPage = (value: string | null): number => {
-  const parsedValue = parseInt(value || "10", 10);
+/**
+ * Rows per page: the `size` URL parameter, else the user's preferred table
+ * page size (User menu > Customization).
+ */
+export const parsePerPage = (
+  value: string | null,
+  defaultPerPage: number = getPreferences().tablePageSize
+): number => {
+  const parsedValue = parseInt(value || String(defaultPerPage), 10);
   return isNaN(parsedValue) ? 1 : parsedValue;
 };
 
@@ -16,9 +24,10 @@ const parseMembership = (value: string | null): MembershipDirection =>
 
 const useListPageSearchParams = () => {
   const [params, setParams] = useSearchParams();
+  const { tablePageSize } = usePreferences();
 
   const page = parsePage(params.get("p"));
-  const perPage = parsePerPage(params.get("size"));
+  const perPage = parsePerPage(params.get("size"), tablePageSize);
   const searchValue = params.get("search") || "";
   const membershipDirection = parseMembership(params.get("membership"));
 
@@ -38,10 +47,12 @@ const useListPageSearchParams = () => {
   };
 
   const setPerPage = (newPerPage: number) => {
-    const nextPerPage = isNaN(newPerPage) ? 10 : Math.max(10, newPerPage);
+    const nextPerPage = isNaN(newPerPage)
+      ? tablePageSize
+      : Math.max(1, newPerPage);
     setParams(
       (currentParams) => {
-        if (nextPerPage !== 10) {
+        if (nextPerPage !== tablePageSize) {
           currentParams.set("size", nextPerPage.toString(10));
         } else {
           currentParams.delete("size");

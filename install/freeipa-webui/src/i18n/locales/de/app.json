@@ -1,0 +1,70 @@
+{
+  "about": {
+    "apiVersion": "API-Version",
+    "domain": "Domäne",
+    "loggedInAs": "Angemeldet als",
+    "realm": "Realm",
+    "serverVersion": "Serverversion",
+    "title": "Info",
+    "uiVersion": "Web-UI-Version",
+    "website": "Projekt-Website"
+  },
+  "customization": {
+    "language": "Sprache",
+    "languageAuto": "Browser-Standard",
+    "pageSize": "Zeilen pro Tabellenseite",
+    "pageSizeHelp": "Anzahl der Zeilen pro Seite in Tabellen ({{min}}–{{max}}).",
+    "pageSizeInvalid": "Geben Sie eine ganze Zahl zwischen {{min}} und {{max}} ein.",
+    "saved": "Einstellungen gespeichert",
+    "theme": "Farbschema",
+    "title": "Anpassung"
+  },
+  "features": {
+    "disabled": "Diese Funktion ist auf diesem IPA-Server nicht aktiviert."
+  },
+  "masthead": {
+    "logoAlt": "{{product}}-Logo",
+    "skipToContent": "Zum Inhalt springen",
+    "toggleNavigation": "Globale Navigation",
+    "userMenu": "Benutzermenü"
+  },
+  "password": {
+    "notAvailable": "Das Passwort dieser Identität kann nicht in der Web-UI geändert werden."
+  },
+  "placeholder": {
+    "body": "Diese Seite ist in der modernen Web-UI noch nicht verfügbar.",
+    "legacyLink": "In der klassischen Web-UI öffnen"
+  },
+  "profile": {
+    "notAvailable": "Für diese Identität ist keine Profilseite verfügbar."
+  },
+  "session": {
+    "cancel": "Abmelden",
+    "denied": "Anmeldung verweigert.",
+    "expiredBody": "Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an, um fortzufahren. Ausstehende Anfragen werden nach der Anmeldung wiederholt, ungespeicherte Änderungen auf dieser Seite bleiben erhalten.",
+    "expiredTitle": "Sitzung abgelaufen",
+    "failed": "Anmeldung fehlgeschlagen.",
+    "invalidCredentials": "Der eingegebene Benutzername oder das Passwort ist falsch.",
+    "kerberosFailed": "Die Kerberos-Authentifizierung ist fehlgeschlagen.",
+    "login": "Anmelden",
+    "loginWithKerberos": "Mit Kerberos anmelden",
+    "passwordExpired": "Ihr Passwort ist abgelaufen. Melden Sie sich ab und legen Sie auf der Anmeldeseite ein neues Passwort fest.",
+    "principalExpired": "Der Kerberos-Principal ist abgelaufen.",
+    "userLocked": "Das Benutzerkonto ist gesperrt."
+  },
+  "theme": {
+    "dark": "Dunkel",
+    "label": "Farbschema",
+    "light": "Hell",
+    "system": "Systemstandard",
+    "toggleToDark": "Zum dunklen Farbschema wechseln",
+    "toggleToLight": "Zum hellen Farbschema wechseln"
+  },
+  "userMenu": {
+    "about": "Info",
+    "changePassword": "Passwort ändern",
+    "customization": "Anpassung",
+    "logout": "Abmelden",
+    "profile": "Profil"
+  }
+}

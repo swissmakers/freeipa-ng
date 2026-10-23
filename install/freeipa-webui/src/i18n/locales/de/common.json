@@ -1,0 +1,55 @@
+{
+  "actions": {
+    "add": "Hinzufügen",
+    "apply": "Anwenden",
+    "back": "Zurück",
+    "cancel": "Abbrechen",
+    "close": "Schliessen",
+    "copy": "Kopieren",
+    "delete": "Löschen",
+    "disable": "Deaktivieren",
+    "download": "Herunterladen",
+    "edit": "Bearbeiten",
+    "enable": "Aktivieren",
+    "login": "Anmelden",
+    "logout": "Abmelden",
+    "next": "Weiter",
+    "ok": "OK",
+    "refresh": "Aktualisieren",
+    "remove": "Entfernen",
+    "reset": "Zurücksetzen",
+    "retry": "Erneut versuchen",
+    "revert": "Rückgängig machen",
+    "save": "Speichern",
+    "search": "Suchen",
+    "select": "Auswählen"
+  },
+  "labels": {
+    "actions": "Aktionen",
+    "description": "Beschreibung",
+    "disabled": "Deaktiviert",
+    "enabled": "Aktiviert",
+    "loading": "Wird geladen…",
+    "name": "Name",
+    "no": "Nein",
+    "none": "Keine",
+    "password": "Passwort",
+    "settings": "Einstellungen",
+    "status": "Status",
+    "username": "Benutzername",
+    "yes": "Ja"
+  },
+  "messages": {
+    "httpError": "HTTP-Fehler {{status}}",
+    "ipaError": "IPA-Fehler {{code}}: {{name}}",
+    "networkError": "Der Server ist nicht erreichbar.",
+    "noResults": "Keine Ergebnisse gefunden",
+    "requestFailed": "Anfrage fehlgeschlagen: {{message}}",
+    "truncated": "Die Abfrage hat mehr Ergebnisse geliefert, als die konfigurierte Grössenbeschränkung erlaubt. Es werden die ersten {{counter}} Ergebnisse angezeigt.",
+    "unknownError": "Unbekannter Fehler"
+  },
+  "pages": {
+    "notFound": "404: Seite nicht gefunden",
+    "underConstruction": "Diese Seite befindet sich im Aufbau"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "actions": {
+    "add": "Ajouter",
+    "apply": "Appliquer",
+    "back": "Retour",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "copy": "Copier",
+    "delete": "Supprimer",
+    "disable": "Désactiver",
+    "download": "Télécharger",
+    "edit": "Modifier",
+    "enable": "Activer",
+    "login": "Se connecter",
+    "logout": "Se déconnecter",
+    "next": "Suivant",
+    "ok": "OK",
+    "refresh": "Actualiser",
+    "remove": "Retirer",
+    "reset": "Réinitialiser",
+    "retry": "Réessayer",
+    "revert": "Annuler les modifications",
+    "save": "Enregistrer",
+    "search": "Rechercher",
+    "select": "Sélectionner"
+  },
+  "labels": {
+    "actions": "Actions",
+    "description": "Description",
+    "disabled": "Désactivé",
+    "enabled": "Activé",
+    "loading": "Chargement…",
+    "name": "Nom",
+    "no": "Non",
+    "none": "Aucun",
+    "password": "Mot de passe",
+    "settings": "Paramètres",
+    "status": "Statut",
+    "username": "Nom d'utilisateur",
+    "yes": "Oui"
+  },
+  "messages": {
+    "httpError": "Erreur HTTP {{status}}",
+    "ipaError": "Erreur IPA {{code}} : {{name}}",
+    "networkError": "Le serveur est injoignable.",
+    "noResults": "Aucun résultat",
+    "requestFailed": "Échec de la requête : {{message}}",
+    "truncated": "La requête a renvoyé plus de résultats que la limite de taille configurée. Affichage des {{counter}} premiers résultats.",
+    "unknownError": "Erreur inconnue"
+  },
+  "pages": {
+    "notFound": "404 : page introuvable",
+    "underConstruction": "Cette page est en construction"
+  }
+}

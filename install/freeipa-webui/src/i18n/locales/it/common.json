@@ -1,0 +1,55 @@
+{
+  "actions": {
+    "add": "Aggiungi",
+    "apply": "Applica",
+    "back": "Indietro",
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "copy": "Copia",
+    "delete": "Elimina",
+    "disable": "Disattiva",
+    "download": "Scarica",
+    "edit": "Modifica",
+    "enable": "Attiva",
+    "login": "Accedi",
+    "logout": "Esci",
+    "next": "Avanti",
+    "ok": "OK",
+    "refresh": "Aggiorna",
+    "remove": "Rimuovi",
+    "reset": "Reimposta",
+    "retry": "Riprova",
+    "revert": "Ripristina",
+    "save": "Salva",
+    "search": "Cerca",
+    "select": "Seleziona"
+  },
+  "labels": {
+    "actions": "Azioni",
+    "description": "Descrizione",
+    "disabled": "Disattivato",
+    "enabled": "Attivato",
+    "loading": "Caricamento…",
+    "name": "Nome",
+    "no": "No",
+    "none": "Nessuno",
+    "password": "Password",
+    "settings": "Impostazioni",
+    "status": "Stato",
+    "username": "Nome utente",
+    "yes": "Sì"
+  },
+  "messages": {
+    "httpError": "Errore HTTP {{status}}",
+    "ipaError": "Errore IPA {{code}}: {{name}}",
+    "networkError": "Impossibile raggiungere il server.",
+    "noResults": "Nessun risultato",
+    "requestFailed": "Richiesta non riuscita: {{message}}",
+    "truncated": "La ricerca ha restituito più risultati del limite di dimensione configurato. Vengono mostrati i primi {{counter}} risultati.",
+    "unknownError": "Errore sconosciuto"
+  },
+  "pages": {
+    "notFound": "404: pagina non trovata",
+    "underConstruction": "Questa pagina è in costruzione"
+  }
+}
