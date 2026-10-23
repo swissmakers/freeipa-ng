@@ -3,6 +3,11 @@
 // server under test. Runs inside the e2e runner on a writable copy of
 // cypress/e2e; the repository itself is never modified.
 //
+// id_ranges/id_ranges.feature uses the primary RID base 30000, which lies
+// inside the RID range of an ipa-server-install'ed test server's own local
+// range (RID 1000 - 201000, e.g. webui1): it is moved to 300000. The
+// relations between the feature's own ranges stay the same.
+//
 // usage: node rewrite-features.mjs <dir> <server-host> <admin-password>
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -33,6 +38,17 @@ const rewrite = (text) =>
       (_m, pre, post) => pre + adminPassword + post
     );
 
+const UPSTREAM_RID_BASE = '"30000"';
+const TEST_RID_BASE = '"300000"';
+
+const rewriteFile = (path, text) => {
+  let result = rewrite(text);
+  if (path.replace(/\\/g, "/").endsWith("id_ranges/id_ranges.feature")) {
+    result = result.split(UPSTREAM_RID_BASE).join(TEST_RID_BASE);
+  }
+  return result;
+};
+
 let changed = 0;
 const walk = (path) => {
   for (const name of readdirSync(path)) {
@@ -41,7 +57,7 @@ const walk = (path) => {
       walk(full);
     } else if (name.endsWith(".feature")) {
       const before = readFileSync(full, "utf8");
-      const after = rewrite(before);
+      const after = rewriteFile(full, before);
       if (after !== before) {
         writeFileSync(full, after);
         changed++;
