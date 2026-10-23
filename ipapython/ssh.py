@@ -28,11 +28,6 @@ import struct
 from hashlib import sha1
 from hashlib import sha256
 
-import six
-
-if six.PY3:
-    unicode = str
-
 __all__ = ['SSHPublicKey']
 
 OPENSSH_BASE_REGEX = re.compile(r'^[\t ]*(?P<keytype>[^\x00\n\r]+?) [\t ]*(?P<key>[^\x00\n\r]+?)(?:[\t ]+(?P<comment>[^\x00\n\r]*?)[\t ]*)?$')
@@ -54,7 +49,7 @@ class SSHPublicKey:
             self._options = key._options
             return
 
-        if not isinstance(key, (bytes, unicode)):
+        if not isinstance(key, (bytes, str)):
             raise TypeError("argument must be bytes or unicode, got %s" % type(key).__name__)
 
         # All valid public key blobs start with 3 null bytes (see RFC 4253
@@ -97,7 +92,7 @@ class SSHPublicKey:
         return True
 
     def _parse_base64(self, key):
-        if not isinstance(key, unicode):
+        if not isinstance(key, str):
             return False
 
         try:
@@ -161,7 +156,7 @@ class SSHPublicKey:
         return True
 
     def _parse_openssh(self, key):
-        if not isinstance(key, unicode):
+        if not isinstance(key, str):
             return False
 
         if self._parse_openssh_without_options(key):
