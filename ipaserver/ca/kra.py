@@ -40,6 +40,17 @@ At most one record per client key id is active: archivals of one host
 are serialised with a lock file in ``[paths] run_dir``, concurrent
 archivals on different servers are resolved after the write
 (``_resolve_concurrent``).
+
+Signed audit fails closed (design 12; Dogtag disables the subsystem when
+the signed audit log cannot be written, ``LogFile.shutdownCMS``): the
+success records of recovery, archival and status changes are required.
+A recovery whose record cannot be written discards the re-encrypted reply
+and fails with the uniform ``Unable to recover key``; a status change is
+undone (compare-and-swap, a concurrent change is kept) and an archival is
+withdrawn (the new record is deleted, the records it replaced are active
+again) before ``PKIException('Unable to write the audit record')`` is
+raised. Failure records and the records of these rollbacks are best
+effort.
 """
 
 import collections
@@ -84,6 +95,8 @@ MSG_MISSING_PARAMETERS = (
 MSG_NO_WRAPPING = 'No wrapping method found.'
 MSG_NOT_ACTIVE = 'Unable to recover key: key is not active'
 MSG_LOCK_BUSY = 'KRA is busy, try again later'
+#: a required audit record cannot be written (same text as the engine)
+MSG_AUDIT_FAILED = 'Unable to write the audit record'
 
 #: ``KRAServlet.DEFAULT_MAXRESULTS``: records collected by a key listing
 DEFAULT_MAX_RESULTS = 100
@@ -368,13 +381,26 @@ class KeyRecoveryAuthority:
                 % (what, nickname, key.key_type))
         return key
 
-    def _audit(self, event, uid, outcome, **attrs):
-        """Write an audit record; failures are logged (design 12)."""
+    def _audit(self, event, uid, outcome, required=False, **attrs):
+        """Write an audit record (design 12).
+
+        A write failure is logged at ERROR. *required* records fail
+        closed: the caller must not complete the operation.
+
+        :raises PKIException: ``Unable to write the audit record`` when
+            *required* and the record cannot be written
+        :raises CAValueError: an attribute the event does not allow (a
+            programming error, never swallowed)
+        """
         attrs = {k: v for k, v in attrs.items() if v is not None}
         try:
             self.runtime.audit.log(event, uid, outcome, **attrs)
-        except errors.CAError as e:
+        except errors.CAValueError:
+            raise
+        except Exception as e:
             logger.error("cannot write audit event %s: %s", event, e)
+            if required:
+                raise errors.PKIException(MSG_AUDIT_FAILED) from None
 
     # -- crypto building blocks -------------------------------------------
 
@@ -523,7 +549,8 @@ class KeyRecoveryAuthority:
                                status=constants.KEY_STATUS_ACTIVE,
                                start=0, size=limit)
 
-    def _resolve_concurrent(self, record, replaced, replace_active, uid):
+    def _resolve_concurrent(self, record, replaced, replace_active, uid,
+                            deactivated):
         """Keep at most one active record per client key id.
 
         *replaced* holds the ids of the active records found before the
@@ -534,7 +561,11 @@ class KeyRecoveryAuthority:
         view. An archival that finds an older concurrent record withdraws
         its own record (Dogtag message) unless *replace_active*, in which
         case the older ones are deactivated so that the newest stays
-        active.
+        active. The records deactivated here are appended to
+        *deactivated* (for :meth:`_withdraw`).
+
+        :raises PKIException: a ``KEY_STATUS_CHANGE`` record cannot be
+            written (that record keeps its status)
         """
         actives = self._active_records(record.client_key_id,
                                        self._search_cap())
@@ -545,36 +576,149 @@ class KeyRecoveryAuthority:
             if other.key_id == record.key_id:
                 continue
             if other.key_id in replaced:
-                self._deactivate(other, uid)
+                if self._deactivate(other, uid, required=True):
+                    deactivated.append(other)
             elif (other.created or epoch, other.key_id) < mine:
                 older.append(other)
         if not older:
             return
         if replace_active:
             for other in older:
-                self._deactivate(other, uid)
+                if self._deactivate(other, uid, required=True):
+                    deactivated.append(other)
             return
         logger.warning("KRA: concurrent archival for %s, withdrawing key "
                        "0x%x", record.client_key_id, record.key_id)
+        # a withdrawal is never undone: its audit record is best effort
         self._deactivate(record, uid)
         raise errors.BadRequestException(MSG_DUPLICATE_ACTIVE)
 
-    def _deactivate(self, record, uid):
+    def _change_status(self, key_id, old_status, new_status, uid,
+                       required=False):
+        """Set *new_status* and write ``KEY_STATUS_CHANGE``.
+
+        With *required* the change fails closed (design 12): when the
+        audit record cannot be written *old_status* is restored.
+
+        :raises EntryNotFound: when the record does not exist
+        :raises PKIException: *required* and the audit record cannot be
+            written
+        """
+        self._keys.set_status(key_id, new_status)
         try:
-            self._keys.set_status(record.key_id,
-                                  constants.KEY_STATUS_INACTIVE)
-        except errors.EntryNotFound:
+            self._audit(_EVENT_STATUS, uid, _SUCCESS, required=required,
+                        KeyID=_hex(key_id), OldStatus=old_status,
+                        NewStatus=new_status)
+        except errors.PKIException:
+            self._restore_status(key_id, old_status, new_status, uid)
+            raise
+
+    def _restore_status(self, key_id, old_status, new_status, uid):
+        """Undo a status change whose audit record failed (best effort).
+
+        A compare-and-swap on *new_status*: a status another agent set in
+        the meantime is kept.
+        """
+        try:
+            self._keys.set_status(key_id, old_status, expected=new_status)
+        except errors.ConcurrentModification:
+            logger.error("KRA: key 0x%x changed concurrently after a status "
+                         "change to %s without an audit record; not "
+                         "restored to %s", key_id, new_status, old_status)
             return
-        self._audit(_EVENT_STATUS, uid, _SUCCESS, KeyID=_hex(record.key_id),
-                    OldStatus=record.status,
-                    NewStatus=constants.KEY_STATUS_INACTIVE)
+        except Exception as e:
+            logger.error("KRA: key 0x%x stays %s without an audit record: "
+                         "restoring status %s failed: %s", key_id,
+                         new_status, old_status, e)
+            return
+        logger.error("KRA: status change of key 0x%x to %s undone: the "
+                     "audit record cannot be written", key_id, new_status)
+        self._audit(_EVENT_STATUS, uid, _FAILURE, KeyID=_hex(key_id),
+                    OldStatus=old_status, NewStatus=new_status,
+                    Info=MSG_AUDIT_FAILED)
+
+    def _deactivate(self, record, uid, required=False):
+        """Set *record* inactive; False when it no longer exists.
+
+        :raises PKIException: *required* and the audit record cannot be
+            written (the record keeps its status)
+        """
+        try:
+            self._change_status(record.key_id, record.status,
+                                constants.KEY_STATUS_INACTIVE, uid,
+                                required=required)
+        except errors.EntryNotFound:
+            return False
+        return True
+
+    def _withdraw(self, record, deactivated, uid):
+        """Undo a failed archival (best effort, logged).
+
+        The new *record* is deleted, so that a refused archival leaves no
+        stored secret (deactivated when the delete fails). Then the
+        records the archival deactivated (*deactivated*) get their old
+        status back. No two records are active at any time: when the new
+        record can be neither deleted nor deactivated, the others stay
+        inactive.
+        """
+        logger.error("KRA: archival of key 0x%x for %s failed, withdrawing "
+                     "the record", record.key_id, record.client_key_id)
+        if not self._discard(record, uid):
+            if deactivated:
+                logger.error("KRA: the records replaced by key 0x%x stay "
+                             "inactive: %s", record.key_id,
+                             ', '.join(_hex(o.key_id) for o in deactivated))
+            return
+        for other in reversed(deactivated):
+            try:
+                self._change_status(other.key_id,
+                                    constants.KEY_STATUS_INACTIVE,
+                                    other.status, uid)
+            except Exception as e:
+                logger.error("KRA: cannot set key 0x%x %s while withdrawing "
+                             "a failed archival: %s", other.key_id,
+                             other.status, e)
+
+    def _discard(self, record, uid):
+        """Delete (else deactivate) the record of a failed archival.
+
+        :returns: False when the record may still be active
+        """
+        try:
+            self._keys.delete(record.key_id)
+            return True
+        except errors.EntryNotFound:
+            return True
+        except Exception as e:
+            logger.error("KRA: cannot delete key 0x%x while withdrawing a "
+                         "failed archival, deactivating it: %s",
+                         record.key_id, e)
+        try:
+            self._change_status(record.key_id, constants.KEY_STATUS_ACTIVE,
+                                constants.KEY_STATUS_INACTIVE, uid)
+            return True
+        except errors.EntryNotFound:
+            return True
+        except Exception as e:
+            logger.error("KRA: cannot set key 0x%x inactive while "
+                         "withdrawing a failed archival: %s", record.key_id,
+                         e)
+            return False
 
     def _store(self, client_key_id, data_type, private_key_data, wrapping,
-               replace_active, uid):
-        """Duplicate check, record creation and conflict resolution.
+               replace_active, uid, audit_attrs):
+        """Duplicate check, record creation, conflict resolution and the
+        archival audit record.
 
         Runs under :meth:`_archival_lock`, so archivals on this host never
-        race; :meth:`_resolve_concurrent` handles other servers.
+        race; :meth:`_resolve_concurrent` handles other servers. Every
+        failure after the record was added withdraws it
+        (:meth:`_withdraw`), so a stored record always has its success
+        record (design 12).
+
+        :param audit_attrs: attributes of the success record (without
+            ``KeyID``)
+        :raises PKIException: ``Unable to write the audit record``
         """
         if replace_active:
             replaced = frozenset(
@@ -588,7 +732,19 @@ class KeyRecoveryAuthority:
             client_key_id, data_type, private_key_data,
             wrapping.to_metainfo(), owner_name=uid, archived_by=uid,
             status=constants.KEY_STATUS_ACTIVE)
-        self._resolve_concurrent(record, replaced, replace_active, uid)
+        deactivated = []
+        try:
+            self._resolve_concurrent(record, replaced, replace_active, uid,
+                                     deactivated)
+            self._audit(_EVENT_ARCHIVAL, uid, _SUCCESS, required=True,
+                        KeyID=_hex(record.key_id), **audit_attrs)
+        except errors.BadRequestException:
+            # an older concurrent archival won: _resolve_concurrent has
+            # withdrawn the record and deactivated no other one
+            raise
+        except Exception:
+            self._withdraw(record, deactivated, uid)
+            raise
         return record
 
     def _lock_path(self):
@@ -716,10 +872,13 @@ class KeyRecoveryAuthority:
     def set_key_status(self, key_id, status, agent):
         """Change ``status`` (``active``/``inactive``); audited.
 
-        Answers like Dogtag also when the status does not change.
+        Answers like Dogtag also when the status does not change. Fails
+        closed (design 12): when the ``KEY_STATUS_CHANGE`` record cannot
+        be written the old status is restored.
 
         :raises BadRequestException: for other values (D-CA-26)
         :raises KeyNotFoundException: ``key not found to modify``
+        :raises PKIException: ``Unable to write the audit record``
         """
         uid = _agent_uid(agent)
         _check_key_id(key_id)
@@ -731,7 +890,8 @@ class KeyRecoveryAuthority:
         try:
             record = self._visible_record(key_id, MSG_KEY_NOT_FOUND_MODIFY)
             try:
-                self._keys.set_status(key_id, status)
+                self._change_status(key_id, record.status, status, uid,
+                                    required=True)
             except errors.EntryNotFound:
                 raise errors.KeyNotFoundException(
                     MSG_KEY_NOT_FOUND_MODIFY,
@@ -742,8 +902,6 @@ class KeyRecoveryAuthority:
             raise
         logger.info("KRA: key 0x%x status %s -> %s", key_id, record.status,
                     status)
-        self._audit(_EVENT_STATUS, uid, _SUCCESS, KeyID=_hex(key_id),
-                    OldStatus=record.status, NewStatus=status)
 
     def archive(self, client_key_id, data_type, trans_wrapped_session_key,
                 wrapped_data, algorithm_oid, iv, agent,
@@ -769,6 +927,8 @@ class KeyRecoveryAuthority:
             exists (``Can not archive already active existing key!``), or
             the session key/payload cannot be decrypted (``Unable to
             unwrap session key``, uniform)
+        :raises PKIException: ``Unable to write the audit record``; the
+            archival is withdrawn (design 12)
         """
         uid = _agent_uid(agent)
         self._check_ephemeral()
@@ -849,19 +1009,18 @@ class KeyRecoveryAuthority:
         finally:
             del plaintext
 
+        success = dict(ClientKeyID=client_key_id, RequestID=_hex(request_id),
+                       DataType=data_type, AlgorithmOID=cipher.oid)
         try:
             with self._archival_lock():
                 record = self._store(client_key_id, data_type,
                                      private_key_data, wrapping,
-                                     replace_active, uid)
-        except errors.BadRequestException as e:
+                                     replace_active, uid, success)
+        except errors.PKIException as e:
             failed(e.message, cipher.oid)
             raise
         logger.info("KRA: archived key 0x%x for %s (request 0x%x)",
                     record.key_id, client_key_id, request_id)
-        self._audit(_EVENT_ARCHIVAL, uid, _SUCCESS, ClientKeyID=client_key_id,
-                    KeyID=_hex(record.key_id), RequestID=_hex(request_id),
-                    DataType=data_type, AlgorithmOID=cipher.oid)
         return KeyArchivalResult(record.key_id, request_id, created)
 
     def recover(self, key_id, trans_wrapped_session_key,
@@ -880,7 +1039,8 @@ class KeyRecoveryAuthority:
         :raises KeyNotFoundException: ``key not found to recover``
         :raises BadRequestException: invalid request
         :raises PKIException: ``Unable to recover key`` (uniform, also for
-            an undecryptable record)
+            an undecryptable record and when the audit record cannot be
+            written: no reply leaves without it, design 12)
         """
         uid = _agent_uid(agent)
         self._check_ephemeral()
@@ -951,11 +1111,20 @@ class KeyRecoveryAuthority:
                          type(e).__name__, e)
             failed('recovery failed')
             raise errors.PKIException(MSG_RECOVERY_FAILED) from None
+        try:
+            self._audit(_EVENT_RECOVERY, uid, _SUCCESS, required=True,
+                        ClientKeyID=client_key_id, KeyID=_hex(key_id),
+                        RequestID=_hex(request_id),
+                        WrappingName=wrap_name or cipher.jss_name)
+        except errors.PKIException:
+            # fail closed: the reply is discarded
+            encrypted = nonce = None
+            logger.error("KRA: recovery of key 0x%x refused: the audit "
+                         "record cannot be written", key_id)
+            failed(MSG_AUDIT_FAILED)
+            raise errors.PKIException(MSG_RECOVERY_FAILED) from None
         logger.info("KRA: recovered key 0x%x for %s (request 0x%x)", key_id,
                     client_key_id, request_id)
-        self._audit(_EVENT_RECOVERY, uid, _SUCCESS, ClientKeyID=client_key_id,
-                    KeyID=_hex(key_id), RequestID=_hex(request_id),
-                    WrappingName=wrap_name or cipher.jss_name)
         return KeyData(encrypted, nonce, cipher.jss_name, request_id,
                        record.data_type)
 

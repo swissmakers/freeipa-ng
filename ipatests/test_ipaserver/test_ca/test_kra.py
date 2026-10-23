@@ -25,6 +25,7 @@ import pytest
 
 from cryptography.hazmat.primitives.ciphers import Cipher, modes
 
+from ipaserver.ca import audit as audit_mod
 from ipaserver.ca import constants, errors
 from ipaserver.ca import kra as kra_mod
 from ipaserver.ca.asn1 import kra as kra_asn1
@@ -1297,18 +1298,325 @@ class TestKeysAndStatus:
         assert e.value.message == 'key not found to modify'
 
 
+FULL_DISK = 'cannot write the audit log: No space left on device'
+UNIFORM_RECOVERY_FAILURE = {
+    'Attributes': {'Attribute': []},
+    'ClassName': 'com.netscape.certsrv.base.PKIException',
+    'Code': 500, 'Message': 'Unable to recover key'}
+AUDIT_FAILURE = {
+    'Attributes': {'Attribute': []},
+    'ClassName': 'com.netscape.certsrv.base.PKIException',
+    'Code': 500, 'Message': 'Unable to write the audit record'}
+
+
+class FailingAudit(FakeAudit):
+    """Audit log refusing the records that match *rules* like an
+    unwritable :class:`ipaserver.ca.audit.AuditLog` (``CAError``).
+
+    A rule is ``(event, outcome)``; None matches any value.
+    """
+
+    def __init__(self, *rules, error=errors.CAError):
+        super().__init__()
+        self.rules = list(rules)
+        self.error = error
+        self.refused = []
+
+    def log(self, event, subject, outcome, severity=None, **attrs):
+        for rule_event, rule_outcome in self.rules:
+            if rule_event in (None, event) and \
+                    rule_outcome in (None, outcome):
+                self.refused.append((event, outcome, dict(attrs)))
+                raise self.error(FULL_DISK)
+        return super().log(event, subject, outcome, severity, **attrs)
+
+
 class TestAuditFailures:
+    """Signed audit fails closed (design 12, SEC2-4): no recovered secret,
+    stored archival or status change without its success record."""
+
+    @pytest.fixture
+    def unwritable_log(self, ca_config_factory, ca_tmpdir):
+        """``(config, AuditLog)`` whose log file cannot be created."""
+        blocker = os.path.join(ca_tmpdir, 'notadir')
+        with open(blocker, 'w', encoding='utf-8') as f:
+            f.write('x')
+        config = ca_config_factory(overrides={'paths': {
+            'audit_log': os.path.join(blocker, 'audit.log')}})
+        log = audit_mod.AuditLog(config, timer=False)
+        yield config, log
+        log.close()
+
+    @staticmethod
+    def make(config, kra_keys, repo, audit):
+        return make_runtime(config, soft_token(kra_keys), repository=repo,
+                            audit=audit, clock=repo.clock).kra
+
+    def test_real_audit_log_unwritable(self, unwritable_log, kra_keys,
+                                       repo, transport_public, caplog):
+        config, log = unwritable_log
+        with pytest.raises(errors.CAError):
+            log.log('AUTH', 'x', 'Success')
+        stored = archive(self.make(config, kra_keys, repo, FakeAudit()),
+                         transport_public)
+        kra = self.make(config, kra_keys, repo, log)
+        caplog.set_level(logging.ERROR, logger='ipaserver.ca.kra')
+        # recovery: no secret leaves
+        with pytest.raises(errors.PKIException) as e:
+            recover(kra, transport_public, stored.key_id)
+        assert type(e.value) is errors.PKIException
+        assert e.value.to_dict() == UNIFORM_RECOVERY_FAILURE
+        assert e.value.__cause__ is None
+        assert 'cannot write audit event SECURITY_DATA_RECOVERY_REQUEST' \
+            in caplog.text
+        # status change: undone
+        with pytest.raises(errors.PKIException) as e:
+            kra.set_key_status(stored.key_id, 'inactive', AGENT)
+        assert e.value.to_dict() == AUDIT_FAILURE
+        assert repo.get(stored.key_id).status == 'active'
+        # archival: no record is left
+        with pytest.raises(errors.PKIException) as e:
+            archive(kra, transport_public, client_id='ipa:/other')
+        assert e.value.to_dict() == AUDIT_FAILURE
+        assert repo.statuses('ipa:/other') == []
+        assert repo.statuses(CLIENT_ID) == [(stored.key_id, 'active')]
+
+    def test_recovery_success_record_required(self, ca_config_factory,
+                                              kra_keys, repo,
+                                              transport_public,
+                                              monkeypatch):
+        audit = FailingAudit(('SECURITY_DATA_RECOVERY_REQUEST', 'Success'))
+        kra = self.make(ca_config_factory(), kra_keys, repo, audit)
+        stored = archive(kra, transport_public)
+        created = []
+        key_data_class = kra_mod.KeyData
+
+        def key_data(*args, **kwargs):
+            created.append(args)
+            return key_data_class(*args, **kwargs)
+        monkeypatch.setattr(kra_mod, 'KeyData', key_data)
+        with pytest.raises(errors.PKIException) as e:
+            recover(kra, transport_public, stored.key_id)
+        monkeypatch.undo()
+        # indistinguishable from any other recovery failure (10.5)
+        assert type(e.value) is errors.PKIException
+        assert e.value.to_dict() == UNIFORM_RECOVERY_FAILURE
+        assert created == []
+        # the refused success record was the one of this recovery
+        (_event, _outcome, refused), = audit.refused
+        assert refused['KeyID'] == '0x%x' % stored.key_id
+        records = audit.events('SECURITY_DATA_RECOVERY_REQUEST')
+        assert [(r[2], r[3]['Info']) for r in records] == [
+            ('Failure', 'Unable to write the audit record')]
+        assert records[0][3]['RequestID'] == refused['RequestID']
+        # the record is intact and recoverable once the log works
+        audit.rules = []
+        _key_data, plaintext = recover(kra, transport_public, stored.key_id)
+        assert plaintext == PAYLOAD
+
+    def test_status_change_undone(self, ca_config_factory, kra_keys, repo,
+                                  transport_public):
+        audit = FailingAudit(('KEY_STATUS_CHANGE', 'Success'))
+        kra = self.make(ca_config_factory(), kra_keys, repo, audit)
+        stored = archive(kra, transport_public)
+        with pytest.raises(errors.PKIException) as e:
+            kra.set_key_status(stored.key_id, 'inactive', AGENT)
+        assert e.value.to_dict() == AUDIT_FAILURE
+        assert repo.get(stored.key_id).status == 'active'
+        assert [r[2:] for r in audit.events('KEY_STATUS_CHANGE')] == [
+            ('Failure', {'KeyID': '0x%x' % stored.key_id,
+                         'OldStatus': 'active', 'NewStatus': 'inactive',
+                         'Info': 'Unable to write the audit record'})]
+        # still recoverable: the deactivation never took effect
+        recover(kra, transport_public, stored.key_id)
+        audit.rules = []
+        kra.set_key_status(stored.key_id, 'inactive', AGENT)
+        assert repo.get(stored.key_id).status == 'inactive'
+
+    def test_status_change_undo_failure_logged(self, ca_config_factory,
+                                               kra_keys, repo,
+                                               transport_public, caplog):
+        audit = FailingAudit(('KEY_STATUS_CHANGE', 'Success'))
+        kra = self.make(ca_config_factory(), kra_keys, repo, audit)
+        stored = archive(kra, transport_public)
+        calls = []
+        set_status = repo.set_status
+
+        def flaky(key_id, status, expected=None):
+            calls.append(status)
+            if len(calls) > 1:
+                raise errors.StorageUnavailable('ldap down')
+            set_status(key_id, status, expected=expected)
+        repo.set_status = flaky
+        caplog.set_level(logging.ERROR, logger='ipaserver.ca.kra')
+        with pytest.raises(errors.PKIException) as e:
+            kra.set_key_status(stored.key_id, 'inactive', AGENT)
+        assert e.value.message == 'Unable to write the audit record'
+        assert calls == ['inactive', 'active']
+        assert ('key 0x%x stays inactive without an audit record'
+                % stored.key_id) in caplog.text
+
+    def test_archival_withdrawn(self, ca_config_factory, kra_keys, repo,
+                                transport_public):
+        audit = FailingAudit(('SECURITY_DATA_ARCHIVAL_REQUEST', 'Success'))
+        kra = self.make(ca_config_factory(), kra_keys, repo, audit)
+        with pytest.raises(errors.PKIException) as e:
+            archive(kra, transport_public)
+        assert type(e.value) is errors.PKIException
+        assert e.value.to_dict() == AUDIT_FAILURE
+        # the withdrawn record is deleted: no stored secret is left
+        assert repo.statuses(CLIENT_ID) == []
+        assert repo.entries == {}
+        (_event, _outcome, refused), = audit.refused
+        key_id = int(refused['KeyID'], 16)
+        records = audit.events('SECURITY_DATA_ARCHIVAL_REQUEST')
+        assert [(r[2], r[3]['Info']) for r in records] == [
+            ('Failure', 'Unable to write the audit record')]
+        assert records[0][3]['RequestID'] == refused['RequestID']
+        assert audit.events('KEY_STATUS_CHANGE') == []
+        with pytest.raises(errors.KeyNotFoundException):
+            recover(kra, transport_public, key_id)
+        # nothing blocks the next archival once the log works
+        audit.rules = []
+        result = archive(kra, transport_public)
+        assert repo.statuses(CLIENT_ID) == [(result.key_id, 'active')]
+
+    @pytest.mark.parametrize('event', ['SECURITY_DATA_ARCHIVAL_REQUEST',
+                                       'KEY_STATUS_CHANGE'])
+    def test_replacing_archival_withdrawn(self, ca_config_factory,
+                                          kra_keys, repo, transport_public,
+                                          event):
+        """The replaced record is active again, the new one deleted."""
+        audit = FailingAudit()
+        kra = self.make(ca_config_factory(), kra_keys, repo, audit)
+        first = archive(kra, transport_public, b'v1')
+        repo.clock.advance(5)
+        audit.rules = [(event, 'Success')]
+        with pytest.raises(errors.PKIException) as e:
+            archive(kra, transport_public, b'v2', replace_active=True)
+        assert e.value.message == 'Unable to write the audit record'
+        assert repo.statuses(CLIENT_ID) == [(first.key_id, 'active')]
+        audit.rules = []
+        _key_data, plaintext = recover(kra, transport_public, first.key_id)
+        assert plaintext == b'v1'
+
+    def test_withdrawal_deactivates_when_delete_fails(
+            self, ca_config_factory, kra_keys, repo, transport_public,
+            caplog):
+        """A record that cannot be deleted is deactivated, and the
+        replaced record is active again."""
+        audit = FailingAudit()
+        kra = self.make(ca_config_factory(), kra_keys, repo, audit)
+        first = archive(kra, transport_public, b'v1')
+        repo.clock.advance(5)
+
+        def down(key_id):
+            raise errors.StorageUnavailable('ldap down')
+        repo.delete = down
+        audit.rules = [('SECURITY_DATA_ARCHIVAL_REQUEST', 'Success')]
+        caplog.set_level(logging.ERROR, logger='ipaserver.ca.kra')
+        with pytest.raises(errors.PKIException):
+            archive(kra, transport_public, b'v2', replace_active=True)
+        statuses = repo.statuses(CLIENT_ID)
+        assert statuses[0] == (first.key_id, 'active')
+        assert [s for _k, s in statuses[1:]] == ['inactive']
+        assert 'cannot delete key' in caplog.text
+
+    def test_withdrawal_failure_logged(self, ca_config_factory, kra_keys,
+                                       repo, transport_public, caplog):
+        """The new record can be neither deleted nor deactivated: the
+        records it replaced stay inactive (never two active records)."""
+        audit = FailingAudit()
+        kra = self.make(ca_config_factory(), kra_keys, repo, audit)
+        first = archive(kra, transport_public, b'v1')
+        repo.clock.advance(5)
+        set_status = repo.set_status
+
+        def down(key_id, *args, **kwargs):
+            raise errors.StorageUnavailable('ldap down')
+
+        def deactivate_old_only(key_id, status, expected=None):
+            if key_id != first.key_id:
+                raise errors.StorageUnavailable('ldap down')
+            set_status(key_id, status, expected=expected)
+        repo.delete = down
+        repo.set_status = deactivate_old_only
+        audit.rules = [('SECURITY_DATA_ARCHIVAL_REQUEST', 'Success')]
+        caplog.set_level(logging.ERROR, logger='ipaserver.ca.kra')
+        with pytest.raises(errors.PKIException) as e:
+            archive(kra, transport_public, b'v2', replace_active=True)
+        assert e.value.message == 'Unable to write the audit record'
+        assert 'while withdrawing a failed archival' in caplog.text
+        assert 'stay inactive' in caplog.text
+        statuses = dict(repo.statuses(CLIENT_ID))
+        assert statuses.pop(first.key_id) == 'inactive'
+        assert list(statuses.values()) == ['active']
+
+    def test_status_rollback_keeps_concurrent_change(
+            self, ca_config_factory, kra_keys, repo, transport_public,
+            caplog):
+        """The rollback is a compare-and-swap: a status another agent set
+        after the failed change is not overwritten."""
+        audit = FailingAudit(('KEY_STATUS_CHANGE', 'Success'))
+        kra = self.make(ca_config_factory(), kra_keys, repo, audit)
+        stored = archive(kra, transport_public)
+        set_status = repo.set_status
+
+        def concurrent(key_id, status, expected=None):
+            set_status(key_id, status, expected=expected)
+            if expected is None:
+                # another agent writes right after this change
+                repo.set_attr(key_id, 'status', [b'other'])
+        repo.set_status = concurrent
+        caplog.set_level(logging.ERROR, logger='ipaserver.ca.kra')
+        with pytest.raises(errors.PKIException):
+            kra.set_key_status(stored.key_id, 'inactive', AGENT)
+        assert repo.get(stored.key_id).status == 'other'
+        assert 'changed concurrently' in caplog.text
+
+    def test_failure_records_best_effort(self, ca_config_factory, kra_keys,
+                                         repo, transport_public, caplog):
+        """Refusals keep their own error when the log is unwritable."""
+        audit = FailingAudit((None, 'Failure'))
+        kra = self.make(ca_config_factory(), kra_keys, repo, audit)
+        caplog.set_level(logging.ERROR, logger='ipaserver.ca.kra')
+        stored = archive(kra, transport_public)
+        with pytest.raises(errors.BadRequestException) as e:
+            archive(kra, transport_public)
+        assert e.value.message == \
+            'Can not archive already active existing key!'
+        with pytest.raises(errors.BadRequestException) as e:
+            kra.archive('ipa:/x', 'passPhrase', b'\xff' * 256, b'\x00' * 32,
+                        AES_OID, b'\x00' * 16, AGENT)
+        assert e.value.message == 'Unable to unwrap session key'
+        with pytest.raises(errors.KeyNotFoundException):
+            recover(kra, transport_public, 0x7fffffff)
+        with pytest.raises(errors.BadRequestException):
+            kra.set_key_status(stored.key_id, 'bogus', AGENT)
+        assert {r[1] for r in audit.refused} == {'Failure'}
+        assert len(audit.refused) == 4
+        assert caplog.text.count('cannot write audit event') == 4
+        assert repo.statuses(CLIENT_ID) == [(stored.key_id, 'active')]
+
+    def test_attribute_errors_propagate(self, ca_config_factory, kra_keys,
+                                        repo, transport_public):
+        """A record the log rejects as invalid is a programming error: it
+        is raised, and the archival is withdrawn all the same."""
+        audit = FailingAudit(('SECURITY_DATA_ARCHIVAL_REQUEST', 'Success'),
+                             error=errors.CAValueError)
+        kra = self.make(ca_config_factory(), kra_keys, repo, audit)
+        with pytest.raises(errors.CAValueError):
+            archive(kra, transport_public)
+        assert repo.statuses(CLIENT_ID) == []
 
     def test_audit_write_failure_is_logged(self, ca_config_factory,
                                            kra_keys, caplog):
-        class BrokenAudit(FakeAudit):
-            def log(self, *args, **kwargs):
-                raise errors.CAError("disk full")
         config = ca_config_factory()
         runtime = make_runtime(config, soft_token(kra_keys),
-                               audit=BrokenAudit())
+                               audit=FailingAudit((None, None)))
         caplog.set_level(logging.ERROR, logger='ipaserver.ca.kra')
-        result = archive(runtime.kra, kra_keys[TRANSPORT][0].public_key())
-        assert result.key_id
+        with pytest.raises(errors.PKIException):
+            archive(runtime.kra, kra_keys[TRANSPORT][0].public_key())
         assert 'cannot write audit event SECURITY_DATA_ARCHIVAL_REQUEST' \
             in caplog.text
+        assert not runtime.kra.list_keys(status='active')[1]
