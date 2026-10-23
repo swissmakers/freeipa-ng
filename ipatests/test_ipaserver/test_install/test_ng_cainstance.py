@@ -261,7 +261,8 @@ def test_first_master_steps(recorded_steps):
             ('_install_schema', '_create_dit'),
             ('_create_dit', '_create_indexes'),
             ('_create_dit', '_create_host_authority'),
-            ('_create_host_authority', '_import_system_profiles'),
+            ('_create_host_authority', '_record_ca_certificate'),
+            ('_record_ca_certificate', '_import_system_profiles'),
             ('_import_system_profiles', '_issue_system_certificates'),
             ('_issue_system_certificates', '_issue_ra_certificate'),
             ('_issue_ra_certificate', '_create_ra_agent'),
@@ -1292,6 +1293,14 @@ def test_first_ca_for_real(first_ca, ng_paths):
     assert ca_cert.subject.rfc4514_string() == \
         'CN=Certificate Authority,O=IPA.TEST'
     assert ca_cert.public_key().key_size == 2048
+    # the CA certificate has its record in o=ipaca, as with pkispawn
+    assert '_record_ca_certificate' in ran
+    record = client.get_entry(
+        DN(('cn', str(ca_cert.serial_number)),
+           ('ou', 'certificateRepository'), ('ou', 'ca'), ('o', 'ipaca')),
+        ['certStatus', 'metaInfo'])
+    assert record.single_value['certStatus'] == 'VALID'
+    assert 'profileId:caCACert' in record['metaInfo']
 
     # files: RA agent, published chain, key backup
     with open(paths.RA_AGENT_PEM, 'rb') as f:

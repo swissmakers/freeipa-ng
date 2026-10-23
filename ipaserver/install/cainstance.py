@@ -1681,6 +1681,8 @@ class CAInstance(service.Service):
         self.step("creating the o=ipaca tree", self._create_dit)
         self.step("indexing the o=ipaca database", self._create_indexes)
         self.step("creating the host authority", self._create_host_authority)
+        self.step("recording the CA certificate",
+                  self._record_ca_certificate)
         self.step("importing the CA system profiles",
                   self._import_system_profiles)
         self.step("issuing the CA system certificates",
@@ -2014,6 +2016,15 @@ class CAInstance(service.Service):
     def _create_host_authority(self):
         from ipaserver.ca import install as ca_install
         ca_install.create_host_authority(self._get_runtime())
+
+    def _record_ca_certificate(self):
+        """The CA certificate record in o=ipaca (pkispawn imports it):
+        cert-show and OCSP of the CA certificate need it."""
+        from ipaserver.ca import install as ca_install
+        runtime = self._get_runtime()
+        ca_install.record_ca_certificate(
+            runtime,
+            runtime.token.get_certificate(ca_constants.CA_SIGNING_NICKNAME))
 
     def _import_system_profiles(self):
         from ipaserver.ca import install as ca_install

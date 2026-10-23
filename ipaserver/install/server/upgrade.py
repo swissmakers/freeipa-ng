@@ -562,6 +562,21 @@ def ca_ensure_ca_server_member(ca):
         return False
 
 
+def ca_record_ca_certificate(ca):
+    """The certificate record of the CA signing certificate in o=ipaca
+    (first masters of earlier ng builds did not create it)."""
+    logger.info('[Ensuring the CA certificate record]')
+    if not ca.is_configured():
+        logger.info('CA is not configured')
+        return False
+    from ipaserver.ca import constants as ca_constants
+    from ipaserver.ca import install as ca_install
+    with cainstance.ca_runtime() as runtime:
+        return ca_install.record_ca_certificate(
+            runtime,
+            runtime.token.get_certificate(ca_constants.CA_SIGNING_NICKNAME))
+
+
 def dnssec_set_openssl_provider(dnskeysyncd):
     """
     Setup OpenSSL engine or provider for BIND
@@ -1566,6 +1581,7 @@ def upgrade_configuration(options=None):
         ca_setup_acme(ca)
         ca_mark_ng_server(ca, kra)
         ca_ensure_ca_server_member(ca)
+        ca_record_ca_certificate(ca)
 
     migrate_to_authselect()
     add_systemd_user_hbac()

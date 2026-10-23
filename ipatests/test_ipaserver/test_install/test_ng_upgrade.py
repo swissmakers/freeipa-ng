@@ -509,6 +509,28 @@ class TestNativeCASteps:
             FakeCA(configured=False)) is False
         assert len(calls) == 2
 
+    def test_ca_certificate_record(self, monkeypatch, fake_api):
+        import contextlib
+        from ipaserver.ca import install as ca_install
+        calls = []
+        token = types.SimpleNamespace(
+            get_certificate=lambda nickname: calls.append(nickname) or
+            b'der')
+        runtime = types.SimpleNamespace(token=token)
+
+        @contextlib.contextmanager
+        def ca_runtime():
+            yield runtime
+
+        monkeypatch.setattr(upgrade.cainstance, 'ca_runtime', ca_runtime)
+        monkeypatch.setattr(
+            ca_install, 'record_ca_certificate',
+            lambda rt, der: calls.append((rt, der)) or True)
+        assert upgrade.ca_record_ca_certificate(FakeCA()) is True
+        assert calls == ['caSigningCert cert-pki-ca', (runtime, b'der')]
+        assert upgrade.ca_record_ca_certificate(
+            FakeCA(configured=False)) is False
+
     def test_acme_and_indexes(self, monkeypatch, fake_api):
         from ipaserver.ca import install as ca_install
         calls = []

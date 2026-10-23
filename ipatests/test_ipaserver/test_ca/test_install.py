@@ -166,6 +166,7 @@ def run_first_master(server, config, pool, token, profile_dir):
     install.import_ca_certificate(token, ca_der, now=NOW)
     runtime = sup.make_runtime(config, pool, token, FixedClock(NOW))
     host = install.create_host_authority(runtime)
+    counts['ca_record'] = install.record_ca_certificate(runtime, ca_der)
     counts['profiles'] = install.import_profiles(runtime, profile_dir, None)
     counts['ipa_profiles'] = install.import_profiles(
         runtime, IPA_PROFILE_DIR, TEMPLATE_VALUES)
@@ -405,12 +406,20 @@ def test_first_master_certificates(first_master):
     assert ocsp.extensions.get_extension_for_class(
         crypto_x509.ExtendedKeyUsage).value == crypto_x509.ExtendedKeyUsage(
         [crypto_x509.ExtendedKeyUsageOID.OCSP_SIGNING])
-    # every certificate has a Dogtag record in o=ipaca
+    # every certificate has a Dogtag record in o=ipaca, the CA
+    # certificate too (pkispawn imports it with profile caCACert)
     certs = first_master.runtime.repositories.certs
-    for cert_der in list(system.values()) + [first_master.ra_der]:
+    for cert_der in list(system.values()) + [first_master.ra_der,
+                                             first_master.ca_der]:
         serial = crypto_x509.load_der_x509_certificate(cert_der) \
             .serial_number
         assert certs.get(serial).certificate == cert_der
+    assert first_master.counts['ca_record'] is True
+    record = certs.get(ca.serial_number)
+    assert record.profile_id == 'caCACert'
+    assert record.status == 'VALID'
+    assert install.record_ca_certificate(first_master.runtime,
+                                         first_master.ca_der) is False
     # NSS trust flags exactly like pkispawn's NSS DB on the oracle
     def trust(listing):
         flags = {}
@@ -492,6 +501,7 @@ def test_first_master_is_idempotent(first_master):
     assert counts['profiles'] == [] and counts['ipa_profiles'] == []
     assert counts['acis'] == 0
     assert counts['principal'] is False
+    assert counts['ca_record'] is False
     assert again.ca_der == first_master.ca_der
     assert again.system == first_master.system
     assert again.ra_der == first_master.ra_der
