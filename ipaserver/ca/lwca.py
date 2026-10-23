@@ -477,14 +477,28 @@ class AuthorityManager:
         """Return the authority with a normalized UUID, or None.
 
         A miss in the cached snapshot is re-checked against LDAP, so an
-        authority created on another server is found at once.
+        authority created on another server (or by another process of
+        this one) is found at once: the snapshot is reloaded when it is
+        older than :data:`MISS_RELOAD_INTERVAL` or when the entry exists
+        (an authority created right after this process loaded its
+        snapshot, as ``ca-add`` does: create in one process, read back
+        in the next).
         """
         state = self._state()
         authority = state.by_id.get(authority_id)
-        if authority is None and \
-                time.monotonic() - self._loaded_at > MISS_RELOAD_INTERVAL:
+        if authority is None and (
+                time.monotonic() - self._loaded_at > MISS_RELOAD_INTERVAL
+                or self._stored(authority_id)):
             authority = self._state(fresh=True).by_id.get(authority_id)
         return authority
+
+    def _stored(self, authority_id):
+        """True when the authority entry exists in LDAP."""
+        try:
+            self._repos.authorities.get(authority_id)
+        except errors.EntryNotFound:
+            return False
+        return True
 
     def get(self, authority_id, allow_alias=True):
         """Return an authority (``host-authority`` alias accepted).
