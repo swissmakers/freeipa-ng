@@ -36,10 +36,6 @@ if __name__ == '__main__':
             "ipaclient.install",
             "ipaclient.plugins",
             "ipaclient.remote_plugins",
-            "ipaclient.remote_plugins.2_49",
-            "ipaclient.remote_plugins.2_114",
-            "ipaclient.remote_plugins.2_156",
-            "ipaclient.remote_plugins.2_164",
         ],
         install_requires=[
             "cryptography",

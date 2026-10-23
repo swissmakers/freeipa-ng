@@ -10,9 +10,10 @@ import logging
 import os
 import time
 
-from . import compat
 from . import schema
 from ipaclient.plugins.rpcclient import rpcclient
+from ipalib import errors
+from ipalib.text import _
 from ipapython.dnsutil import DNSName
 
 logger = logging.getLogger(__name__)
@@ -125,7 +126,10 @@ def get_package(api):
             try:
                 plugins = schema.get_package(server_info, client)
             except schema.NotAvailable:
-                plugins = compat.get_package(server_info, client)
+                raise errors.RemoteRetrieveError(
+                    reason=_("The IPA server does not provide the 'schema' "
+                             "command; servers older than FreeIPA 4.4 are "
+                             "not supported"))
             finally:
                 if client.isconnected():
                     client.disconnect()
