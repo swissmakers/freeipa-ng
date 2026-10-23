@@ -1,1 +1,183 @@
-{}
+{
+  "list": {
+    "title": "CA ACLs",
+    "searchPlaceholder": "Search CA ACLs",
+    "tableAriaLabel": "CA ACLs",
+    "selectPage": "Select all CA ACLs on this page",
+    "selectRow": "Select CA ACL {{name}}",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "empty": "No CA ACLs found",
+    "loading": "Loading CA ACLs",
+    "loadError": "Cannot load the CA ACLs"
+  },
+  "fields": {
+    "cn": "ACL name",
+    "description": "Description",
+    "status": "Status",
+    "ipacacategory": "CA category"
+  },
+  "status": {
+    "enabled": "Enabled",
+    "disabled": "Disabled"
+  },
+  "add": {
+    "title": "Add CA ACL",
+    "all": "All",
+    "nameRequired": "Enter a name for the CA ACL.",
+    "addAndAddAnother": "Add and add another",
+    "addAndEdit": "Add and edit",
+    "adding": "Adding",
+    "success": "CA ACL \"{{name}}\" added"
+  },
+  "delete": {
+    "title": "Remove CA ACLs",
+    "question": "Are you sure you want to delete the selected entries?",
+    "deleting": "Deleting",
+    "success_one": "{{count}} CA ACL deleted",
+    "success_other": "{{count}} CA ACLs deleted"
+  },
+  "enable": {
+    "title": "Enable CA ACLs",
+    "question": "Are you sure you want to enable the selected entries?",
+    "working": "Enabling",
+    "success_one": "{{count}} CA ACL enabled",
+    "success_other": "{{count}} CA ACLs enabled"
+  },
+  "disable": {
+    "title": "Disable CA ACLs",
+    "question": "Are you sure you want to disable the selected entries?",
+    "working": "Disabling",
+    "success_one": "{{count}} CA ACL disabled",
+    "success_other": "{{count}} CA ACLs disabled"
+  },
+  "details": {
+    "preTitle": "CA ACL:",
+    "settingsTab": "Settings",
+    "notFound": "CA ACL \"{{name}}\" does not exist.",
+    "loadError": "Cannot load CA ACL \"{{name}}\"",
+    "jumpTo": "Jump to section",
+    "general": "General",
+    "saving": "Saving",
+    "saved": "CA ACL modified",
+    "reverted": "CA ACL data reverted",
+    "actions": "Actions",
+    "enableTitle": "Enable CA ACL",
+    "disableTitle": "Disable CA ACL",
+    "deleteTitle": "Delete CA ACL",
+    "enableQuestion": "Are you sure you want to enable \"{{name}}\"?",
+    "disableQuestion": "Are you sure you want to disable \"{{name}}\"?",
+    "deleteQuestion": "Are you sure you want to delete \"{{name}}\"?",
+    "enabled": "CA ACL \"{{name}}\" enabled",
+    "disabled": "CA ACL \"{{name}}\" disabled",
+    "deleted": "CA ACL \"{{name}}\" deleted",
+    "protected": "The default CA ACL can only be disabled, not deleted."
+  },
+  "sections": {
+    "profiles": "Profiles",
+    "who": "Permitted to have certificates issued",
+    "users": "Users and groups",
+    "hosts": "Hosts and host groups",
+    "services": "Services",
+    "cas": "Certificate authorities"
+  },
+  "categories": {
+    "anyProfile": "Any profile",
+    "specifiedProfiles": "Specified profiles",
+    "anyone": "Anyone",
+    "specifiedUsers": "Specified users and groups",
+    "anyHost": "Any host",
+    "specifiedHosts": "Specified hosts and groups",
+    "anyService": "Any service",
+    "specifiedServices": "Specified services",
+    "anyCa": "Any CA",
+    "specifiedCas": "Specified CAs",
+    "noCaNote": "If no CAs are specified, requests to the default CA are allowed.",
+    "toggleAriaLabel": "{{section}}: scope",
+    "clearWarning_one": "Saving removes the {{count}} specified member.",
+    "clearWarning_other": "Saving removes the {{count}} specified members.",
+    "allSelected": "Applies to all entries; no members need to be specified."
+  },
+  "memberTypes": {
+    "user": "Users",
+    "group": "User groups",
+    "host": "Hosts",
+    "hostgroup": "Host groups",
+    "service": "Services",
+    "ca": "CAs",
+    "certprofile": "Profiles"
+  },
+  "memberColumns": {
+    "user": "User login",
+    "group": "Group name",
+    "host": "Host name",
+    "hostgroup": "Host group name",
+    "service": "Principal name",
+    "ca": "CA name",
+    "certprofile": "Profile ID"
+  },
+  "addMembers": {
+    "user": "Add users into CA ACL \"{{name}}\"",
+    "group": "Add user groups into CA ACL \"{{name}}\"",
+    "host": "Add hosts into CA ACL \"{{name}}\"",
+    "hostgroup": "Add host groups into CA ACL \"{{name}}\"",
+    "service": "Add services into CA ACL \"{{name}}\"",
+    "ca": "Add certificate authorities into CA ACL \"{{name}}\"",
+    "certprofile": "Add certificate profiles into CA ACL \"{{name}}\""
+  },
+  "removeMembers": {
+    "user": "Remove users from CA ACL \"{{name}}\"",
+    "group": "Remove user groups from CA ACL \"{{name}}\"",
+    "host": "Remove hosts from CA ACL \"{{name}}\"",
+    "hostgroup": "Remove host groups from CA ACL \"{{name}}\"",
+    "service": "Remove services from CA ACL \"{{name}}\"",
+    "ca": "Remove certificate authorities from CA ACL \"{{name}}\"",
+    "certprofile": "Remove certificate profiles from CA ACL \"{{name}}\""
+  },
+  "members": {
+    "filterPlaceholder": "Filter by name",
+    "filterAriaLabel": "Filter {{type}}",
+    "tableAriaLabel": "{{type}} of the CA ACL",
+    "selectPage": "Select all entries on this page",
+    "selectRow": "Select {{name}}",
+    "empty": "No entries",
+    "emptyFiltered": "No matching entries",
+    "removeQuestion": "Are you sure you want to remove the selected entries from the CA ACL?",
+    "removing": "Removing",
+    "added_one": "{{count}} entry added to the CA ACL",
+    "added_other": "{{count}} entries added to the CA ACL",
+    "removed_one": "{{count}} entry removed from the CA ACL",
+    "removed_other": "{{count}} entries removed from the CA ACL",
+    "notAdded": "Not added: {{entries}}",
+    "notRemoved": "Not removed: {{entries}}",
+    "failedEntry": "{{name}} ({{reason}})"
+  },
+  "dualList": {
+    "searchPlaceholder": "Search for entries",
+    "searchAriaLabel": "Search available entries",
+    "searching": "Searching…",
+    "noResults": "No matching results",
+    "available": "Available",
+    "chosen": "Prospective",
+    "status": "{{selected}} of {{total}} selected",
+    "addSelected": "Add selected",
+    "addAll": "Add all",
+    "removeAll": "Remove all",
+    "removeSelected": "Remove selected",
+    "adding": "Adding"
+  },
+  "pagination": {
+    "itemsPerPage": "Items per page",
+    "perPageSuffix": "per page",
+    "ofWord": "of",
+    "page": "page",
+    "pages": "pages",
+    "toFirstPage": "Go to first page",
+    "toPreviousPage": "Go to previous page",
+    "toNextPage": "Go to next page",
+    "toLastPage": "Go to last page",
+    "currentPage": "Current page",
+    "paginationLabel": "Pagination",
+    "optionsToggle": "Items per page"
+  }
+}

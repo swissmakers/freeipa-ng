@@ -1,8 +1,8 @@
 /**
  * Unit tests of the "caacl" area live in this folder.
- * Route/placeholder smoke test; extend `implemented` as pages replace
- * their placeholders and add page tests next to this file.
+ * Route smoke test: /ca-acls is implemented (CaAcls.test.tsx,
+ * CaAclsTabs.test.tsx cover the pages).
  */
 import { describeAreaRoutes } from "src/test/areaRoutes";
 
-describeAreaRoutes("caacl");
+describeAreaRoutes("caacl", { implemented: ["ca-acls"] });

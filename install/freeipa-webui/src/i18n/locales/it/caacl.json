@@ -1,1 +1,183 @@
-{}
+{
+  "list": {
+    "title": "ACL delle CA",
+    "searchPlaceholder": "Cerca ACL delle CA",
+    "tableAriaLabel": "ACL delle CA",
+    "selectPage": "Seleziona tutte le ACL delle CA di questa pagina",
+    "selectRow": "Seleziona l'ACL della CA {{name}}",
+    "selected_one": "{{count}} selezionata",
+    "selected_other": "{{count}} selezionate",
+    "empty": "Nessuna ACL delle CA trovata",
+    "loading": "Caricamento delle ACL delle CA",
+    "loadError": "Impossibile caricare le ACL delle CA"
+  },
+  "fields": {
+    "cn": "Nome dell'ACL",
+    "description": "Descrizione",
+    "status": "Stato",
+    "ipacacategory": "Categoria di CA"
+  },
+  "status": {
+    "enabled": "Attivata",
+    "disabled": "Disattivata"
+  },
+  "add": {
+    "title": "Aggiungi ACL della CA",
+    "all": "Tutte",
+    "nameRequired": "Inserisci un nome per l'ACL della CA.",
+    "addAndAddAnother": "Aggiungi e aggiungine un'altra",
+    "addAndEdit": "Aggiungi e modifica",
+    "adding": "Aggiunta in corso",
+    "success": "ACL della CA «{{name}}» aggiunta"
+  },
+  "delete": {
+    "title": "Rimuovi ACL delle CA",
+    "question": "Vuoi davvero eliminare le voci selezionate?",
+    "deleting": "Eliminazione in corso",
+    "success_one": "{{count}} ACL della CA eliminata",
+    "success_other": "{{count}} ACL delle CA eliminate"
+  },
+  "enable": {
+    "title": "Attiva ACL delle CA",
+    "question": "Vuoi davvero attivare le voci selezionate?",
+    "working": "Attivazione in corso",
+    "success_one": "{{count}} ACL della CA attivata",
+    "success_other": "{{count}} ACL delle CA attivate"
+  },
+  "disable": {
+    "title": "Disattiva ACL delle CA",
+    "question": "Vuoi davvero disattivare le voci selezionate?",
+    "working": "Disattivazione in corso",
+    "success_one": "{{count}} ACL della CA disattivata",
+    "success_other": "{{count}} ACL delle CA disattivate"
+  },
+  "details": {
+    "preTitle": "ACL della CA:",
+    "settingsTab": "Impostazioni",
+    "notFound": "L'ACL della CA «{{name}}» non esiste.",
+    "loadError": "Impossibile caricare l'ACL della CA «{{name}}»",
+    "jumpTo": "Vai alla sezione",
+    "general": "Generale",
+    "saving": "Salvataggio in corso",
+    "saved": "ACL della CA modificata",
+    "reverted": "Modifiche all'ACL della CA annullate",
+    "actions": "Azioni",
+    "enableTitle": "Attiva ACL della CA",
+    "disableTitle": "Disattiva ACL della CA",
+    "deleteTitle": "Elimina ACL della CA",
+    "enableQuestion": "Vuoi davvero attivare «{{name}}»?",
+    "disableQuestion": "Vuoi davvero disattivare «{{name}}»?",
+    "deleteQuestion": "Vuoi davvero eliminare «{{name}}»?",
+    "enabled": "ACL della CA «{{name}}» attivata",
+    "disabled": "ACL della CA «{{name}}» disattivata",
+    "deleted": "ACL della CA «{{name}}» eliminata",
+    "protected": "L'ACL della CA predefinita può essere solo disattivata, non eliminata."
+  },
+  "sections": {
+    "profiles": "Profili",
+    "who": "Autorizzati a ricevere certificati",
+    "users": "Utenti e gruppi",
+    "hosts": "Host e gruppi di host",
+    "services": "Servizi",
+    "cas": "Autorità di certificazione"
+  },
+  "categories": {
+    "anyProfile": "Qualsiasi profilo",
+    "specifiedProfiles": "Profili specificati",
+    "anyone": "Chiunque",
+    "specifiedUsers": "Utenti e gruppi specificati",
+    "anyHost": "Qualsiasi host",
+    "specifiedHosts": "Host e gruppi specificati",
+    "anyService": "Qualsiasi servizio",
+    "specifiedServices": "Servizi specificati",
+    "anyCa": "Qualsiasi CA",
+    "specifiedCas": "CA specificate",
+    "noCaNote": "Se non è specificata alcuna CA, sono consentite le richieste alla CA predefinita.",
+    "toggleAriaLabel": "{{section}}: ambito",
+    "clearWarning_one": "Il salvataggio rimuove {{count}} membro specificato.",
+    "clearWarning_other": "Il salvataggio rimuove {{count}} membri specificati.",
+    "allSelected": "Si applica a tutte le voci; non occorre specificare membri."
+  },
+  "memberTypes": {
+    "user": "Utenti",
+    "group": "Gruppi di utenti",
+    "host": "Host",
+    "hostgroup": "Gruppi di host",
+    "service": "Servizi",
+    "ca": "CA",
+    "certprofile": "Profili"
+  },
+  "memberColumns": {
+    "user": "Login utente",
+    "group": "Nome del gruppo",
+    "host": "Nome host",
+    "hostgroup": "Nome del gruppo di host",
+    "service": "Nome del principal",
+    "ca": "Nome della CA",
+    "certprofile": "ID del profilo"
+  },
+  "addMembers": {
+    "user": "Aggiungi utenti all'ACL della CA «{{name}}»",
+    "group": "Aggiungi gruppi di utenti all'ACL della CA «{{name}}»",
+    "host": "Aggiungi host all'ACL della CA «{{name}}»",
+    "hostgroup": "Aggiungi gruppi di host all'ACL della CA «{{name}}»",
+    "service": "Aggiungi servizi all'ACL della CA «{{name}}»",
+    "ca": "Aggiungi autorità di certificazione all'ACL della CA «{{name}}»",
+    "certprofile": "Aggiungi profili di certificato all'ACL della CA «{{name}}»"
+  },
+  "removeMembers": {
+    "user": "Rimuovi utenti dall'ACL della CA «{{name}}»",
+    "group": "Rimuovi gruppi di utenti dall'ACL della CA «{{name}}»",
+    "host": "Rimuovi host dall'ACL della CA «{{name}}»",
+    "hostgroup": "Rimuovi gruppi di host dall'ACL della CA «{{name}}»",
+    "service": "Rimuovi servizi dall'ACL della CA «{{name}}»",
+    "ca": "Rimuovi autorità di certificazione dall'ACL della CA «{{name}}»",
+    "certprofile": "Rimuovi profili di certificato dall'ACL della CA «{{name}}»"
+  },
+  "members": {
+    "filterPlaceholder": "Filtra per nome",
+    "filterAriaLabel": "Filtra {{type}}",
+    "tableAriaLabel": "{{type}} dell'ACL della CA",
+    "selectPage": "Seleziona tutte le voci di questa pagina",
+    "selectRow": "Seleziona {{name}}",
+    "empty": "Nessuna voce",
+    "emptyFiltered": "Nessuna voce corrispondente",
+    "removeQuestion": "Vuoi davvero rimuovere le voci selezionate dall'ACL della CA?",
+    "removing": "Rimozione in corso",
+    "added_one": "{{count}} voce aggiunta all'ACL della CA",
+    "added_other": "{{count}} voci aggiunte all'ACL della CA",
+    "removed_one": "{{count}} voce rimossa dall'ACL della CA",
+    "removed_other": "{{count}} voci rimosse dall'ACL della CA",
+    "notAdded": "Non aggiunte: {{entries}}",
+    "notRemoved": "Non rimosse: {{entries}}",
+    "failedEntry": "{{name}} ({{reason}})"
+  },
+  "dualList": {
+    "searchPlaceholder": "Cerca voci",
+    "searchAriaLabel": "Cerca tra le voci disponibili",
+    "searching": "Ricerca in corso…",
+    "noResults": "Nessun risultato corrispondente",
+    "available": "Disponibili",
+    "chosen": "Previste",
+    "status": "{{selected}} di {{total}} selezionate",
+    "addSelected": "Aggiungi selezionate",
+    "addAll": "Aggiungi tutte",
+    "removeAll": "Rimuovi tutte",
+    "removeSelected": "Rimuovi selezionate",
+    "adding": "Aggiunta in corso"
+  },
+  "pagination": {
+    "itemsPerPage": "Elementi per pagina",
+    "perPageSuffix": "per pagina",
+    "ofWord": "di",
+    "page": "pagina",
+    "pages": "pagine",
+    "toFirstPage": "Vai alla prima pagina",
+    "toPreviousPage": "Vai alla pagina precedente",
+    "toNextPage": "Vai alla pagina successiva",
+    "toLastPage": "Vai all'ultima pagina",
+    "currentPage": "Pagina corrente",
+    "paginationLabel": "Paginazione",
+    "optionsToggle": "Elementi per pagina"
+  }
+}
