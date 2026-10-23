@@ -20,3 +20,17 @@ profiles/
     so the stored profiles stay parseable by Dogtag 11.9 peers; the test
     suite checks that they equal the profiles a Dogtag 11.9 installation
     stores. Origin: Dogtag PKI, GPL-2.0.
+
+ipa-ca-httpd.conf.template
+    httpd configuration of the CA, rendered to
+    /etc/httpd/conf.d/ipa-ca.conf by
+    ipaserver.install.httpinstance.configure_ipa_ca_httpd() at CA
+    installation, on every ipa-server-upgrade and by ipa-crlgen-manage.
+    It routes /ca, /kra, /pki and /acme to the mod_wsgi daemon process
+    group ipa-ca (user ipaca), requests optional client certificates on
+    the agent and REST locations and keeps plain HTTP to the status,
+    certificate chain, CRL and OCSP endpoints. ${CRL_REDIRECT} comments
+    out the /ipa/crl/MasterCRL.bin redirect on the CRL generation master.
+
+ipa-ca.wsgi
+    The WSGI script of that daemon (ipaserver.ca.web.application).

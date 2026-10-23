@@ -17,9 +17,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from __future__ import absolute_import
-from __future__ import print_function
-
 import logging
 import os
 import socket
@@ -27,6 +24,7 @@ import tempfile
 import dbus
 
 import dns.name
+from cryptography.hazmat.primitives.asymmetric import rsa
 from packaging.version import parse as parse_version
 
 from ipalib import x509
@@ -46,7 +44,6 @@ from ipapython.dogtag import KDC_PROFILE
 from ipaserver.install import replication
 from ipaserver.install import certs
 from ipaserver.masters import (
-    find_providing_servers,
     PAC_TKT_SIGN_SUPPORTED,
     PKINIT_ENABLED,
 )
@@ -84,6 +81,22 @@ def is_pkinit_enabled():
             return True
 
     return False
+
+
+def pkinit_key_type(keytype, keysize):
+    """Key type and size of the KDC (PKINIT) certificate.
+
+    PKINIT does not support post-quantum keys yet, and the KDC
+    certificate is on the login path of every password, OTP, RADIUS and
+    IdP login (anonymous PKINIT armor). Any key type but RSA (including
+    an unknown one) is replaced by RSA 2048; an RSA size is kept.
+
+    :returns: ``(keytype, keysize)``
+    """
+    if keytype is None or keytype.lower() != 'rsa':
+        logger.info("Forcing PKINIT certificate to RSA:2048")
+        return 'rsa', '2048'
+    return keytype, keysize
 
 
 class KpasswdInstance(service.SimpleServiceInstance):
@@ -460,6 +473,11 @@ class KrbInstance(service.Service):
 
             os.chmod(paths.KDC_CERT, 0o644)
             self.cert = x509.load_certificate_from_file(paths.KDC_CERT)
+            if not isinstance(self.cert.public_key(), rsa.RSAPublicKey):
+                # issue_ipa_ca_signed_pkinit_certs() falls back to the
+                # self-signed FAST certificate
+                raise RuntimeError(
+                    "The KDC certificate must have an RSA key")
             certmonger.start_tracking(
                 certpath=(paths.KDC_CERT, paths.KDC_KEY),
                 dns=[self.fqdn],
@@ -470,46 +488,19 @@ class KrbInstance(service.Service):
             )
 
     def _call_certmonger(self, certmonger_ca='IPA'):
+        """Request the KDC certificate through certmonger.
+
+        Used on replicas (the CA is reachable through httpd) and for the
+        self-signed FAST certificate (``certmonger_ca='SelfSign'``). The
+        first server gets its certificate from :meth:`_get_certificate`.
+        """
         subject = str(DN(('cn', self.fqdn), self.subject_base))
         krbtgt = "krbtgt/" + self.realm + "@" + self.realm
         certpath = (paths.KDC_CERT, paths.KDC_KEY)
 
-        prev_helper = None
         try:
-            # on the first CA-ful master without '--no-pkinit', we issue the
-            # certificate by contacting Dogtag directly
-            ca_instances = find_providing_servers(
-                'CA', conn=self.api.Backend.ldap2, api=self.api)
-
-            use_dogtag_submit = all(
-                [self.master_fqdn is None,
-                 self.pkcs12_info is None,
-                 self.config_pkinit,
-                 len(ca_instances) == 0])
-
-            if use_dogtag_submit:
-                ca_args = [
-                    paths.CERTMONGER_DOGTAG_SUBMIT,
-                    '--jsonrpc-url', 'https://%s/ipa/json' % self.fqdn,
-                    '--certfile', paths.RA_AGENT_PEM,
-                    '--keyfile', paths.RA_AGENT_KEY,
-                    '--cafile', paths.IPA_CA_CRT,
-                    '--agent-submit'
-                ]
-                helper = " ".join(ca_args)
-                prev_helper = certmonger.modify_ca_helper(
-                    certmonger_ca, helper
-                )
-
-            """PKINIT currently doesn't support PQC. Force it to
-               use an RSA key until that is supported.
-            """
-            (keytype, keysize) = installutils.lookup_key_type(api)
-            if keytype.lower() != "rsa":
-                logger.info("Forcing PKINIT certificate to RSA:2048")
-                keytype = "rsa"
-                keysize = "2048"
-
+            keytype, keysize = pkinit_key_type(
+                *installutils.lookup_key_type(api))
             certmonger.request_and_wait_for_cert(
                 certpath=certpath,
                 subject=subject,
@@ -530,9 +521,6 @@ class KrbInstance(service.Service):
             if name != 'org.fedorahosted.certmonger.duplicate':
                 logger.error("Failed to initiate the request: %s", e)
             return
-        finally:
-            if prev_helper is not None:
-                certmonger.modify_ca_helper(certmonger_ca, prev_helper)
 
     def pkinit_enable(self):
         """

@@ -17,12 +17,9 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from __future__ import print_function
-from __future__ import absolute_import
-
 import logging
 import os
-import glob
+import re
 import shlex
 import shutil
 import tempfile
@@ -57,6 +54,155 @@ KDCPROXY_USER = constants.KDCPROXY_USER
 OCSP_DIRECTIVE = 'SSLOCSPEnable'
 
 OCSP_ENABLED = 'ocsp_enabled'
+
+#: template of the httpd configuration of the native CA
+#: (paths.HTTPD_IPA_CA_CONF)
+IPA_CA_HTTPD_TEMPLATE = os.path.join(
+    paths.USR_SHARE_IPA_DIR, 'ng', 'ipa-ca-httpd.conf.template')
+
+#: ipa_ca_httpd_mode(): this server generates the CRL and serves
+#: /ipa/crl/MasterCRL.bin from the publish directory
+IPA_CA_HTTPD_GENERATOR = 'generator'
+#: ipa_ca_httpd_mode(): /ipa/crl/MasterCRL.bin redirects to getCRL
+IPA_CA_HTTPD_REDIRECT = 'redirect'
+
+# an active (not commented) CRL redirect of ipa-ca.conf
+_CRL_REDIRECT_RE = re.compile(
+    r'^[ \t]*RewriteRule[ \t]+\^/ipa/crl/MasterCRL\.bin[ \t]',
+    re.MULTILINE)
+_VERSION_RE = re.compile(r'^[\s#]*VERSION\s+([0-9]+)\s', re.MULTILINE)
+_FQDN_RE = re.compile(r'\A[A-Za-z0-9]([A-Za-z0-9.-]{0,252}[A-Za-z0-9])?\Z')
+
+
+def _template_version(text):
+    """VERSION number of a rendered or template httpd file (0: none)"""
+    match = _VERSION_RE.search(text)
+    return int(match.group(1)) if match else 0
+
+
+def render_ipa_ca_httpd(fqdn, crl_generator):
+    """Return the text of the httpd configuration of the native CA.
+
+    :param fqdn: this server's host name, the target of the CRL redirect
+    :param crl_generator: True on the CRL generation master (serve
+        ``/ipa/crl/MasterCRL.bin`` from the publish directory), False
+        elsewhere (redirect it to this server's ``getCRL`` servlet)
+    :raises ValueError: *fqdn* is not a host name
+    """
+    if not isinstance(fqdn, str) or not _FQDN_RE.match(fqdn):
+        raise ValueError("invalid host name %r" % (fqdn,))
+    sub_dict = dict(
+        FQDN=fqdn,
+        CRL_REDIRECT='#' if crl_generator else '',
+        IPA_CA_WSGI=paths.IPA_CA_WSGI,
+        MOD_SSL_VERIFY_DEPTH=MOD_SSL_VERIFY_DEPTH,
+    )
+    return ipautil.template_file(IPA_CA_HTTPD_TEMPLATE, sub_dict)
+
+
+def _crl_mode(text):
+    if _CRL_REDIRECT_RE.search(text):
+        return IPA_CA_HTTPD_REDIRECT
+    return IPA_CA_HTTPD_GENERATOR
+
+
+def _read_text(filename):
+    """Content of *filename*, or None when it does not exist"""
+    try:
+        with open(filename) as f:
+            return f.read()
+    except FileNotFoundError:
+        return None
+
+
+def _write_httpd_file(filename, text, mode=0o640):
+    """Atomically replace *filename* (root:root, *mode*)"""
+    dirname = os.path.dirname(filename)
+    fd, tmpname = tempfile.mkstemp(
+        dir=dirname, prefix='.{}.'.format(os.path.basename(filename)))
+    try:
+        with os.fdopen(fd, 'w') as f:
+            os.fchmod(f.fileno(), mode)
+            if os.geteuid() == 0:
+                os.fchown(f.fileno(), 0, 0)
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.rename(tmpname, filename)
+    except BaseException:
+        ipautil.remove_file(tmpname)
+        raise
+    tasks.restore_context(filename)
+
+
+def ipa_ca_httpd_mode():
+    """CRL mode of the httpd configuration of the native CA.
+
+    :returns: :data:`IPA_CA_HTTPD_GENERATOR` (no active
+        ``/ipa/crl/MasterCRL.bin`` redirect), :data:`IPA_CA_HTTPD_REDIRECT`
+        or None when ``paths.HTTPD_IPA_CA_CONF`` does not exist
+    """
+    text = _read_text(paths.HTTPD_IPA_CA_CONF)
+    if text is None:
+        return None
+    return _crl_mode(text)
+
+
+def configure_ipa_ca_httpd(fqdn, crl_generator, force=False):
+    """Configure httpd for the native CA (``ipa-ca.conf``).
+
+    Renders ``ipa-ca-httpd.conf.template`` to ``paths.HTTPD_IPA_CA_CONF``
+    (0640 root:root) and deletes the Dogtag AJP proxy configuration
+    ``paths.HTTPD_IPA_PKI_PROXY_CONF``. Without *force* an existing
+    configuration is kept when its VERSION is not older than the
+    template's and its CRL mode matches *crl_generator*; with *force*
+    (``ipa-server-upgrade``) it is rewritten whenever it differs from the
+    rendered template. The caller restarts httpd.
+
+    :param fqdn: this server's host name
+    :param crl_generator: True on the CRL generation master
+    :param force: rewrite a file that differs from the template
+    :returns: True when a file was written or removed
+    """
+    text = render_ipa_ca_httpd(fqdn, crl_generator)
+    wanted = (IPA_CA_HTTPD_GENERATOR if crl_generator
+              else IPA_CA_HTTPD_REDIRECT)
+    changed = False
+
+    current = _read_text(paths.HTTPD_IPA_CA_CONF)
+    if current == text:
+        logger.debug("%s is up to date", paths.HTTPD_IPA_CA_CONF)
+    elif (force or current is None or
+          _template_version(current) < _template_version(text) or
+          _crl_mode(current) != wanted):
+        logger.debug("Writing %s (CRL mode %s)", paths.HTTPD_IPA_CA_CONF,
+                     wanted)
+        _write_httpd_file(paths.HTTPD_IPA_CA_CONF, text)
+        changed = True
+    else:
+        logger.debug("Keeping the modified %s (VERSION %d, CRL mode %s)",
+                     paths.HTTPD_IPA_CA_CONF, _template_version(current),
+                     wanted)
+
+    if os.path.lexists(paths.HTTPD_IPA_PKI_PROXY_CONF):
+        logger.debug("Removing %s", paths.HTTPD_IPA_PKI_PROXY_CONF)
+        os.unlink(paths.HTTPD_IPA_PKI_PROXY_CONF)
+        changed = True
+    return changed
+
+
+def unconfigure_ipa_ca_httpd():
+    """Remove the httpd configuration of the CA (native and Dogtag).
+
+    :returns: True when a file was removed
+    """
+    removed = False
+    for filename in (paths.HTTPD_IPA_CA_CONF,
+                     paths.HTTPD_IPA_PKI_PROXY_CONF):
+        if os.path.lexists(filename):
+            ipautil.remove_file(filename)
+            removed = True
+    return removed
 
 
 class WebGuiInstance(service.SimpleServiceInstance):
@@ -507,23 +653,19 @@ class HTTPInstance(service.Service):
             paths.HTTPD_PASSWD_FILE_FMT.format(host=api.env.host),
             paths.HTTPD_IPA_REWRITE_CONF,
             paths.HTTPD_IPA_CONF,
-            paths.HTTPD_IPA_PKI_PROXY_CONF,
             paths.HTTPD_IPA_KDCPROXY_CONF_SYMLINK,
             paths.HTTPD_IPA_KDCPROXY_CONF,
             paths.GSSPROXY_CONF,
             paths.GSSAPI_SESSION_KEY,
-            paths.HTTPD_PASSWORD_CONF,
             paths.SYSTEMD_SYSTEM_HTTPD_IPA_CONF,
         ]
-        # NSS DB backups
-        remove_files.extend(
-            glob.glob(os.path.join(paths.HTTPD_ALIAS_DIR, '*.ipasave'))
-        )
         if paths.HTTPD_IPA_WSGI_MODULES_CONF is not None:
             remove_files.append(paths.HTTPD_IPA_WSGI_MODULES_CONF)
 
         for filename in remove_files:
             ipautil.remove_file(filename)
+        # the CA configuration (ipa-ca.conf, a leftover ipa-pki-proxy.conf)
+        unconfigure_ipa_ca_httpd()
 
         for d in (
             paths.SYSTEMD_SYSTEM_HTTPD_D_DIR,
