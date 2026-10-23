@@ -1,0 +1,4 @@
+id=dogtag-ipa-ca-renew-agent
+ca_is_default=0
+ca_type=EXTERNAL
+ca_external_helper=/usr/libexec/certmonger/dogtag-ipa-ca-renew-agent-submit

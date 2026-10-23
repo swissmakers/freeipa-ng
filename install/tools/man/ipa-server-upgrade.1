@@ -2,7 +2,7 @@
 .\" Copyright (C) 2015  FreeIPA Contributors see COPYING for license
 .\"
 
-.TH "ipa-server-upgrade" "1" "April 02 2015" "IPA" "IPA Manual Pages"
+.TH "ipa-server-upgrade" "1" "October 23 2026" "IPA" "IPA Manual Pages"
 .SH "NAME"
 ipa\-server\-upgrade \- upgrade IPA server
 .SH "SYNOPSIS"
@@ -19,7 +19,32 @@ ipa\-server\-upgrade will:
 
     * update LDAP schema
     * process all files with the extension .update in /usr/share/ipa/updates (including update plugins).
+    * convert a local Dogtag CA to the native CA (see below)
     * upgrade local configurations of IPA services
+
+.SS "Conversion of a Dogtag CA"
+On a server that was installed with FreeIPA 4.x and still runs a Dogtag
+CA (\fI/etc/pki/pki\-tomcat\fR), ipa\-server\-upgrade converts the CA in
+place to the native CA (\fBipa\-ca.service\fR) as its first CA step. The
+conversion keeps the Dogtag NSS database as the key token (a copy in
+\fI/var/lib/ipa/ca/alias\fR), translates the CS.cfg settings to
+\fI/etc/ipa/ca/ipa\-ca.conf\fR, rewrites the sysrestore, httpd and
+certmonger configuration, and stops, disables and masks
+\fBpki\-tomcatd@pki\-tomcat.service\fR. The Dogtag files and the replicated
+\fBo=ipaca\fR database are not modified. A backup of everything the
+conversion replaces is written to
+\fI/var/lib/ipa/ng\-migration/<UTC timestamp>/\fR.
+
+The conversion first runs a preflight check. Blocking findings (for
+example a missing system key, an inconsistent CRL generation
+configuration, or Dogtag dates stored in another time zone than the host
+zone) stop ipa\-server\-upgrade before anything is changed. When a later
+step fails, the conversion is rolled back from the backup and
+ipa\-server\-upgrade fails with the reason. Every finding has a code
+\fBNGMIG\-\fInnn\fR explained in the freeipa\-ng migration guide.
+
+After a successful conversion the Dogtag packages can be removed with
+\fBdnf remove 'idm\-pki\-*' python3\-idm\-pki\fR.
 
 .SH "OPTIONS"
 .TP
@@ -28,6 +53,19 @@ Skip version check. WARNING: this option may break your system
 .TP
 \fB\-\-force\fR
 Force upgrade (alias for --skip-version-check)
+.TP
+\fB\-\-check\-dogtag\-conversion\fR
+Print the plan of the conversion of the local Dogtag CA (preflight
+findings, backup, configuration values, certmonger requests) and exit
+without changing anything. The exit status is 1 when a blocking finding
+prevents the conversion.
+.TP
+\fB\-\-dogtag\-timezone\fR=\fIZONE\fR
+IANA time zone (for example \fBEurope/Zurich\fR or \fBUTC\fR) in which
+the Dogtag servers of the topology stored their certificate dates. By
+default the zone is detected from the stored dates and must equal the
+host zone. The environment variable \fBIPA_NG_DOGTAG_TIMEZONE\fR has the
+same effect; the option wins.
 .TP
 \fB\-\-version\fR
 Show IPA version
@@ -44,6 +82,17 @@ Output only errors
 \fB-\-log-file=FILE\fR
 Log to given file
 .TP
+
+.SH "ENVIRONMENT"
+.TP
+\fBIPA_NG_DOGTAG_TIMEZONE\fR
+Dogtag time zone for the conversion, see \fB\-\-dogtag\-timezone\fR.
+
+.SH "FILES"
+.TP
+\fI/var/lib/ipa/ng\-migration/<timestamp>/\fR
+Backup, plan (\fIplan.txt\fR), report (\fIreport.txt\fR) and state
+(\fIconversion.json\fR) of a Dogtag CA conversion.
 
 .SH "EXIT STATUS"
 0 if the command was successful

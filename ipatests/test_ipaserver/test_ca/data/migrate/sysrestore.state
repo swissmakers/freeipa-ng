@@ -1,0 +1,60 @@
+[dirsrv]
+serverid = IPA-TEST
+enabled = True
+
+[krb5kdc]
+running = False
+enabled = False
+
+[kadmin]
+running = False
+enabled = False
+
+[ipa-custodia]
+running = False
+enabled = False
+
+[pki_hsm]
+enabled = False
+token_name = internal
+
+[pki-tomcatd]
+installed = True
+
+[ipa-otpd]
+running = False
+enabled = False
+
+[httpd]
+running = False
+certmonger_ipa_helper = /usr/libexec/certmonger/ipa-submit
+enabled = False
+
+[oddjobd]
+running = False
+enabled = False
+
+[dns_over_tls]
+enabled = False
+external_crt = False
+
+[unbound]
+running = False
+enabled = False
+
+[dnsconfd]
+running = False
+enabled = False
+
+[named]
+dns_zone_0 = 150.89.10.in-addr.arpa.
+dns_record_0_0 = NS @ dogtag1.ipa.test.
+dns_zone_1 = ipa.test.
+dns_record_1_0 = NS @ dogtag1.ipa.test.
+
+[ipa-dnskeysyncd]
+configured = True
+
+[installation]
+complete = True
+

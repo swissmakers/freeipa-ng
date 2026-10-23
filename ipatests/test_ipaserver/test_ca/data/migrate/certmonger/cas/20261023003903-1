@@ -1,0 +1,6 @@
+id=IPA
+ca_aka=IPA (certmonger 0.79.21)
+ca_is_default=0
+ca_type=EXTERNAL
+ca_external_helper=/usr/libexec/certmonger/ipa-server-guard /usr/libexec/certmonger/ipa-submit
+ca_required_enroll_attributes=template-principal,template-subject

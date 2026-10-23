@@ -1,3 +1,8 @@
+# Dogtag peer: the native CA never evaluates cn=aclResources; the ACLs stay
+# because 4.x Dogtag servers in a mixed topology read them from the
+# replicated o=ipaca (doc/ng/migration.md). Remove when no Dogtag server can
+# exist any more.
+#
 # PKI/Dogtag does not automatically upgrade it's database. When Dogtag 10
 # based replica is being installed from a Dogtag 9 based replica,
 # the database will miss ACLs added in Dogtag 10 resulting in limited
