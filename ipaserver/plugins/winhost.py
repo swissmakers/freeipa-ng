@@ -316,7 +316,12 @@ class winhost(host):
         },
         'System: Update Windows Host Address Records': {
             'non_object': True,
-            'ipapermlocation': DN(api.env.container_dns, api.env.basedn),
+            # on the suffix with a target below cn=dns, like the DNS
+            # plugin's permissions: cn=dns exists only once DNS is
+            # configured, after the LDAP updates of ipa-server-install
+            'ipapermlocation': api.env.basedn,
+            'ipapermtarget': DN(('idnsname', '*'), api.env.container_dns,
+                                api.env.basedn),
             'ipapermtargetfilter': {'(objectclass=idnsrecord)'},
             'ipapermright': {'read', 'search', 'compare', 'write', 'add'},
             'ipapermdefaultattr': {'arecord', 'aaaarecord', 'idnsname',
