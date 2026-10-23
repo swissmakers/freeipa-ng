@@ -2,7 +2,6 @@ import React from "react";
 // PatternFly
 import { PageSection } from "@patternfly/react-core";
 import {
-  EdgeStyle,
   NodeShape,
   NodeModel,
   EdgeModel,
@@ -18,6 +17,8 @@ import DataSpinner from "src/components/layouts/DataSpinner";
 import TopologyVisualization from "src/components/TopologyVisualization/TopologyVisualization";
 // Hooks
 import { useTopologyGraph } from "src/hooks/useTopologyGraph";
+// Utils
+import { topologySegmentsToEdges } from "src/utils/topologyUtils";
 import useUpdateRoute from "src/hooks/useUpdateRoute";
 
 // Constants
@@ -49,15 +50,7 @@ const TopologyGraph = () => {
 
   // Transform topology segments to edge models
   const edges: EdgeModel[] = React.useMemo(
-    () =>
-      topologySegments.map((segment) => ({
-        id: `edge-${segment.iparepltoposegmentleftnode}-${segment.iparepltoposegmentrightnode}`,
-        type: "edge",
-        source: `node-${segment.iparepltoposegmentleftnode}`,
-        target: `node-${segment.iparepltoposegmentrightnode}`,
-        edgeStyle: EdgeStyle.default,
-        data: { suffixType: segment.suffixType },
-      })),
+    () => topologySegmentsToEdges(topologySegments),
     [topologySegments]
   );
 

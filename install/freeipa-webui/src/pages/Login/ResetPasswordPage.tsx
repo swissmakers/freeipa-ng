@@ -24,15 +24,25 @@ import { useAppDispatch } from "src/store/hooks";
 import { addAlert } from "src/store/Global/alerts-slice";
 // Components
 import PasswordInput from "src/components/layouts/PasswordInput";
-import { useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
+
+interface ResetPasswordLocationState {
+  username?: string;
+  msg?: string;
+}
 
 const ResetPasswordPage = () => {
   const dispatch = useAppDispatch();
 
-  // Get user Id
+  // Get user Id: from the login page (navigation state), from the URL
+  // (/reset-password/:uid, e.g. a bookmark) or typed in by the user
   const location = useLocation();
-  const uid = location.state.username as string;
-  const msg = location.state.msg as string;
+  const params = useParams();
+  const state = (location.state ?? {}) as ResetPasswordLocationState;
+  const initialUid = state.username ?? params.uid ?? "";
+  const [uid, setUid] = React.useState<string>(initialUid);
+  const uidIsEditable = initialUid === "";
+  const msg = state.msg;
 
   // Show error message from login page when the page is loaded the first time
   React.useEffect(() => {
@@ -70,7 +80,7 @@ const ResetPasswordPage = () => {
   // Reset button should be disabled if some conditions are met
   const evaluateResetButtonDisabled = () => {
     if (
-      uid === undefined ||
+      uid === "" ||
       currentPassword === "" ||
       newPassword === "" ||
       verifyPassword === "" ||
@@ -166,7 +176,9 @@ const ResetPasswordPage = () => {
           name="username"
           type="text"
           value={uid}
-          readOnlyVariant="plain"
+          onChange={(_event, value) => setUid(value)}
+          readOnlyVariant={uidIsEditable ? undefined : "plain"}
+          isRequired
         />
       </FormGroup>
       <FormGroup label="Current password" fieldId="current-password">
