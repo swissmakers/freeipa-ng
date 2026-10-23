@@ -19,8 +19,6 @@
 
 import os
 
-import six
-
 from ipalib import _, api, IntEnum
 from ipalib.errors import NotFound, SkipPluginModule
 from ipalib.frontend import Command, Method, Object
@@ -33,9 +31,6 @@ try:
 except ImportError:
     # python-yubico depends on pyusb
     raise SkipPluginModule(reason=_("python-yubico is not installed."))
-
-if six.PY3:
-    unicode = str
 
 __doc__ = _("""
 YubiKey Tokens
@@ -173,8 +168,8 @@ class otptoken_add_yubikey(Command):
                                                 *args,
                                                 type=u'hotp',
                                                 ipatokenvendor=u'YubiCo',
-                                                ipatokenmodel=unicode(yk.model),
-                                                ipatokenserial=unicode(yk.serial()),
+                                                ipatokenmodel=str(yk.model),
+                                                ipatokenserial=str(yk.serial()),
                                                 ipatokenotpalgorithm=u'sha1',
                                                 ipatokenhotpcounter=0,
                                                 ipatokenotpkey=key,

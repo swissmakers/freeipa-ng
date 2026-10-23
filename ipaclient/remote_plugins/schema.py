@@ -14,8 +14,6 @@ import zipfile
 
 from cryptography import x509 as crypto_x509
 
-import six
-
 from ipaclient.frontend import ClientCommand, ClientMethod
 from ipalib import errors, parameters, plugable
 from ipalib.errors import SchemaUpToDate
@@ -31,13 +29,10 @@ logger = logging.getLogger(__name__)
 
 FORMAT = '1'
 
-if six.PY3:
-    unicode = str
-
 _TYPES = {
     'DN': DN,
     'DNSName': DNSName,
-    'Principal': unicode,
+    'Principal': str,
     'NoneType': type(None),
     'Sequence': Sequence,
     'bool': bool,
@@ -45,7 +40,7 @@ _TYPES = {
     'int': int,
     'list': list,
     'tuple': tuple,
-    'unicode': unicode,
+    'unicode': str,
     'Certificate': crypto_x509.Certificate,
 }
 
@@ -126,8 +121,8 @@ class _SchemaPlugin:
         def get_default(*args):
             kw = dict(zip(keys, args))
             result = api.Command.command_defaults(
-                unicode(cmd_name),
-                params=[unicode(name)],
+                str(cmd_name),
+                params=[str(name)],
                 kw=kw,
             )['result']
             return result.get(name)
@@ -587,7 +582,7 @@ def get_package(server_info, client):
             plugin = module.register()(plugin)  # pylint: disable=no-member
     sys.modules[module_name] = module
 
-    for full_name, topic in six.iteritems(schema['topics']):
+    for full_name, topic in schema['topics'].items():
         name = str(topic['name'])
         module_name = '.'.join((package_name, name))
         try:

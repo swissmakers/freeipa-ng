@@ -20,8 +20,6 @@
 #
 # Configure the automount client for ldap.
 
-from __future__ import print_function
-
 import logging
 import sys
 import os
@@ -32,7 +30,7 @@ import gssapi
 
 import SSSDConfig
 
-from six.moves.urllib.parse import urlsplit
+from urllib.parse import urlsplit
 
 from ipapython import ipachangeconf
 from ipaclient import discovery

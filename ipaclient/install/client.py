@@ -8,11 +8,6 @@ IPA client install module
 Provides methods for installation, uninstallation of IPA client
 """
 
-from __future__ import (
-    print_function,
-    absolute_import,
-)
-
 import logging
 
 import dns

@@ -17,7 +17,6 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-from __future__ import print_function
 import sys
 
 from ipaclient.frontend import MethodOverride
@@ -32,13 +31,9 @@ from ipapython.version import API_VERSION
 import locale
 import qrcode
 
-import six
 from io import StringIO
 import urllib.parse
 import urllib.request
-
-if six.PY3:
-    unicode = str
 
 register = Registry()
 

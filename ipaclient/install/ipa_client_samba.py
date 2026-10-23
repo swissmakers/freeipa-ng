@@ -3,8 +3,6 @@
 #
 # Configure the Samba suite to operate as domain member in IPA domain
 
-from __future__ import print_function
-
 import logging
 import os
 import gssapi
