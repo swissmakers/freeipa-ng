@@ -16,14 +16,20 @@ external CA signed it, :func:`import_ca_certificate`), :func:`install_schema`,
 :func:`import_profiles`, :func:`issue_system_certificates`,
 :func:`issue_ra_agent_certificate`, :func:`create_agent`,
 :func:`setup_acme`, :func:`register_security_domain`,
-:func:`install_service_acis`, :func:`configure_ldapi_autobind`,
-:func:`mark_ng_server`, :func:`setup_crl_publish_dir`, :func:`write_config`.
+:func:`install_service_acis`, :func:`add_ca_server_principal`,
+:func:`configure_ldapi_autobind`, :func:`mark_ng_server`,
+:func:`setup_crl_publish_dir`, :func:`write_config`.
 
 Replicas receive the shared system keys through Custodia
 (:func:`install_replica_keys`) instead of generating them, and must not
 create ``o=ipaca`` entries before the replication of ``o=ipaca`` has been
 initialised (replication conflicts); :func:`detect_dogtag_timezone`
-derives ``[global] dogtag_timezone`` from the stored dates (R-T1).
+derives ``[global] dogtag_timezone`` from the stored dates (R-T1). Every
+CA server, replicas included, adds its own ``ipa-ca/<fqdn>`` principal
+with :func:`add_ca_server_principal` once the principal entry exists (on a
+replica before :func:`install_replica_keys`: its Custodia client reads
+``cn=custodia`` as that principal); ``server-del`` removes it again
+(:func:`remove_ca_server_principal`).
 
 LDAP functions take either an
 :class:`ipaserver.ca.storage.connection.LDAPConnectionPool` or an
@@ -88,7 +94,9 @@ __all__ = [
     'import_profiles', 'issue_system_certificates',
     'issue_ra_agent_certificate', 'create_host_authority',
     'register_security_domain', 'setup_acme', 'configure_ldapi_autobind',
-    'service_acis', 'install_service_acis', 'detect_dogtag_timezone',
+    'service_acis', 'install_service_acis', 'CA_SERVERS_GROUP',
+    'CA_SERVERS_GROUP_CLASSES', 'add_ca_server_principal',
+    'remove_ca_server_principal', 'detect_dogtag_timezone',
     'mark_ng_server', 'write_config', 'setup_crl_publish_dir',
     'system_trust_flags', 'set_system_trust', 'bump_token_generation',
     'shared_nicknames', 'update_people_certificates',
@@ -183,6 +191,16 @@ RA_AGENT_GROUPS = (
 #: ``uid=ipakra`` (``krainstance.__create_kra_agent``, oracle)
 KRA_AGENT_FULL_NAME = 'IPA KRA User'
 
+#: group of the ``ipa-ca/<fqdn>`` principals of the CA servers, relative
+#: to the suffix (design 8.14): the service ACIs grant their rights to its
+#: members only. Its members are changed by the installer and
+#: ``server-del`` (Directory Manager, LDAPI root or an admin); the delegated
+#: system account permissions cover ``simpleSecurityObject`` entries only.
+CA_SERVERS_GROUP = DN(('cn', 'ipa-ca servers'), ('cn', 'sysaccounts'),
+                      ('cn', 'etc'))
+#: objectClasses of :data:`CA_SERVERS_GROUP` (like ``cn=adtrust agents``)
+CA_SERVERS_GROUP_CLASSES = ('top', 'groupOfNames', 'nestedGroup')
+
 #: Dogtag anonymous read ACI on ``ou=people`` (``create.ldif``)
 ANONYMOUS_READ_ACI = (
     '(targetattr!="userPassword")(version 3.0; acl "Enable anonymous '
@@ -223,6 +241,12 @@ TZ_SCAN_LIMIT = 100000
 TASK_TIMEOUT = 600
 _PROFILE_FILE_RE = re.compile(r'^([a-zA-Z]\w*)\.cfg$', re.ASCII)
 _LOCALTIME = '/etc/localtime'
+_REALM_RE = re.compile(r'^[A-Z0-9.-]{1,255}$', re.ASCII)
+_FQDN_RE = re.compile(
+    r'^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+'
+    r'[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$', re.ASCII | re.IGNORECASE)
+#: the name of an ACI (``acl "<name>"``)
+_ACL_NAME_RE = re.compile(r'\bacl\s+"([^"]*)"')
 
 
 # ---------------------------------------------------------------------------
@@ -1762,10 +1786,33 @@ def configure_ldapi_autobind(conn, uid, gid, principal_dn,
     return dn
 
 
+def _check_realm(realm):
+    if not isinstance(realm, str) or not _REALM_RE.fullmatch(realm):
+        raise errors.CAValueError("invalid realm %r" % (realm,))
+
+
+def _check_fqdn(fqdn):
+    if not isinstance(fqdn, str) or not _FQDN_RE.fullmatch(fqdn):
+        raise errors.CAValueError("invalid host name %r" % (fqdn,))
+
+
 def _principal_userdn(basedn, realm):
     return 'ldap:///krbprincipalname=%s/*@%s,%s' % (
         constants.IPA_CA_SERVICE_NAME, realm,
         DN(constants.SERVICES_CONTAINER, basedn))
+
+
+def _bind_rule(basedn, realm):
+    """Bind rule of the service ACIs: an ``ipa-ca/*`` service principal
+    that is a member of :data:`CA_SERVERS_GROUP`.
+
+    The group limits the rights to the CA servers. The ``ipa-ca/*``
+    wildcard alone would match a principal of that name on any host, and
+    a Service Administrator can create one. The wildcard stays as a second
+    condition, so another kind of entry added to the group gets nothing.
+    """
+    return 'groupdn = "ldap:///%s" and userdn = "%s"' % (
+        DN(CA_SERVERS_GROUP, basedn), _principal_userdn(basedn, realm))
 
 
 def service_acis(basedn, realm):
@@ -1776,64 +1823,167 @@ def service_acis(basedn, realm):
     the search right on filter attributes).
     """
     basedn = DN(basedn)
-    if not isinstance(realm, str) or not re.fullmatch(r'[A-Z0-9.-]{1,255}',
-                                                      realm):
-        raise errors.CAValueError("invalid realm %r" % (realm,))
-    who = _principal_userdn(basedn, realm)
+    _check_realm(realm)
+    who = _bind_rule(basedn, realm)
     custodia_target = 'ldap:///cn=*,%s' % DN(constants.CUSTODIA_CONTAINER,
                                              basedn)
     return [
         (constants.IPACA_SUFFIX,
          '(targetattr = "*")(version 3.0; acl "ipa-ca service access"; '
-         'allow (all) userdn = "%s";)' % who),
+         'allow (all) %s;)' % who),
         (DN(constants.MASTERS_CONTAINER, basedn),
          '(targetfilter = "(|(cn=CA)(cn=KRA))")'
          '(targetattr = "cn || objectClass || ipaConfigString")'
          '(version 3.0; acl "ipa-ca service can read CA and KRA roles"; '
-         'allow (read, search, compare) userdn = "%s";)' % who),
+         'allow (read, search, compare) %s;)' % who),
         (DN(constants.CAS_CONTAINER, basedn),
          '(targetattr = "cn || objectClass || ipaCaId || ipaCaSubjectDN || '
          'ipaCaIssuerDN || ipaCaRandomSerialNumberVersion || '
          'ipaCaHSMConfiguration || description")'
          '(version 3.0; acl "ipa-ca service can read IPA CAs"; '
-         'allow (read, search, compare) userdn = "%s";)' % who),
+         'allow (read, search, compare) %s;)' % who),
         (DN(constants.IPA_CONFIG_DN, basedn),
          '(targetattr = "objectClass || ipaCertificateSubjectBase")'
          '(version 3.0; acl "ipa-ca service can read the certificate '
-         'subject base"; allow (read, search, compare) userdn = "%s";)'
-         % who),
+         'subject base"; allow (read, search, compare) %s;)' % who),
         (DN(constants.CA_RENEWAL_CONTAINER, basedn),
          '(targetattr = "cn || objectClass || userCertificate || '
          'cACertificate")(version 3.0; acl "ipa-ca service can read '
-         'renewed certificates"; allow (read, search, compare) '
-         'userdn = "%s";)' % who),
+         'renewed certificates"; allow (read, search, compare) %s;)'
+         % who),
         (DN(constants.CUSTODIA_CONTAINER, basedn),
          '(target = "%s")(targetattr = "ipaPublicKey || ipaKeyUsage || '
          'memberPrincipal")(version 3.0; acl "ipa-ca service principals '
-         'can search Custodia keys"; allow (read, search, compare) '
-         'userdn = "%s";)' % (custodia_target, who)),
+         'can search Custodia keys"; allow (read, search, compare) %s;)'
+         % (custodia_target, who)),
     ]
+
+
+def _acl_name(aci):
+    match = _ACL_NAME_RE.search(aci)
+    return match.group(1) if match else None
+
+
+def _ca_servers_group(directory, basedn):
+    """Create :data:`CA_SERVERS_GROUP` (empty) when missing; returns its
+    DN.
+
+    :raises StorageError: when the entry exists but is not such a group
+        (for example a system account entry created in its place)
+    """
+    dn = DN(CA_SERVERS_GROUP, basedn)
+    if _ensure_entry(directory, dn, {
+            'objectClass': list(CA_SERVERS_GROUP_CLASSES),
+            'cn': [CA_SERVERS_GROUP[0].value]}):
+        return dn
+    current = directory.get(dn, ['objectClass', 'userPassword'])
+    if current is None:
+        raise errors.EntryNotFound("%s vanished" % dn)
+    classes = {c.lower() for c in _text(current.get('objectclass'))}
+    if 'groupofnames' not in classes or \
+            'simplesecurityobject' in classes or 'userpassword' in current:
+        raise errors.StorageError(
+            "%s is not the group of the CA servers (objectClass %s); "
+            "remove it and run the installation again"
+            % (dn, ', '.join(sorted(classes))))
+    return dn
 
 
 def install_service_acis(conn, basedn, realm):
     """Install exactly the ACI table of design 8.14.
 
-    ``ipa-ca/*`` principals get ``all`` in ``o=ipaca`` (the right of
-    ``uid=pkidbuser``) and attribute-limited read/search/compare on the
-    listed main-suffix entries; nothing writable outside ``o=ipaca``.
+    The ACIs give ``ipa-ca/*`` principals that are members of
+    :data:`CA_SERVERS_GROUP` (:func:`add_ca_server_principal`) ``all``
+    in ``o=ipaca``, the right of ``uid=pkidbuser``, and attribute-limited
+    read/search/compare on the listed main-suffix entries. Nothing outside
+    ``o=ipaca`` is writable. The group is created, empty, before the ACIs.
+    An ACI with the same name and another value on the same target is
+    removed first. Earlier ng builds installed such an ACI for every
+    ``ipa-ca/*`` principal, without the group.
 
     :returns: number of ACIs added (present ones are kept)
     """
+    basedn = DN(basedn)
+    acis = service_acis(basedn, realm)
     directory = _Directory(conn)
+    _ca_servers_group(directory, basedn)
     added = 0
-    for dn, aci in service_acis(basedn, realm):
+    for dn, aci in acis:
         current = directory.get(dn, ['aci'])
         if current is None:
             raise errors.EntryNotFound("ACI target %s does not exist" % dn)
-        if aci in _text(current.get('aci')):
-            continue
-        added += directory.add_values(dn, 'aci', [aci])
+        name = _acl_name(aci)
+        present = False
+        for raw in current.get('aci', ()):
+            value = raw.decode('utf-8', 'replace')
+            if value == aci:
+                present = True
+            elif _acl_name(value) == name:
+                directory.modify(dn, [(ldap.MOD_DELETE, 'aci', [raw])],
+                                 ignore=(ldap.NO_SUCH_ATTRIBUTE,))
+                logger.info("removed the earlier ACI %r of %s", name, dn)
+        if not present:
+            added += directory.add_values(dn, 'aci', [aci])
     return added
+
+
+def _ca_server_principal_dn(basedn, realm, fqdn):
+    _check_realm(realm)
+    _check_fqdn(fqdn)
+    return constants.service_principal_dn(fqdn.lower(), realm, DN(basedn))
+
+
+def add_ca_server_principal(conn, basedn, realm, fqdn):
+    """Make ``ipa-ca/<fqdn>@<realm>`` a member of :data:`CA_SERVERS_GROUP`,
+    which gives it the rights of :func:`service_acis`.
+
+    Only for an IPA server (``cn=<fqdn>,cn=masters`` must exist) whose
+    principal entry exists. The group is created when missing. Run it on
+    every server that hosts the CA, on a replica before
+    :func:`install_replica_keys`. Privileged connection only.
+
+    :returns: True when the membership was added, False when it existed
+    :raises EntryNotFound: no master entry or no principal entry
+    """
+    basedn = DN(basedn)
+    principal_dn = _ca_server_principal_dn(basedn, realm, fqdn)
+    directory = _Directory(conn)
+    master_dn = DN(('cn', fqdn.lower()), constants.MASTERS_CONTAINER, basedn)
+    if not directory.exists(master_dn):
+        raise errors.EntryNotFound("%s is not an IPA server (no %s)"
+                                   % (fqdn, master_dn))
+    if not directory.exists(principal_dn):
+        raise errors.EntryNotFound("principal entry %s does not exist"
+                                   % principal_dn)
+    group_dn = _ca_servers_group(directory, basedn)
+    added = directory.modify(
+        group_dn, [(ldap.MOD_ADD, 'member', [principal_dn])],
+        ignore=(ldap.TYPE_OR_VALUE_EXISTS,))
+    if added:
+        logger.info("added %s to %s", principal_dn, group_dn)
+    return added
+
+
+def remove_ca_server_principal(conn, basedn, realm, fqdn):
+    """Remove ``ipa-ca/<fqdn>@<realm>`` from :data:`CA_SERVERS_GROUP`
+    (``server-del``; the referential integrity plugin also drops the
+    value when the principal entry is deleted).
+
+    :returns: True when a membership was removed
+    """
+    basedn = DN(basedn)
+    principal_dn = _ca_server_principal_dn(basedn, realm, fqdn)
+    directory = _Directory(conn)
+    group_dn = DN(CA_SERVERS_GROUP, basedn)
+    try:
+        removed = directory.modify(
+            group_dn, [(ldap.MOD_DELETE, 'member', [principal_dn])],
+            ignore=(ldap.NO_SUCH_ATTRIBUTE,))
+    except errors.EntryNotFound:
+        return False
+    if removed:
+        logger.info("removed %s from %s", principal_dn, group_dn)
+    return removed
 
 
 def mark_ng_server(conn, basedn, fqdn, services=(constants.SERVICE_CA,)):

@@ -99,7 +99,9 @@ encodings in `o=ipaca`), but has none of Dogtag's local shape.
 - LDAP: LDAPI SASL/EXTERNAL autobind (doc/designs/ldapi-autobind-services.md
   DN rewriter) maps the local `ipaca` uid/gid to the per-host service
   principal `krbprincipalname=ipa-ca/<fqdn>@REALM,cn=services,cn=accounts,$SUFFIX`.
-  ACIs grant `ipa-ca/*` principals the rights Dogtag's
+  ACIs grant the `ipa-ca/<fqdn>` principals of the CA servers (members of
+  `cn=ipa-ca servers,cn=sysaccounts,cn=etc,$SUFFIX`, maintained by the
+  installer and `server-del`) the rights Dogtag's
   `uid=pkidbuser,ou=people,o=ipaca` has in `o=ipaca` (plus read of
   `cn=masters`, `cn=ca_renewal`, `cn=cas,cn=ca`). No passwords on disk;
   only the local 389-ds is used. The `ipa-ca/<fqdn>` principal is

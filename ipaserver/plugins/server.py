@@ -599,6 +599,22 @@ class server_del(LDAPDelete):
                                                  .decode('utf-8')),
                                       dn=dn, err=e)))
 
+        # remove the identity of the native CA from the group that holds
+        # its LDAP rights (doc/ng/ca-design.md section 8.14); deleting the
+        # principal entry later drops it as well (referential integrity)
+        try:
+            from ipaserver.ca import install as ca_install
+            ca_install.remove_ca_server_principal(
+                conn, env.basedn, env.realm, master)
+        except Exception as e:
+            self.add_message(
+                messages.ServerRemovalWarning(
+                    message=_("Failed to remove %(principal)s from the CA "
+                              "servers group: %(err)s") % dict(
+                                  principal="ipa-ca/{}@{}".format(
+                                      master, env.realm),
+                                  err=e)))
+
         try:
             etc_basedn = DN(('cn', 'etc'), env.basedn)
             filter = '(dnaHostname=%s)' % master
