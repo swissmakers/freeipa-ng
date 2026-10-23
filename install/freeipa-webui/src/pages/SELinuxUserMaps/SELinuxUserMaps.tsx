@@ -31,7 +31,6 @@ import {
   ipaPrimaryKey,
 } from "src/utils/selectedPerPage";
 // React router
-import { useNavigate } from "react-router";
 // Components
 import ToolbarLayout, {
   ToolbarItem,
@@ -50,8 +49,6 @@ import DeleteSelinuxUserMapsModal from "src/components/modals/SelinuxUserMapModa
 import EnableDisableSelinuxUserMapsModal from "src/components/modals/SelinuxUserMapModals/EnableDisableSelinuxUserMapsModal";
 
 const SELinuxUserMaps = () => {
-  const navigate = useNavigate();
-
   // Contextual help panel
 
   const dispatch = useAppDispatch();
@@ -75,7 +72,7 @@ const SELinuxUserMaps = () => {
   const mapsResponse = useGetSelinuxUserMapsFullDataQuery({
     searchValue,
     apiVersion,
-    sizelimit: 100,
+    sizelimit: 0, // all entries (paginated client side)
     startIdx: firstIdx,
     stopIdx: lastIdx,
   });
@@ -93,10 +90,19 @@ const SELinuxUserMaps = () => {
       mapsResponse.isError &&
       mapsResponse.error !== undefined
     ) {
-      navigate("/login");
-      window.location.reload();
+      // Expired sessions are handled by the central baseQuery (login
+      // dialog + retry); anything else is shown as an error.
+      if (
+        globalErrors.get("error-loading-data")?.error !== mapsResponse.error
+      ) {
+        globalErrors.addError(
+          mapsResponse.error,
+          "Error when loading data",
+          "error-loading-data"
+        );
+      }
     }
-  }, [mapsResponse, navigate, globalErrors]);
+  }, [mapsResponse, globalErrors]);
 
   const selinuxUserMaps = React.useMemo(() => {
     if (mapsResponse.isSuccess && mapsResponse.data && data !== undefined) {

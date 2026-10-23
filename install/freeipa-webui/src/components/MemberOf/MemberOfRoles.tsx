@@ -33,6 +33,7 @@ import {
 // Utils
 import { API_VERSION_BACKUP, paginate } from "src/utils/utils";
 import { apiToRole } from "src/utils/rolesUtils";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface MemberOfRolesProps {
   entity:
@@ -49,6 +50,8 @@ interface MemberOfRolesProps {
   direction: MembershipDirection;
 }
 const MemberOfRoles = (props: MemberOfRolesProps) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   const membershipDisabled =
@@ -180,9 +183,9 @@ const MemberOfRoles = (props: MemberOfRolesProps) => {
     {
       searchValue: adderSearchValue,
       apiVersion: API_VERSION_BACKUP,
-      sizeLimit: 100,
+      sizeLimit: searchLimit.sizeLimit,
       startIdx: 0,
-      stopIdx: 100,
+      stopIdx: searchLimit.stopIdx,
     },
     { skip: !showAddModal }
   );

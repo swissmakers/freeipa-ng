@@ -32,6 +32,7 @@ import {
 // Utils
 import { API_VERSION_BACKUP, paginate } from "src/utils/utils";
 import { apiToHBACRule } from "src/utils/hbacRulesUtils";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface MemberOfHbacRulesProps {
   entity: Partial<User> | Partial<Host> | Partial<HostGroup>;
@@ -44,6 +45,8 @@ interface MemberOfHbacRulesProps {
 }
 
 const MemberOfHbacRules = (props: MemberOfHbacRulesProps) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   const {
@@ -173,9 +176,9 @@ const MemberOfHbacRules = (props: MemberOfHbacRulesProps) => {
   const hbacRulesQuery = useGettingHbacRulesQuery({
     searchValue: adderSearchValue,
     apiVersion: API_VERSION_BACKUP,
-    sizeLimit: 100,
+    sizeLimit: searchLimit.sizeLimit,
     startIdx: 0,
-    stopIdx: 100,
+    stopIdx: searchLimit.stopIdx,
   });
 
   // Trigger available HBAC rules search

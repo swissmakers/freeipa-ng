@@ -28,6 +28,7 @@ import {
   useRemoveAsMemberNGMutation,
 } from "src/services/rpcNetgroups";
 import { apiToNetgroup } from "src/utils/netgroupsUtils";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface PropsToMembersNetgroups {
   entity: Partial<Netgroup>;
@@ -42,6 +43,8 @@ interface PropsToMembersNetgroups {
 }
 
 const MembersNetgroups = (props: PropsToMembersNetgroups) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   // Get parameters from URL
@@ -152,9 +155,9 @@ const MembersNetgroups = (props: PropsToMembersNetgroups) => {
   const netgroupsQuery = useGettingNetgroupsQuery({
     searchValue: adderSearchValue,
     apiVersion: API_VERSION_BACKUP,
-    sizeLimit: 100,
+    sizeLimit: searchLimit.sizeLimit,
     startIdx: 0,
-    stopIdx: 100,
+    stopIdx: searchLimit.stopIdx,
   });
 
   // Trigger available netgroups search

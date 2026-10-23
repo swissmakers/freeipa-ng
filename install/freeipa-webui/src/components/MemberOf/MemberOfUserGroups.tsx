@@ -27,6 +27,7 @@ import {
 // Utils
 import { API_VERSION_BACKUP, paginate } from "src/utils/utils";
 import { apiToGroup } from "src/utils/groupUtils";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface MemberOfUserGroupsProps {
   entry: Partial<User> | Partial<UserGroup>;
@@ -38,6 +39,8 @@ interface MemberOfUserGroupsProps {
 }
 
 const MemberOfUserGroups = (props: MemberOfUserGroupsProps) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   const {
@@ -158,9 +161,9 @@ const MemberOfUserGroups = (props: MemberOfUserGroupsProps) => {
   const userGroupsQuery = useGettingGroupsQuery({
     searchValue: adderSearchValue,
     apiVersion: API_VERSION_BACKUP,
-    sizeLimit: 100,
+    sizeLimit: searchLimit.sizeLimit,
     startIdx: 0,
-    stopIdx: 100,
+    stopIdx: searchLimit.stopIdx,
   });
 
   // Trigger available User groups search

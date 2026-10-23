@@ -22,6 +22,7 @@ import { addAlert } from "src/store/Global/alerts-slice";
 // Errors
 import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { SerializedError } from "@reduxjs/toolkit";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface PropsToAddModal {
   isOpen: boolean;
@@ -32,6 +33,8 @@ interface PropsToAddModal {
 }
 
 const AddModal = (props: PropsToAddModal) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   // API call
@@ -48,7 +51,7 @@ const AddModal = (props: PropsToAddModal) => {
   const subIdsDataResponse = useSubidFindQuery({
     searchValue: "",
     pkeyOnly: false,
-    sizeLimit: 100, // Established a maximum of 100 elements to retrieve
+    sizeLimit: searchLimit.sizeLimit,
   } as SubidFindPayload);
 
   const { data: subidFindData, isLoading, error } = subIdsDataResponse;

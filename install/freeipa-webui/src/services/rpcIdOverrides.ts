@@ -321,7 +321,6 @@ const extendedApi = api.injectEndpoints({
             {
               version: API_VERSION_BACKUP,
               no_members: true,
-              sizelimit: 100,
             },
           ],
         };

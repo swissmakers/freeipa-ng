@@ -31,6 +31,7 @@ import {
 import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { SerializedError } from "@reduxjs/toolkit";
 import PaginationLayout from "../layouts/PaginationLayout";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface ManagedByUsersProps {
   entity: Partial<OtpToken>;
@@ -41,6 +42,8 @@ interface ManagedByUsersProps {
 }
 
 const ManagedByUsers = (props: ManagedByUsersProps) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   // Get parameters from URL
@@ -104,9 +107,9 @@ const ManagedByUsers = (props: ManagedByUsersProps) => {
   const usersQuery = useGettingActiveUserQuery({
     searchValue: adderSearchValue,
     apiVersion: API_VERSION_BACKUP,
-    sizeLimit: 100,
+    sizeLimit: searchLimit.sizeLimit,
     startIdx: 0,
-    stopIdx: 100,
+    stopIdx: searchLimit.stopIdx,
   });
 
   // Trigger available Users search

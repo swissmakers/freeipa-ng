@@ -29,6 +29,7 @@ import {
 } from "@patternfly/react-icons";
 // RPC client
 import { useGetIDListMutation, GenericPayload } from "src/services/rpc";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 export type DualListTarget =
   | "user"
@@ -127,6 +128,8 @@ const asItems = (options: string[]): Item[] =>
 // Dual list layout for updating an existing table, or for performing actions
 // against entries
 const DualListTableLayoutInner = (props: DualListProps) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const [availableOptions, setAvailableOptions] = useState<Item[]>(() =>
     asItems(props.availableOptions ?? [])
   );
@@ -168,9 +171,9 @@ const DualListTableLayoutInner = (props: DualListProps) => {
     if (props.availableOptions === undefined) {
       retrieveIDs({
         searchValue: props.availableOptions || search,
-        sizeLimit: 200,
+        sizeLimit: searchLimit.sizeLimit,
         startIdx: 0,
-        stopIdx: 200,
+        stopIdx: searchLimit.stopIdx,
         entryType: props.target,
       } as GenericPayload).then((result) => {
         if (result && "data" in result) {

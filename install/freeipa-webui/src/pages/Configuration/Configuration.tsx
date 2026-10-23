@@ -47,8 +47,11 @@ import {
 } from "src/services/rpc";
 import { useSaveConfigMutation } from "src/services/rpcConfig";
 import { useGettingGroupsQuery } from "src/services/rpcUserGroups";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 const Configuration = () => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("configuration");
 
@@ -70,10 +73,10 @@ const Configuration = () => {
   // Get User groups
   const groupDataResponse = useGettingGroupsQuery({
     searchValue: "",
-    sizeLimit: 1000,
+    sizeLimit: searchLimit.sizeLimit,
     apiVersion: apiVersion || API_VERSION_BACKUP,
     startIdx: 0,
-    stopIdx: 1000,
+    stopIdx: searchLimit.stopIdx,
   } as GenericPayload);
 
   const { data: batchResponse } = groupDataResponse;
@@ -107,10 +110,10 @@ const Configuration = () => {
   const submitSearchValue = (value: string) => {
     retrieveGroups({
       searchValue: value,
-      sizeLimit: 1000,
+      sizeLimit: searchLimit.sizeLimit,
       apiVersion: apiVersion || API_VERSION_BACKUP,
       startIdx: 0,
-      stopIdx: 1000,
+      stopIdx: searchLimit.stopIdx,
       entryType: "usergroup",
     } as GenericPayload).then((result) => {
       if ("data" in result) {

@@ -31,6 +31,7 @@ import {
   useRemoveHGMemberManagersMutation,
 } from "src/services/rpcHostGroups";
 import { apiToUser } from "src/utils/userUtils";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface PropsToManagersUsers {
   entity: Partial<User>;
@@ -42,6 +43,8 @@ interface PropsToManagersUsers {
 }
 
 const ManagersUsers = (props: PropsToManagersUsers) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   // Get parameters from URL
@@ -148,9 +151,9 @@ const ManagersUsers = (props: PropsToManagersUsers) => {
   const usersQuery = useGettingActiveUserQuery({
     searchValue: adderSearchValue,
     apiVersion: API_VERSION_BACKUP,
-    sizeLimit: 100,
+    sizeLimit: searchLimit.sizeLimit,
     startIdx: 0,
-    stopIdx: 100,
+    stopIdx: searchLimit.stopIdx,
   });
 
   // Trigger available user search

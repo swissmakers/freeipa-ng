@@ -29,6 +29,7 @@ import {
   useRemoveMembersFromSudoCmdGroupMutation,
 } from "src/services/rpcSudoCmdGroups";
 import { apiToSudoCmd } from "src/utils/sudoCmdsUtils";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface PropsToMembersSudoGroups {
   entity: Partial<SudoCmdGroup>;
@@ -39,6 +40,8 @@ interface PropsToMembersSudoGroups {
 }
 
 const MembersSudoCommands = (props: PropsToMembersSudoGroups) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   // Get parameters from URL
@@ -109,9 +112,9 @@ const MembersSudoCommands = (props: PropsToMembersSudoGroups) => {
   const cmdsQuery = useGettingSudoCmdsQuery({
     searchValue: adderSearchValue,
     apiVersion: API_VERSION_BACKUP,
-    sizeLimit: 100,
+    sizeLimit: searchLimit.sizeLimit,
     startIdx: 0,
-    stopIdx: 100,
+    stopIdx: searchLimit.stopIdx,
   });
 
   // Trigger available services search

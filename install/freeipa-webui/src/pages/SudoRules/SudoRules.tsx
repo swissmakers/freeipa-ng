@@ -131,9 +131,18 @@ const SudoRules = () => {
       rulesDataResponse.isError &&
       rulesDataResponse.error !== undefined
     ) {
-      // This normally happens when the user is not authorized to view the data
-      // So instead of adding an error, refresh page
-      window.location.reload();
+      // Expired sessions are handled by the central baseQuery (login
+      // dialog + retry); anything else is shown as an error.
+      if (
+        globalErrors.get("error-loading-data")?.error !==
+        rulesDataResponse.error
+      ) {
+        globalErrors.addError(
+          rulesDataResponse.error,
+          "Error when loading data",
+          "error-loading-data"
+        );
+      }
     }
   }, [rulesDataResponse]);
 

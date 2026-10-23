@@ -1,0 +1,154 @@
+/**
+ * Process-wide session bookkeeping used by the central baseQuery
+ * (ipaBaseQuery.ts). It lives outside Redux on purpose: it holds promises
+ * and callbacks that must be shared by concurrent requests.
+ *
+ * - API version detected from the server (`ping`), so commands never carry
+ *   a hard-coded version
+ * - server version and principal of the first response; a later change
+ *   (server upgraded, user switched) reloads the application like the
+ *   legacy UI (install/ui/src/freeipa/rpc.js:396-402)
+ * - one shared re-authentication attempt for all requests that hit 401
+ * - logout flag that suppresses re-authentication while logging out
+ */
+
+type ReloadReason = "server-version" | "principal";
+
+interface SessionState {
+  apiVersion?: string;
+  serverVersion?: string;
+  principal?: string;
+  loggingOut: boolean;
+  reloading: boolean;
+}
+
+const initialState = (): SessionState => ({
+  loggingOut: false,
+  reloading: false,
+});
+
+let state: SessionState = initialState();
+
+let reloadHandler: (reason: ReloadReason) => void = () => {
+  window.location.reload();
+};
+
+// ---------------------------------------------------------------------------
+// API version
+// ---------------------------------------------------------------------------
+
+export const getDetectedApiVersion = () => state.apiVersion;
+
+export const setDetectedApiVersion = (version: string | undefined) => {
+  state.apiVersion = version;
+};
+
+/** "IPA server version 4.13.4. API version 2.257" -> "2.257" */
+export const parseApiVersionFromPing = (summary: unknown) => {
+  if (typeof summary !== "string") return undefined;
+  const match = /API version (\d+\.\d+)/.exec(summary);
+  return match ? match[1] : undefined;
+};
+
+// ---------------------------------------------------------------------------
+// Server identity tracking
+// ---------------------------------------------------------------------------
+
+const triggerReload = (reason: ReloadReason) => {
+  if (state.reloading) return;
+  state.reloading = true;
+  reloadHandler(reason);
+};
+
+/**
+ * Record the `version` and `principal` of a JSON-RPC response. Returns true
+ * when a change was detected and the application is being reloaded.
+ */
+export const trackServerIdentity = (response: unknown): boolean => {
+  if (response === null || typeof response !== "object") return false;
+  const { version, principal } = response as {
+    version?: unknown;
+    principal?: unknown;
+  };
+  if (typeof version === "string" && version !== "") {
+    if (state.serverVersion === undefined) {
+      state.serverVersion = version;
+    } else if (state.serverVersion !== version) {
+      triggerReload("server-version");
+      return true;
+    }
+  }
+  if (typeof principal === "string" && principal !== "") {
+    const normalized = principal.toLowerCase();
+    if (state.principal === undefined) {
+      state.principal = normalized;
+    } else if (state.principal !== normalized) {
+      triggerReload("principal");
+      return true;
+    }
+  }
+  return false;
+};
+
+// ---------------------------------------------------------------------------
+// Logout
+// ---------------------------------------------------------------------------
+
+export const beginLogout = () => {
+  state.loggingOut = true;
+};
+
+export const endLogout = () => {
+  state.loggingOut = false;
+};
+
+export const isLoggingOut = () => state.loggingOut;
+
+// ---------------------------------------------------------------------------
+// Interactive re-authentication (login modal)
+// ---------------------------------------------------------------------------
+
+let pendingReauth: {
+  promise: Promise<boolean>;
+  resolve: (ok: boolean) => void;
+} | null = null;
+
+/**
+ * Promise that resolves when the user finished the re-authentication modal
+ * (true = logged in again, false = cancelled). Concurrent callers share it.
+ */
+export const waitForInteractiveReauth = (): Promise<boolean> => {
+  if (!pendingReauth) {
+    let resolve: (ok: boolean) => void = () => {};
+    const promise = new Promise<boolean>((r) => {
+      resolve = r;
+    });
+    pendingReauth = { promise, resolve };
+  }
+  return pendingReauth.promise;
+};
+
+export const isInteractiveReauthPending = () => pendingReauth !== null;
+
+/** Called by the re-authentication modal. */
+export const completeInteractiveReauth = (ok: boolean) => {
+  const pending = pendingReauth;
+  pendingReauth = null;
+  pending?.resolve(ok);
+};
+
+// ---------------------------------------------------------------------------
+// Test support
+// ---------------------------------------------------------------------------
+
+/** Replace window.location.reload (tests, or embedding). */
+export const setReloadHandler = (handler: (reason: ReloadReason) => void) => {
+  reloadHandler = handler;
+};
+
+/** Only for unit tests. */
+export const resetSessionStateForTests = () => {
+  state = initialState();
+  pendingReauth?.resolve(false);
+  pendingReauth = null;
+};

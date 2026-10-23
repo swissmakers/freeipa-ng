@@ -36,6 +36,7 @@ import {
   useRemoveAsMemberRoleMutation,
 } from "src/services/rpcRoles";
 import { apiToGroup } from "src/utils/groupUtils";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface PropsToMembersUsergroups {
   entity: Partial<UserGroup>;
@@ -51,6 +52,8 @@ interface PropsToMembersUsergroups {
 }
 
 const MembersUserGroups = (props: PropsToMembersUsergroups) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
   const membershipDisabled =
     props.membershipDisabled === undefined ? false : props.membershipDisabled;
@@ -191,9 +194,9 @@ const MembersUserGroups = (props: PropsToMembersUsergroups) => {
   const userGroupsQuery = useGettingGroupsQuery({
     searchValue: adderSearchValue,
     apiVersion: API_VERSION_BACKUP,
-    sizeLimit: 100,
+    sizeLimit: searchLimit.sizeLimit,
     startIdx: 0,
-    stopIdx: 100,
+    stopIdx: searchLimit.stopIdx,
   });
 
   // Trigger available user groups search

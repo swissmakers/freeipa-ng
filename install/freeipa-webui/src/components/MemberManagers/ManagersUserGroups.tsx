@@ -29,6 +29,7 @@ import {
   useRemoveHGMemberManagersMutation,
 } from "src/services/rpcHostGroups";
 import { apiToGroup } from "src/utils/groupUtils";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface PropsToManagersUsergroups {
   entity: Partial<UserGroup>;
@@ -40,6 +41,8 @@ interface PropsToManagersUsergroups {
 }
 
 const ManagersUserGroups = (props: PropsToManagersUsergroups) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   // Get parameters from URL
@@ -152,9 +155,9 @@ const ManagersUserGroups = (props: PropsToManagersUsergroups) => {
   const userGroupsQuery = useGettingGroupsQuery({
     searchValue: adderSearchValue,
     apiVersion: API_VERSION_BACKUP,
-    sizeLimit: 100,
+    sizeLimit: searchLimit.sizeLimit,
     startIdx: 0,
-    stopIdx: 100,
+    stopIdx: searchLimit.stopIdx,
   });
 
   // Trigger available user groups search

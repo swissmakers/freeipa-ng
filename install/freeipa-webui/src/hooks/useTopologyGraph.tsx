@@ -33,7 +33,7 @@ const useTopologyGraph = (): TopologyGraphData => {
     isLoading: isTopologyDataLoading,
   } = useFindTopologyFullDataQuery({
     cn: "",
-    sizelimit: 100,
+    sizelimit: 0, // all entries
   });
 
   // [API call] Server
@@ -43,7 +43,7 @@ const useTopologyGraph = (): TopologyGraphData => {
     isLoading: isServerDataLoading,
   } = useFindServerQuery({
     cn: "",
-    sizelimit: 100,
+    sizelimit: 0, // all entries
   });
 
   React.useEffect(() => {

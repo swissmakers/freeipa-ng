@@ -35,6 +35,7 @@ import {
 import { useGettingRolesQuery } from "src/services/rpcRoles";
 import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { SerializedError } from "@reduxjs/toolkit";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface PropsToMembersRoles {
   privilege: Partial<Privilege>;
@@ -49,6 +50,8 @@ type PrivilegeMemberMutationResponse =
   | { error: FetchBaseQueryError | SerializedError };
 
 const MembersRoles = (props: PropsToMembersRoles) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   useUpdateRoute({ pathname: "privileges", noBreadcrumb: true });
@@ -140,9 +143,9 @@ const MembersRoles = (props: PropsToMembersRoles) => {
     {
       searchValue: adderSearchValue,
       apiVersion: API_VERSION_BACKUP,
-      sizeLimit: 100,
+      sizeLimit: searchLimit.sizeLimit,
       startIdx: 0,
-      stopIdx: 100,
+      stopIdx: searchLimit.stopIdx,
     },
     { skip: !showAddModal }
   );

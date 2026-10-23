@@ -57,9 +57,12 @@ import { Content } from "@patternfly/react-core";
  */
 
 /**
- * Default API version (in case this is not available in Redux ATM)
+ * @deprecated Never sent to the server: the central baseQuery
+ * (services/ipaBaseQuery.ts) replaces the `version` of every JSON-RPC
+ * command with the API version detected from the server (`ping`). Kept so
+ * existing call sites compile; new code passes no version at all.
  */
-export const API_VERSION_BACKUP = "2.254";
+export const API_VERSION_BACKUP = "2.257";
 
 /**
  * Helper method: Given an users list and status, check if some entry has different status

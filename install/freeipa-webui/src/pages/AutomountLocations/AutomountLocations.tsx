@@ -31,7 +31,6 @@ import {
   ipaPrimaryKey,
 } from "src/utils/selectedPerPage";
 // React router
-import { useNavigate } from "react-router";
 // Components
 import ToolbarLayout, {
   ToolbarItem,
@@ -48,7 +47,6 @@ import AddAutomountLocationModal from "./AddAutomountLocationModal";
 import DeleteAutomountLocationsModal from "./DeleteAutomountLocationsModal";
 
 const AutomountLocations = () => {
-  const navigate = useNavigate();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("automount-locations");
 
@@ -76,7 +74,7 @@ const AutomountLocations = () => {
     {
       searchValue,
       apiVersion,
-      sizelimit: 100,
+      sizelimit: 0, // all entries (paginated client side)
       startIdx: firstIdx,
       stopIdx: lastIdx,
     },
@@ -97,10 +95,20 @@ const AutomountLocations = () => {
       locationsResponse.isError &&
       locationsResponse.error !== undefined
     ) {
-      navigate("/login");
-      window.location.reload();
+      // Expired sessions are handled by the central baseQuery (login
+      // dialog + retry); anything else is shown as an error.
+      if (
+        globalErrors.get("error-loading-data")?.error !==
+        locationsResponse.error
+      ) {
+        globalErrors.addError(
+          locationsResponse.error,
+          "Error when loading data",
+          "error-loading-data"
+        );
+      }
     }
-  }, [locationsResponse, navigate, globalErrors]);
+  }, [locationsResponse, globalErrors]);
 
   // Derive locations from API response
   const locations = React.useMemo(() => {

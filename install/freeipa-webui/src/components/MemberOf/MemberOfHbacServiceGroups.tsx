@@ -30,6 +30,7 @@ import {
 // Utils
 import { API_VERSION_BACKUP, paginate } from "src/utils/utils";
 import { apiToHBACServiceGroup } from "src/utils/hbacServiceGrpUtils";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface MemberOfHbacServicesProps {
   entity: Partial<HBACService>;
@@ -39,6 +40,8 @@ interface MemberOfHbacServicesProps {
 }
 
 const MemberOfHbacServices = (props: MemberOfHbacServicesProps) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   const { page, setPage, perPage, searchValue } = useListPageSearchParams();
@@ -127,9 +130,9 @@ const MemberOfHbacServices = (props: MemberOfHbacServicesProps) => {
   const hbacGroupsQuery = useGettingHbacServiceGroupQuery({
     searchValue: adderSearchValue,
     apiVersion: API_VERSION_BACKUP,
-    sizeLimit: 100,
+    sizeLimit: searchLimit.sizeLimit,
     startIdx: 0,
-    stopIdx: 100,
+    stopIdx: searchLimit.stopIdx,
   });
 
   // Trigger available HBAC services search

@@ -34,6 +34,7 @@ import { API_VERSION_BACKUP, paginate } from "src/utils/utils";
 import { apiToHost } from "src/utils/hostUtils";
 import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { SerializedError } from "@reduxjs/toolkit";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface ManagedByHostsProps {
   entity: Partial<Host> | Partial<Service>;
@@ -44,6 +45,8 @@ interface ManagedByHostsProps {
 }
 
 const ManagedByHosts = (props: ManagedByHostsProps) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   // Get parameters from URL
@@ -137,9 +140,9 @@ const ManagedByHosts = (props: ManagedByHostsProps) => {
   const hostsQuery = useGettingHostQuery({
     searchValue: adderSearchValue,
     apiVersion: API_VERSION_BACKUP,
-    sizeLimit: 100,
+    sizeLimit: searchLimit.sizeLimit,
     startIdx: 0,
-    stopIdx: 100,
+    stopIdx: searchLimit.stopIdx,
   });
 
   // Trigger available Hosts search

@@ -4,14 +4,21 @@ import {
   Command,
   FindRPCResponse,
   getBatchCommand,
-  getCommandNoVersion,
+  getCommand,
 } from "./rpc";
-import { URL_PREFIX } from "src/navigation/NavRoutes";
 import {
   FetchBaseQueryError,
   FetchBaseQueryMeta,
 } from "@reduxjs/toolkit/query";
-import { API_VERSION_BACKUP } from "src/utils/utils";
+import {
+  buildIdentity,
+  LoggedInIdentity,
+  parseWhoami,
+  profileOf,
+  UiProfile,
+  WhoamiInfo,
+  whoamiShowMethod,
+} from "src/utils/identityUtils";
 
 /**
  * Endpoints: userPasswordLogin, logout
@@ -20,6 +27,7 @@ import { API_VERSION_BACKUP } from "src/utils/utils";
  * - session_logout: https://freeipa.readthedocs.io/en/latest/api/session_logout.html
  */
 
+// Initial batch. Keep the order: results are read by index below.
 const BATCH_COMMANDS_AUTH = [
   "config_show",
   "whoami",
@@ -29,6 +37,7 @@ const BATCH_COMMANDS_AUTH = [
   "domainlevel_get",
   "ca_is_enabled",
   "vaultconfig_show",
+  "kra_is_enabled",
 ];
 
 const BATCH_COMMANDS_AUTH_PAYLOAD: Command[] = BATCH_COMMANDS_AUTH.map(
@@ -42,6 +51,11 @@ const BATCH_COMMANDS_AUTH_PAYLOAD: Command[] = BATCH_COMMANDS_AUTH.map(
 
 export interface UserMetadata {
   ipaServerConfiguration: Record<string, unknown>;
+  /**
+   * Primary key of the logged-in identity: uid for IPA users, the AD name
+   * for AD users (idoverrideuser), the FQDN for hosts and the principal for
+   * services. "" when nobody is logged in.
+   */
   loggedInUser: string;
   environment: Record<string, unknown>;
   dnsIsEnabled: boolean;
@@ -49,7 +63,25 @@ export interface UserMetadata {
   domainLevel: number;
   caIsEnabled: boolean;
   vaultConfiguration: Record<string, unknown>;
+  /** Raw `whoami` result. */
+  whoami: WhoamiInfo | null;
+  /** Who is logged in and whether it is an administrator. */
+  identity: LoggedInIdentity | null;
+  /** Menu profile: admin, self-service or AD self-service. */
+  profile: UiProfile;
+  /** Trust support configured (trustconfig_show succeeded). */
+  trustIsEnabled: boolean;
+  /** KRA installed (vaults available). */
+  kraIsEnabled: boolean;
 }
+
+type BatchItem = Record<string, unknown> & {
+  result?: unknown;
+  error?: unknown;
+};
+
+const succeeded = (item: BatchItem | undefined) =>
+  item !== undefined && (item.error === null || item.error === undefined);
 
 interface UserPasswordPayload {
   username: string;
@@ -115,8 +147,6 @@ const extendedApi = api.injectEndpoints({
           method: "POST",
           headers: {
             "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-            "Data-Type": "html",
-            Referer: URL_PREFIX + "/login",
           },
           body: encodedCredentials,
         };
@@ -132,10 +162,11 @@ const extendedApi = api.injectEndpoints({
     }),
     logout: build.mutation<FindRPCResponse, void>({
       query: () =>
-        getCommandNoVersion({
+        getCommand({
           method: "session_logout",
           params: [[], {}],
         }),
+      extraOptions: { noReauth: true },
     }),
     krbLogin: build.mutation<FindRPCResponse | MetaResponse, void>({
       query: () => {
@@ -144,8 +175,6 @@ const extendedApi = api.injectEndpoints({
           method: "GET",
           headers: {
             "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-            "Data-Type": "html",
-            Referer: URL_PREFIX + "/login",
           },
           responseHandler: (response) => response.json(),
         };
@@ -168,8 +197,6 @@ const extendedApi = api.injectEndpoints({
           method: "GET",
           headers: {
             "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-            "Data-Type": "html",
-            Referer: URL_PREFIX + "/login",
           },
           responseHandler: (response) => response.json(),
         };
@@ -196,7 +223,6 @@ const extendedApi = api.injectEndpoints({
           method: "POST",
           headers: {
             "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-            "Data-Type": "html",
           },
           body: encodedCredentials,
         };
@@ -221,18 +247,16 @@ const extendedApi = api.injectEndpoints({
           password: payload.password,
           first_code: payload.first_code,
           second_code: payload.second_code,
+          // The token ID is optional: without it the server tries all
+          // tokens of the user.
+          ...(payload.token ? { token: payload.token } : {}),
         });
-
-        if (payload.token) {
-          encodedCredentials.concat("&token=" + payload.token);
-        }
 
         const syncOtpRequest = {
           url: SYNC_OTP_URL,
           method: "POST",
           headers: {
             "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-            "Data-Type": "html",
           },
           body: encodedCredentials,
         };
@@ -246,21 +270,70 @@ const extendedApi = api.injectEndpoints({
         return meta as unknown as MetaResponse;
       },
     }),
+    /**
+     * Initial data: server configuration, environment, feature flags and the
+     * logged-in identity. `whoami` tells which object the identity is; its
+     * entry (`<object>_show --all`) decides admin vs. self-service.
+     */
     userMetadata: build.query<UserMetadata, void>({
-      query: () =>
-        getBatchCommand(BATCH_COMMANDS_AUTH_PAYLOAD, API_VERSION_BACKUP),
-      transformResponse: (response: BatchRPCResponse): UserMetadata => {
-        const results = response.result.results;
-        const whoamiResponse = results[1] as Record<string, unknown>;
+      async queryFn(_arg, _queryApi, _extraOptions, fetchWithBQ) {
+        const batch = await fetchWithBQ(
+          getBatchCommand(BATCH_COMMANDS_AUTH_PAYLOAD)
+        );
+        if (batch.error) {
+          return { error: batch.error as FetchBaseQueryError };
+        }
+        const response = batch.data as BatchRPCResponse;
+        const results = (response?.result?.results ?? []) as unknown as (
+          | BatchItem
+          | undefined
+        )[];
+        if (!response?.result || results.length === 0) {
+          return {
+            error: {
+              status: "CUSTOM_ERROR",
+              error: "Invalid response to the initial batch",
+              data: response,
+            } as FetchBaseQueryError,
+          };
+        }
+
+        const whoami = parseWhoami(results[1]);
+        let identity: LoggedInIdentity | null = null;
+        if (whoami) {
+          const show = await fetchWithBQ(
+            getCommand({
+              method: whoamiShowMethod(whoami),
+              params: [whoami.arguments, { all: true }],
+            })
+          );
+          const entry = (show.data as FindRPCResponse | undefined)?.result
+            ?.result as Record<string, unknown> | undefined;
+          identity = buildIdentity(whoami, entry);
+        }
+
+        const resultOf = <T>(idx: number, fallback: T): T =>
+          succeeded(results[idx]) && results[idx]?.result !== undefined
+            ? (results[idx]?.result as T)
+            : fallback;
+
         return {
-          ipaServerConfiguration: results[0].result,
-          loggedInUser: whoamiResponse.arguments?.toString() ?? "",
-          environment: results[2].result,
-          dnsIsEnabled: results[3].result as boolean,
-          trustConfiguration: results[4].result,
-          domainLevel: results[5].result,
-          caIsEnabled: results[6].result,
-          vaultConfiguration: results[7].result,
+          data: {
+            ipaServerConfiguration: resultOf(0, {}),
+            loggedInUser: identity?.pkey ?? "",
+            environment: resultOf(2, {}),
+            dnsIsEnabled: resultOf<boolean>(3, false),
+            trustConfiguration: resultOf(4, {}),
+            domainLevel: resultOf<number>(5, 0),
+            caIsEnabled: resultOf<boolean>(6, false),
+            vaultConfiguration: resultOf(7, {}),
+            whoami,
+            identity,
+            profile: profileOf(identity),
+            trustIsEnabled: succeeded(results[4]),
+            kraIsEnabled:
+              resultOf<boolean>(8, false) === true || succeeded(results[7]),
+          },
         };
       },
     }),
