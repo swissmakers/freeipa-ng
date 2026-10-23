@@ -862,7 +862,6 @@ static krb5_error_code ipadb_fill_info3(struct ipadb_context *ipactx,
     return ret;
 }
 
-#ifdef HAVE_PAC_REQUESTER_SID
 static krb5_error_code ipadb_get_requester_sid(krb5_context context,
                                                krb5_pac pac,
                                                struct dom_sid *sid)
@@ -909,7 +908,6 @@ static krb5_error_code ipadb_get_requester_sid(krb5_context context,
     talloc_free(tmp_ctx);
     return 0;
 }
-#endif
 
 krb5_error_code ipadb_get_sid_from_pac(TALLOC_CTX *ctx,
                                        struct PAC_LOGON_INFO *info,
@@ -930,7 +928,6 @@ krb5_error_code ipadb_get_sid_from_pac(TALLOC_CTX *ctx,
     return 0;
 }
 
-#ifdef HAVE_PAC_ATTRIBUTES_INFO
 static krb5_error_code ipadb_client_requested_pac(krb5_context context,
                                                   krb5_pac pac,
                                                   TALLOC_CTX *mem_ctx,
@@ -1009,7 +1006,6 @@ static krb5_error_code ipadb_get_pac_attrs_blob(TALLOC_CTX *mem_ctx,
     return 0;
 }
 
-#endif
 
 krb5_error_code ipadb_get_pac(krb5_context kcontext,
                               unsigned int flags,
@@ -1177,12 +1173,10 @@ krb5_error_code ipadb_get_pac(krb5_context kcontext,
         goto done;
     }
 
-#ifdef HAVE_PAC_UPN_DNS_INFO_EX
     /* Add samAccountName and a SID */
     pac_upn.upn_dns_info.flags |= PAC_UPN_DNS_FLAG_HAS_SAM_NAME_AND_SID;
     pac_upn.upn_dns_info.ex.sam_name_and_sid.samaccountname = pac_info.logon_info.info->info3.base.account_name.string;
     pac_upn.upn_dns_info.ex.sam_name_and_sid.objectsid = &client_sid;
-#endif
 
     ndr_err = ndr_push_union_blob(&pac_data, tmpctx, &pac_upn,
                                   PAC_TYPE_UPN_DNS_INFO,
@@ -1198,7 +1192,6 @@ krb5_error_code ipadb_get_pac(krb5_context kcontext,
 
     kerr = krb5_pac_add_buffer(kcontext, *pac, KRB5_PAC_UPN_DNS_INFO, &data);
 
-#ifdef HAVE_PAC_ATTRIBUTES_INFO
     /* == Add implicit PAC type attributes info as we always try to generate PAC == */
     {
         DATA_BLOB pac_attrs_data;
@@ -1216,9 +1209,7 @@ krb5_error_code ipadb_get_pac(krb5_context kcontext,
             goto done;
         }
     }
-#endif
 
-#ifdef HAVE_PAC_REQUESTER_SID
     /* MS-KILE 3.3.5.6.4.8: add PAC_REQUESTER_SID only in TGT case */
     if (flags & CLIENT_REFERRALS_FLAGS) {
         union PAC_INFO pac_requester_sid;
@@ -1244,7 +1235,6 @@ krb5_error_code ipadb_get_pac(krb5_context kcontext,
             goto done;
         }
     }
-#endif
 
 done:
     ldap_msgfree(results);
@@ -2051,17 +2041,10 @@ krb5_error_code filter_logon_info(krb5_context context,
 
     /* According to MS-KILE, ResourceGroups must be zero, so check
      * that it is the case here */
-#ifdef HAVE_STRUCT_PAC_DOMAIN_GROUP_MEMBERSHIP
     if (info->info->resource_groups.domain_sid != NULL &&
         info->info->resource_groups.groups.count != 0) {
         return EINVAL;
     }
-#else
-    if (info->info->res_group_dom_sid != NULL &&
-        info->info->res_groups.count != 0) {
-        return EINVAL;
-    }
-#endif
 
     return 0;
 }
@@ -2214,12 +2197,10 @@ krb5_error_code ipadb_common_verify_pac(krb5_context context,
     }
 
     memset(&req_sid, '\0', sizeof(struct dom_sid));
-#ifdef HAVE_PAC_REQUESTER_SID
     kerr = ipadb_get_requester_sid(context, old_pac, &req_sid);
     if (kerr == 0) {
         requester_sid = &req_sid;
     }
-#endif
 
     kerr = ipadb_check_logon_info(context,
                                   client,
@@ -2277,7 +2258,6 @@ krb5_error_code ipadb_common_verify_pac(krb5_context context,
             continue;
         }
 
-#ifdef HAVE_PAC_ATTRIBUTES_INFO
         if (types[i] == PAC_TYPE_ATTRIBUTES_INFO &&
             pac_blob.length != 0) {
             /* == Check whether PAC was requested or given implicitly == */
@@ -2302,7 +2282,6 @@ krb5_error_code ipadb_common_verify_pac(krb5_context context,
 
             continue;
         }
-#endif
 
         if (types[i] == KRB5_PAC_DELEGATION_INFO &&
             (flags & KRB5_KDB_FLAG_CONSTRAINED_DELEGATION)) {

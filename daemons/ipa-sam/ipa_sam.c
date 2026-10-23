@@ -311,29 +311,17 @@ static bool strnequal(const char *s1, const char *s2, size_t n) {
 }
 
 static LDAP *_smbldap_get_ldap(struct smbldap_state *state) {
-#ifdef HAVE_SMBLDAP_GET_LDAP
 	return smbldap_get_ldap(state);
-#else
-	return state->ldap_struct;
-#endif
 
 }
 
 static bool _smbldap_get_paged_results(struct smbldap_state *state) {
-#ifdef HAVE_SMBLDAP_GET_LDAP
 	return smbldap_get_paged_results(state);
-#else
-	return state->paged_results;
-#endif
 }
 
 static void _smbldap_set_paged_results(struct smbldap_state *state,
 			       bool paged_results) {
-#ifdef HAVE_SMBLDAP_GET_LDAP
 	smbldap_set_paged_results(state, paged_results);
-#else
-	state->paged_results = paged_results;
-#endif
 }
 
 static LDAP *priv2ld(struct ipasam_private *priv)
@@ -1105,7 +1093,6 @@ done:
 	return ret;
 }
 
-#if PASSDB_INTERFACE_VERSION >= 24
 /* Since version 24, uid_to_sid() and gid_to_sid() were removed in favor of id_to_sid() */
 static bool ipasam_id_to_sid(struct pdb_methods *methods, struct unixid *id, struct dom_sid *sid)
 {
@@ -1120,7 +1107,6 @@ static bool ipasam_id_to_sid(struct pdb_methods *methods, struct unixid *id, str
 
 	return result;
 }
-#endif
 
 static char *get_ldap_filter(TALLOC_CTX *mem_ctx, const char *username)
 {
@@ -4616,7 +4602,6 @@ static NTSTATUS ipasam_get_realm(struct ipasam_private *ipasam_state,
 	return NT_STATUS_OK;
 }
 
-#ifdef HAVE_PDB_ENUM_UPN_SUFFIXES
 static NTSTATUS ipasam_enum_upn_suffixes(struct pdb_methods *pdb_methods,
 					 TALLOC_CTX *mem_ctx,
 					 uint32_t *num_suffixes,
@@ -4721,7 +4706,6 @@ static NTSTATUS ipasam_enum_upn_suffixes(struct pdb_methods *pdb_methods,
 	ldap_msgfree(result);
 	return NT_STATUS_OK;
 }
-#endif /* HAVE_PDB_ENUM_UPN_SUFFIXES */
 
 
 #define SECRETS_DOMAIN_SID    "SECRETS/SID"
@@ -5141,12 +5125,7 @@ static NTSTATUS pdb_init_ipasam(struct pdb_methods **pdb_method,
 				      uri, false, NULL, NULL,
 				      &ipasam_state->ldap_state);
 		if (NT_STATUS_IS_OK(status)) {
-#ifdef HAVE_SMBLDAP_SET_BIND_CALLBACK
 			smbldap_set_bind_callback(ipasam_state->ldap_state, bind_callback, ipasam_state);
-#else
-			ipasam_state->ldap_state->bind_callback = bind_callback;
-			ipasam_state->ldap_state->bind_callback_data = ipasam_state;
-#endif
 		}
 	}
 
@@ -5311,13 +5290,8 @@ static NTSTATUS pdb_init_ipasam(struct pdb_methods **pdb_method,
 	(*pdb_method)->search_aliases = ipasam_search_aliases;
 	(*pdb_method)->lookup_rids = ldapsam_lookup_rids;
 	(*pdb_method)->sid_to_id = ldapsam_sid_to_id;
-#if PASSDB_INTERFACE_VERSION >= 24
 /* Since version 24, uid_to_sid() and gid_to_sid() were removed in favor of id_to_sid() */
 	(*pdb_method)->id_to_sid = ipasam_id_to_sid;
-#else
-	(*pdb_method)->uid_to_sid = ipasam_uid_to_sid;
-	(*pdb_method)->gid_to_sid = ipasam_gid_to_sid;
-#endif
 
 	(*pdb_method)->capabilities = pdb_ipasam_capabilities;
 	(*pdb_method)->get_domain_info = pdb_ipasam_get_domain_info;
@@ -5332,11 +5306,9 @@ static NTSTATUS pdb_init_ipasam(struct pdb_methods **pdb_method,
 	(*pdb_method)->set_trusted_domain = ipasam_set_trusted_domain;
 	(*pdb_method)->del_trusted_domain = ipasam_del_trusted_domain;
 	(*pdb_method)->enum_trusted_domains = ipasam_enum_trusted_domains;
-#ifdef HAVE_PDB_ENUM_UPN_SUFFIXES
 	(*pdb_method)->enum_upn_suffixes = ipasam_enum_upn_suffixes;
 	DEBUG(1, ("pdb_init_ipasam: support for pdb_enum_upn_suffixes "
 		  "enabled for domain %s\n", ipasam_state->domain_name));
-#endif
 
 	return NT_STATUS_OK;
 }
