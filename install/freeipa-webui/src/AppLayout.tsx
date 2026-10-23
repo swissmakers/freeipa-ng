@@ -1,5 +1,4 @@
 import {
-  Avatar,
   Masthead,
   MastheadLogo,
   MastheadContent,
@@ -12,112 +11,27 @@ import {
   SkipToContent,
   Toolbar,
   PageSidebarBody,
-  DropdownItem,
-  Dropdown,
-  MenuToggleElement,
-  MenuToggle,
   ToolbarItem,
   ToolbarGroup,
   ToolbarContent,
   Brand,
 } from "@patternfly/react-core";
 import React from "react";
-// Icons
-import { ShareSquareIcon } from "@patternfly/react-icons";
 // Navigation
 import Navigation from "./navigation/Nav";
+import { Outlet } from "react-router";
 // Components
 import ContextualHelpPanel from "./components/ContextualHelpPanel/ContextualHelpPanel";
-// Images
-import headerLogo from "/assets/images/header-logo.png";
-import avatarImg from "/assets/images/avatarImg.svg";
-// Redux
-import { useAppDispatch, useAppSelector } from "./store/hooks";
-// RPC
-import { useLogoutMutation } from "./services/rpcAuth";
-import { useGetUserByUidQuery } from "./services/rpcUsers";
-import { Outlet } from "react-router";
-import { logoutUser } from "./store/Global/global-slice";
+import DataSpinner from "./components/layouts/DataSpinner";
+import UserMenu from "./components/UserMenu/UserMenu";
+import ThemeToggle from "./components/UserMenu/ThemeToggle";
+// i18n / branding
+import { useTranslation } from "./i18n";
+import { useBranding } from "./branding/branding";
 
 const AppLayout = () => {
-  const dispatch = useAppDispatch();
-  const loggedInUser = useAppSelector((state) => state.global.loggedInUser);
-
-  // RPC
-  const [logout] = useLogoutMutation();
-  const { data: userDetails, isFetching } = useGetUserByUidQuery(
-    loggedInUser!,
-    {
-      skip: !loggedInUser,
-    }
-  );
-
-  // Retrieve and assign user full name
-  const fullName = React.useMemo(() => {
-    if (!userDetails) return "";
-    if (userDetails.givenname) {
-      return userDetails.givenname + " " + userDetails.sn;
-    }
-
-    return userDetails.sn;
-  }, [userDetails]);
-
-  // On logout handler
-  const onLogout = () => {
-    logout().then((response) => {
-      if ("data" in response && !response.data?.error) {
-        sessionStorage.setItem("isKerberosDisabled", "true");
-        dispatch(logoutUser());
-      }
-    });
-  };
-
-  // Dropdown
-  const [isDropdownOpen, setIsDropdownOpen] = React.useState(false);
-
-  const onDropdownToggle = () => {
-    setIsDropdownOpen(!isDropdownOpen);
-  };
-
-  const onDropdownSelect = () => {
-    setIsDropdownOpen(false);
-  };
-
-  const dropdownItems = [
-    <DropdownItem
-      key="logout"
-      component="button"
-      onClick={onLogout}
-      data-cy="toolbar-button-logout"
-    >
-      <ShareSquareIcon /> Log out
-    </DropdownItem>,
-  ];
-
-  // Dropdown with user login
-  const dropdown = (
-    <Dropdown
-      data-cy="toolbar-dropdown"
-      onSelect={onDropdownSelect}
-      popperProps={{ position: "right" }}
-      toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
-        <MenuToggle
-          data-cy="toolbar-username"
-          ref={toggleRef}
-          id="toggle-plain-text"
-          onClick={onDropdownToggle}
-          isExpanded={isDropdownOpen}
-          className="pf-v6-u-mr-md"
-          icon={<Avatar src={avatarImg} alt="avatar" size="sm" />}
-        >
-          {isFetching ? "" : fullName}
-        </MenuToggle>
-      )}
-      isOpen={isDropdownOpen}
-    >
-      {dropdownItems}
-    </Dropdown>
-  );
+  const { t } = useTranslation("app");
+  const branding = useBranding();
 
   // Header toolbar
   const headerToolbar = (
@@ -128,7 +42,12 @@ const AppLayout = () => {
           align={{ default: "alignEnd" }}
           gap={{ default: "gapNone", md: "gapMd" }}
         >
-          <ToolbarItem>{dropdown}</ToolbarItem>
+          <ToolbarItem>
+            <ThemeToggle />
+          </ToolbarItem>
+          <ToolbarItem>
+            <UserMenu />
+          </ToolbarItem>
         </ToolbarGroup>
       </ToolbarContent>
     </Toolbar>
@@ -142,14 +61,14 @@ const AppLayout = () => {
             isHamburgerButton
             data-cy="toolbar-button-toggle"
             variant="plain"
-            aria-label="Global navigation"
+            aria-label={t("masthead.toggleNavigation")}
           />
         </MastheadToggle>
         <MastheadBrand>
           <MastheadLogo className="pf-v6-u-display-flex">
             <Brand
-              src={headerLogo}
-              alt="IPA Logo"
+              src={branding.headerLogo}
+              alt={t("masthead.logoAlt", { product: branding.productName })}
               className="pf-v6-u-my-auto"
             />
           </MastheadLogo>
@@ -179,7 +98,7 @@ const AppLayout = () => {
 
   const PageSkipToContent = (
     <SkipToContent onClick={skipToContent} href={`#${pageId}`}>
-      Skip to Content
+      {t("masthead.skipToContent")}
     </SkipToContent>
   );
 
@@ -194,7 +113,10 @@ const AppLayout = () => {
       isContentFilled
     >
       <ContextualHelpPanel>
-        <Outlet />
+        {/* Pages are loaded lazily (one chunk per route) */}
+        <React.Suspense fallback={<DataSpinner />}>
+          <Outlet />
+        </React.Suspense>
       </ContextualHelpPanel>
     </Page>
   );

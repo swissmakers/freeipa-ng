@@ -19,6 +19,7 @@ const ErrorPage = (text: string) => {
   );
 };
 
+/** @public */
 export const EmptyPage = () => {
   return ErrorPage("This page is under construction");
 };

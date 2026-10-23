@@ -1,8 +1,9 @@
 import { Nav, NavExpandable, NavItem, NavList } from "@patternfly/react-core";
 import React from "react";
 import { NavLink } from "react-router";
-// Navigation (PatternFly)
-import { getNavigationRoutes } from "./NavRoutes";
+// Navigation
+import { getNavigationRoutes, getTitleByPath } from "./NavRoutes";
+import type { MenuNode } from "./types";
 // Redux
 import { useAppDispatch, useAppSelector } from "src/store/hooks";
 import {
@@ -13,103 +14,83 @@ import {
   updateBrowserTitle,
 } from "src/store/Global/routes-slice";
 import { useConfigurationSettings } from "src/utils/configurationSettings";
+// i18n
+import { useTranslation } from "src/i18n";
 
-// Renders NavItem
-const renderNavItem = (
-  item: { label: string; group: string; path: string; title: string },
-  id: number,
-  superGroup: string,
-  dispatch: ReturnType<typeof useAppDispatch>,
-  activePageName: string
-) => {
-  return (
-    <NavItem
-      key={id}
-      isActive={activePageName === item.group}
-      onClick={() => {
-        dispatch(updateActiveSecondLevel(item.group));
-        dispatch(updateActivePageName(item.group));
-        dispatch(updateBrowserTitle(item.title));
-        dispatch(updateActiveFirstLevel(superGroup));
-        dispatch(updateBreadCrumbPath([{ name: item.label, url: item.path }]));
-      }}
-    >
-      <NavLink to={item.path} data-cy={`nav-link-${item.group}`}>
-        {item.label}
-      </NavLink>
-    </NavItem>
-  );
+/** Ids of the nodes on the way to `activeId` (to expand its groups). */
+const pathToId = (nodes: MenuNode[], activeId: string): string[] => {
+  for (const node of nodes) {
+    if (node.id === activeId && node.path !== undefined) return [node.id];
+    if (node.children) {
+      const below = pathToId(node.children, activeId);
+      if (below.length > 0) return [node.id, ...below];
+    }
+  }
+  return [];
 };
 
-// Renders 'Navigation'
+// Renders 'Navigation' from the menu registry of the current profile
 const Navigation = () => {
-  // The first level will determine if the section is expanded and highligted
-  const activeFirstLevel = useAppSelector(
-    (state) => state.routes.activeFirstLevel
-  );
-
   const dispatch = useAppDispatch();
+  const { t } = useTranslation("nav");
   const activePageName = useAppSelector((state) => state.routes.activePageName);
-
   const configurationSettings = useConfigurationSettings();
 
-  const navigationRoutes = React.useMemo(() => {
-    return getNavigationRoutes(configurationSettings);
-  }, [configurationSettings]);
+  const navigationRoutes = React.useMemo(
+    () => getNavigationRoutes(configurationSettings),
+    [configurationSettings]
+  );
+
+  const activeChain = React.useMemo(
+    () => pathToId(navigationRoutes, activePageName),
+    [navigationRoutes, activePageName]
+  );
+
+  const onSelectLink = (node: MenuNode, parents: MenuNode[]) => {
+    const parent = parents[parents.length - 1];
+    dispatch(updateActiveSecondLevel(node.id));
+    dispatch(updateActivePageName(node.id));
+    dispatch(
+      updateBrowserTitle(getTitleByPath(node.path ?? "", configurationSettings))
+    );
+    dispatch(updateActiveFirstLevel(parent ? parent.id : node.id));
+    dispatch(
+      updateBreadCrumbPath([{ name: t(node.labelKey), url: node.path ?? "" }])
+    );
+  };
+
+  const renderNode = (node: MenuNode, parents: MenuNode[]): React.ReactNode => {
+    if (node.children && node.children.length > 0) {
+      const isActive = activeChain.includes(node.id);
+      return (
+        <NavExpandable
+          key={node.id}
+          title={t(node.labelKey)}
+          isActive={isActive}
+          isExpanded={isActive}
+          data-cy={`nav-${node.id}`}
+        >
+          {node.children.map((child) => renderNode(child, [...parents, node]))}
+        </NavExpandable>
+      );
+    }
+    if (node.path === undefined) return null;
+    return (
+      <NavItem
+        key={node.id}
+        isActive={activePageName === node.id}
+        onClick={() => onSelectLink(node, parents)}
+      >
+        <NavLink to={node.path} data-cy={`nav-link-${node.id}`}>
+          {t(node.labelKey)}
+        </NavLink>
+      </NavItem>
+    );
+  };
 
   return (
-    <Nav>
-      <NavList>
-        {navigationRoutes.map((section) => {
-          return (
-            <NavExpandable
-              key={section.label}
-              title={section.label}
-              isActive={section.items.some(
-                (route) => route.group === activeFirstLevel
-              )}
-              isExpanded={section.items.some(
-                (route) => route.group === activeFirstLevel
-              )}
-              data-cy={`nav-${section.label.toLowerCase()}`}
-            >
-              {section.items.map((subsection, sid) => {
-                if (subsection.items && subsection.items.length > 0) {
-                  return (
-                    <NavExpandable
-                      key={subsection.label}
-                      title={subsection.label}
-                      isActive={activeFirstLevel === subsection.group}
-                      isExpanded={activeFirstLevel === subsection.group}
-                      data-cy={`nav-${subsection.group}`}
-                    >
-                      {subsection.items.map(
-                        (linkItem, lid) =>
-                          linkItem.path &&
-                          renderNavItem(
-                            linkItem,
-                            lid,
-                            subsection.group,
-                            dispatch,
-                            activePageName
-                          )
-                      )}
-                    </NavExpandable>
-                  );
-                } else {
-                  return renderNavItem(
-                    subsection,
-                    sid,
-                    subsection.group,
-                    dispatch,
-                    activePageName
-                  );
-                }
-              })}
-            </NavExpandable>
-          );
-        })}
-      </NavList>
+    <Nav aria-label={t("app:masthead.toggleNavigation")}>
+      <NavList>{navigationRoutes.map((node) => renderNode(node, []))}</NavList>
     </Nav>
   );
 };
