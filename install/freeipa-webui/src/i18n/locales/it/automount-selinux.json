@@ -1,0 +1,269 @@
+{
+  "shared": {
+    "help": "Aiuto",
+    "jumpToSection": "Vai alla sezione"
+  },
+  "modals": {
+    "addAndAddAnother": "Aggiungi e aggiungine un altro",
+    "addAndEdit": "Aggiungi e modifica"
+  },
+  "table": {
+    "select": "Selezione",
+    "selectRow": "Seleziona {{name}}",
+    "selectAll": "Seleziona tutte le righe di questa pagina"
+  },
+  "pagination": {
+    "label": "Paginazione",
+    "itemsPerPage": "Elementi per pagina",
+    "perPageSuffix": "per pagina",
+    "ofWord": "di",
+    "currentPage": "Pagina corrente",
+    "toFirstPage": "Vai alla prima pagina",
+    "toPreviousPage": "Vai alla pagina precedente",
+    "toNextPage": "Vai alla pagina successiva",
+    "toLastPage": "Vai all'ultima pagina"
+  },
+  "states": {
+    "notFound": "«{{name}}» non esiste o è stato eliminato."
+  },
+  "dualList": {
+    "available": "Disponibili",
+    "chosen": "Selezionati",
+    "searchLabel": "Cerca voci",
+    "searchHint": "Fai clic qui o usa il campo di ricerca per trovare le voci",
+    "searching": "Ricerca in corso…",
+    "noResults": "Nessun risultato corrispondente",
+    "status": "{{selected}} di {{total}} selezionati",
+    "addSelected": "Aggiungi selezionati",
+    "addAll": "Aggiungi tutti",
+    "removeSelected": "Rimuovi selezionati",
+    "removeAll": "Rimuovi tutti"
+  },
+  "automount": {
+    "locations": {
+      "title": "Posizioni automount",
+      "searchLabel": "Cerca posizioni automount",
+      "searchPlaceholder": "Cerca",
+      "tableLabel": "Posizioni automount",
+      "loadError": "Impossibile caricare le posizioni automount",
+      "backToList": "Torna alle posizioni automount",
+      "columns": {
+        "cn": "Posizione"
+      },
+      "add": {
+        "title": "Aggiungi posizione automount",
+        "success": "Posizione automount «{{name}}» aggiunta"
+      },
+      "delete": {
+        "title": "Elimina posizioni automount",
+        "message": "Eliminare davvero queste posizioni automount? Vengono eliminate anche le relative mappe e chiavi.",
+        "success_one": "{{count}} posizione automount eliminata",
+        "success_other": "{{count}} posizioni automount eliminate"
+      }
+    },
+    "location": {
+      "titlePrefix": "Posizione automount:",
+      "tabsLabel": "Dettagli della posizione automount",
+      "tabs": {
+        "maps": "Mappe automount",
+        "settings": "Impostazioni",
+        "export": "Esportazione"
+      },
+      "settings": {
+        "heading": "Impostazioni di identità"
+      },
+      "loadError": "Impossibile caricare la posizione automount «{{name}}»",
+      "deleted": "Posizione automount «{{name}}» eliminata"
+    },
+    "maps": {
+      "searchLabel": "Cerca mappe automount",
+      "tableLabel": "Mappe automount di {{location}}",
+      "empty": "Nessuna mappa automount trovata",
+      "loadError": "Impossibile caricare le mappe automount",
+      "columns": {
+        "automountmapname": "Mappa"
+      },
+      "add": {
+        "title": "Aggiungi mappa automount",
+        "mapType": "Tipo di mappa",
+        "direct": "Diretta",
+        "indirect": "Indiretta",
+        "key": "Punto di montaggio",
+        "keyHelp": "Chiave della mappa nella mappa padre, ad es. /home",
+        "parentmap": "Mappa padre",
+        "parentmapHelp": "Lasciare vuoto per auto.master",
+        "success": "Mappa automount «{{name}}» aggiunta"
+      },
+      "delete": {
+        "title": "Elimina mappe automount",
+        "message": "Eliminare davvero queste mappe automount e le relative chiavi?",
+        "success_one": "{{count}} mappa automount eliminata",
+        "success_other": "{{count}} mappe automount eliminate"
+      }
+    },
+    "map": {
+      "titlePrefix": "Mappa automount:",
+      "tabsLabel": "Dettagli della mappa automount",
+      "tabs": {
+        "keys": "Chiavi automount",
+        "settings": "Impostazioni"
+      },
+      "settings": {
+        "heading": "Impostazioni di identità"
+      },
+      "backToLocation": "Torna alla posizione automount {{name}}",
+      "loadError": "Impossibile caricare la mappa automount «{{name}}»",
+      "saved": "Mappa automount «{{name}}» modificata",
+      "deleted": "Mappa automount «{{name}}» eliminata"
+    },
+    "keys": {
+      "searchLabel": "Cerca chiavi automount",
+      "tableLabel": "Chiavi automount di {{map}}",
+      "empty": "Nessuna chiave automount trovata",
+      "loadError": "Impossibile caricare le chiavi automount",
+      "columns": {
+        "automountkey": "Chiave",
+        "automountinformation": "Informazioni di montaggio"
+      },
+      "add": {
+        "title": "Aggiungi chiave automount",
+        "infoHelp": "Opzioni di montaggio e percorso, ad es. -rw,soft nfs.example.com:/export/&",
+        "success": "Chiave automount «{{name}}» aggiunta"
+      },
+      "delete": {
+        "title": "Elimina chiavi automount",
+        "message": "Eliminare davvero queste chiavi automount?",
+        "success_one": "{{count}} chiave automount eliminata",
+        "success_other": "{{count}} chiavi automount eliminate"
+      }
+    },
+    "key": {
+      "titlePrefix": "Chiave automount:",
+      "heading": "Impostazioni di identità",
+      "backToMap": "Torna alla mappa automount {{name}}",
+      "loadError": "Impossibile caricare la chiave automount «{{name}}»",
+      "saved": "Chiave automount «{{name}}» modificata",
+      "deleted": "Chiave automount «{{name}}» eliminata"
+    },
+    "export": {
+      "intro": "La configurazione automount di questa posizione sotto forma di file, come generata da «ipa automountlocation-tofiles».",
+      "orphans": "Mappe non collegate a /etc/auto.master",
+      "noOrphans": "Tutte le mappe sono collegate a /etc/auto.master.",
+      "noKeys": "(nessuna chiave)",
+      "copyAll": "Copia tutto",
+      "copyFile": "Copia {{path}}",
+      "copied": "Copiato",
+      "copyFailed": "Impossibile copiare negli appunti",
+      "loadError": "Impossibile generare i file automount"
+    }
+  },
+  "selinux": {
+    "list": {
+      "title": "Mappature utenti SELinux",
+      "searchLabel": "Cerca mappature utenti SELinux",
+      "tableLabel": "Mappature utenti SELinux",
+      "loadError": "Impossibile caricare le mappature utenti SELinux",
+      "backToList": "Torna alle mappature utenti SELinux"
+    },
+    "fields": {
+      "cn": "Nome della regola",
+      "ipaselinuxuser": "Utente SELinux",
+      "seealso": "Regola HBAC",
+      "seealsoNone": "Nessuna regola HBAC",
+      "seealsoSearch": "Cerca regole HBAC",
+      "seealsoHelp": "Usa gli utenti e gli host di questa regola HBAC al posto delle categorie di utenti e host sottostanti.",
+      "openHbacRule": "Apri la regola HBAC"
+    },
+    "add": {
+      "title": "Aggiungi mappatura utente SELinux",
+      "selinuxUserHelp": "Formato utente:MLS[:MCS], ad es. xguest_u:s0",
+      "selinuxUserAllowed": "Consentiti dall'ordine delle mappature utenti SELinux: {{users}}",
+      "selinuxUserInvalid": "Non deve contenere $, % o &",
+      "success": "Mappatura utente SELinux «{{name}}» aggiunta"
+    },
+    "delete": {
+      "title": "Elimina mappature utenti SELinux",
+      "message": "Eliminare davvero queste mappature utenti SELinux?",
+      "success_one": "{{count}} mappatura utente SELinux eliminata",
+      "success_other": "{{count}} mappature utenti SELinux eliminate"
+    },
+    "enable": {
+      "title": "Attiva mappature utenti SELinux",
+      "message": "Attivare davvero queste mappature utenti SELinux?",
+      "success_one": "{{count}} mappatura utente SELinux attivata",
+      "success_other": "{{count}} mappature utenti SELinux attivate"
+    },
+    "disable": {
+      "title": "Disattiva mappature utenti SELinux",
+      "message": "Disattivare davvero queste mappature utenti SELinux?",
+      "success_one": "{{count}} mappatura utente SELinux disattivata",
+      "success_other": "{{count}} mappature utenti SELinux disattivate"
+    },
+    "sections": {
+      "general": "Generale",
+      "user": "Utente",
+      "host": "Host"
+    },
+    "usercategory": {
+      "label": "Categoria di utenti a cui si applica la regola",
+      "all": "Chiunque",
+      "specified": "Utenti e gruppi specificati"
+    },
+    "hostcategory": {
+      "label": "Categoria di host a cui si applica la regola",
+      "all": "Qualsiasi host",
+      "specified": "Host e gruppi specificati"
+    },
+    "memberTypes": {
+      "user": "Utenti",
+      "group": "Gruppi di utenti",
+      "host": "Host",
+      "hostgroup": "Gruppi di host"
+    },
+    "memberColumns": {
+      "user": "Utente",
+      "group": "Gruppo di utenti",
+      "host": "Host",
+      "hostgroup": "Gruppo di host"
+    },
+    "members": {
+      "filter": "Filtra: {{type}}",
+      "tableLabel": "{{type}} della mappatura utente SELinux {{name}}",
+      "empty": "Nessun membro",
+      "addTitle": {
+        "user": "Aggiungi utenti alla mappatura utente SELinux {{name}}",
+        "group": "Aggiungi gruppi di utenti alla mappatura utente SELinux {{name}}",
+        "host": "Aggiungi host alla mappatura utente SELinux {{name}}",
+        "hostgroup": "Aggiungi gruppi di host alla mappatura utente SELinux {{name}}"
+      },
+      "removeTitle": {
+        "user": "Rimuovi utenti dalla mappatura utente SELinux {{name}}",
+        "group": "Rimuovi gruppi di utenti dalla mappatura utente SELinux {{name}}",
+        "host": "Rimuovi host dalla mappatura utente SELinux {{name}}",
+        "hostgroup": "Rimuovi gruppi di host dalla mappatura utente SELinux {{name}}"
+      },
+      "removeMessage": "Rimuovere davvero queste voci dalla mappatura utente SELinux?",
+      "added_one": "{{count}} voce aggiunta alla mappatura utente SELinux «{{name}}»",
+      "added_other": "{{count}} voci aggiunte alla mappatura utente SELinux «{{name}}»",
+      "removed_one": "{{count}} voce rimossa dalla mappatura utente SELinux «{{name}}»",
+      "removed_other": "{{count}} voci rimosse dalla mappatura utente SELinux «{{name}}»"
+    },
+    "details": {
+      "titlePrefix": "Mappatura utente SELinux:",
+      "tabsLabel": "Dettagli della mappatura utente SELinux",
+      "loadError": "Impossibile caricare la mappatura utente SELinux «{{name}}»",
+      "saved": "Mappatura utente SELinux «{{name}}» modificata",
+      "categoryAllWarning_one": "Salvando viene rimosso {{count}} membro di questa categoria.",
+      "categoryAllWarning_other": "Salvando vengono rimossi i {{count}} membri di questa categoria.",
+      "enableTitle": "Attiva mappatura utente SELinux",
+      "enableMessage": "Attivare davvero la mappatura utente SELinux «{{name}}»?",
+      "enabled": "Mappatura utente SELinux «{{name}}» attivata",
+      "disableTitle": "Disattiva mappatura utente SELinux",
+      "disableMessage": "Disattivare davvero la mappatura utente SELinux «{{name}}»?",
+      "disabled": "Mappatura utente SELinux «{{name}}» disattivata",
+      "deleteTitle": "Elimina mappatura utente SELinux",
+      "deleteMessage": "Eliminare davvero la mappatura utente SELinux «{{name}}»?",
+      "deleted": "Mappatura utente SELinux «{{name}}» eliminata"
+    }
+  }
+}

@@ -1,0 +1,216 @@
+{
+  "table": {
+    "loading": "Loading table rows",
+    "emptyHint": "Change the search or refresh the page.",
+    "selectRow": "Select {{name}}",
+    "selectAll": "Select all rows"
+  },
+  "pagination": {
+    "itemsPerPage": "Items per page",
+    "perPageSuffix": "per page",
+    "of": "of",
+    "firstPage": "Go to first page",
+    "previousPage": "Go to previous page",
+    "nextPage": "Go to next page",
+    "lastPage": "Go to last page",
+    "currentPage": "Current page",
+    "label": "Pagination"
+  },
+  "status": {
+    "enabled": "Enabled",
+    "configured": "Configured",
+    "hidden": "Hidden",
+    "absent": "Absent"
+  },
+  "servers": {
+    "title": "IPA servers",
+    "searchLabel": "Search IPA servers",
+    "empty": "No IPA servers found",
+    "loadError": "Cannot load the IPA servers",
+    "svcWarningTitle": "Consider service replication",
+    "svcWarningBody": "It is strongly recommended to keep the following services installed on more than one server:",
+    "columns": {
+      "cn": "Server name",
+      "minLevel": "Min domain level",
+      "maxLevel": "Max domain level",
+      "suffixes": "Managed suffixes",
+      "location": "Location",
+      "roles": "Enabled server roles"
+    }
+  },
+  "server": {
+    "titlePrefix": "IPA server:",
+    "loadError": "Cannot load the IPA server",
+    "notFoundTitle": "IPA server not found",
+    "notFoundBody": "The IPA server {{name}} does not exist.",
+    "backToList": "Back to IPA servers",
+    "saved": "IPA server {{name}} modified",
+    "noLocation": "No location",
+    "weightHelp": "Empty for the default ({{default}}); 0 to {{max}}.",
+    "weightInvalid": "Enter a whole number from 0 to {{max}}.",
+    "sections": {
+      "details": "Details",
+      "location": "Location and service weight",
+      "roles": "Server roles"
+    },
+    "fields": {
+      "cn": "Server name",
+      "minLevel": "Min domain level",
+      "maxLevel": "Max domain level",
+      "suffixes": "Managed suffixes",
+      "state": "State",
+      "caRenewalMaster": "CA renewal master",
+      "dnssecKeyMaster": "DNSSec key master",
+      "location": "Location",
+      "weight": "Service weight"
+    },
+    "actions": {
+      "menu": "Server actions",
+      "hide": "Hide server",
+      "unhide": "Unhide server",
+      "conncheck": "Check connection",
+      "delete": "Delete server"
+    }
+  },
+  "deleteServer": {
+    "title": "Delete server",
+    "question": "Delete the IPA server {{name}}?",
+    "warning": "Deleting a server removes it permanently from the topology. This cannot be undone.",
+    "options": "Options",
+    "ignoreTopology": "Ignore topology errors",
+    "ignoreTopologyHelp": "Ignore topology connectivity problems after removal.",
+    "ignoreLastOfRole": "Ignore check for last remaining CA or DNS server",
+    "ignoreLastOfRoleHelp": "Skip the check whether the last CA, KRA or DNS server or the DNSSec key master is removed.",
+    "force": "Force server removal",
+    "forceHelp": "Remove the server even if it does not exist.",
+    "failed": "The server was not deleted",
+    "success": "IPA server {{name}} deleted"
+  },
+  "serverState": {
+    "hideTitle": "Hide server",
+    "unhideTitle": "Unhide server",
+    "hideBody": "{{name}} keeps running its services but is no longer advertised in DNS, so clients stop using it. The CA renewal master, the DNSSec key master and the last server of a role cannot be hidden.",
+    "unhideBody": "The hidden roles of {{name}} are enabled again and the server is advertised in DNS.",
+    "hide": "Hide",
+    "unhide": "Unhide",
+    "hidden": "IPA server {{name}} is now hidden",
+    "enabled": "IPA server {{name}} is now enabled",
+    "failed": "The server state was not changed"
+  },
+  "conncheck": {
+    "title": "Check connection",
+    "description": "Checks the ports a replica needs (LDAP, Kerberos, HTTP) between this IPA server and another one.",
+    "from": "From",
+    "fromHelp": "The check runs on the IPA server this web UI is connected to.",
+    "to": "To server",
+    "running": "Checking the connection. This can take a minute.",
+    "error": "The connection check could not run",
+    "succeeded": "Connection to {{name}} succeeded",
+    "failed": "Connection to {{name}} failed",
+    "output": "Output of the connection check",
+    "check": "Check"
+  },
+  "roles": {
+    "title": "Server roles",
+    "loadError": "Cannot load the server roles",
+    "empty": "No server roles found",
+    "none": "None",
+    "columns": {
+      "role": "Role name",
+      "status": "Role status",
+      "servers": "Servers"
+    },
+    "attributes": {
+      "title": "Role attributes",
+      "loadError": "Cannot load the role attributes",
+      "caRenewalMaster": "CA renewal master",
+      "dnssecKeyMaster": "DNSSec key master",
+      "pkinitServers": "PKINIT enabled servers",
+      "hiddenServers": "Hidden servers"
+    }
+  },
+  "roleServers": {
+    "titlePrefix": "Server role:",
+    "tableLabel": "Servers with the role {{name}}",
+    "empty": "No server has this role",
+    "notFoundTitle": "Server role not found",
+    "notFoundBody": "The server role {{name}} does not exist.",
+    "backToList": "Back to server roles",
+    "columns": {
+      "server": "Server name"
+    }
+  },
+  "domainLevel": {
+    "title": "Domain level",
+    "loadError": "Cannot load the domain level",
+    "current": "Current domain level",
+    "supported": "Levels supported by all servers",
+    "range": "{{min}} to {{max}}",
+    "serversTitle": "Domain levels of the servers",
+    "set": "Set domain level",
+    "setButton": "Set",
+    "level": "Level",
+    "help": "The domain level cannot be lowered.",
+    "helpRange": "The domain level cannot be lowered (current: {{current}}); all servers support up to {{max}}.",
+    "invalid": "Enter a whole number.",
+    "isCurrent": "This is the current domain level.",
+    "setFailed": "The domain level was not changed",
+    "setSuccess": "Domain level set to {{level}}"
+  },
+  "locations": {
+    "title": "IPA locations",
+    "searchLabel": "Search IPA locations",
+    "empty": "No IPA locations found",
+    "loadError": "Cannot load the IPA locations",
+    "fields": {
+      "name": "Location name",
+      "description": "Description"
+    },
+    "addTitle": "Add IPA location",
+    "nameHelp": "A relative DNS name, for example prague or eu.office",
+    "nameInvalid": "Enter a relative DNS name without spaces or empty labels.",
+    "addFailed": "The location was not added",
+    "added": "IPA location {{name}} added",
+    "addAndAddAnother": "Add and add another",
+    "addAndEdit": "Add and edit",
+    "deleteTitle": "Delete IPA locations",
+    "deleteQuestion_one": "Delete this IPA location?",
+    "deleteQuestion_other": "Delete these {{count}} IPA locations?",
+    "deleteFailed": "Some locations were not deleted",
+    "deleted_one": "IPA location deleted",
+    "deleted_other": "{{count}} IPA locations deleted"
+  },
+  "location": {
+    "titlePrefix": "IPA location:",
+    "loadError": "Cannot load the IPA location",
+    "notFoundTitle": "IPA location not found",
+    "notFoundBody": "The IPA location {{name}} does not exist.",
+    "backToList": "Back to IPA locations",
+    "saved": "IPA location {{name}} modified",
+    "noServers": "No server is in this location",
+    "sections": {
+      "general": "General",
+      "servers": "IPA servers"
+    },
+    "fields": {
+      "advertisedBy": "Advertised by servers",
+      "relativeWeight": "Service relative weight",
+      "server": "IPA server"
+    },
+    "actions": {
+      "menu": "Location actions",
+      "delete": "Delete location"
+    },
+    "addServerTitle": "Add IPA server into IPA location {{name}}",
+    "selectServer": "Select a server",
+    "noCandidates": "All IPA servers are already in this location.",
+    "serverAdded": "IPA server {{server}} added to {{location}}",
+    "addServerFailed": "The server was not added",
+    "removeServersTitle": "Remove IPA servers from IPA location {{name}}",
+    "removeServersQuestion_one": "Remove this server from the location?",
+    "removeServersQuestion_other": "Remove these {{count}} servers from the location?",
+    "removeServersFailed": "Some servers were not removed",
+    "serversRemoved_one": "IPA server removed from the location",
+    "serversRemoved_other": "{{count}} IPA servers removed from the location"
+  }
+}

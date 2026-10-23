@@ -29,12 +29,12 @@ const hhMMFormat = (date: Date) => {
 };
 
 const DateTimeSelector = (props: PropsToDateTimeSelector) => {
-  const [dateText, setDateText] = useState(
+  const [dateText, setDateText] = useState(() =>
     props.datetime ? yyyyMMddFormat(props.datetime) : ""
   );
   const [dateValid, setDateValid] = useState(true);
 
-  const [timeText, setTimeText] = useState(
+  const [timeText, setTimeText] = useState(() =>
     props.datetime ? hhMMFormat(props.datetime) : ""
   );
   const [timeValid, setTimeValid] = useState(true);

@@ -1,0 +1,169 @@
+{
+  "shared": {
+    "backToView": "Back to ID view {{name}}",
+    "invalidNumber": "Enter a whole number (0 or greater).",
+    "loadFailed": "Cannot load {{name}}",
+    "loading": "Loading",
+    "moreActions": "More actions",
+    "required": "This field is required.",
+    "saving": "Saving",
+    "settingsTab": "Settings",
+    "tabsLabel": "Sections of {{name}}",
+    "working": "Working"
+  },
+  "overrideFields": {
+    "cn": "Group name",
+    "description": "Description",
+    "gecos": "GECOS",
+    "gidnumber": "GID",
+    "homedirectory": "Home directory",
+    "loginshell": "Login shell",
+    "uid": "User login",
+    "uidnumber": "UID"
+  },
+  "overrideUser": {
+    "anchorLabel": "User to override",
+    "deleteQuestion": "Delete the ID override of user \"{{name}}\" in ID view \"{{view}}\"?",
+    "deleteTitle": "Delete user ID override",
+    "deleted": "User ID override \"{{name}}\" deleted",
+    "notFoundBody": "ID view \"{{view}}\" has no override of user \"{{name}}\".",
+    "notFoundTitle": "User ID override not found",
+    "saved": "User ID override \"{{name}}\" modified",
+    "titlePrefix": "User ID override:"
+  },
+  "overrideGroup": {
+    "anchorLabel": "Group to override",
+    "deleteQuestion": "Delete the ID override of group \"{{name}}\" in ID view \"{{view}}\"?",
+    "deleteTitle": "Delete group ID override",
+    "deleted": "Group ID override \"{{name}}\" deleted",
+    "notFoundBody": "ID view \"{{view}}\" has no override of group \"{{name}}\".",
+    "notFoundTitle": "Group ID override not found",
+    "saved": "Group ID override \"{{name}}\" modified",
+    "titlePrefix": "Group ID override:"
+  },
+  "sshKeys": {
+    "add": "Add key",
+    "addTitle": "Add SSH public key",
+    "empty": "No SSH public keys",
+    "keyLabel": "SSH public key",
+    "label": "SSH public keys",
+    "notSaved": "Not saved",
+    "remove": "Remove",
+    "removeKeyLabel": "Remove SSH public key {{index}}",
+    "set": "Set",
+    "show": "Show key",
+    "showKeyLabel": "Show SSH public key {{index}}",
+    "title": "SSH public key"
+  },
+  "certificates": {
+    "actionsLabel": "Actions for certificate {{name}}",
+    "add": "Add certificate",
+    "addTitle": "New certificate",
+    "added": "Certificate added to \"{{name}}\"",
+    "certificateFor": "Certificate {{name}}",
+    "download": "Download",
+    "empty": "No certificates",
+    "get": "Get",
+    "invalid": "The text is not a certificate in base64 or PEM format.",
+    "issuedBy": "Issued by",
+    "issuer": "Issuer",
+    "label": "Certificates",
+    "pemHelp": "Certificate in base64 or PEM format",
+    "pemLabel": "Certificate",
+    "remove": "Remove",
+    "removeHold": "Remove hold",
+    "removeQuestion": "Remove the certificate with serial number {{serial}} from \"{{name}}\"?",
+    "removeQuestionUnknown": "Remove this certificate from \"{{name}}\"?",
+    "removeTitle": "Remove certificate",
+    "removed": "Certificate removed from \"{{name}}\"",
+    "revoke": "Revoke",
+    "revoked": "Revoked",
+    "serial": "Serial number",
+    "serialHex": "Serial number (hex)",
+    "sha1": "SHA1 fingerprint",
+    "sha256": "SHA256 fingerprint",
+    "status": "Status",
+    "subject": "Subject",
+    "unnamed": "Certificate {{index}}",
+    "validFrom": "Valid from",
+    "validTo": "Valid to",
+    "view": "View"
+  },
+  "members": {
+    "addToGroupTitle": "Add user ID overrides into user group {{name}}",
+    "addToRoleTitle": "Assign user ID overrides to role {{name}}",
+    "addedToGroup": "User ID overrides added to user group \"{{name}}\"",
+    "addedToRole": "User ID overrides assigned to role \"{{name}}\"",
+    "column": "User ID override",
+    "noTrustView": "Only overrides of Active Directory users in \"{{view}}\" can be members. That view does not exist: set up Active Directory trust support first.",
+    "removeFromGroupTitle": "Remove user ID overrides from user group {{name}}",
+    "removeFromRoleTitle": "Remove user ID overrides from role {{name}}",
+    "removedFromGroup": "User ID overrides removed from user group \"{{name}}\"",
+    "removedFromRole": "User ID overrides removed from role \"{{name}}\"",
+    "search": "Search user ID overrides",
+    "tabTitle": "User ID overrides"
+  },
+  "secret": {
+    "mismatch": "The secrets do not match.",
+    "newSecret": "New secret",
+    "verifySecret": "Verify secret"
+  },
+  "radius": {
+    "backToList": "Back to RADIUS servers",
+    "changeSecret": "Change secret",
+    "changeSecretTitle": "Change secret of RADIUS server {{name}}",
+    "deleteQuestion": "Delete RADIUS server \"{{name}}\"?",
+    "deleteTitle": "Delete RADIUS server",
+    "deleted": "RADIUS server \"{{name}}\" deleted",
+    "fields": {
+      "description": "Description",
+      "name": "RADIUS proxy server name",
+      "retries": "Retries",
+      "server": "Server",
+      "timeout": "Timeout",
+      "userAttribute": "User attribute"
+    },
+    "help": {
+      "retries": "Total number of retries",
+      "server": "Host name or IP address, optionally with port",
+      "timeout": "Total timeout across all retries, in seconds",
+      "userAttribute": "Attribute of the user entry that is sent as user name"
+    },
+    "notFoundBody": "RADIUS server \"{{name}}\" does not exist.",
+    "notFoundTitle": "RADIUS server not found",
+    "saved": "RADIUS server \"{{name}}\" modified",
+    "secretChanged": "Secret of RADIUS server \"{{name}}\" changed",
+    "titlePrefix": "RADIUS server:"
+  },
+  "idRange": {
+    "autoPrivateGroups": {
+      "false": "No (false)",
+      "hybrid": "Hybrid (hybrid)",
+      "true": "Yes (true)",
+      "unset": "Not set"
+    },
+    "backToList": "Back to ID ranges",
+    "fields": {
+      "autoPrivateGroups": "Auto private groups",
+      "baseId": "Base ID",
+      "baseRid": "Primary RID base",
+      "cn": "Range name",
+      "domainSid": "Domain SID",
+      "effectiveRange": "Effective range",
+      "rangeType": "Range type",
+      "secondaryBaseRid": "Secondary RID base",
+      "size": "Range size"
+    },
+    "help": {
+      "baseId": "First POSIX ID of the range",
+      "baseRid": "First RID of the corresponding RID range",
+      "secondaryBaseRid": "First RID of the secondary RID range",
+      "size": "Number of IDs in the range"
+    },
+    "localReadOnly": "The ID ranges of the local IPA domain cannot be changed here. See \"ipa help idrange\" for how to change the ID allocation.",
+    "notFoundBody": "ID range \"{{name}}\" does not exist.",
+    "notFoundTitle": "ID range not found",
+    "saved": "ID range \"{{name}}\" modified",
+    "titlePrefix": "ID range:"
+  }
+}

@@ -116,7 +116,18 @@ const Roles = () => {
       rolesDataResponse.isError &&
       rolesDataResponse.error !== undefined
     ) {
-      window.location.reload();
+      // Expired sessions are handled by the central baseQuery (login
+      // dialog + retry); anything else is shown as an error.
+      if (
+        globalErrors.get("error-loading-data")?.error !==
+        rolesDataResponse.error
+      ) {
+        globalErrors.addError(
+          rolesDataResponse.error,
+          "Error when loading data",
+          "error-loading-data"
+        );
+      }
     }
   }, [rolesDataResponse.isError, isFetching]);
 

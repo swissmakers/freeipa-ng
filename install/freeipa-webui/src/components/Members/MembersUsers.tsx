@@ -38,6 +38,7 @@ import {
   useAddAsMemberRoleMutation,
   useRemoveAsMemberRoleMutation,
 } from "src/services/rpcRoles";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface PropsToMembersUsers {
   entity: Partial<UserGroup>;
@@ -53,6 +54,8 @@ interface PropsToMembersUsers {
 }
 
 const MembersUsers = (props: PropsToMembersUsers) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
   const membershipDisabled =
     props.membershipDisabled === undefined ? false : props.membershipDisabled;
@@ -117,8 +120,9 @@ const MembersUsers = (props: PropsToMembersUsers) => {
     return toLoad;
   };
 
-  const [userNamesToLoad, setUserNamesToLoad] =
-    React.useState<string[]>(getUsersNameToLoad());
+  const [userNamesToLoad, setUserNamesToLoad] = React.useState<string[]>(() =>
+    getUsersNameToLoad()
+  );
 
   // Load users
   const fullUsersQuery = useGetUsersInfoByUidQuery({
@@ -193,9 +197,9 @@ const MembersUsers = (props: PropsToMembersUsers) => {
   const usersQuery = useGettingActiveUserQuery({
     searchValue: adderSearchValue,
     apiVersion: API_VERSION_BACKUP,
-    sizeLimit: 100,
+    sizeLimit: searchLimit.sizeLimit,
     startIdx: 0,
-    stopIdx: 100,
+    stopIdx: searchLimit.stopIdx,
   });
 
   // Trigger available users search

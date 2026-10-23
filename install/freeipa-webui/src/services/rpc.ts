@@ -1,12 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // RTK Query
-import {
-  createApi,
-  fetchBaseQuery,
-  FetchBaseQueryError,
-} from "@reduxjs/toolkit/query/react";
-// Utils
-import { API_VERSION_BACKUP } from "../utils/utils";
+import { createApi, FetchBaseQueryError } from "@reduxjs/toolkit/query/react";
+// Central baseQuery (API version, session expiry, truncation, errors)
+import { ipaBaseQuery } from "./ipaBaseQuery";
 import {
   fqdnType,
   Metadata,
@@ -108,6 +104,8 @@ export interface BatchRPCResponse {
   result: {
     count: number;
     totalCount: number;
+    /** The `<obj>_find` behind a list was truncated by the size limit. */
+    truncated?: boolean;
     results: {
       result: Record<string, unknown>; // General object type
       truncated: boolean;
@@ -119,6 +117,7 @@ export interface BatchRPCResponse {
 interface ListResponse {
   list: string[];
   count: number;
+  truncated?: boolean;
 }
 
 export interface Command {
@@ -130,8 +129,15 @@ export interface Command {
 export interface GenericPayload {
   method: string;
   searchValue: string;
-  sizeLimit: number;
-  apiVersion: string;
+  /**
+   * `sizelimit` of the find command. 0 = unlimited (paginated main pages,
+   * like the legacy search facets); omit it to apply the server's configured
+   * search size limit (adders/selectors). Truncated results are reported by
+   * the baseQuery.
+   */
+  sizeLimit?: number;
+  /** @deprecated ignored: the baseQuery sets the server's API version. */
+  apiVersion?: string;
   user?: string;
   no_user?: string;
   startIdx: number;
@@ -167,7 +173,8 @@ export interface GenericPayload {
 
 export interface GetEntriesPayload {
   idList: string[];
-  apiVersion: string;
+  /** @deprecated ignored: the baseQuery sets the server's API version. */
+  apiVersion?: string;
   entryType?: "user" | "group" | "host" | "hostgroup" | "netgroup";
 }
 
@@ -177,7 +184,9 @@ export interface MemberPayload {
   entityType: string;
 }
 
-// Body data to perform the calls
+// Body data to perform the calls.
+// The API `version` of every command is set centrally by ipaBaseQuery
+// (detected from the server); a `version` given here is replaced.
 export const getCommand = (commandData: Command) => {
   const payloadWithParams = {
     url: "ipa/session/json",
@@ -187,38 +196,52 @@ export const getCommand = (commandData: Command) => {
       params: commandData.params,
     },
   };
-  payloadWithParams.body.params[1].version = API_VERSION_BACKUP;
   return payloadWithParams;
 };
 
-export const getCommandNoVersion = (commandData: Command) => {
-  const payloadWithParams = {
-    url: "ipa/session/json",
-    method: "POST",
-    body: {
-      method: commandData.method,
-      params: commandData.params,
-    },
-  };
-  return payloadWithParams;
-};
+/** @deprecated same as getCommand (the version is handled centrally). */
+export const getCommandNoVersion = getCommand;
 
-export const getBatchCommand = (commandData: Command[], apiVersion: string) => {
+/**
+ * Batch of commands. The second argument is ignored and only kept for
+ * source compatibility: ipaBaseQuery sets the server's API version.
+ */
+export const getBatchCommand = (
+  commandData: Command[],
+  _apiVersion?: string // eslint-disable-line @typescript-eslint/no-unused-vars
+) => {
   const payloadBatchParams = {
     url: "ipa/session/json",
     method: "POST",
     body: {
       method: "batch",
-      params: [
-        commandData,
-        {
-          version: apiVersion,
-        },
-      ],
+      params: [commandData, {}],
     },
   };
   return payloadBatchParams;
 };
+
+/**
+ * Cache tags. Every IPA object (e.g. "user", "vault", "caacl") has its own
+ * tag `{ type: "IpaObject", id: "<object>" }`:
+ *   providesTags: [ipaObjectTag("vault")]
+ *   invalidatesTags: [ipaObjectTag("vault")]
+ * The generic mutations below invalidate the tag of the object their
+ * command belongs to (`vault_mod` -> "vault") automatically.
+ */
+export const IPA_OBJECT_TAG = "IpaObject" as const;
+export const ipaObjectTag = (objectName: string) => ({
+  type: IPA_OBJECT_TAG,
+  id: objectName,
+});
+/** "vault_add_member" -> "vault", "user_mod" -> "user" */
+export const objectOfCommand = (method: string) =>
+  method.replace(/\/\d+$/, "").split("_")[0];
+
+const tagsOfCommands = (commands: Command | Command[] | void) =>
+  (Array.isArray(commands) ? commands : commands ? [commands] : [])
+    .filter((c) => typeof c?.method === "string")
+    .map((c) => ipaObjectTag(objectOfCommand(c.method)));
 
 // Endpoints that will be called from anywhere in the application.
 // Two types:
@@ -229,11 +252,16 @@ export const getBatchCommand = (commandData: Command[], apiVersion: string) => {
 //   endpoint (e.g: `gettingUser`)
 export const api = createApi({
   reducerPath: "api",
-  baseQuery: fetchBaseQuery({ baseUrl: "/" }), // TODO: Global settings!
-  // We want to always refetch, because we've managed to mess up
-  // the caching logic and this is easier than fixing it :)
+  baseQuery: ipaBaseQuery,
+  // Cache policy of the existing pages: data of unmounted components is
+  // dropped (they fetch again when mounted) and a new subscriber does not
+  // refetch an entry other components use (a global refetch-on-mount made
+  // open dual lists lose their selection). Freshness while mounted comes
+  // from the tags below: mutations invalidate the IPA objects they change.
+  // Endpoints with correct tags may opt into caching (keepUnusedDataFor).
   keepUnusedDataFor: 0,
   tagTypes: [
+    IPA_OBJECT_TAG,
     "ObjectMetadata",
     "FullUser",
     "RadiusServer",
@@ -268,14 +296,15 @@ export const api = createApi({
       Command
     >({
       query: (payloadData: Command) => getCommand(payloadData),
+      invalidatesTags: (_result, _error, arg) => tagsOfCommands(arg),
     }),
     batchCommand: build.query<BatchRPCResponse, Command[] | void>({
-      query: (payloadData: Command[], apiVersion?: string) =>
-        getBatchCommand(payloadData, apiVersion || API_VERSION_BACKUP),
+      query: (payloadData: Command[]) => getBatchCommand(payloadData),
+      providesTags: (_result, _error, arg) => tagsOfCommands(arg),
     }),
     batchMutCommand: build.mutation<BatchRPCResponse, Command[] | void>({
-      query: (payloadData: Command[], apiVersion?: string) =>
-        getBatchCommand(payloadData, apiVersion || API_VERSION_BACKUP),
+      query: (payloadData: Command[]) => getBatchCommand(payloadData),
+      invalidatesTags: (_result, _error, arg) => tagsOfCommands(arg),
     }),
     getObjectMetadata: build.query<Metadata, void>({
       query: () => {
@@ -303,7 +332,6 @@ export const api = createApi({
         const {
           searchValue,
           sizeLimit,
-          apiVersion,
           user,
           no_user,
           startIdx,
@@ -329,21 +357,10 @@ export const api = createApi({
           };
         }
 
-        if (apiVersion === undefined) {
-          return {
-            error: {
-              status: "CUSTOM_ERROR",
-              data: "",
-              error: "API version not available",
-            } as FetchBaseQueryError,
-          };
-        }
-
         // Prepare search parameters
         const params = {
           pkey_only: true,
           sizelimit: sizeLimit,
-          version: apiVersion,
         };
 
         if (timelimit) {
@@ -483,12 +500,13 @@ export const api = createApi({
 
         // Make call using 'fetchWithBQ'
         const partialInfoResult = await fetchWithBQ(
-          getBatchCommand(payloadDataBatch as Command[], apiVersion)
+          getBatchCommand(payloadDataBatch as Command[])
         );
 
         const response = partialInfoResult.data as BatchRPCResponse;
         if (response) {
           response.result.totalCount = itemsCount;
+          response.result.truncated = idResponseData.result.truncated;
         }
 
         // Return results
@@ -498,34 +516,19 @@ export const api = createApi({
               error: partialInfoResult.error as unknown as FetchBaseQueryError,
             };
       },
+      providesTags: (_result, _error, arg) =>
+        arg.objName ? [ipaObjectTag(arg.objName)] : [],
     }),
     // Refresh entries by search value (mutation instead of query)
     searchEntries: build.mutation<BatchRPCResponse, GenericPayload>({
       async queryFn(payloadData, _queryApi, _extraOptions, fetchWithBQ) {
-        const {
-          searchValue,
-          sizeLimit,
-          apiVersion,
-          startIdx,
-          stopIdx,
-          entryType,
-        } = payloadData;
-
-        if (apiVersion === undefined) {
-          return {
-            error: {
-              status: "CUSTOM_ERROR",
-              data: "",
-              error: "API version not available",
-            } as FetchBaseQueryError,
-          };
-        }
+        const { searchValue, sizeLimit, startIdx, stopIdx, entryType } =
+          payloadData;
 
         // Prepare search parameters
         const params = {
           pkey_only: true,
           sizelimit: sizeLimit,
-          version: apiVersion,
           all: true,
         };
 
@@ -661,12 +664,13 @@ export const api = createApi({
 
         // Make call using 'fetchWithBQ'
         const partialInfoResult = await fetchWithBQ(
-          getBatchCommand(payloadDataBatch as Command[], apiVersion)
+          getBatchCommand(payloadDataBatch as Command[])
         );
 
         const response = partialInfoResult.data as BatchRPCResponse;
         if (response) {
           response.result.totalCount = itemsCount;
+          response.result.truncated = responseData.result.truncated;
         }
 
         // Return results
@@ -680,17 +684,7 @@ export const api = createApi({
     // Take a list of ID's and get the full entries
     getEntries: build.mutation<BatchRPCResponse, GetEntriesPayload>({
       async queryFn(payloadData, _queryApi, _extraOptions, fetchWithBQ) {
-        const { idList, apiVersion, entryType } = payloadData;
-
-        if (apiVersion === undefined) {
-          return {
-            error: {
-              status: "CUSTOM_ERROR",
-              data: "",
-              error: "API version not available",
-            } as FetchBaseQueryError,
-          };
-        }
+        const { idList, entryType } = payloadData;
 
         let show_method = "";
         if (entryType === "user") {
@@ -711,7 +705,7 @@ export const api = createApi({
 
         // Make call using 'fetchWithBQ'
         const partialInfoResult = await fetchWithBQ(
-          getBatchCommand(payloadDataBatch as Command[], apiVersion)
+          getBatchCommand(payloadDataBatch as Command[])
         );
 
         const response = partialInfoResult.data as BatchRPCResponse;
@@ -736,7 +730,6 @@ export const api = createApi({
         const params = {
           pkey_only: true,
           sizelimit: sizeLimit,
-          version: API_VERSION_BACKUP,
           all: true,
         };
 
@@ -840,7 +833,11 @@ export const api = createApi({
           }
         }
 
-        const result = { list: ids, count: itemsCount } as ListResponse;
+        const result = {
+          list: ids,
+          count: itemsCount,
+          truncated: responseData.result.truncated,
+        } as ListResponse;
 
         return { data: result };
       },
@@ -849,18 +846,31 @@ export const api = createApi({
       query: (objName) => {
         return getCommand({
           method: objName + "_find",
-          params: [[], { version: API_VERSION_BACKUP }],
+          params: [[], {}],
         });
       },
+      providesTags: (_result, _error, objName) => [ipaObjectTag(objName)],
     }),
   }),
 });
+
+/**
+ * json_metadata is large and changes only with the server version: it is
+ * cached for an hour and never refetched just because a component mounts.
+ */
+export const useGetObjectMetadataQuery = (
+  arg?: void,
+  options?: Parameters<typeof api.endpoints.getObjectMetadata.useQuery>[1]
+) =>
+  api.endpoints.getObjectMetadata.useQuery(arg, {
+    refetchOnMountOrArgChange: false,
+    ...options,
+  });
 
 export const {
   useSimpleMutCommandMutation,
   useBatchCommandQuery,
   useBatchMutCommandMutation,
-  useGetObjectMetadataQuery,
   useGettingGenericQuery,
   useGetGenericListQuery,
   useSearchEntriesMutation,

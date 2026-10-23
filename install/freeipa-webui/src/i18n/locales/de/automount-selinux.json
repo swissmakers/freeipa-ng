@@ -1,0 +1,269 @@
+{
+  "shared": {
+    "help": "Hilfe",
+    "jumpToSection": "Zum Abschnitt springen"
+  },
+  "modals": {
+    "addAndAddAnother": "Hinzufügen und weiteren hinzufügen",
+    "addAndEdit": "Hinzufügen und bearbeiten"
+  },
+  "table": {
+    "select": "Auswahl",
+    "selectRow": "{{name}} auswählen",
+    "selectAll": "Alle Einträge auf dieser Seite auswählen"
+  },
+  "pagination": {
+    "label": "Seitennavigation",
+    "itemsPerPage": "Einträge pro Seite",
+    "perPageSuffix": "pro Seite",
+    "ofWord": "von",
+    "currentPage": "Aktuelle Seite",
+    "toFirstPage": "Zur ersten Seite",
+    "toPreviousPage": "Zur vorherigen Seite",
+    "toNextPage": "Zur nächsten Seite",
+    "toLastPage": "Zur letzten Seite"
+  },
+  "states": {
+    "notFound": "«{{name}}» existiert nicht oder wurde gelöscht."
+  },
+  "dualList": {
+    "available": "Verfügbar",
+    "chosen": "Ausgewählt",
+    "searchLabel": "Nach Einträgen suchen",
+    "searchHint": "Hier klicken oder das Suchfeld verwenden, um Einträge zu finden",
+    "searching": "Suche läuft…",
+    "noResults": "Keine passenden Ergebnisse",
+    "status": "{{selected}} von {{total}} ausgewählt",
+    "addSelected": "Ausgewählte hinzufügen",
+    "addAll": "Alle hinzufügen",
+    "removeSelected": "Ausgewählte entfernen",
+    "removeAll": "Alle entfernen"
+  },
+  "automount": {
+    "locations": {
+      "title": "Automount-Standorte",
+      "searchLabel": "Automount-Standorte durchsuchen",
+      "searchPlaceholder": "Suchen",
+      "tableLabel": "Automount-Standorte",
+      "loadError": "Die Automount-Standorte können nicht geladen werden",
+      "backToList": "Zurück zu den Automount-Standorten",
+      "columns": {
+        "cn": "Standort"
+      },
+      "add": {
+        "title": "Automount-Standort hinzufügen",
+        "success": "Automount-Standort «{{name}}» hinzugefügt"
+      },
+      "delete": {
+        "title": "Automount-Standorte löschen",
+        "message": "Möchten Sie diese Automount-Standorte wirklich löschen? Ihre Maps und Schlüssel werden ebenfalls gelöscht.",
+        "success_one": "{{count}} Automount-Standort gelöscht",
+        "success_other": "{{count}} Automount-Standorte gelöscht"
+      }
+    },
+    "location": {
+      "titlePrefix": "Automount-Standort:",
+      "tabsLabel": "Details des Automount-Standorts",
+      "tabs": {
+        "maps": "Automount-Maps",
+        "settings": "Einstellungen",
+        "export": "Export"
+      },
+      "settings": {
+        "heading": "Identitätseinstellungen"
+      },
+      "loadError": "Automount-Standort «{{name}}» kann nicht geladen werden",
+      "deleted": "Automount-Standort «{{name}}» gelöscht"
+    },
+    "maps": {
+      "searchLabel": "Automount-Maps durchsuchen",
+      "tableLabel": "Automount-Maps von {{location}}",
+      "empty": "Keine Automount-Maps gefunden",
+      "loadError": "Die Automount-Maps können nicht geladen werden",
+      "columns": {
+        "automountmapname": "Map"
+      },
+      "add": {
+        "title": "Automount-Map hinzufügen",
+        "mapType": "Map-Typ",
+        "direct": "Direkt",
+        "indirect": "Indirekt",
+        "key": "Einhängepunkt",
+        "keyHelp": "Schlüssel der Map in ihrer übergeordneten Map, z. B. /home",
+        "parentmap": "Übergeordnete Map",
+        "parentmapHelp": "Leer lassen für auto.master",
+        "success": "Automount-Map «{{name}}» hinzugefügt"
+      },
+      "delete": {
+        "title": "Automount-Maps löschen",
+        "message": "Möchten Sie diese Automount-Maps und ihre Schlüssel wirklich löschen?",
+        "success_one": "{{count}} Automount-Map gelöscht",
+        "success_other": "{{count}} Automount-Maps gelöscht"
+      }
+    },
+    "map": {
+      "titlePrefix": "Automount-Map:",
+      "tabsLabel": "Details der Automount-Map",
+      "tabs": {
+        "keys": "Automount-Schlüssel",
+        "settings": "Einstellungen"
+      },
+      "settings": {
+        "heading": "Identitätseinstellungen"
+      },
+      "backToLocation": "Zurück zum Automount-Standort {{name}}",
+      "loadError": "Automount-Map «{{name}}» kann nicht geladen werden",
+      "saved": "Automount-Map «{{name}}» geändert",
+      "deleted": "Automount-Map «{{name}}» gelöscht"
+    },
+    "keys": {
+      "searchLabel": "Automount-Schlüssel durchsuchen",
+      "tableLabel": "Automount-Schlüssel von {{map}}",
+      "empty": "Keine Automount-Schlüssel gefunden",
+      "loadError": "Die Automount-Schlüssel können nicht geladen werden",
+      "columns": {
+        "automountkey": "Schlüssel",
+        "automountinformation": "Mount-Informationen"
+      },
+      "add": {
+        "title": "Automount-Schlüssel hinzufügen",
+        "infoHelp": "Mount-Optionen und Speicherort, z. B. -rw,soft nfs.example.com:/export/&",
+        "success": "Automount-Schlüssel «{{name}}» hinzugefügt"
+      },
+      "delete": {
+        "title": "Automount-Schlüssel löschen",
+        "message": "Möchten Sie diese Automount-Schlüssel wirklich löschen?",
+        "success_one": "{{count}} Automount-Schlüssel gelöscht",
+        "success_other": "{{count}} Automount-Schlüssel gelöscht"
+      }
+    },
+    "key": {
+      "titlePrefix": "Automount-Schlüssel:",
+      "heading": "Identitätseinstellungen",
+      "backToMap": "Zurück zur Automount-Map {{name}}",
+      "loadError": "Automount-Schlüssel «{{name}}» kann nicht geladen werden",
+      "saved": "Automount-Schlüssel «{{name}}» geändert",
+      "deleted": "Automount-Schlüssel «{{name}}» gelöscht"
+    },
+    "export": {
+      "intro": "Die Automount-Konfiguration dieses Standorts als Dateien, wie sie «ipa automountlocation-tofiles» erzeugt.",
+      "orphans": "Nicht mit /etc/auto.master verbundene Maps",
+      "noOrphans": "Alle Maps sind mit /etc/auto.master verbunden.",
+      "noKeys": "(keine Schlüssel)",
+      "copyAll": "Alles kopieren",
+      "copyFile": "{{path}} kopieren",
+      "copied": "Kopiert",
+      "copyFailed": "Kopieren in die Zwischenablage nicht möglich",
+      "loadError": "Die Automount-Dateien können nicht erzeugt werden"
+    }
+  },
+  "selinux": {
+    "list": {
+      "title": "SELinux-Benutzerzuordnungen",
+      "searchLabel": "SELinux-Benutzerzuordnungen durchsuchen",
+      "tableLabel": "SELinux-Benutzerzuordnungen",
+      "loadError": "Die SELinux-Benutzerzuordnungen können nicht geladen werden",
+      "backToList": "Zurück zu den SELinux-Benutzerzuordnungen"
+    },
+    "fields": {
+      "cn": "Regelname",
+      "ipaselinuxuser": "SELinux-Benutzer",
+      "seealso": "HBAC-Regel",
+      "seealsoNone": "Keine HBAC-Regel",
+      "seealsoSearch": "HBAC-Regeln durchsuchen",
+      "seealsoHelp": "Die Benutzer und Hosts dieser HBAC-Regel anstelle der Benutzer- und Hostkategorien unten verwenden.",
+      "openHbacRule": "HBAC-Regel öffnen"
+    },
+    "add": {
+      "title": "SELinux-Benutzerzuordnung hinzufügen",
+      "selinuxUserHelp": "Format Benutzer:MLS[:MCS], z. B. xguest_u:s0",
+      "selinuxUserAllowed": "Gemäss der Reihenfolge der SELinux-Benutzerzuordnungen erlaubt: {{users}}",
+      "selinuxUserInvalid": "Darf weder $, % noch & enthalten",
+      "success": "SELinux-Benutzerzuordnung «{{name}}» hinzugefügt"
+    },
+    "delete": {
+      "title": "SELinux-Benutzerzuordnungen löschen",
+      "message": "Möchten Sie diese SELinux-Benutzerzuordnungen wirklich löschen?",
+      "success_one": "{{count}} SELinux-Benutzerzuordnung gelöscht",
+      "success_other": "{{count}} SELinux-Benutzerzuordnungen gelöscht"
+    },
+    "enable": {
+      "title": "SELinux-Benutzerzuordnungen aktivieren",
+      "message": "Möchten Sie diese SELinux-Benutzerzuordnungen wirklich aktivieren?",
+      "success_one": "{{count}} SELinux-Benutzerzuordnung aktiviert",
+      "success_other": "{{count}} SELinux-Benutzerzuordnungen aktiviert"
+    },
+    "disable": {
+      "title": "SELinux-Benutzerzuordnungen deaktivieren",
+      "message": "Möchten Sie diese SELinux-Benutzerzuordnungen wirklich deaktivieren?",
+      "success_one": "{{count}} SELinux-Benutzerzuordnung deaktiviert",
+      "success_other": "{{count}} SELinux-Benutzerzuordnungen deaktiviert"
+    },
+    "sections": {
+      "general": "Allgemein",
+      "user": "Benutzer",
+      "host": "Host"
+    },
+    "usercategory": {
+      "label": "Benutzerkategorie, für die die Regel gilt",
+      "all": "Jeder",
+      "specified": "Angegebene Benutzer und Gruppen"
+    },
+    "hostcategory": {
+      "label": "Hostkategorie, für die die Regel gilt",
+      "all": "Alle Hosts",
+      "specified": "Angegebene Hosts und Gruppen"
+    },
+    "memberTypes": {
+      "user": "Benutzer",
+      "group": "Benutzergruppen",
+      "host": "Hosts",
+      "hostgroup": "Hostgruppen"
+    },
+    "memberColumns": {
+      "user": "Benutzer",
+      "group": "Benutzergruppe",
+      "host": "Host",
+      "hostgroup": "Hostgruppe"
+    },
+    "members": {
+      "filter": "{{type}} filtern",
+      "tableLabel": "{{type}} der SELinux-Benutzerzuordnung {{name}}",
+      "empty": "Keine Mitglieder",
+      "addTitle": {
+        "user": "Benutzer zur SELinux-Benutzerzuordnung {{name}} hinzufügen",
+        "group": "Benutzergruppen zur SELinux-Benutzerzuordnung {{name}} hinzufügen",
+        "host": "Hosts zur SELinux-Benutzerzuordnung {{name}} hinzufügen",
+        "hostgroup": "Hostgruppen zur SELinux-Benutzerzuordnung {{name}} hinzufügen"
+      },
+      "removeTitle": {
+        "user": "Benutzer aus der SELinux-Benutzerzuordnung {{name}} entfernen",
+        "group": "Benutzergruppen aus der SELinux-Benutzerzuordnung {{name}} entfernen",
+        "host": "Hosts aus der SELinux-Benutzerzuordnung {{name}} entfernen",
+        "hostgroup": "Hostgruppen aus der SELinux-Benutzerzuordnung {{name}} entfernen"
+      },
+      "removeMessage": "Möchten Sie diese Einträge wirklich aus der SELinux-Benutzerzuordnung entfernen?",
+      "added_one": "{{count}} Eintrag zur SELinux-Benutzerzuordnung «{{name}}» hinzugefügt",
+      "added_other": "{{count}} Einträge zur SELinux-Benutzerzuordnung «{{name}}» hinzugefügt",
+      "removed_one": "{{count}} Eintrag aus der SELinux-Benutzerzuordnung «{{name}}» entfernt",
+      "removed_other": "{{count}} Einträge aus der SELinux-Benutzerzuordnung «{{name}}» entfernt"
+    },
+    "details": {
+      "titlePrefix": "SELinux-Benutzerzuordnung:",
+      "tabsLabel": "Details der SELinux-Benutzerzuordnung",
+      "loadError": "SELinux-Benutzerzuordnung «{{name}}» kann nicht geladen werden",
+      "saved": "SELinux-Benutzerzuordnung «{{name}}» geändert",
+      "categoryAllWarning_one": "Beim Speichern wird {{count}} Mitglied dieser Kategorie entfernt.",
+      "categoryAllWarning_other": "Beim Speichern werden die {{count}} Mitglieder dieser Kategorie entfernt.",
+      "enableTitle": "SELinux-Benutzerzuordnung aktivieren",
+      "enableMessage": "Möchten Sie die SELinux-Benutzerzuordnung «{{name}}» wirklich aktivieren?",
+      "enabled": "SELinux-Benutzerzuordnung «{{name}}» aktiviert",
+      "disableTitle": "SELinux-Benutzerzuordnung deaktivieren",
+      "disableMessage": "Möchten Sie die SELinux-Benutzerzuordnung «{{name}}» wirklich deaktivieren?",
+      "disabled": "SELinux-Benutzerzuordnung «{{name}}» deaktiviert",
+      "deleteTitle": "SELinux-Benutzerzuordnung löschen",
+      "deleteMessage": "Möchten Sie die SELinux-Benutzerzuordnung «{{name}}» wirklich löschen?",
+      "deleted": "SELinux-Benutzerzuordnung «{{name}}» gelöscht"
+    }
+  }
+}

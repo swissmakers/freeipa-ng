@@ -1,0 +1,27 @@
+<!doctype html>
+<!--
+  ErrorDocument 401 of the Kerberos protected /ipa location (replaces
+  install/html/unauthorized.html). Apache sends it with status 401 and the
+  Negotiate challenge, so a browser with Kerberos credentials logs in before
+  it shows this page. Without credentials the browser renders it and the
+  refresh opens the translated page of the web UI (route /unauthorized).
+  No script or style: the /ipa CSP and any URL it is served for apply.
+  The path below must match `base` in vite.config.ts.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="refresh" content="0; url=/ipa/modern-ui/unauthorized" />
+    <title>Unable to verify your Kerberos credentials</title>
+  </head>
+  <body>
+    <h1>Unable to verify your Kerberos credentials</h1>
+    <p>
+      Make sure that you have valid Kerberos tickets (obtainable with
+      <strong>kinit</strong>) and that you have configured your browser
+      correctly.
+    </p>
+    <p><a href="/ipa/modern-ui/unauthorized">Continue</a></p>
+  </body>
+</html>

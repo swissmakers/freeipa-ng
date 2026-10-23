@@ -17,24 +17,23 @@ interface PropsToSmbServices {
   metadata: Metadata;
 }
 
+const SBMLogonScriptPathMessage = () => (
+  <div>Path to a script executed on a Windows system at logon</div>
+);
+
+const SMBProfilePathMessage = () => (
+  <div>Path to an user profile, in UNC format \\server\share</div>
+);
+
+const SMBHomeDirectoryMessage = () => (
+  <div>Path to an user home directory, in UNC format</div>
+);
+
 const UsersAttributesSMB = (props: PropsToSmbServices) => {
   // Get 'ipaObject' and 'recordOnChange' to use in 'IpaTextInput'
   const { ipaObject, recordOnChange } = asRecord(
     props.user,
     props.onUserChange
-  );
-
-  // Tooltip messages
-  const SBMLogonScriptPathMessage = () => (
-    <div>Path to a script executed on a Windows system at logon</div>
-  );
-
-  const SMBProfilePathMessage = () => (
-    <div>Path to an user profile, in UNC format \\server\share</div>
-  );
-
-  const SMBHomeDirectoryMessage = () => (
-    <div>Path to an user home directory, in UNC format</div>
   );
 
   const SMBHomeDirectoryDriveMessage = "Drive to mount a home directory";

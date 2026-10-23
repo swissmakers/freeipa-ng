@@ -21,7 +21,6 @@ import { useAppSelector, useAppDispatch } from "src/store/hooks";
 import { useGetIdRangeEntriesQuery } from "src/services/rpcIdRanges";
 import { IdRange } from "src/utils/datatypes/globalDataTypes";
 // React router
-import { useNavigate } from "react-router";
 // Components
 import ToolbarLayout, {
   ToolbarItem,
@@ -50,8 +49,6 @@ const IdRanges = () => {
   useContextualHelpTopic("id-ranges");
 
   // Contextual help panel
-
-  const navigate = useNavigate();
 
   // Update current route data to Redux and highlight the current page in the Nav bar
   useUpdateRoute({ pathname: "id-ranges" });
@@ -107,7 +104,7 @@ const IdRanges = () => {
   const idRangesDataResponse = useGetIdRangeEntriesQuery({
     searchValue,
     apiVersion,
-    sizelimit: 100,
+    sizelimit: 0, // all entries (paginated client side)
     startIdx: firstIdx,
     stopIdx: lastIdx,
   });
@@ -146,8 +143,15 @@ const IdRanges = () => {
   // Redirect on auth errors
   React.useEffect(() => {
     if (!isLoading && isError && batchError !== undefined) {
-      navigate("/login");
-      window.location.reload();
+      // Expired sessions are handled by the central baseQuery (login
+      // dialog + retry); anything else is shown as an error.
+      if (globalErrors.get("error-loading-data")?.error !== batchError) {
+        globalErrors.addError(
+          batchError,
+          "Error when loading data",
+          "error-loading-data"
+        );
+      }
     }
   }, [isLoading, isError, batchError]);
 

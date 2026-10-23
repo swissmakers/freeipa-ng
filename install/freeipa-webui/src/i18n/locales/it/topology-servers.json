@@ -1,0 +1,216 @@
+{
+  "table": {
+    "loading": "Caricamento delle righe della tabella",
+    "emptyHint": "Modificare la ricerca o aggiornare la pagina.",
+    "selectRow": "Seleziona {{name}}",
+    "selectAll": "Seleziona tutte le righe"
+  },
+  "pagination": {
+    "itemsPerPage": "Elementi per pagina",
+    "perPageSuffix": "per pagina",
+    "of": "di",
+    "firstPage": "Vai alla prima pagina",
+    "previousPage": "Vai alla pagina precedente",
+    "nextPage": "Vai alla pagina successiva",
+    "lastPage": "Vai all'ultima pagina",
+    "currentPage": "Pagina corrente",
+    "label": "Paginazione"
+  },
+  "status": {
+    "enabled": "Abilitato",
+    "configured": "Configurato",
+    "hidden": "Nascosto",
+    "absent": "Assente"
+  },
+  "servers": {
+    "title": "Server IPA",
+    "searchLabel": "Cerca server IPA",
+    "empty": "Nessun server IPA trovato",
+    "loadError": "Impossibile caricare i server IPA",
+    "svcWarningTitle": "Valutare la replica dei servizi",
+    "svcWarningBody": "Si raccomanda vivamente di installare i seguenti servizi su più di un server:",
+    "columns": {
+      "cn": "Nome del server",
+      "minLevel": "Livello di dominio min.",
+      "maxLevel": "Livello di dominio max.",
+      "suffixes": "Suffissi gestiti",
+      "location": "Posizione",
+      "roles": "Ruoli del server abilitati"
+    }
+  },
+  "server": {
+    "titlePrefix": "Server IPA:",
+    "loadError": "Impossibile caricare il server IPA",
+    "notFoundTitle": "Server IPA non trovato",
+    "notFoundBody": "Il server IPA {{name}} non esiste.",
+    "backToList": "Torna ai server IPA",
+    "saved": "Server IPA {{name}} modificato",
+    "noLocation": "Nessuna posizione",
+    "weightHelp": "Vuoto per il valore predefinito ({{default}}); da 0 a {{max}}.",
+    "weightInvalid": "Inserire un numero intero da 0 a {{max}}.",
+    "sections": {
+      "details": "Dettagli",
+      "location": "Posizione e peso del servizio",
+      "roles": "Ruoli del server"
+    },
+    "fields": {
+      "cn": "Nome del server",
+      "minLevel": "Livello di dominio min.",
+      "maxLevel": "Livello di dominio max.",
+      "suffixes": "Suffissi gestiti",
+      "state": "Stato",
+      "caRenewalMaster": "Master di rinnovo della CA",
+      "dnssecKeyMaster": "Master delle chiavi DNSSec",
+      "location": "Posizione",
+      "weight": "Peso del servizio"
+    },
+    "actions": {
+      "menu": "Azioni del server",
+      "hide": "Nascondi server",
+      "unhide": "Mostra server",
+      "conncheck": "Verifica connessione",
+      "delete": "Elimina server"
+    }
+  },
+  "deleteServer": {
+    "title": "Elimina server",
+    "question": "Eliminare il server IPA {{name}}?",
+    "warning": "L'eliminazione rimuove definitivamente il server dalla topologia. L'operazione non è reversibile.",
+    "options": "Opzioni",
+    "ignoreTopology": "Ignora gli errori di topologia",
+    "ignoreTopologyHelp": "Ignora i problemi di connettività della topologia dopo la rimozione.",
+    "ignoreLastOfRole": "Ignora il controllo dell'ultimo server CA o DNS",
+    "ignoreLastOfRoleHelp": "Non verificare se viene rimosso l'ultimo server CA, KRA o DNS o il master delle chiavi DNSSec.",
+    "force": "Forza la rimozione",
+    "forceHelp": "Rimuovi il server anche se non esiste.",
+    "failed": "Il server non è stato eliminato",
+    "success": "Server IPA {{name}} eliminato"
+  },
+  "serverState": {
+    "hideTitle": "Nascondi server",
+    "unhideTitle": "Mostra server",
+    "hideBody": "{{name}} continua a eseguire i suoi servizi ma non viene più annunciato nel DNS, quindi i client non lo usano più. Il master di rinnovo della CA, il master delle chiavi DNSSec e l'ultimo server di un ruolo non possono essere nascosti.",
+    "unhideBody": "I ruoli nascosti di {{name}} vengono riabilitati e il server viene di nuovo annunciato nel DNS.",
+    "hide": "Nascondi",
+    "unhide": "Mostra",
+    "hidden": "Il server IPA {{name}} è ora nascosto",
+    "enabled": "Il server IPA {{name}} è ora abilitato",
+    "failed": "Lo stato del server non è stato modificato"
+  },
+  "conncheck": {
+    "title": "Verifica connessione",
+    "description": "Verifica le porte necessarie a una replica (LDAP, Kerberos, HTTP) tra questo server IPA e un altro.",
+    "from": "Da",
+    "fromHelp": "La verifica viene eseguita sul server IPA a cui è collegata questa interfaccia web.",
+    "to": "Al server",
+    "running": "Verifica della connessione in corso. Può richiedere un minuto.",
+    "error": "Impossibile eseguire la verifica della connessione",
+    "succeeded": "Connessione a {{name}} riuscita",
+    "failed": "Connessione a {{name}} non riuscita",
+    "output": "Risultato della verifica della connessione",
+    "check": "Verifica"
+  },
+  "roles": {
+    "title": "Ruoli dei server",
+    "loadError": "Impossibile caricare i ruoli dei server",
+    "empty": "Nessun ruolo del server trovato",
+    "none": "Nessuno",
+    "columns": {
+      "role": "Nome del ruolo",
+      "status": "Stato del ruolo",
+      "servers": "Server"
+    },
+    "attributes": {
+      "title": "Attributi dei ruoli",
+      "loadError": "Impossibile caricare gli attributi dei ruoli",
+      "caRenewalMaster": "Master di rinnovo della CA",
+      "dnssecKeyMaster": "Master delle chiavi DNSSec",
+      "pkinitServers": "Server con PKINIT",
+      "hiddenServers": "Server nascosti"
+    }
+  },
+  "roleServers": {
+    "titlePrefix": "Ruolo del server:",
+    "tableLabel": "Server con il ruolo {{name}}",
+    "empty": "Nessun server ha questo ruolo",
+    "notFoundTitle": "Ruolo del server non trovato",
+    "notFoundBody": "Il ruolo del server {{name}} non esiste.",
+    "backToList": "Torna ai ruoli dei server",
+    "columns": {
+      "server": "Nome del server"
+    }
+  },
+  "domainLevel": {
+    "title": "Livello di dominio",
+    "loadError": "Impossibile caricare il livello di dominio",
+    "current": "Livello di dominio corrente",
+    "supported": "Livelli supportati da tutti i server",
+    "range": "da {{min}} a {{max}}",
+    "serversTitle": "Livelli di dominio dei server",
+    "set": "Imposta livello di dominio",
+    "setButton": "Imposta",
+    "level": "Livello",
+    "help": "Il livello di dominio non può essere abbassato.",
+    "helpRange": "Il livello di dominio non può essere abbassato (corrente: {{current}}); tutti i server supportano fino a {{max}}.",
+    "invalid": "Inserire un numero intero.",
+    "isCurrent": "Questo è il livello di dominio corrente.",
+    "setFailed": "Il livello di dominio non è stato modificato",
+    "setSuccess": "Livello di dominio impostato a {{level}}"
+  },
+  "locations": {
+    "title": "Posizioni IPA",
+    "searchLabel": "Cerca posizioni IPA",
+    "empty": "Nessuna posizione IPA trovata",
+    "loadError": "Impossibile caricare le posizioni IPA",
+    "fields": {
+      "name": "Nome della posizione",
+      "description": "Descrizione"
+    },
+    "addTitle": "Aggiungi posizione IPA",
+    "nameHelp": "Un nome DNS relativo, ad esempio lugano o eu.ufficio",
+    "nameInvalid": "Inserire un nome DNS relativo senza spazi né parti vuote.",
+    "addFailed": "La posizione non è stata aggiunta",
+    "added": "Posizione IPA {{name}} aggiunta",
+    "addAndAddAnother": "Aggiungi e aggiungine un'altra",
+    "addAndEdit": "Aggiungi e modifica",
+    "deleteTitle": "Elimina posizioni IPA",
+    "deleteQuestion_one": "Eliminare questa posizione IPA?",
+    "deleteQuestion_other": "Eliminare queste {{count}} posizioni IPA?",
+    "deleteFailed": "Alcune posizioni non sono state eliminate",
+    "deleted_one": "Posizione IPA eliminata",
+    "deleted_other": "{{count}} posizioni IPA eliminate"
+  },
+  "location": {
+    "titlePrefix": "Posizione IPA:",
+    "loadError": "Impossibile caricare la posizione IPA",
+    "notFoundTitle": "Posizione IPA non trovata",
+    "notFoundBody": "La posizione IPA {{name}} non esiste.",
+    "backToList": "Torna alle posizioni IPA",
+    "saved": "Posizione IPA {{name}} modificata",
+    "noServers": "Nessun server in questa posizione",
+    "sections": {
+      "general": "Generale",
+      "servers": "Server IPA"
+    },
+    "fields": {
+      "advertisedBy": "Annunciata dai server",
+      "relativeWeight": "Peso relativo del servizio",
+      "server": "Server IPA"
+    },
+    "actions": {
+      "menu": "Azioni della posizione",
+      "delete": "Elimina posizione"
+    },
+    "addServerTitle": "Aggiungi un server IPA alla posizione IPA {{name}}",
+    "selectServer": "Selezionare un server",
+    "noCandidates": "Tutti i server IPA sono già in questa posizione.",
+    "serverAdded": "Server IPA {{server}} aggiunto a {{location}}",
+    "addServerFailed": "Il server non è stato aggiunto",
+    "removeServersTitle": "Rimuovi server IPA dalla posizione IPA {{name}}",
+    "removeServersQuestion_one": "Rimuovere questo server dalla posizione?",
+    "removeServersQuestion_other": "Rimuovere questi {{count}} server dalla posizione?",
+    "removeServersFailed": "Alcuni server non sono stati rimossi",
+    "serversRemoved_one": "Server IPA rimosso dalla posizione",
+    "serversRemoved_other": "{{count}} server IPA rimossi dalla posizione"
+  }
+}

@@ -80,7 +80,7 @@ interface PropsToTableWithOpModals {
 const TableWithOpModals = (props: PropsToTableWithOpModals) => {
   // States
   const [selectedRows, setSelectedRows] = React.useState<Set<string | number>>(
-    new Set()
+    () => new Set()
   );
 
   // Helper functions

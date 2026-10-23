@@ -14,7 +14,7 @@ export interface IpaTextAreaProps extends IPAParamDefinition {
 const IpaTextArea = (props: IpaTextAreaProps) => {
   const { required, readOnly, value, onChange } = getParamProperties(props);
 
-  const [textareaValue, setTextareaValue] = React.useState<string>(
+  const [textareaValue, setTextareaValue] = React.useState<string>(() =>
     convertToString(value)
   );
 

@@ -34,14 +34,11 @@ import TypeAheadSelect from "src/components/TypeAheadSelect";
 import useApiError from "src/hooks/useApiError";
 import GlobalErrors from "src/components/errors/GlobalErrors";
 // RPC
-import {
-  ChangeDefaultPayload,
-  useChangeDefaultGroupMutation,
-} from "src/services/rpcAutomember";
+import useAutomemberDefaultGroup from "src/components/MiscConfig/useAutomemberDefaultGroup";
+import { useTranslation } from "src/i18n";
 // Redux
 import { useAppDispatch } from "src/store/hooks";
 // Hooks
-import { addAlert } from "src/store/Global/alerts-slice";
 import useUpdateRoute from "src/hooks/useUpdateRoute";
 import useListPageSearchParams from "src/hooks/useListPageSearchParams";
 import { useHostGroupsRulesData } from "src/hooks/useHostGroupRules";
@@ -108,7 +105,8 @@ const AutoMemHostRules = () => {
     startIdx: firstIdx,
     stopIdx: lastIdx,
   });
-  const [changeDefaultGroup] = useChangeDefaultGroupMutation();
+  const defaultGroupChange = useAutomemberDefaultGroup("hostgroup");
+  const { t } = useTranslation("misc-config");
 
   // Main API call
   React.useEffect(() => {
@@ -170,33 +168,23 @@ const AutoMemHostRules = () => {
     hostGroupRulesData.defaultGroup,
   ]);
 
-  // On select default group
+  // On select default group: set it, or remove it when "no selection"
+  // is chosen (automember_default_group_remove)
   const onSelectDefaultGroup = (group: string) => {
-    const payload: ChangeDefaultPayload = {
-      defaultGroup: group,
-      type: "hostgroup",
-    };
-    changeDefaultGroup(payload).then((result) => {
-      if ("data" in result) {
+    const isRemoval = group === NO_SELECTION;
+    if (isRemoval && previousDefaultGroup === NO_SELECTION) {
+      // nothing to remove
+      onCloseConfirmationModal();
+      return;
+    }
+    defaultGroupChange.apply(group, isRemoval).then((ok) => {
+      if (ok) {
         setDefaultGroup(group);
         setPreviousDefaultGroup(group);
-        dispatch(
-          addAlert({
-            name: "default-group-success",
-            title: "Default group updated",
-            variant: "success",
-          })
-        );
-        onCloseConfirmationModal();
       } else {
-        dispatch(
-          addAlert({
-            name: "default-group-failure",
-            title: "Default group not updated",
-            variant: "danger",
-          })
-        );
+        setDefaultGroup(previousDefaultGroup);
       }
+      onCloseConfirmationModal();
     });
   };
 
@@ -582,8 +570,14 @@ const AutoMemHostRules = () => {
             Cancel
           </SecondaryButton>,
         ]}
-        messageText="Are you sure you want to change default group?"
-        messageObj={defaultGroup}
+        messageText={
+          defaultGroup === NO_SELECTION
+            ? t("automember.removeDefaultConfirm")
+            : "Are you sure you want to change default group?"
+        }
+        messageObj={
+          defaultGroup === NO_SELECTION ? previousDefaultGroup : defaultGroup
+        }
       />
     </div>
   );

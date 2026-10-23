@@ -56,7 +56,7 @@ const Delegations = () => {
 
   const dataResponse = useGetDelegationsFullDataQuery({
     searchValue: searchValue,
-    sizeLimit: 100,
+    sizeLimit: 0, // all entries (paginated client side)
     apiVersion: apiVersion || API_VERSION_BACKUP,
     startIdx: firstIdx,
     stopIdx: lastIdx,

@@ -42,7 +42,7 @@ const IpaTextboxList = (props: PropsToIpaTextboxList) => {
 
   const ipaObject = props.ipaObject || {};
 
-  const [list, setList] = React.useState<string[]>(
+  const [list, setList] = React.useState<string[]>(() =>
     getNormalizedValue(ipaObject[props.name] as string | string[])
   );
 

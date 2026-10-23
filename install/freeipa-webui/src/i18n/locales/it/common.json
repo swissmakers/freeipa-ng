@@ -1,0 +1,83 @@
+{
+  "actions": {
+    "add": "Aggiungi",
+    "addAndAddAnother": "Aggiungi e aggiungine un altro",
+    "addAndEdit": "Aggiungi e modifica",
+    "apply": "Applica",
+    "back": "Indietro",
+    "cancel": "Annulla",
+    "clearFilters": "Cancella tutti i filtri",
+    "close": "Chiudi",
+    "copy": "Copia",
+    "delete": "Elimina",
+    "disable": "Disattiva",
+    "download": "Scarica",
+    "edit": "Modifica",
+    "enable": "Attiva",
+    "login": "Accedi",
+    "logout": "Esci",
+    "next": "Avanti",
+    "ok": "OK",
+    "refresh": "Aggiorna",
+    "remove": "Rimuovi",
+    "reset": "Reimposta",
+    "retry": "Riprova",
+    "revert": "Ripristina",
+    "save": "Salva",
+    "search": "Cerca",
+    "select": "Seleziona"
+  },
+  "labels": {
+    "actions": "Azioni",
+    "adding": "Aggiunta in corso…",
+    "closeAlert": "Chiudi l'avviso",
+    "deleting": "Eliminazione in corso…",
+    "description": "Descrizione",
+    "disabled": "Disattivato",
+    "enabled": "Attivato",
+    "loading": "Caricamento…",
+    "loadingData": "Caricamento dei dati",
+    "name": "Nome",
+    "no": "No",
+    "none": "Nessuno",
+    "password": "Password",
+    "settings": "Impostazioni",
+    "status": "Stato",
+    "username": "Nome utente",
+    "yes": "Sì"
+  },
+  "messages": {
+    "clearFilters": "Cancella tutti i filtri e riprova.",
+    "errorOccurred": "Si è verificato un errore",
+    "httpError": "Errore HTTP {{status}}",
+    "ipaError": "Errore IPA {{code}}: {{name}}",
+    "networkError": "Impossibile raggiungere il server.",
+    "noResults": "Nessun risultato",
+    "requestFailed": "Richiesta non riuscita: {{message}}",
+    "truncated": "La ricerca ha restituito più risultati del limite di dimensione configurato. Vengono mostrati i primi {{counter}} risultati.",
+    "unknownError": "Errore sconosciuto"
+  },
+  "pages": {
+    "notFound": "404: pagina non trovata",
+    "underConstruction": "Questa pagina è in costruzione"
+  },
+  "pagination": {
+    "currentPage": "Pagina corrente",
+    "itemsPerPage": "Elementi per pagina",
+    "ofWord": "di",
+    "optionsToggle": "Elementi per pagina",
+    "page": "pagina",
+    "pages": "pagine",
+    "paginationLabel": "Paginazione",
+    "perPageSuffix": "per pagina",
+    "toFirstPage": "Vai alla prima pagina",
+    "toLastPage": "Vai all'ultima pagina",
+    "toNextPage": "Vai alla pagina successiva",
+    "toPreviousPage": "Vai alla pagina precedente"
+  },
+  "table": {
+    "loadingRows": "Caricamento delle righe della tabella",
+    "selectRow": "Seleziona la riga",
+    "selectRows": "Seleziona le righe"
+  }
+}

@@ -5,24 +5,26 @@ import {
   BatchRPCResponse,
   FindRPCResponse,
   getCommand,
+  ipaObjectTag,
 } from "./rpc";
-import { API_VERSION_BACKUP } from "src/utils/utils";
-import { AutomountLocation } from "src/utils/datatypes/globalDataTypes";
-import { apiToAutomountLocation } from "src/utils/automountLocationUtils";
 
 /**
- * Automount location-related endpoints
+ * Automount location-related endpoints (search page). Details, maps, keys
+ * and the file export are in rpcAutomount.ts.
  *
  * API commands:
  * - automountlocation_find: https://freeipa.readthedocs.io/en/latest/api/automountlocation_find.html
  * - automountlocation_show: https://freeipa.readthedocs.io/en/latest/api/automountlocation_show.html
  * - automountlocation_add: https://freeipa.readthedocs.io/en/latest/api/automountlocation_add.html
  * - automountlocation_del: https://freeipa.readthedocs.io/en/latest/api/automountlocation_del.html
+ *
+ * The API version is set by the central baseQuery.
  */
+
+const TAG = ipaObjectTag("automountlocation");
 
 interface AutomountLocationsFullDataPayload {
   searchValue: string;
-  apiVersion?: string;
   sizelimit: number;
   startIdx: number;
   stopIdx: number;
@@ -32,9 +34,8 @@ interface FindLocationArgs {
   cn: string[];
 }
 
-export interface AutomountLocationAddPayload {
+interface AutomountLocationAddPayload {
   locationName: string;
-  version?: string;
 }
 
 const extendedApi = api.injectEndpoints({
@@ -44,20 +45,12 @@ const extendedApi = api.injectEndpoints({
       AutomountLocationsFullDataPayload
     >({
       async queryFn(payloadData, _queryApi, _extraOptions, fetchWithBQ) {
-        const { searchValue, apiVersion, sizelimit, startIdx, stopIdx } =
-          payloadData;
-        const apiVersionUsed = apiVersion || API_VERSION_BACKUP;
+        const { searchValue, sizelimit, startIdx, stopIdx } = payloadData;
 
         // Step 1: Find location IDs via automountlocation_find
-        const findParams = {
-          pkey_only: true,
-          sizelimit: sizelimit,
-          version: apiVersionUsed,
-        };
-
         const findCommand: Command = {
           method: "automountlocation_find",
-          params: [[searchValue], findParams],
+          params: [[searchValue], { pkey_only: true, sizelimit: sizelimit }],
         };
 
         const findResult = await fetchWithBQ(getCommand(findCommand));
@@ -82,9 +75,7 @@ const extendedApi = api.injectEndpoints({
           params: [[locId], {}],
         }));
 
-        const showResult = await fetchWithBQ(
-          getBatchCommand(showCommands, apiVersionUsed)
-        );
+        const showResult = await fetchWithBQ(getBatchCommand(showCommands));
 
         if (showResult.error) {
           return { error: showResult.error };
@@ -97,78 +88,19 @@ const extendedApi = api.injectEndpoints({
 
         return { data: response };
       },
-    }),
-    searchAutomountLocationsEntries: build.mutation<
-      BatchRPCResponse,
-      AutomountLocationsFullDataPayload
-    >({
-      async queryFn(payloadData, _queryApi, _extraOptions, fetchWithBQ) {
-        const { searchValue, apiVersion, sizelimit, startIdx, stopIdx } =
-          payloadData;
-        const apiVersionUsed = apiVersion || API_VERSION_BACKUP;
-
-        const findParams = {
-          pkey_only: true,
-          sizelimit: sizelimit,
-          version: apiVersionUsed,
-        };
-
-        const findCommand: Command = {
-          method: "automountlocation_find",
-          params: [[searchValue], findParams],
-        };
-
-        const findResult = await fetchWithBQ(getCommand(findCommand));
-
-        if (findResult.error) {
-          return { error: findResult.error };
-        }
-
-        const findResponse = findResult.data as FindRPCResponse;
-        const totalItemsCount = findResponse.result.count as number;
-        const pageItemsCount = findResponse.result.result.length as number;
-
-        const locationIds: string[] = [];
-        for (let i = startIdx; i < pageItemsCount && i < stopIdx; i++) {
-          const loc = findResponse.result.result[i] as FindLocationArgs;
-          locationIds.push(loc.cn[0]);
-        }
-
-        const showCommands: Command[] = locationIds.map((locId) => ({
-          method: "automountlocation_show",
-          params: [[locId], {}],
-        }));
-
-        const showResult = await fetchWithBQ(
-          getBatchCommand(showCommands, apiVersionUsed)
-        );
-
-        if (showResult.error) {
-          return { error: showResult.error };
-        }
-
-        const response = showResult.data as BatchRPCResponse;
-        if (response) {
-          response.result.totalCount = totalItemsCount;
-        }
-
-        return { data: response };
-      },
+      providesTags: [TAG],
     }),
     addAutomountLocation: build.mutation<
       FindRPCResponse,
       AutomountLocationAddPayload
     >({
-      query: (payload) => {
-        const params: Record<string, unknown> = {
-          version: payload.version || API_VERSION_BACKUP,
-        };
-
-        return getCommand({
+      query: (payload) =>
+        getCommand({
           method: "automountlocation_add",
-          params: [[payload.locationName], params],
-        });
-      },
+          params: [[payload.locationName], {}],
+        }),
+      extraOptions: { rejectRpcErrors: true },
+      invalidatesTags: [TAG],
     }),
     deleteAutomountLocations: build.mutation<BatchRPCResponse, string[]>({
       query: (locationNames) => {
@@ -177,18 +109,14 @@ const extendedApi = api.injectEndpoints({
           params: [[name], {}],
         }));
 
-        return getBatchCommand(commands, API_VERSION_BACKUP);
+        return getBatchCommand(commands);
       },
-    }),
-    automountLocationShow: build.query<AutomountLocation, string>({
-      query: (locationName) => {
-        return getCommand({
-          method: "automountlocation_show",
-          params: [[locationName], { all: true, rights: true }],
-        });
-      },
-      transformResponse: (response: FindRPCResponse): AutomountLocation =>
-        apiToAutomountLocation(response.result.result),
+      extraOptions: { rejectRpcErrors: true },
+      invalidatesTags: [
+        TAG,
+        ipaObjectTag("automountmap"),
+        ipaObjectTag("automountkey"),
+      ],
     }),
   }),
   overrideExisting: false,

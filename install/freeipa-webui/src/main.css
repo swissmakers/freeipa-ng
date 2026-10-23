@@ -35,12 +35,16 @@ code {
 .pf-v6-c-background-image {
   --pf-v6-c-background-image--BackgroundSize: cover;
   --pf-v6-c-background-image--BackgroundPosition: center;
-  --pf-v6-c-background-image--BackgroundColor: var(--pf-t--color--gray--10);
+  --pf-v6-c-background-image--BackgroundColor: var(
+    --pf-t--global--background--color--secondary--default
+  );
 }
 
+/* Only PatternFly design tokens: they follow the light/dark theme */
 code {
   font-size: 0.8em;
-  background-color: rgb(222, 243, 255);
+  color: var(--pf-t--global--text--color--regular);
+  background-color: var(--pf-t--global--background--color--secondary--default);
   padding: 0.2em;
 }
 
@@ -51,17 +55,19 @@ code {
 .topology-ca-blue-edge {
   &.pf-topology__edge,
   .pf-topology-connector-arrow {
-    --edge--stroke: rgb(0, 128, 255);
+    --edge--stroke: var(--pf-t--global--color--brand--default);
   }
 }
 
 .topology-domain-orange-edge {
   &.pf-topology__edge,
   .pf-topology-connector-arrow {
-    --edge--stroke: rgb(255, 165, 0);
+    --edge--stroke: var(--pf-t--global--color--status--warning--default);
   }
 }
 
 .topology-node-server {
-  --pf-topology__node--Color: rgb(8, 152, 0);
+  --pf-topology__node--Color: var(
+    --pf-t--global--color--status--success--default
+  );
 }

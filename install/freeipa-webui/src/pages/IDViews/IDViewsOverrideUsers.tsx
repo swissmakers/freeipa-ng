@@ -279,6 +279,7 @@ const IDViewsOverrideUsers = (props: PropsToOverrides) => {
               <GlobalErrors errors={globalErrors.getAll()} />
             ) : (
               <IDViewsOverrideUsersTable
+                idView={props.idview}
                 elementsList={usersList}
                 shownElementsList={usersList}
                 showTableRows={!isBatchFetching}

@@ -12,6 +12,7 @@ import {
   SearchInput,
 } from "@patternfly/react-core";
 import { useGetIDListMutation, GenericPayload } from "src/services/rpc";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface DropdownProps {
   dataCy: string;
@@ -24,6 +25,8 @@ interface DropdownProps {
 }
 
 const DropdownSearch = (props: DropdownProps) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const [isOpen, setIsOpen] = React.useState(false);
   const [searchValue, setSearchValue] = React.useState("");
   const [options, setOptions] = React.useState(props.options);
@@ -56,9 +59,9 @@ const DropdownSearch = (props: DropdownProps) => {
     }
     retrieveList({
       searchValue: value,
-      sizeLimit: 200,
+      sizeLimit: searchLimit.sizeLimit,
       startIdx: 0,
-      stopIdx: 199,
+      stopIdx: searchLimit.stopIdx,
       entryType: props.searchType,
     } as GenericPayload).then((result) => {
       if (result && "data" in result) {

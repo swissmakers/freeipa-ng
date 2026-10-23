@@ -7,39 +7,82 @@ import MemberOfAddModal, { AvailableItems } from "../MemberOf/MemberOfAddModal";
 import MemberOfDeleteModal from "../MemberOf/MemberOfDeleteModal";
 import MemberTable from "src/components/tables/MembershipTable";
 import PaginationLayout from "src/components/layouts/PaginationLayout";
-// Data types
-import { Role } from "src/utils/datatypes/globalDataTypes";
 // Redux
 import { useAppDispatch } from "src/store/hooks";
 // Hooks
 import { addAlert } from "src/store/Global/alerts-slice";
 import useListPageSearchParams from "src/hooks/useListPageSearchParams";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
+// i18n
+import { useTranslation } from "src/i18n";
 // Utils
 import { paginate } from "src/utils/utils";
+import { DEFAULT_TRUST_VIEW } from "src/utils/idOverrideUtils";
 // RPC
-import { ErrorResult } from "src/services/rpc";
+import { ErrorResult, FindRPCResponse } from "src/services/rpc";
 import {
-  RoleMemberPayload,
   useAddAsMemberRoleMutation,
   useRemoveAsMemberRoleMutation,
 } from "src/services/rpcRoles";
+import {
+  useAddAsMemberMutation,
+  useRemoveAsMemberMutation,
+} from "src/services/rpcUserGroups";
 import { useSearchIdOverrideUsersQuery } from "src/services/rpcIdOverrides";
-
-const DEFAULT_ID_VIEW = "Default Trust View";
+import {
+  describeError,
+  getRpcError,
+  IPA_ERROR_CODES,
+} from "src/services/rpcErrors";
 
 interface PropsToMembersUserIdOverride {
-  entity: Partial<Role>;
+  /** Entry whose members are shown. */
+  entity: object;
   id: string;
-  from: string;
+  /** Role (`role_add_member`) or user group (`group_add_member`). */
+  from: "roles" | "user-groups";
   isDataLoading: boolean;
   onRefreshData: () => void;
   member_idoverrideuser: string[];
 }
 
+type MemberResponse =
+  | { data: FindRPCResponse }
+  | { error: unknown }
+  | { data?: undefined; error?: unknown };
+
+/**
+ * Members failed by `<object>_add_member` / `_remove_member`
+ * (`result.failed.member.idoverrideuser = [[name, reason], ...]`).
+ */
+const failedMembers = (data: FindRPCResponse | undefined): string[] => {
+  const failed = (
+    data?.result as unknown as {
+      failed?: Record<string, Record<string, unknown>>;
+    }
+  )?.failed;
+  if (!failed) return [];
+  return Object.values(failed)
+    .flatMap((byType) => Object.values(byType ?? {}))
+    .flatMap((entries) => (Array.isArray(entries) ? entries : []))
+    .map((entry) =>
+      Array.isArray(entry) ? entry.filter((part) => part).join(": ") : ""
+    )
+    .filter((text) => text !== "");
+};
+
+/**
+ * Members of type "user ID override" (AD users of the Default Trust View) of
+ * a role or a user group (legacy group.js `member_idoverrideuser`
+ * association, role members): list, add and remove.
+ */
 const MembersUserIdOverride = (props: PropsToMembersUserIdOverride) => {
+  const { t } = useTranslation("idoverrides-radius-idranges");
   const dispatch = useAppDispatch();
+  const isGroup = props.from === "user-groups";
 
   const { page, setPage, perPage, searchValue } = useListPageSearchParams();
+  const { sizeLimit } = useSearchSizeLimit();
 
   const [selectedItems, setSelectedItems] = React.useState<string[]>([]);
 
@@ -62,7 +105,7 @@ const MembersUserIdOverride = (props: PropsToMembersUserIdOverride) => {
 
   const itemsToShow = getItemsToShow();
 
-  const columnNames = ["User ID override"];
+  const columnNames = [t("members.column")];
   const someItemSelected = selectedItems.length > 0;
   const showTableRows = itemsToShow.length > 0;
 
@@ -74,28 +117,50 @@ const MembersUserIdOverride = (props: PropsToMembersUserIdOverride) => {
   const isDeleteEnabled = someItemSelected;
   const isAddButtonEnabled = isRefreshButtonEnabled;
 
-  const [addMembers] = useAddAsMemberRoleMutation();
-  const [removeMembers] = useRemoveAsMemberRoleMutation();
+  const [addRoleMembers] = useAddAsMemberRoleMutation();
+  const [removeRoleMembers] = useRemoveAsMemberRoleMutation();
+  const [addGroupMembers] = useAddAsMemberMutation();
+  const [removeGroupMembers] = useRemoveAsMemberMutation();
 
   const [adderSearchValue, setAdderSearchValue] = React.useState("");
 
-  const idOverrideUsersQuery = useSearchIdOverrideUsersQuery({
-    idView: DEFAULT_ID_VIEW,
-    searchValue: adderSearchValue,
-  });
+  // Only overrides of AD users (Default Trust View) can be members
+  const idOverrideUsersQuery = useSearchIdOverrideUsersQuery(
+    {
+      idView: DEFAULT_TRUST_VIEW,
+      searchValue: adderSearchValue,
+      sizeLimit,
+    },
+    // fetched (fresh) whenever the adder opens
+    { skip: !showAddModal }
+  );
 
+  // The adder stays empty when the search fails: say why (without an AD
+  // trust the Default Trust View does not exist)
+  const adderError = showAddModal ? idOverrideUsersQuery.error : undefined;
   React.useEffect(() => {
-    if (showAddModal) {
-      idOverrideUsersQuery.refetch();
-    }
-  }, [showAddModal, adderSearchValue, props.entity]);
+    if (adderError === undefined) return;
+    const isMissingView =
+      getRpcError(adderError)?.code === IPA_ERROR_CODES.NOT_FOUND;
+    dispatch(
+      addAlert({
+        name: "idoverrideuser-adder-error",
+        title: isMissingView
+          ? t("members.noTrustView", { view: DEFAULT_TRUST_VIEW })
+          : describeError(adderError),
+        variant: isMissingView ? "warning" : "danger",
+      })
+    );
+  }, [adderError, dispatch, t]);
 
   const availableItems = useMemo<AvailableItems[]>(() => {
     if (idOverrideUsersQuery.data && !idOverrideUsersQuery.isFetching) {
       const overrideUsers = idOverrideUsersQuery.data;
       const items: AvailableItems[] = overrideUsers.map((user) => {
-        const displayName =
-          user.ipaoriginaluid || user.uid || user.ipaanchoruuid;
+        // the member is named by the overridden AD user (the anchor)
+        const displayName = String(
+          user.ipaoriginaluid || user.ipaanchoruuid || user.uid
+        );
         return {
           key: displayName,
           title:
@@ -116,79 +181,108 @@ const MembersUserIdOverride = (props: PropsToMembersUserIdOverride) => {
     props.id,
   ]);
 
+  // Shows the outcome of an add/remove request; true if all succeeded
+  const handleResponse = (
+    response: MemberResponse,
+    operation: "add" | "remove"
+  ) => {
+    const data = "data" in response ? response.data : undefined;
+    const error =
+      "error" in response && response.error
+        ? response.error
+        : (data?.error as ErrorResult | undefined);
+    if (error) {
+      dispatch(
+        addAlert({
+          name: operation + "-member-error",
+          title: describeError(error as Parameters<typeof describeError>[0]),
+          variant: "danger",
+        })
+      );
+      return false;
+    }
+    const failed = failedMembers(data);
+    if (failed.length > 0) {
+      dispatch(
+        addAlert({
+          name: operation + "-member-error",
+          title: failed.join(", "),
+          variant: "danger",
+        })
+      );
+    }
+    const completed = (
+      data?.result as unknown as { completed?: number } | undefined
+    )?.completed;
+    if (completed === undefined || completed > 0) {
+      const name = props.id;
+      let title: string;
+      if (operation === "add") {
+        title = isGroup
+          ? t("members.addedToGroup", { name })
+          : t("members.addedToRole", { name });
+      } else {
+        title = isGroup
+          ? t("members.removedFromGroup", { name })
+          : t("members.removedFromRole", { name });
+      }
+      dispatch(
+        addAlert({
+          name:
+            operation === "add"
+              ? "add-member-success"
+              : "remove-members-success",
+          title,
+          variant: "success",
+        })
+      );
+    }
+    return failed.length === 0;
+  };
+
   const onAddIdOverrideUser = (items: AvailableItems[]) => {
     const newIdOverrideNames = items.map((item) => item.key);
     if (props.id === undefined || newIdOverrideNames.length === 0) {
       return;
     }
 
-    const payload: RoleMemberPayload = {
+    const payload = {
       entryName: props.id,
       entityType: "idoverrideuser",
       idsToAdd: newIdOverrideNames,
     };
 
     setSpinning(true);
-    addMembers(payload).then((response) => {
-      if ("data" in response) {
-        if (response.data?.result) {
-          dispatch(
-            addAlert({
-              name: "add-member-success",
-              title: "Assigned ID override users to role '" + props.id + "'",
-              variant: "success",
-            })
-          );
-          props.onRefreshData();
-          setShowAddModal(false);
-        } else if (response.data?.error) {
-          const errorMessage = response.data.error as unknown as ErrorResult;
-          dispatch(
-            addAlert({
-              name: "add-member-error",
-              title: errorMessage.message,
-              variant: "danger",
-            })
-          );
-        }
+    const request = isGroup
+      ? addGroupMembers(payload)
+      : addRoleMembers(payload);
+    request.then((response) => {
+      if (handleResponse(response, "add")) {
+        setShowAddModal(false);
       }
+      props.onRefreshData();
       setSpinning(false);
     });
   };
 
   const onDeleteIdOverrideUser = () => {
-    const payload: RoleMemberPayload = {
+    const payload = {
       entryName: props.id,
       entityType: "idoverrideuser",
       idsToAdd: selectedItems,
     };
 
     setSpinning(true);
-    removeMembers(payload).then((response) => {
-      if ("data" in response) {
-        if (response.data?.result) {
-          dispatch(
-            addAlert({
-              name: "remove-members-success",
-              title: "Removed ID override users from role '" + props.id + "'",
-              variant: "success",
-            })
-          );
-          props.onRefreshData();
-          setSelectedItems([]);
-          setShowDeleteModal(false);
-          setPage(1);
-        } else if (response.data?.error) {
-          const errorMessage = response.data.error as unknown as ErrorResult;
-          dispatch(
-            addAlert({
-              name: "remove-members-error",
-              title: errorMessage.message,
-              variant: "danger",
-            })
-          );
-        }
+    const request = isGroup
+      ? removeGroupMembers(payload)
+      : removeRoleMembers(payload);
+    request.then((response) => {
+      if (handleResponse(response, "remove")) {
+        setSelectedItems([]);
+        setShowDeleteModal(false);
+        setPage(1);
       }
+      props.onRefreshData();
       setSpinning(false);
     });
   };
@@ -196,8 +290,8 @@ const MembersUserIdOverride = (props: PropsToMembersUserIdOverride) => {
   return (
     <>
       <MemberOfToolbar
-        searchPlaceholder="Search user ID overrides"
-        searchAriaLabel="Search user ID overrides"
+        searchPlaceholder={t("members.search")}
+        searchAriaLabel={t("members.search")}
         refreshButtonEnabled={isRefreshButtonEnabled}
         onRefreshButtonClick={props.onRefreshData}
         deleteButtonEnabled={isDeleteEnabled}
@@ -231,8 +325,16 @@ const MembersUserIdOverride = (props: PropsToMembersUserIdOverride) => {
           availableItems={availableItems}
           onAdd={onAddIdOverrideUser}
           searchProps={{ onSearchTextChange: setAdderSearchValue }}
-          title={"Assign ID override users to role: " + props.id}
-          ariaLabel="Add ID override user to role modal"
+          title={
+            isGroup
+              ? t("members.addToGroupTitle", { name: props.id })
+              : t("members.addToRoleTitle", { name: props.id })
+          }
+          ariaLabel={
+            isGroup
+              ? t("members.addToGroupTitle", { name: props.id })
+              : t("members.addToRoleTitle", { name: props.id })
+          }
           spinning={spinning}
         />
       )}
@@ -240,7 +342,11 @@ const MembersUserIdOverride = (props: PropsToMembersUserIdOverride) => {
         <MemberOfDeleteModal
           showModal={showDeleteModal}
           onCloseModal={() => setShowDeleteModal(false)}
-          title={"Remove ID override users from role: " + props.id}
+          title={
+            isGroup
+              ? t("members.removeFromGroupTitle", { name: props.id })
+              : t("members.removeFromRoleTitle", { name: props.id })
+          }
           onDelete={onDeleteIdOverrideUser}
           spinning={spinning}
         >

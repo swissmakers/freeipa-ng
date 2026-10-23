@@ -12,7 +12,7 @@ import {
   SidebarPanel,
 } from "@patternfly/react-core";
 // Redux
-import { useAppDispatch } from "src/store/hooks";
+import { useAppDispatch, useAppSelector } from "src/store/hooks";
 // RPC
 import {
   OtpTokensModifyPayload,
@@ -211,7 +211,11 @@ const OtpTokensSettings = (props: OtpTokensSettingsProps) => {
     setIsEnableDisableModalOpen(true);
   };
 
-  const kebabItems = [
+  // Self-service (legacy otptoken.js `hide_cond: ['self-service']`): no
+  // enable/disable in the details of the own token, only delete
+  const profile = useAppSelector((state) => state.global.profile);
+
+  const enableDisableItems = [
     <DropdownItem
       data-cy="otp-tokens-tab-settings-kebab-enable"
       key="enable"
@@ -228,6 +232,9 @@ const OtpTokensSettings = (props: OtpTokensSettingsProps) => {
     >
       Disable token
     </DropdownItem>,
+  ];
+  const kebabItems = [
+    ...(profile === "admin" ? enableDisableItems : []),
     <DropdownItem
       data-cy="otp-tokens-tab-settings-kebab-delete"
       key="delete"

@@ -1,224 +1,254 @@
 import React from "react";
 // PatternFly
 import {
+  ActionGroup,
+  Alert,
+  Button,
   Form,
   FormGroup,
+  FormHelperText,
+  HelperText,
+  HelperTextItem,
   TextInput,
-  ActionGroup,
-  Button,
-  LoginPage,
-  ListVariant,
 } from "@patternfly/react-core";
-// Images
-import BrandImg from "/assets/images/product-name.png";
-import BackgroundImg from "/assets/images/login-screen-background.jpg";
+// Navigation
+import { useLocation, useNavigate } from "react-router";
 // Redux
-import { useAppDispatch } from "src/store/hooks";
-// Hooks
-import { addAlert } from "src/store/Global/alerts-slice";
-// RPC
-import {
-  MetaResponse,
-  SyncOtpPayload,
-  useSyncOtpMutation,
-} from "src/services/rpcAuth";
-// React router DOM
-import { useNavigate } from "react-router";
+import { useAppSelector } from "src/store/hooks";
+// Endpoints
+import { syncOtpToken } from "src/services/rpcLoginPages";
 // Components
-import PasswordInput from "src/components/layouts/PasswordInput";
-import InputRequiredText from "src/components/layouts/InputRequiredText";
+import LoginPagesLayout from "src/components/LoginPages/LoginPagesLayout";
+import PasswordField from "src/components/LoginPages/PasswordField";
+import RichText from "src/components/LoginPages/RichText";
+import {
+  CapsLockWarning,
+  useCapsLock,
+} from "src/components/LoginPages/CapsLock";
+import {
+  LoginPagesState,
+  readLoginPagesState,
+} from "src/components/LoginPages/loginFlow";
+// i18n
+import { KeyOf, useTranslation } from "src/i18n";
 
+interface ResultMessage {
+  variant: "success" | "danger";
+  key: KeyOf<"login-pages">;
+}
+
+/**
+ * Resynchronize an OTP token whose clock or counter drifted (legacy
+ * widgets/SyncOTPScreen.js, /ipa/ui/sync_otp.html): POST
+ * /ipa/session/sync_token with the user's password, two consecutive codes
+ * and optionally the token ID (without it the server tries every token of
+ * the user). Available logged in and logged out.
+ */
 const SyncOtpPage = () => {
-  const dispatch = useAppDispatch();
-
-  // Navigate
+  const { t } = useTranslation("login-pages");
   const navigate = useNavigate();
+  const location = useLocation();
+  const loggedIn = useAppSelector((state) => state.global.loggedInUser !== "");
 
-  // API calls
-  const [syncOtpToken] = useSyncOtpMutation();
+  const [initial] = React.useState(() => readLoginPagesState(location.state));
+  const [uid, setUid] = React.useState(initial.username ?? "");
+  const [password, setPassword] = React.useState("");
+  const [firstCode, setFirstCode] = React.useState("");
+  const [secondCode, setSecondCode] = React.useState("");
+  const [tokenId, setTokenId] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [result, setResult] = React.useState<ResultMessage | null>(null);
+  const { capsLock, keyHandlers } = useCapsLock();
 
-  // Main states
-  const [uid, setUid] = React.useState<string>("");
-  const [password, setPassword] = React.useState<string>("");
-  const [firstOtp, setFirstOtp] = React.useState<string>("");
-  const [secondOtp, setSecondOtp] = React.useState<string>("");
-  const [tokenId, setTokenId] = React.useState<string>("");
-  const [btnSpinning, setBtnSpinning] = React.useState<boolean>(false);
+  const uidRef = React.useRef<HTMLInputElement>(null);
+  const passwordRef = React.useRef<HTMLInputElement>(null);
 
-  // Visibility of fields
-  const [passwordHidden, setPasswordHidden] = React.useState<boolean>(true);
-  const [newFirstOtpHidden, setFirstOtpHidden] = React.useState<boolean>(true);
-  const [secondOtpHidden, setSecondOtpHidden] = React.useState<boolean>(true);
+  React.useEffect(() => {
+    (uid === "" ? uidRef : passwordRef).current?.focus();
+  }, []);
 
-  // Sync button should be disabled if some conditions are met
-  const evaluateSyncButtonDisabled = () => {
-    if (
-      uid === undefined ||
-      password === "" ||
-      firstOtp === "" ||
-      secondOtp === ""
-    ) {
-      return true;
-    } else {
-      return false;
-    }
-  };
+  const user = uid.trim();
+  const complete =
+    user !== "" && password !== "" && firstCode !== "" && secondCode !== "";
 
-  const isSyncButtonDisabled = evaluateSyncButtonDisabled();
-
-  // Clear fields when the sync operation failed
-  const clearFields = () => {
-    setUid("");
-    setPassword("");
-    setFirstOtp("");
-    setSecondOtp("");
-    setTokenId("");
-  };
-
-  // Sync API call
-  const onSyncOtp = () => {
-    const payload: SyncOtpPayload = {
-      user: uid,
-      password: password,
-      first_code: firstOtp,
-      second_code: secondOtp,
+  const onSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!complete || busy) return;
+    setBusy(true);
+    setResult(null);
+    const outcome = await syncOtpToken({
+      user,
+      password,
+      firstCode,
+      secondCode,
       token: tokenId,
-    };
-
-    setBtnSpinning(true);
-
-    syncOtpToken(payload).then((response) => {
-      if ("error" in response) {
-        const receivedError = response.error as MetaResponse;
-        const reason = receivedError.response?.headers.get(
-          "x-ipa-tokensync-result"
-        );
-
-        if (reason === "invalid-credentials") {
-          dispatch(
-            addAlert({
-              name: "sync-otp-error",
-              title:
-                "Token sync rejected. The username, password or token codes are not correct.",
-              variant: "danger",
-            })
-          );
-          clearFields();
-        } else if (reason === "ok") {
-          dispatch(
-            addAlert({
-              name: "sync-otp-success",
-              title: "OTP token synced successfully",
-              variant: "success",
-            })
-          );
-          navigate("/login", {
-            replace: true,
-            state: {
-              alertMessage: "OTP token synced successfully",
-            },
-          });
-        }
-        setBtnSpinning(false);
-      }
     });
+    setBusy(false);
+    // The codes are used up either way (legacy refresh() cleared the form)
+    setPassword("");
+    setFirstCode("");
+    setSecondCode("");
+
+    if (outcome.result === "ok") {
+      if (!loggedIn) {
+        const state: LoginPagesState = { username: user, notice: "otpSynced" };
+        navigate("/login", { replace: true, state });
+        return;
+      }
+      setResult({ variant: "success", key: "syncOtp.success" });
+      return;
+    }
+    setResult({
+      variant: "danger",
+      key:
+        outcome.result === "invalid-credentials"
+          ? "syncOtp.errors.invalidCredentials"
+          : outcome.status === 0
+            ? "syncOtp.errors.network"
+            : "syncOtp.errors.failed",
+    });
+    passwordRef.current?.focus();
   };
 
-  // Form fields
-  const formFields = (
-    <Form isHorizontal>
-      <FormGroup label="Username" fieldId="username" required>
-        <InputRequiredText
-          dataCy="sync-otp-textbox-username"
-          id="username"
-          name="user"
-          value={uid}
-          onChange={setUid}
-          requiredHelperText="Required value"
-        />
-      </FormGroup>
-      <FormGroup label="Password" fieldId="password" required>
-        <PasswordInput
-          dataCy="sync-otp-textbox-password"
-          id="form-password"
-          name="password"
-          value={password}
-          onChange={setPassword}
-          onRevealHandler={setPasswordHidden}
-          passwordHidden={passwordHidden}
-          isRequired={true}
-        />
-      </FormGroup>
-      <FormGroup label="First OTP" fieldId="firstotp" required>
-        <PasswordInput
-          dataCy="sync-otp-textbox-first-otp"
-          id="form-first-otp"
-          name="first_code"
-          value={firstOtp}
-          onChange={setFirstOtp}
-          onRevealHandler={setFirstOtpHidden}
-          passwordHidden={newFirstOtpHidden}
-          isRequired={true}
-        />
-      </FormGroup>
-      <FormGroup label="Second OTP" fieldId="secondotp" required>
-        <PasswordInput
-          dataCy="sync-otp-textbox-second-otp"
-          id="form-second-otp"
-          name="second_code"
-          value={secondOtp}
-          onChange={setSecondOtp}
-          onRevealHandler={setSecondOtpHidden}
-          passwordHidden={secondOtpHidden}
-          isRequired={true}
-        />
-      </FormGroup>
-      <FormGroup label="Token ID" fieldId="tokenid">
-        <TextInput
-          data-cy="sync-otp-textbox-token-id"
-          id="form-token-id"
-          name="token"
-          value={tokenId}
-          onChange={(_ev, newToken) => setTokenId(newToken)}
-        />
-      </FormGroup>
-      <ActionGroup>
-        <Button
-          data-cy="sync-otp-button-cancel"
-          variant="link"
-          onClick={() => navigate(-1)}
-        >
-          Cancel
-        </Button>
-        <Button
-          data-cy="sync-otp-button-sync"
-          variant="primary"
-          isDisabled={isSyncButtonDisabled || btnSpinning}
-          onClick={onSyncOtp}
-          isLoading={btnSpinning}
-        >
-          {btnSpinning ? "Syncing OTP token " : "Sync OTP token"}
-        </Button>
-      </ActionGroup>
-    </Form>
+  const onCancel = () => {
+    // Logged in, /login leads to the landing page
+    const state: LoginPagesState = { username: user || undefined };
+    navigate("/login", { state });
+  };
+
+  const aside = (
+    <p>
+      <RichText text={t("syncOtp.otpInfo")} />
+    </p>
   );
 
   return (
-    <>
-      <LoginPage
-        style={{ whiteSpace: "pre-line" }}
-        footerListVariants={ListVariant.inline}
-        brandImgSrc={BrandImg}
-        brandImgAlt="FreeIPA logo"
-        backgroundImgSrc={BackgroundImg}
-        textContent={
-          "OTP (One-Time Password): Generate new OTP code for each OTP field."
-        }
-        loginTitle="Sync OTP token"
+    <LoginPagesLayout title={t("syncOtp.title")} aside={aside}>
+      <Form
+        onSubmit={onSubmit}
+        noValidate
+        data-cy="sync-otp-form"
+        {...keyHandlers}
       >
-        {formFields}
-      </LoginPage>
-    </>
+        {result && (
+          <Alert
+            isInline
+            isLiveRegion
+            variant={result.variant}
+            title={t(result.key)}
+            data-cy={
+              result.variant === "success"
+                ? "sync-otp-alert-success"
+                : "sync-otp-alert-error"
+            }
+          />
+        )}
+        <FormGroup
+          label={t("fields.username")}
+          fieldId="sync-otp-username"
+          isRequired
+        >
+          <TextInput
+            ref={uidRef}
+            id="sync-otp-username"
+            name="user"
+            data-cy="sync-otp-textbox-username"
+            type="text"
+            autoComplete="username"
+            value={uid}
+            onChange={(_event, value) => setUid(value)}
+            isRequired
+          />
+        </FormGroup>
+        <FormGroup
+          label={t("fields.password")}
+          fieldId="sync-otp-password"
+          isRequired
+        >
+          <PasswordField
+            ref={passwordRef}
+            id="sync-otp-password"
+            name="password"
+            dataCy="sync-otp-textbox-password"
+            autoComplete="current-password"
+            value={password}
+            onChange={setPassword}
+            isRequired
+          />
+          <FormHelperText>
+            <CapsLockWarning
+              show={capsLock}
+              dataCy="sync-otp-caps-lock-warning"
+            />
+          </FormHelperText>
+        </FormGroup>
+        <FormGroup
+          label={t("fields.firstOtp")}
+          fieldId="sync-otp-first-code"
+          isRequired
+        >
+          <PasswordField
+            id="sync-otp-first-code"
+            name="first_code"
+            dataCy="sync-otp-textbox-first-otp"
+            autoComplete="one-time-code"
+            value={firstCode}
+            onChange={setFirstCode}
+            isRequired
+          />
+        </FormGroup>
+        <FormGroup
+          label={t("fields.secondOtp")}
+          fieldId="sync-otp-second-code"
+          isRequired
+        >
+          <PasswordField
+            id="sync-otp-second-code"
+            name="second_code"
+            dataCy="sync-otp-textbox-second-otp"
+            autoComplete="one-time-code"
+            value={secondCode}
+            onChange={setSecondCode}
+            isRequired
+          />
+        </FormGroup>
+        <FormGroup label={t("fields.tokenId")} fieldId="sync-otp-token-id">
+          <TextInput
+            id="sync-otp-token-id"
+            name="token"
+            data-cy="sync-otp-textbox-token-id"
+            type="text"
+            value={tokenId}
+            onChange={(_event, value) => setTokenId(value)}
+            aria-describedby="sync-otp-token-id-helper"
+          />
+          <FormHelperText>
+            <HelperText id="sync-otp-token-id-helper">
+              <HelperTextItem>{t("syncOtp.tokenIdHelp")}</HelperTextItem>
+            </HelperText>
+          </FormHelperText>
+        </FormGroup>
+        <ActionGroup>
+          <Button
+            type="submit"
+            variant="primary"
+            data-cy="sync-otp-button-sync"
+            isDisabled={!complete || busy}
+            isLoading={busy}
+          >
+            {t("syncOtp.submit")}
+          </Button>
+          <Button
+            variant="link"
+            data-cy="sync-otp-button-cancel"
+            onClick={onCancel}
+            isDisabled={busy}
+          >
+            {t("common:actions.cancel")}
+          </Button>
+        </ActionGroup>
+      </Form>
+    </LoginPagesLayout>
   );
 };
 

@@ -31,6 +31,10 @@ import IpaCalendar from "../Form/IpaCalendar";
 import IpaSshPublicKeys from "../Form/IpaSshPublicKeys";
 import IpaCertificates from "../Form/IpaCertificates";
 import IpaCertificateMappingData from "../Form/IpaCertificateMappingData";
+import PasskeyMappings from "../MiscConfig/PasskeyMappings";
+// i18n
+import { useTranslation } from "src/i18n";
+import { AttributeRights, canWrite } from "src/utils/miscConfigUtils";
 
 interface PropsToUsersAccountSettings {
   user: Partial<User>;
@@ -44,6 +48,8 @@ interface PropsToUsersAccountSettings {
 }
 
 const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
+  const { t } = useTranslation("misc-config");
+
   // Use asterisks if a password is set, leave empty otherwise
   const password = props.user.has_password ? "********" : "";
 
@@ -262,6 +268,27 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
                 from={props.from}
               />
             </FormGroup>
+            <FormGroup
+              label={t("passkeys.label")}
+              fieldId="ipapasskey"
+              role="group"
+            >
+              <PasskeyMappings
+                dataCy="user-tab-settings-passkeys"
+                uid={props.user.uid ?? ""}
+                passkeys={props.user.ipapasskey}
+                from={props.from}
+                isReadOnly={
+                  props.user.uid === undefined ||
+                  !canWrite(
+                    props.user.attributelevelrights as
+                      | AttributeRights
+                      | undefined,
+                    "ipapasskey"
+                  )
+                }
+              />
+            </FormGroup>
             {props.from === "active-users" && (
               <FormGroup
                 label="Certificates"
@@ -337,6 +364,10 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
                   {
                     value: "idp",
                     text: "External Identity Provider",
+                  },
+                  {
+                    value: "passkey",
+                    text: t("user.authTypePasskey"),
                   },
                 ]}
                 ipaObject={ipaObject}

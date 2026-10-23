@@ -39,6 +39,9 @@ import ConfigUserOptions from "./ConfigUserOptions";
 import ConfigGroupOptions from "./ConfigGroupOptions";
 import ConfigSELinuxOptions from "./ConfigSELinuxOptions";
 import ConfigServiceOptions from "./ConfigServiceOptions";
+import ConfigHostOptions from "./ConfigHostOptions";
+// i18n
+import { useTranslation } from "src/i18n";
 // RPC
 import {
   ErrorResult,
@@ -47,8 +50,12 @@ import {
 } from "src/services/rpc";
 import { useSaveConfigMutation } from "src/services/rpcConfig";
 import { useGettingGroupsQuery } from "src/services/rpcUserGroups";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 const Configuration = () => {
+  const { t } = useTranslation("misc-config");
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("configuration");
 
@@ -70,10 +77,10 @@ const Configuration = () => {
   // Get User groups
   const groupDataResponse = useGettingGroupsQuery({
     searchValue: "",
-    sizeLimit: 1000,
+    sizeLimit: searchLimit.sizeLimit,
     apiVersion: apiVersion || API_VERSION_BACKUP,
     startIdx: 0,
-    stopIdx: 1000,
+    stopIdx: searchLimit.stopIdx,
   } as GenericPayload);
 
   const { data: batchResponse } = groupDataResponse;
@@ -107,10 +114,10 @@ const Configuration = () => {
   const submitSearchValue = (value: string) => {
     retrieveGroups({
       searchValue: value,
-      sizeLimit: 1000,
+      sizeLimit: searchLimit.sizeLimit,
       apiVersion: apiVersion || API_VERSION_BACKUP,
       startIdx: 0,
-      stopIdx: 1000,
+      stopIdx: searchLimit.stopIdx,
       entryType: "usergroup",
     } as GenericPayload).then((result) => {
       if ("data" in result) {
@@ -299,6 +306,9 @@ const Configuration = () => {
               <JumpLinksItem key={5} href="#service-options">
                 Service options
               </JumpLinksItem>
+              <JumpLinksItem key={6} href="#host-options">
+                {t("config.hostOptions")}
+              </JumpLinksItem>
             </JumpLinks>
           </SidebarPanel>
           <SidebarContent className="pf-v6-u-mr-xl">
@@ -407,6 +417,26 @@ const Configuration = () => {
                   </FlexItem>
                 </Flex>
               </FlexItem>
+            </Flex>
+            <Flex
+              direction={{ default: "column", lg: "row" }}
+              flex={{ default: "flex_1" }}
+              className="pf-v6-u-mt-lg"
+            >
+              <FlexItem flex={{ default: "flex_1" }}>
+                <TitleLayout
+                  key={6}
+                  headingLevel="h2"
+                  id="host-options"
+                  text={t("config.hostOptions")}
+                />
+                <ConfigHostOptions
+                  ipaObject={ipaObject}
+                  recordOnChange={recordOnChange}
+                  metadata={configData.metadata}
+                />
+              </FlexItem>
+              <FlexItem flex={{ default: "flex_1" }} />
             </Flex>
           </SidebarContent>
         </Sidebar>

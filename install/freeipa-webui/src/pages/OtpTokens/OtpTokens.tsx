@@ -81,7 +81,7 @@ const OtpTokens = () => {
   const otpTokensResponse = useGetOtpTokensFullDataQuery({
     searchValue,
     apiVersion,
-    sizelimit: 100,
+    sizelimit: 0, // all entries (paginated client side)
     startIdx: firstUserIdx,
     stopIdx: lastUserIdx,
   });

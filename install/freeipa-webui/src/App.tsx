@@ -9,18 +9,23 @@ import { AppRoutes } from "./navigation/AppRoutes";
 import { useUserMetadataQuery } from "./services/rpcAuth";
 // Alerts
 import ManagedAlerts from "./components/ManagedAlerts";
+// Session
+import ReauthModal from "./components/session/ReauthModal";
 
 const App: React.FunctionComponent = () => {
-  const { isFetching } = useUserMetadataQuery();
+  const { isLoading } = useUserMetadataQuery();
 
-  if (isFetching) {
+  if (isLoading) {
     return <DataSpinner />;
   }
 
   return (
     <>
       <ManagedAlerts />
-      <AppRoutes />
+      <ReauthModal />
+      <React.Suspense fallback={<DataSpinner />}>
+        <AppRoutes />
+      </React.Suspense>
     </>
   );
 };

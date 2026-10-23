@@ -31,7 +31,6 @@
     "src/utils/*.tsx",
     "src/utils/**/*.ts",
     "src/utils/**/*.tsx",
-    "src/hooks/useTranslation.ts",
     "src/services/rpci18n.ts",
     "src/services/rpc.ts",
     "src/components/Form/CategoryToggleSection/CategoryToggleSection.tsx",
@@ -39,6 +38,7 @@
     "src/components/Form/CheckboxListWithFilter/CheckboxListWithFilter.tsx",
     "src/components/Form/CheckboxListWithFilter/index.ts",
     "src/components/Form/IpaCheckboxListWithFilter/IpaCheckboxListWithFilter.tsx",
-    "src/components/Form/IpaCheckboxListWithFilter/index.ts"
+    "src/components/Form/IpaCheckboxListWithFilter/index.ts",
+    "src/test/**"
   ]
 }

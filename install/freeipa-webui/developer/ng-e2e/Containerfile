@@ -1,0 +1,55 @@
+# freeipa-ng web UI end-to-end runner.
+#
+# Contains Node 22, the Cypress binary (matching the version pinned in
+# package-lock.json), Xvfb and the libraries the bundled Electron browser
+# needs, plus a static podman-remote client used by the Cypress steps that
+# seed data with the `ipa` CLI inside the test server container.
+#
+# The repository itself is NOT copied into the image: developer/ng-e2e.sh
+# mounts the working tree read-only, so node_modules from the host are used
+# and no rebuild is needed after code changes.
+#
+# Build (done automatically by ng-e2e.sh):
+#   podman build --build-arg CYPRESS_VERSION=15.9.0 -t localhost/freeipa-ng-e2e:15.9.0 .
+FROM docker.io/library/node:22-bookworm-slim
+
+ARG CYPRESS_VERSION=15.9.0
+ARG PODMAN_REMOTE_VERSION=5.8.2
+ARG PODMAN_REMOTE_SHA256=88f7c21e8399a8f5edd1ef7b5c2e12b29706d0a4f24463f264a0e88d887ebbbf
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    CYPRESS_CACHE_FOLDER=/opt/cypress-cache \
+    CYPRESS_CRASH_REPORTS=0 \
+    CYPRESS_COMMERCIAL_RECOMMENDATIONS=0 \
+    npm_config_update_notifier=false \
+    npm_config_fund=false
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates curl xauth xvfb \
+      libgtk-3-0 libgbm1 libnotify4 libnss3 libxss1 libasound2 libxtst6 \
+      fonts-liberation \
+ && rm -rf /var/lib/apt/lists/*
+
+# Cypress binary in a fixed cache folder; the npm package itself comes from
+# the mounted repository (its version must match CYPRESS_VERSION).
+RUN mkdir -p /opt/cypress-install && cd /opt/cypress-install \
+ && npm init -y >/dev/null \
+ && npm install --no-audit --no-save "cypress@${CYPRESS_VERSION}" \
+ && npx cypress verify \
+ && cd / && rm -rf /opt/cypress-install /root/.npm \
+ && chmod -R a+rX /opt/cypress-cache
+
+# Static podman-remote client (checksum pinned to the upstream release).
+RUN curl -fsSL -o /tmp/podman-remote.tar.gz \
+      "https://github.com/containers/podman/releases/download/v${PODMAN_REMOTE_VERSION}/podman-remote-static-linux_amd64.tar.gz" \
+ && echo "${PODMAN_REMOTE_SHA256}  /tmp/podman-remote.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/podman-remote.tar.gz -C /tmp \
+ && install -D -m 0755 /tmp/bin/podman-remote-static-linux_amd64 /usr/local/libexec/podman-remote \
+ && rm -rf /tmp/podman-remote.tar.gz /tmp/bin
+
+# `podman` wrapper: only `podman exec [-i] <NG_E2E_SERVER_CONTAINER> ...`
+# is allowed, so the runner can never touch any other container.
+COPY podman-guard.sh /usr/local/bin/podman
+
+WORKDIR /e2e

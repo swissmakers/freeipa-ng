@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+// Self-service variant (non-admin profiles)
+import { withSelfServiceVariant } from "src/components/SelfService/withSelfServiceVariant";
 // PatternFly
 import {
   PageSection,
@@ -145,9 +147,17 @@ const ActiveUsers = () => {
       userDataResponse.isError &&
       userDataResponse.error !== undefined
     ) {
-      // This normally happens when the user is not authorized to view the data
-      // So instead of adding an error, refresh page
-      window.location.reload();
+      // Expired sessions are handled by the central baseQuery (login
+      // dialog + retry); anything else is shown as an error.
+      if (
+        globalErrors.get("error-loading-data")?.error !== userDataResponse.error
+      ) {
+        globalErrors.addError(
+          userDataResponse.error,
+          "Error when loading data",
+          "error-loading-data"
+        );
+      }
     }
   }, [userDataResponse]);
 
@@ -705,4 +715,7 @@ const ActiveUsers = () => {
   );
 };
 
-export default ActiveUsers;
+export default withSelfServiceVariant(
+  ActiveUsers,
+  () => import("src/pages/SelfService/SelfServiceUsers")
+);

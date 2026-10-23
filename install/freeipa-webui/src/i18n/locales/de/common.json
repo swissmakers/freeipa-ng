@@ -1,0 +1,83 @@
+{
+  "actions": {
+    "add": "Hinzufügen",
+    "addAndAddAnother": "Hinzufügen und weiteres hinzufügen",
+    "addAndEdit": "Hinzufügen und bearbeiten",
+    "apply": "Anwenden",
+    "back": "Zurück",
+    "cancel": "Abbrechen",
+    "clearFilters": "Alle Filter entfernen",
+    "close": "Schliessen",
+    "copy": "Kopieren",
+    "delete": "Löschen",
+    "disable": "Deaktivieren",
+    "download": "Herunterladen",
+    "edit": "Bearbeiten",
+    "enable": "Aktivieren",
+    "login": "Anmelden",
+    "logout": "Abmelden",
+    "next": "Weiter",
+    "ok": "OK",
+    "refresh": "Aktualisieren",
+    "remove": "Entfernen",
+    "reset": "Zurücksetzen",
+    "retry": "Erneut versuchen",
+    "revert": "Rückgängig machen",
+    "save": "Speichern",
+    "search": "Suchen",
+    "select": "Auswählen"
+  },
+  "labels": {
+    "actions": "Aktionen",
+    "adding": "Wird hinzugefügt…",
+    "closeAlert": "Meldung schliessen",
+    "deleting": "Wird gelöscht…",
+    "description": "Beschreibung",
+    "disabled": "Deaktiviert",
+    "enabled": "Aktiviert",
+    "loading": "Wird geladen…",
+    "loadingData": "Daten werden geladen",
+    "name": "Name",
+    "no": "Nein",
+    "none": "Keine",
+    "password": "Passwort",
+    "settings": "Einstellungen",
+    "status": "Status",
+    "username": "Benutzername",
+    "yes": "Ja"
+  },
+  "messages": {
+    "clearFilters": "Entfernen Sie alle Filter und versuchen Sie es erneut.",
+    "errorOccurred": "Ein Fehler ist aufgetreten",
+    "httpError": "HTTP-Fehler {{status}}",
+    "ipaError": "IPA-Fehler {{code}}: {{name}}",
+    "networkError": "Der Server ist nicht erreichbar.",
+    "noResults": "Keine Ergebnisse gefunden",
+    "requestFailed": "Anfrage fehlgeschlagen: {{message}}",
+    "truncated": "Die Abfrage hat mehr Ergebnisse geliefert, als die konfigurierte Grössenbeschränkung erlaubt. Es werden die ersten {{counter}} Ergebnisse angezeigt.",
+    "unknownError": "Unbekannter Fehler"
+  },
+  "pages": {
+    "notFound": "404: Seite nicht gefunden",
+    "underConstruction": "Diese Seite befindet sich im Aufbau"
+  },
+  "pagination": {
+    "currentPage": "Aktuelle Seite",
+    "itemsPerPage": "Einträge pro Seite",
+    "ofWord": "von",
+    "optionsToggle": "Einträge pro Seite",
+    "page": "Seite",
+    "pages": "Seiten",
+    "paginationLabel": "Seitennavigation",
+    "perPageSuffix": "pro Seite",
+    "toFirstPage": "Zur ersten Seite",
+    "toLastPage": "Zur letzten Seite",
+    "toNextPage": "Zur nächsten Seite",
+    "toPreviousPage": "Zur vorherigen Seite"
+  },
+  "table": {
+    "loadingRows": "Tabellenzeilen werden geladen",
+    "selectRow": "Zeile auswählen",
+    "selectRows": "Zeilen auswählen"
+  }
+}

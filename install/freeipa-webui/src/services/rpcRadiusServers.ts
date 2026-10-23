@@ -5,11 +5,16 @@ import {
   getCommand,
   BatchRPCResponse,
   FindRPCResponse,
+  ipaObjectTag,
 } from "./rpc";
 import { API_VERSION_BACKUP } from "../utils/utils";
 import { RadiusServer, cnType } from "../utils/datatypes/globalDataTypes";
 import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
-import { apiToRadiusServer } from "../utils/radiusServersUtils";
+import {
+  apiToRadiusServer,
+  apiToRadiusServerDetails,
+  RadiusServerDetails,
+} from "../utils/radiusServersUtils";
 
 /**
  * RADIUS server-related endpoints
@@ -33,6 +38,24 @@ interface RadiusServersFullDataPayload {
 interface RadiusServersFullDataResponse {
   servers: RadiusServer[];
   totalCount: number;
+}
+
+/** JSON-RPC result of a `radiusproxy_show/_mod/_del` command. */
+interface RadiusServerEntryResponse {
+  result: {
+    result: Record<string, unknown>;
+    value: unknown;
+    summary: string | null;
+  };
+}
+
+interface RadiusServerModPayload {
+  cn: string;
+  /**
+   * Changed attributes ("" removes a value); the secret is changed with
+   * `ipatokenradiussecret`.
+   */
+  changes: Record<string, string>;
 }
 
 interface RadiusServerAddPayload {
@@ -123,6 +146,7 @@ const extendedApi = api.injectEndpoints({
 
         return { data: { servers, totalCount } };
       },
+      providesTags: [ipaObjectTag("radiusproxy")],
     }),
 
     /**
@@ -156,6 +180,55 @@ const extendedApi = api.injectEndpoints({
         }));
         return getBatchCommand(commands, API_VERSION_BACKUP);
       },
+      invalidatesTags: [ipaObjectTag("radiusproxy")],
+    }),
+
+    /**
+     * Details of a RADIUS server (`radiusproxy_show` with rights). The
+     * secret is dropped by the transformation.
+     */
+    radiusServerShow: build.query<RadiusServerDetails, string>({
+      query: (cn) =>
+        getCommand({
+          method: "radiusproxy_show",
+          params: [[cn], { all: true, rights: true }],
+        }),
+      transformResponse: (response: RadiusServerEntryResponse) =>
+        apiToRadiusServerDetails(response.result.result),
+      extraOptions: { rejectRpcErrors: true },
+      providesTags: [ipaObjectTag("radiusproxy")],
+    }),
+
+    /** Modify a RADIUS server or change its secret (`radiusproxy_mod`) */
+    radiusServerMod: build.mutation<
+      RadiusServerEntryResponse,
+      RadiusServerModPayload
+    >({
+      query: ({ cn, changes }) =>
+        getCommand({
+          method: "radiusproxy_mod",
+          params: [[cn], { ...changes }],
+        }),
+      // The response carries the secret: never keep it in the cache
+      transformResponse: (response: RadiusServerEntryResponse) => ({
+        result: {
+          ...response.result,
+          result: { cn: response.result?.result?.cn },
+        },
+      }),
+      extraOptions: { rejectRpcErrors: true },
+      invalidatesTags: [ipaObjectTag("radiusproxy")],
+    }),
+
+    /** Delete one RADIUS server (details page) */
+    radiusServerDelete: build.mutation<RadiusServerEntryResponse, string>({
+      query: (cn) =>
+        getCommand({
+          method: "radiusproxy_del",
+          params: [[cn], {}],
+        }),
+      extraOptions: { rejectRpcErrors: true },
+      invalidatesTags: [ipaObjectTag("radiusproxy")],
     }),
   }),
   overrideExisting: false,
@@ -165,4 +238,7 @@ export const {
   useGetRadiusServersFullDataQuery,
   useAddRadiusServerMutation,
   useDeleteRadiusServersMutation,
+  useRadiusServerShowQuery,
+  useRadiusServerModMutation,
+  useRadiusServerDeleteMutation,
 } = extendedApi;

@@ -33,6 +33,7 @@ import UsersContactSettings from "src/components/UsersSections/UsersContactSetti
 import UsersMailingAddress from "src/components/UsersSections/UsersMailingAddress";
 import UsersEmployeeInfo from "src/components/UsersSections/UsersEmployeeInfo";
 import UsersAttributesSMB from "src/components/UsersSections/UsersAttributesSMB";
+import UsersMiscInfo from "src/components/UsersSections/UsersMiscInfo";
 // RPC
 import { ErrorResult } from "src/services/rpc";
 import {
@@ -60,6 +61,8 @@ import RestorePreservedUsers from "src/components/modals/UserModals/RestorePrese
 import { API_VERSION_BACKUP } from "src/utils/utils";
 // Navigate
 import { useNavigate } from "react-router";
+// i18n
+import { useTranslation } from "src/i18n";
 
 interface PropsToUserSettings {
   originalUser: Partial<User>;
@@ -84,6 +87,7 @@ interface PropsToUserSettings {
 }
 
 const UserSettings = (props: PropsToUserSettings) => {
+  const { t } = useTranslation("misc-config");
   const showPasswordPolicy = props.from !== "stage-users";
   const showKerberosTicket = props.from === "active-users";
   const dispatch = useAppDispatch();
@@ -561,6 +565,9 @@ const UserSettings = (props: PropsToUserSettings) => {
               <JumpLinksItem key={6} href="#employee-information">
                 Employee information
               </JumpLinksItem>,
+              <JumpLinksItem key={8} href="#misc-information">
+                {t("user.misc")}
+              </JumpLinksItem>,
               <JumpLinksItem key={7} href="#smb-services">
                 User attributes for SMB services
               </JumpLinksItem>,
@@ -653,6 +660,17 @@ const UserSettings = (props: PropsToUserSettings) => {
               onUserChange={props.onUserChange}
               metadata={props.metadata}
               activeUsersList={props.activeUsersList || []}
+            />
+            <TitleLayout
+              key={8}
+              headingLevel="h2"
+              id="misc-information"
+              text={t("user.misc")}
+            />
+            <UsersMiscInfo
+              user={props.user}
+              onUserChange={props.onUserChange}
+              metadata={props.metadata}
             />
             <TitleLayout
               key={7}

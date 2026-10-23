@@ -193,20 +193,15 @@ const IssueNewCertificate = (props: PropsToIssueNewCertificate) => {
     ),
   };
 
-  React.useEffect(() => {
-    if (props.showPrincipalFields) {
-      fields.unshift(addPrincipalField);
-      fields.unshift(principalField);
-    }
-  }, [props.showPrincipalFields]);
-
   // Add certificate
   const onAddCertificate = () => {
     const payload = {
       csr: certificate,
       cacn: selectedCA,
-      principal: props.principal,
+      // Typed in the dialog when it is not opened from an entry
+      principal: props.showPrincipalFields ? principal : props.principal,
       profile_id: selectedProfile,
+      add: props.showPrincipalFields && isAddPrincipalChecked,
     } as CertRequestPayload;
 
     addCertRequest(payload).then((response) => {
@@ -239,8 +234,10 @@ const IssueNewCertificate = (props: PropsToIssueNewCertificate) => {
     });
   };
 
-  // Fields
+  // Fields ('Principal' and 'Add principal' first when they are shown; they
+  // used to be added to the list in an effect, after it had been rendered)
   const fields: Field[] = [
+    ...(props.showPrincipalFields ? [principalField, addPrincipalField] : []),
     {
       id: "certificate-authority-selector",
       name: "CA",

@@ -1,0 +1,163 @@
+{
+  "browse": {
+    "label": "Sfoglia",
+    "commands": "Comandi",
+    "objects": "Oggetti",
+    "topics": "Argomenti",
+    "filterPlaceholder": "Filtra…",
+    "filterHelp": "Senza distinzione tra maiuscole e minuscole, espressioni regolari consentite",
+    "filterLabel": {
+      "command": "Filtra i comandi",
+      "object": "Filtra gli oggetti",
+      "param": "Filtra i parametri",
+      "topic": "Filtra gli argomenti"
+    },
+    "listLabel": {
+      "command": "Comandi",
+      "object": "Oggetti",
+      "param": "Parametri di {{name}}",
+      "topic": "Argomenti"
+    },
+    "matchCount": "{{count}} di {{total}}",
+    "matchCountContext": "voci corrispondenti",
+    "matches_one": "{{count}} voce corrispondente",
+    "matches_other": "{{count}} voci corrispondenti",
+    "noMatches": "Nessuna voce corrispondente",
+    "backToObject": "Oggetto {{name}}"
+  },
+  "overview": {
+    "title": "API JSON-RPC di IPA",
+    "intro": "Sfogli i comandi, gli oggetti e i parametri dell'API di questo server. Tutte le informazioni provengono dai metadati del server stesso e corrispondono quindi sempre alla versione installata.",
+    "usage": "I client inviano ogni comando come richiesta JSON-RPC (POST) all'endpoint indicato sotto: il nome del metodo, un elenco di argomenti posizionali e una mappa di opzioni.",
+    "serverVersion": "Versione del server",
+    "apiVersion": "Versione dell'API",
+    "endpoint": "Endpoint JSON-RPC",
+    "browseCommands": "Sfoglia i comandi",
+    "browseObjects": "Sfoglia gli oggetti",
+    "browseTopics": "Sfoglia gli argomenti",
+    "commandCount_one": "{{count}} comando",
+    "commandCount_other": "{{count}} comandi",
+    "objectCount_one": "{{count}} oggetto",
+    "objectCount_other": "{{count}} oggetti",
+    "topicCount_one": "{{count}} argomento",
+    "topicCount_other": "{{count}} argomenti"
+  },
+  "types": {
+    "command": "Comando",
+    "object": "Oggetto",
+    "param": "Parametro",
+    "topic": "Argomento"
+  },
+  "command": {
+    "object": "Oggetto",
+    "method": "Metodo",
+    "topic": "Argomento",
+    "cli": "Riga di comando",
+    "notInCli": "Non disponibile dalla riga di comando",
+    "notAvailableIn": "Non disponibile in",
+    "jsonRequest": "Esempio di richiesta JSON-RPC",
+    "arguments": "Argomenti posizionali",
+    "options": "Opzioni",
+    "commonOptions": "Opzioni comuni",
+    "output": "Output",
+    "noParams": "Questo comando non accetta né argomenti né opzioni."
+  },
+  "object": {
+    "properties": "Proprietà",
+    "methods": "Metodi",
+    "params": "Parametri",
+    "noParams": "Questo oggetto non ha parametri.",
+    "outputParams": "Attributi solo in output",
+    "outputParamsHelp": "Restituiti dai comandi di questo oggetto ma non accettati come opzioni, ad esempio le appartenenze.",
+    "fields": {
+      "parent_object": "Oggetto padre",
+      "primary_key": "Chiave primaria",
+      "full_name": "Nome nello schema",
+      "label": "Etichetta",
+      "label_singular": "Etichetta (singolare)",
+      "container_dn": "DN del contenitore",
+      "object_class": "Classi di oggetti",
+      "object_class_config": "Configurazione delle classi di oggetti",
+      "object_name": "Nome dell'oggetto",
+      "object_name_plural": "Nome dell'oggetto (plurale)",
+      "uuid_attribute": "Attributo UUID",
+      "rdn_attribute": "Attributo RDN",
+      "bindable": "Può autenticarsi (bind)",
+      "can_have_permissions": "Può avere permessi",
+      "aciattrs": "Attributi ACI",
+      "default_attributes": "Attributi predefiniti",
+      "hidden_attributes": "Attributi nascosti",
+      "attribute_members": "Attributi dei membri",
+      "relationships": "Relazioni"
+    }
+  },
+  "param": {
+    "object": "Oggetto",
+    "usedBy": "Usato dai comandi",
+    "notUsed": "Nessun comando di questo oggetto usa questo parametro.",
+    "outputOnly": "I comandi di questo oggetto restituiscono questo attributo; nessuno lo accetta come opzione.",
+    "flags": {
+      "required": "obbligatorio",
+      "multivalued": "multivalore",
+      "primaryKey": "chiave primaria",
+      "sensitive": "riservato",
+      "deprecated": "obsoleto",
+      "outputOnly": "solo output"
+    },
+    "fields": {
+      "label": "Etichetta",
+      "type": "Tipo",
+      "class": "Classe del parametro",
+      "default": "Valore predefinito",
+      "defaultFrom": "Valore predefinito derivato da",
+      "values": "Valori possibili",
+      "minLength": "Lunghezza minima",
+      "maxLength": "Lunghezza massima",
+      "pattern": "Modello",
+      "patternError": "Messaggio di errore del modello",
+      "minValue": "Valore minimo",
+      "maxValue": "Valore massimo",
+      "precision": "Precisione",
+      "cliOption": "Nome dell'opzione CLI",
+      "cliAliases": "Opzioni CLI obsolete",
+      "optionGroup": "Gruppo di opzioni",
+      "flags": "Flag",
+      "excludedFrom": "Non disponibile in",
+      "includedIn": "Disponibile solo in"
+    }
+  },
+  "topic": {
+    "parent": "Argomento padre",
+    "subtopics": "Sottoargomenti",
+    "commands": "Comandi",
+    "noCommands": "Questo argomento non ha comandi propri."
+  },
+  "contexts": {
+    "cli": "riga di comando",
+    "webui": "interfaccia web",
+    "server": "server",
+    "installer": "programma di installazione",
+    "updates": "aggiornamenti"
+  },
+  "states": {
+    "notFoundTitle": "Non trovato",
+    "notFound": {
+      "command": "Il server non ha alcun comando «{{name}}».",
+      "object": "Il server non ha alcun oggetto «{{name}}».",
+      "param": "L'oggetto «{{object}}» non ha alcun parametro «{{name}}».",
+      "topic": "Il server non ha alcun argomento della guida «{{name}}»."
+    },
+    "backToOverview": "Panoramica del browser API",
+    "loadFailed": {
+      "commands": "Impossibile caricare i comandi",
+      "objects": "Impossibile caricare gli oggetti",
+      "topics": "Impossibile caricare gli argomenti",
+      "command": "Impossibile caricare il comando {{name}}",
+      "class": "Impossibile caricare lo schema di {{name}}"
+    }
+  },
+  "actions": {
+    "copy": "Copia negli appunti",
+    "copied": "Copiato"
+  }
+}

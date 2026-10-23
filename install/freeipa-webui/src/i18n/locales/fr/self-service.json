@@ -1,0 +1,131 @@
+{
+  "memberOf": {
+    "direct": "Directe",
+    "directionLabel": "Appartenance",
+    "emptyDirect": "L'utilisateur n'est membre direct d'aucune entrée de ce type.",
+    "emptyIndirect": "L'utilisateur n'est membre indirect d'aucune entrée de ce type.",
+    "emptySubids": "Aucun ID subordonné n'est attribué à cet utilisateur.",
+    "emptyTitle": "Aucune appartenance",
+    "indirect": "Indirecte",
+    "loadFailed": "Impossible de charger les appartenances",
+    "subid": {
+      "gidCount": "Taille de la plage SubGID",
+      "gidStart": "Début de la plage SubGID",
+      "id": "ID unique",
+      "uidCount": "Taille de la plage SubUID",
+      "uidStart": "Début de la plage SubUID"
+    },
+    "tableAria": "{{relation}} de l'utilisateur",
+    "tabsLabel": "Appartenances"
+  },
+  "otp": {
+    "addDescription": "Le serveur génère l'ID du jeton et la clé secrète. Le jeton vous appartient.",
+    "addFailed": "Impossible d'ajouter le jeton OTP",
+    "added": "Jeton OTP ajouté",
+    "addTitle": "Ajouter un jeton OTP",
+    "appHintAfter": " comme application de jeton OTP logiciel.",
+    "appHintBefore": "Vous pouvez utiliser ",
+    "copied": "Copié",
+    "copy": "Copier dans le presse-papiers",
+    "description": "Description",
+    "qrImageLabel": "Code QR de la configuration du jeton",
+    "qrInstructions": "Configurez votre jeton en scannant le code QR ci-dessous. Cliquez sur le code QR si vous voyez cette page sur l'appareil que vous voulez configurer.",
+    "qrLinkLabel": "Configurer le jeton sur cet appareil",
+    "qrTitle": "Configurer votre jeton",
+    "showUri": "Afficher l'URI de configuration",
+    "type": "Type",
+    "typeHotp": "Basé sur un compteur (HOTP)",
+    "typeTotp": "Basé sur le temps (TOTP)",
+    "uriLabel": "URI de configuration"
+  },
+  "password": {
+    "changed": "Mot de passe modifié",
+    "current": "Mot de passe actuel",
+    "expired": "Votre mot de passe a expiré.",
+    "expiresIn_one": "Votre mot de passe expire dans {{count}} jour.",
+    "expiresIn_other": "Votre mot de passe expire dans {{count}} jours.",
+    "expiresToday": "Votre mot de passe expire aujourd'hui.",
+    "failed": "Impossible de modifier le mot de passe",
+    "hide": "Masquer {{field}}",
+    "mismatch": "Les mots de passe ne correspondent pas.",
+    "new": "Nouveau mot de passe",
+    "otp": "Mot de passe à usage unique (OTP)",
+    "otpHelp": "Laissez vide si vous ne vous connectez pas avec des jetons OTP.",
+    "show": "Afficher {{field}}",
+    "submit": "Changer le mot de passe",
+    "title": "Changer le mot de passe",
+    "verify": "Confirmer le nouveau mot de passe"
+  },
+  "profile": {
+    "attributes": {
+      "description": "Description",
+      "fqdn": "Nom d'hôte",
+      "has_keytab": "Clé Kerberos présente",
+      "has_password": "Mot de passe d'inscription défini",
+      "krbcanonicalname": "Nom du principal",
+      "krbprincipalname": "Alias du principal",
+      "l": "Localité",
+      "managedby_host": "Géré par",
+      "nshardwareplatform": "Plateforme",
+      "nshostlocation": "Emplacement",
+      "nsosversion": "Système d'exploitation",
+      "usercertificate": "Certificats"
+    },
+    "certificateCount_one": "{{count}} certificat",
+    "certificateCount_other": "{{count}} certificats",
+    "detailsLabel": "Détails de votre entrée",
+    "hostPrefix": "Hôte :",
+    "loadFailed": "Impossible de charger votre profil",
+    "saved": "Profil enregistré",
+    "servicePrefix": "Service :",
+    "title": "Profil",
+    "titlePrefix": "Profil :"
+  },
+  "user": {
+    "actions": {
+      "addOtpToken": "Ajouter un jeton OTP",
+      "autoAssignSubids": "Attribuer automatiquement des ID subordonnés",
+      "changePassword": "Changer le mot de passe",
+      "label": "Actions",
+      "newCertificate": "Nouveau certificat"
+    },
+    "disabled": "Le compte utilisateur est désactivé",
+    "jumpTo": "Aller à la section",
+    "memberOfTab": "Est membre de",
+    "ownEntry": "Votre compte",
+    "readOnly": "Vous pouvez consulter cet utilisateur, mais pas le modifier.",
+    "reverted": "Modifications annulées",
+    "saved": "Utilisateur « {{uid}} » enregistré",
+    "sections": {
+      "account": "Paramètres du compte",
+      "contact": "Paramètres de contact",
+      "employee": "Informations sur l'employé",
+      "identity": "Paramètres d'identité",
+      "kerberosTicket": "Politique de tickets Kerberos",
+      "mailing": "Adresse postale",
+      "misc": "Informations diverses",
+      "passwordPolicy": "Politique de mots de passe",
+      "smb": "Attributs utilisateur pour les services SMB"
+    },
+    "subidGenerated": "ID subordonnés attribués",
+    "tabsLabel": "Détails de l'utilisateur",
+    "titlePrefix": "Utilisateur :"
+  },
+  "users": {
+    "columns": {
+      "givenname": "Prénom",
+      "mail": "Adresse e-mail",
+      "sn": "Nom",
+      "telephonenumber": "Numéro de téléphone",
+      "title": "Fonction",
+      "uid": "Identifiant",
+      "uidnumber": "UID"
+    },
+    "emptyBody": "Aucun utilisateur ne correspond à la recherche.",
+    "loadFailed": "Impossible de charger les utilisateurs",
+    "searchAria": "Rechercher des utilisateurs",
+    "tableAria": "Utilisateurs",
+    "title": "Utilisateurs",
+    "you": "Vous"
+  }
+}

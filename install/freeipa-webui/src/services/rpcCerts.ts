@@ -30,6 +30,8 @@ export interface CertRequestPayload {
   cacn: string;
   principal: string;
   profile_id: string;
+  /** Create the (service) principal if it does not exist. */
+  add?: boolean;
 }
 
 const extendedApi = api.injectEndpoints({
@@ -144,6 +146,9 @@ const extendedApi = api.injectEndpoints({
         ];
         if (params[1]["profile_id"] === "") {
           delete params[1]["profile_id"];
+        }
+        if (payload.add) {
+          (params[1] as Record<string, unknown>).add = true;
         }
 
         return getCommand({

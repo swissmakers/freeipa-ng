@@ -1,0 +1,183 @@
+{
+  "list": {
+    "title": "ACL des AC",
+    "searchPlaceholder": "Rechercher des ACL d'AC",
+    "tableAriaLabel": "ACL des AC",
+    "selectPage": "Sélectionner toutes les ACL d'AC de cette page",
+    "selectRow": "Sélectionner l'ACL d'AC {{name}}",
+    "selected_one": "{{count}} sélectionnée",
+    "selected_other": "{{count}} sélectionnées",
+    "empty": "Aucune ACL d'AC trouvée",
+    "loading": "Chargement des ACL d'AC",
+    "loadError": "Impossible de charger les ACL d'AC"
+  },
+  "fields": {
+    "cn": "Nom de l'ACL",
+    "description": "Description",
+    "status": "Statut",
+    "ipacacategory": "Catégorie d'AC"
+  },
+  "status": {
+    "enabled": "Activée",
+    "disabled": "Désactivée"
+  },
+  "add": {
+    "title": "Ajouter une ACL d'AC",
+    "all": "Toutes",
+    "nameRequired": "Saisissez un nom pour l'ACL d'AC.",
+    "addAndAddAnother": "Ajouter et en ajouter une autre",
+    "addAndEdit": "Ajouter et modifier",
+    "adding": "Ajout en cours",
+    "success": "ACL d'AC « {{name}} » ajoutée"
+  },
+  "delete": {
+    "title": "Supprimer des ACL d'AC",
+    "question": "Voulez-vous vraiment supprimer les entrées sélectionnées ?",
+    "deleting": "Suppression en cours",
+    "success_one": "{{count}} ACL d'AC supprimée",
+    "success_other": "{{count}} ACL d'AC supprimées"
+  },
+  "enable": {
+    "title": "Activer des ACL d'AC",
+    "question": "Voulez-vous vraiment activer les entrées sélectionnées ?",
+    "working": "Activation en cours",
+    "success_one": "{{count}} ACL d'AC activée",
+    "success_other": "{{count}} ACL d'AC activées"
+  },
+  "disable": {
+    "title": "Désactiver des ACL d'AC",
+    "question": "Voulez-vous vraiment désactiver les entrées sélectionnées ?",
+    "working": "Désactivation en cours",
+    "success_one": "{{count}} ACL d'AC désactivée",
+    "success_other": "{{count}} ACL d'AC désactivées"
+  },
+  "details": {
+    "preTitle": "ACL d'AC :",
+    "settingsTab": "Paramètres",
+    "notFound": "L'ACL d'AC « {{name}} » n'existe pas.",
+    "loadError": "Impossible de charger l'ACL d'AC « {{name}} »",
+    "jumpTo": "Aller à la section",
+    "general": "Général",
+    "saving": "Enregistrement en cours",
+    "saved": "ACL d'AC modifiée",
+    "reverted": "Modifications de l'ACL d'AC annulées",
+    "actions": "Actions",
+    "enableTitle": "Activer l'ACL d'AC",
+    "disableTitle": "Désactiver l'ACL d'AC",
+    "deleteTitle": "Supprimer l'ACL d'AC",
+    "enableQuestion": "Voulez-vous vraiment activer « {{name}} » ?",
+    "disableQuestion": "Voulez-vous vraiment désactiver « {{name}} » ?",
+    "deleteQuestion": "Voulez-vous vraiment supprimer « {{name}} » ?",
+    "enabled": "ACL d'AC « {{name}} » activée",
+    "disabled": "ACL d'AC « {{name}} » désactivée",
+    "deleted": "ACL d'AC « {{name}} » supprimée",
+    "protected": "L'ACL d'AC par défaut peut seulement être désactivée, pas supprimée."
+  },
+  "sections": {
+    "profiles": "Profils",
+    "who": "Autorisés à se voir émettre des certificats",
+    "users": "Utilisateurs et groupes",
+    "hosts": "Hôtes et groupes d'hôtes",
+    "services": "Services",
+    "cas": "Autorités de certification"
+  },
+  "categories": {
+    "anyProfile": "Tout profil",
+    "specifiedProfiles": "Profils indiqués",
+    "anyone": "Tout le monde",
+    "specifiedUsers": "Utilisateurs et groupes indiqués",
+    "anyHost": "Tout hôte",
+    "specifiedHosts": "Hôtes et groupes indiqués",
+    "anyService": "Tout service",
+    "specifiedServices": "Services indiqués",
+    "anyCa": "Toute AC",
+    "specifiedCas": "AC indiquées",
+    "noCaNote": "Si aucune AC n'est indiquée, les demandes adressées à l'AC par défaut sont autorisées.",
+    "toggleAriaLabel": "{{section}} : portée",
+    "clearWarning_one": "L'enregistrement retire {{count}} membre indiqué.",
+    "clearWarning_other": "L'enregistrement retire {{count}} membres indiqués.",
+    "allSelected": "S'applique à toutes les entrées ; aucun membre n'est à indiquer."
+  },
+  "memberTypes": {
+    "user": "Utilisateurs",
+    "group": "Groupes d'utilisateurs",
+    "host": "Hôtes",
+    "hostgroup": "Groupes d'hôtes",
+    "service": "Services",
+    "ca": "AC",
+    "certprofile": "Profils"
+  },
+  "memberColumns": {
+    "user": "Identifiant de l'utilisateur",
+    "group": "Nom du groupe",
+    "host": "Nom d'hôte",
+    "hostgroup": "Nom du groupe d'hôtes",
+    "service": "Nom du principal",
+    "ca": "Nom de l'AC",
+    "certprofile": "ID du profil"
+  },
+  "addMembers": {
+    "user": "Ajouter des utilisateurs à l'ACL d'AC « {{name}} »",
+    "group": "Ajouter des groupes d'utilisateurs à l'ACL d'AC « {{name}} »",
+    "host": "Ajouter des hôtes à l'ACL d'AC « {{name}} »",
+    "hostgroup": "Ajouter des groupes d'hôtes à l'ACL d'AC « {{name}} »",
+    "service": "Ajouter des services à l'ACL d'AC « {{name}} »",
+    "ca": "Ajouter des autorités de certification à l'ACL d'AC « {{name}} »",
+    "certprofile": "Ajouter des profils de certificat à l'ACL d'AC « {{name}} »"
+  },
+  "removeMembers": {
+    "user": "Retirer des utilisateurs de l'ACL d'AC « {{name}} »",
+    "group": "Retirer des groupes d'utilisateurs de l'ACL d'AC « {{name}} »",
+    "host": "Retirer des hôtes de l'ACL d'AC « {{name}} »",
+    "hostgroup": "Retirer des groupes d'hôtes de l'ACL d'AC « {{name}} »",
+    "service": "Retirer des services de l'ACL d'AC « {{name}} »",
+    "ca": "Retirer des autorités de certification de l'ACL d'AC « {{name}} »",
+    "certprofile": "Retirer des profils de certificat de l'ACL d'AC « {{name}} »"
+  },
+  "members": {
+    "filterPlaceholder": "Filtrer par nom",
+    "filterAriaLabel": "Filtrer : {{type}}",
+    "tableAriaLabel": "{{type}} de l'ACL d'AC",
+    "selectPage": "Sélectionner toutes les entrées de cette page",
+    "selectRow": "Sélectionner {{name}}",
+    "empty": "Aucune entrée",
+    "emptyFiltered": "Aucune entrée correspondante",
+    "removeQuestion": "Voulez-vous vraiment retirer les entrées sélectionnées de l'ACL d'AC ?",
+    "removing": "Retrait en cours",
+    "added_one": "{{count}} entrée ajoutée à l'ACL d'AC",
+    "added_other": "{{count}} entrées ajoutées à l'ACL d'AC",
+    "removed_one": "{{count}} entrée retirée de l'ACL d'AC",
+    "removed_other": "{{count}} entrées retirées de l'ACL d'AC",
+    "notAdded": "Non ajoutées : {{entries}}",
+    "notRemoved": "Non retirées : {{entries}}",
+    "failedEntry": "{{name}} ({{reason}})"
+  },
+  "dualList": {
+    "searchPlaceholder": "Rechercher des entrées",
+    "searchAriaLabel": "Rechercher parmi les entrées disponibles",
+    "searching": "Recherche en cours…",
+    "noResults": "Aucun résultat correspondant",
+    "available": "Disponibles",
+    "chosen": "Prévues",
+    "status": "{{selected}} sur {{total}} sélectionnées",
+    "addSelected": "Ajouter la sélection",
+    "addAll": "Tout ajouter",
+    "removeAll": "Tout retirer",
+    "removeSelected": "Retirer la sélection",
+    "adding": "Ajout en cours"
+  },
+  "pagination": {
+    "itemsPerPage": "Éléments par page",
+    "perPageSuffix": "par page",
+    "ofWord": "sur",
+    "page": "page",
+    "pages": "pages",
+    "toFirstPage": "Aller à la première page",
+    "toPreviousPage": "Aller à la page précédente",
+    "toNextPage": "Aller à la page suivante",
+    "toLastPage": "Aller à la dernière page",
+    "currentPage": "Page actuelle",
+    "paginationLabel": "Pagination",
+    "optionsToggle": "Éléments par page"
+  }
+}

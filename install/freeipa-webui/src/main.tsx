@@ -15,17 +15,25 @@ import "@patternfly/patternfly/utilities/Display/display.css";
 import "@patternfly/patternfly/utilities/Accessibility/accessibility.css";
 // Navigation
 import { URL_PREFIX } from "./navigation/NavRoutes";
+// Theme and translations (before the first render: no flash of the wrong
+// theme, no untranslated text)
+import { initTheme } from "./theme/theme";
+import { i18n } from "./i18n";
+
+initTheme();
 
 const root = ReactDOM.createRoot(
   document.getElementById("root") as HTMLElement
 );
 
-root.render(
-  <React.StrictMode>
-    <Provider store={store}>
-      <BrowserRouter basename={URL_PREFIX}>
-        <App />
-      </BrowserRouter>
-    </Provider>
-  </React.StrictMode>
-);
+i18n.init().finally(() => {
+  root.render(
+    <React.StrictMode>
+      <Provider store={store}>
+        <BrowserRouter basename={URL_PREFIX}>
+          <App />
+        </BrowserRouter>
+      </Provider>
+    </React.StrictMode>
+  );
+});

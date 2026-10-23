@@ -8,6 +8,8 @@ import {
 } from "@patternfly/react-core";
 // Icons
 import { EllipsisVIcon } from "@patternfly/react-icons";
+// i18n
+import { useTranslation } from "src/i18n";
 
 interface PropsToKebab {
   dataCy: string;
@@ -24,16 +26,19 @@ interface PropsToKebab {
   onKebabToggle?: () => void;
   idKebab: string;
   direction?: "up" | "down";
+  /** Accessible name of the toggle (default: "Actions"). */
+  ariaLabel?: string;
 }
 
 const KebabLayout = (props: PropsToKebab) => {
+  const { t } = useTranslation("common");
   // Toggle
   const toggleKebab = (toggleRef: React.Ref<MenuToggleElement>) => (
     <MenuToggle
       data-cy={props.dataCy}
       ref={toggleRef}
       id={props.idKebab}
-      aria-label="kebab dropdown toggle"
+      aria-label={props.ariaLabel ?? t("labels.actions")}
       variant="plain"
       onClick={props.onKebabToggle}
       isExpanded={props.isKebabOpen}

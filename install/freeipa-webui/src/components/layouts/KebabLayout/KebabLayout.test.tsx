@@ -20,7 +20,7 @@ describe("KebabLayout Component", () => {
     render(<KebabLayout {...defaultProps} />);
 
     const toggleButton = screen.getByRole("button", {
-      name: "kebab dropdown toggle",
+      name: "Actions",
     });
     expect(toggleButton).toBeInTheDocument();
   });
@@ -31,7 +31,7 @@ describe("KebabLayout Component", () => {
     render(<KebabLayout {...props} />);
 
     const toggleButton = screen.getByRole("button", {
-      name: "kebab dropdown toggle",
+      name: "Actions",
     });
     fireEvent.click(toggleButton);
 
@@ -44,14 +44,14 @@ describe("KebabLayout Component", () => {
     );
 
     let toggleButton = screen.getByRole("button", {
-      name: "kebab dropdown toggle",
+      name: "Actions",
     });
     expect(toggleButton).toHaveAttribute("aria-expanded", "true");
 
     rerender(<KebabLayout {...defaultProps} isKebabOpen={false} />);
 
     toggleButton = screen.getByRole("button", {
-      name: "kebab dropdown toggle",
+      name: "Actions",
     });
     expect(toggleButton).toHaveAttribute("aria-expanded", "false");
   });
@@ -81,7 +81,7 @@ describe("KebabLayout Component", () => {
     render(<KebabLayout {...props} />);
 
     const toggleButton = screen.getByRole("button", {
-      name: "kebab dropdown toggle",
+      name: "Actions",
     });
     expect(toggleButton).toBeDisabled();
   });

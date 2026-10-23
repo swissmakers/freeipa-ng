@@ -7,6 +7,8 @@ import { Metadata, User } from "src/utils/datatypes/globalDataTypes";
 import { asRecord } from "src/utils/userUtils";
 // Fields
 import IpaTextInput from "../Form/IpaTextInput";
+// i18n
+import { useTranslation } from "src/i18n";
 
 interface PropsToUsersIdentity {
   user: Partial<User>;
@@ -15,6 +17,8 @@ interface PropsToUsersIdentity {
 }
 
 const UsersIdentity = (props: PropsToUsersIdentity) => {
+  const { t } = useTranslation("misc-config");
+
   // Get 'ipaObject' and 'recordOnChange' to use in 'IpaTextInput'
   const { ipaObject, recordOnChange } = asRecord(
     props.user,
@@ -59,6 +63,32 @@ const UsersIdentity = (props: PropsToUsersIdentity) => {
       objectName="user"
       metadata={props.metadata}
       helperTextMessage="Please enter a full name"
+    />
+  );
+
+  // - Display name
+  const displayNameTextInput = (
+    <IpaTextInput
+      dataCy="user-tab-settings-textbox-displayname"
+      name={"displayname"}
+      ariaLabel={t("user.displayName")}
+      ipaObject={ipaObject}
+      onChange={recordOnChange}
+      objectName="user"
+      metadata={props.metadata}
+    />
+  );
+
+  // - Initials
+  const initialsTextInput = (
+    <IpaTextInput
+      dataCy="user-tab-settings-textbox-initials"
+      name={"initials"}
+      ariaLabel={t("user.initials")}
+      ipaObject={ipaObject}
+      onChange={recordOnChange}
+      objectName="user"
+      metadata={props.metadata}
     />
   );
 
@@ -113,6 +143,12 @@ const UsersIdentity = (props: PropsToUsersIdentity) => {
           </FormGroup>
           <FormGroup label="Full name" fieldId="cn" isRequired>
             {fullNameTextInput}
+          </FormGroup>
+          <FormGroup label={t("user.displayName")} fieldId="displayname">
+            {displayNameTextInput}
+          </FormGroup>
+          <FormGroup label={t("user.initials")} fieldId="initials">
+            {initialsTextInput}
           </FormGroup>
         </Form>
       </FlexItem>

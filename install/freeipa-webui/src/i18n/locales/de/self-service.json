@@ -1,0 +1,131 @@
+{
+  "memberOf": {
+    "direct": "Direkt",
+    "directionLabel": "Mitgliedschaft",
+    "emptyDirect": "Der Benutzer ist kein direktes Mitglied eines solchen Eintrags.",
+    "emptyIndirect": "Der Benutzer ist kein indirektes Mitglied eines solchen Eintrags.",
+    "emptySubids": "Diesem Benutzer sind keine untergeordneten IDs zugewiesen.",
+    "emptyTitle": "Keine Mitgliedschaften",
+    "indirect": "Indirekt",
+    "loadFailed": "Die Mitgliedschaften können nicht geladen werden",
+    "subid": {
+      "gidCount": "Grösse des SubGID-Bereichs",
+      "gidStart": "Beginn des SubGID-Bereichs",
+      "id": "Eindeutige ID",
+      "uidCount": "Grösse des SubUID-Bereichs",
+      "uidStart": "Beginn des SubUID-Bereichs"
+    },
+    "tableAria": "{{relation}} des Benutzers",
+    "tabsLabel": "Mitgliedschaften"
+  },
+  "otp": {
+    "addDescription": "Der Server erzeugt die Token-ID und den geheimen Schlüssel. Das Token gehört Ihnen.",
+    "addFailed": "Das OTP-Token kann nicht hinzugefügt werden",
+    "added": "OTP-Token hinzugefügt",
+    "addTitle": "OTP-Token hinzufügen",
+    "appHintAfter": " als Software-OTP-Token-Anwendung verwenden.",
+    "appHintBefore": "Sie können ",
+    "copied": "Kopiert",
+    "copy": "In die Zwischenablage kopieren",
+    "description": "Beschreibung",
+    "qrImageLabel": "QR-Code der Token-Konfiguration",
+    "qrInstructions": "Konfigurieren Sie Ihr Token, indem Sie den QR-Code unten scannen. Klicken Sie auf den QR-Code, wenn Sie diese Seite auf dem Gerät sehen, das Sie konfigurieren möchten.",
+    "qrLinkLabel": "Token auf diesem Gerät konfigurieren",
+    "qrTitle": "Token konfigurieren",
+    "showUri": "Konfigurations-URI anzeigen",
+    "type": "Typ",
+    "typeHotp": "Zählerbasiert (HOTP)",
+    "typeTotp": "Zeitbasiert (TOTP)",
+    "uriLabel": "Konfigurations-URI"
+  },
+  "password": {
+    "changed": "Passwort geändert",
+    "current": "Aktuelles Passwort",
+    "expired": "Ihr Passwort ist abgelaufen.",
+    "expiresIn_one": "Ihr Passwort läuft in {{count}} Tag ab.",
+    "expiresIn_other": "Ihr Passwort läuft in {{count}} Tagen ab.",
+    "expiresToday": "Ihr Passwort läuft heute ab.",
+    "failed": "Das Passwort kann nicht geändert werden",
+    "hide": "{{field}} verbergen",
+    "mismatch": "Die Passwörter stimmen nicht überein.",
+    "new": "Neues Passwort",
+    "otp": "Einmalpasswort (OTP)",
+    "otpHelp": "Leer lassen, wenn Sie sich nicht mit OTP-Token anmelden.",
+    "show": "{{field}} anzeigen",
+    "submit": "Passwort ändern",
+    "title": "Passwort ändern",
+    "verify": "Neues Passwort bestätigen"
+  },
+  "profile": {
+    "attributes": {
+      "description": "Beschreibung",
+      "fqdn": "Hostname",
+      "has_keytab": "Kerberos-Schlüssel vorhanden",
+      "has_password": "Registrierungspasswort gesetzt",
+      "krbcanonicalname": "Principal-Name",
+      "krbprincipalname": "Principal-Aliasse",
+      "l": "Ort",
+      "managedby_host": "Verwaltet von",
+      "nshardwareplatform": "Plattform",
+      "nshostlocation": "Standort",
+      "nsosversion": "Betriebssystem",
+      "usercertificate": "Zertifikate"
+    },
+    "certificateCount_one": "{{count}} Zertifikat",
+    "certificateCount_other": "{{count}} Zertifikate",
+    "detailsLabel": "Details Ihres Eintrags",
+    "hostPrefix": "Host:",
+    "loadFailed": "Ihr Profil kann nicht geladen werden",
+    "saved": "Profil gespeichert",
+    "servicePrefix": "Dienst:",
+    "title": "Profil",
+    "titlePrefix": "Profil:"
+  },
+  "user": {
+    "actions": {
+      "addOtpToken": "OTP-Token hinzufügen",
+      "autoAssignSubids": "Untergeordnete IDs automatisch zuweisen",
+      "changePassword": "Passwort ändern",
+      "label": "Aktionen",
+      "newCertificate": "Neues Zertifikat"
+    },
+    "disabled": "Das Benutzerkonto ist deaktiviert",
+    "jumpTo": "Zum Abschnitt springen",
+    "memberOfTab": "Ist Mitglied von",
+    "ownEntry": "Ihr Konto",
+    "readOnly": "Sie können diesen Benutzer anzeigen, aber nicht ändern.",
+    "reverted": "Änderungen verworfen",
+    "saved": "Benutzer «{{uid}}» gespeichert",
+    "sections": {
+      "account": "Kontoeinstellungen",
+      "contact": "Kontakteinstellungen",
+      "employee": "Mitarbeiterinformationen",
+      "identity": "Identitätseinstellungen",
+      "kerberosTicket": "Kerberos-Ticket-Richtlinie",
+      "mailing": "Postanschrift",
+      "misc": "Weitere Informationen",
+      "passwordPolicy": "Passwortrichtlinie",
+      "smb": "Benutzerattribute für SMB-Dienste"
+    },
+    "subidGenerated": "Untergeordnete IDs zugewiesen",
+    "tabsLabel": "Benutzerdetails",
+    "titlePrefix": "Benutzer:"
+  },
+  "users": {
+    "columns": {
+      "givenname": "Vorname",
+      "mail": "E-Mail-Adresse",
+      "sn": "Nachname",
+      "telephonenumber": "Telefonnummer",
+      "title": "Funktion",
+      "uid": "Benutzeranmeldung",
+      "uidnumber": "UID"
+    },
+    "emptyBody": "Kein Benutzer entspricht der Suche.",
+    "loadFailed": "Die Benutzer können nicht geladen werden",
+    "searchAria": "Benutzer suchen",
+    "tableAria": "Benutzer",
+    "title": "Benutzer",
+    "you": "Sie"
+  }
+}

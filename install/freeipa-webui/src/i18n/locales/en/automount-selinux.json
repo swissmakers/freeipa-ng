@@ -1,0 +1,269 @@
+{
+  "shared": {
+    "help": "Help",
+    "jumpToSection": "Jump to section"
+  },
+  "modals": {
+    "addAndAddAnother": "Add and add another",
+    "addAndEdit": "Add and edit"
+  },
+  "table": {
+    "select": "Selection",
+    "selectRow": "Select {{name}}",
+    "selectAll": "Select all rows on this page"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "itemsPerPage": "Items per page",
+    "perPageSuffix": "per page",
+    "ofWord": "of",
+    "currentPage": "Current page",
+    "toFirstPage": "Go to first page",
+    "toPreviousPage": "Go to previous page",
+    "toNextPage": "Go to next page",
+    "toLastPage": "Go to last page"
+  },
+  "states": {
+    "notFound": "\"{{name}}\" does not exist or has been deleted."
+  },
+  "dualList": {
+    "available": "Available",
+    "chosen": "Prospective",
+    "searchLabel": "Search for entries",
+    "searchHint": "Click here, or use the search field to find entries",
+    "searching": "Searching…",
+    "noResults": "No matching results",
+    "status": "{{selected}} of {{total}} selected",
+    "addSelected": "Add selected",
+    "addAll": "Add all",
+    "removeSelected": "Remove selected",
+    "removeAll": "Remove all"
+  },
+  "automount": {
+    "locations": {
+      "title": "Automount locations",
+      "searchLabel": "Search automount locations",
+      "searchPlaceholder": "Search",
+      "tableLabel": "Automount locations",
+      "loadError": "Cannot load the automount locations",
+      "backToList": "Back to automount locations",
+      "columns": {
+        "cn": "Location"
+      },
+      "add": {
+        "title": "Add automount location",
+        "success": "Automount location \"{{name}}\" added"
+      },
+      "delete": {
+        "title": "Delete automount locations",
+        "message": "Are you sure you want to delete these automount locations? Their maps and keys are deleted as well.",
+        "success_one": "{{count}} automount location deleted",
+        "success_other": "{{count}} automount locations deleted"
+      }
+    },
+    "location": {
+      "titlePrefix": "Automount location:",
+      "tabsLabel": "Automount location details",
+      "tabs": {
+        "maps": "Automount maps",
+        "settings": "Settings",
+        "export": "Export"
+      },
+      "settings": {
+        "heading": "Identity settings"
+      },
+      "loadError": "Cannot load automount location \"{{name}}\"",
+      "deleted": "Automount location \"{{name}}\" deleted"
+    },
+    "maps": {
+      "searchLabel": "Search automount maps",
+      "tableLabel": "Automount maps of {{location}}",
+      "empty": "No automount maps found",
+      "loadError": "Cannot load the automount maps",
+      "columns": {
+        "automountmapname": "Map"
+      },
+      "add": {
+        "title": "Add automount map",
+        "mapType": "Map type",
+        "direct": "Direct",
+        "indirect": "Indirect",
+        "key": "Mount point",
+        "keyHelp": "Key of the map in its parent map, e.g. /home",
+        "parentmap": "Parent map",
+        "parentmapHelp": "Leave empty for auto.master",
+        "success": "Automount map \"{{name}}\" added"
+      },
+      "delete": {
+        "title": "Delete automount maps",
+        "message": "Are you sure you want to delete these automount maps and their keys?",
+        "success_one": "{{count}} automount map deleted",
+        "success_other": "{{count}} automount maps deleted"
+      }
+    },
+    "map": {
+      "titlePrefix": "Automount map:",
+      "tabsLabel": "Automount map details",
+      "tabs": {
+        "keys": "Automount keys",
+        "settings": "Settings"
+      },
+      "settings": {
+        "heading": "Identity settings"
+      },
+      "backToLocation": "Back to automount location {{name}}",
+      "loadError": "Cannot load automount map \"{{name}}\"",
+      "saved": "Automount map \"{{name}}\" modified",
+      "deleted": "Automount map \"{{name}}\" deleted"
+    },
+    "keys": {
+      "searchLabel": "Search automount keys",
+      "tableLabel": "Automount keys of {{map}}",
+      "empty": "No automount keys found",
+      "loadError": "Cannot load the automount keys",
+      "columns": {
+        "automountkey": "Key",
+        "automountinformation": "Mount information"
+      },
+      "add": {
+        "title": "Add automount key",
+        "infoHelp": "Mount options and location, e.g. -rw,soft nfs.example.com:/export/&",
+        "success": "Automount key \"{{name}}\" added"
+      },
+      "delete": {
+        "title": "Delete automount keys",
+        "message": "Are you sure you want to delete these automount keys?",
+        "success_one": "{{count}} automount key deleted",
+        "success_other": "{{count}} automount keys deleted"
+      }
+    },
+    "key": {
+      "titlePrefix": "Automount key:",
+      "heading": "Identity settings",
+      "backToMap": "Back to automount map {{name}}",
+      "loadError": "Cannot load automount key \"{{name}}\"",
+      "saved": "Automount key \"{{name}}\" modified",
+      "deleted": "Automount key \"{{name}}\" deleted"
+    },
+    "export": {
+      "intro": "The automount configuration of this location as files, as generated by \"ipa automountlocation-tofiles\".",
+      "orphans": "Maps not connected to /etc/auto.master",
+      "noOrphans": "All maps are connected to /etc/auto.master.",
+      "noKeys": "(no keys)",
+      "copyAll": "Copy all",
+      "copyFile": "Copy {{path}}",
+      "copied": "Copied",
+      "copyFailed": "Cannot copy to the clipboard",
+      "loadError": "Cannot generate the automount files"
+    }
+  },
+  "selinux": {
+    "list": {
+      "title": "SELinux user maps",
+      "searchLabel": "Search SELinux user maps",
+      "tableLabel": "SELinux user maps",
+      "loadError": "Cannot load the SELinux user maps",
+      "backToList": "Back to SELinux user maps"
+    },
+    "fields": {
+      "cn": "Rule name",
+      "ipaselinuxuser": "SELinux user",
+      "seealso": "HBAC rule",
+      "seealsoNone": "No HBAC rule",
+      "seealsoSearch": "Search HBAC rules",
+      "seealsoHelp": "Use the users and hosts of this HBAC rule instead of the user and host categories below.",
+      "openHbacRule": "Open HBAC rule"
+    },
+    "add": {
+      "title": "Add SELinux user map",
+      "selinuxUserHelp": "Format user:MLS[:MCS], e.g. xguest_u:s0",
+      "selinuxUserAllowed": "Allowed by the SELinux user map order: {{users}}",
+      "selinuxUserInvalid": "Must not contain $, % or &",
+      "success": "SELinux user map \"{{name}}\" added"
+    },
+    "delete": {
+      "title": "Delete SELinux user maps",
+      "message": "Are you sure you want to delete these SELinux user maps?",
+      "success_one": "{{count}} SELinux user map deleted",
+      "success_other": "{{count}} SELinux user maps deleted"
+    },
+    "enable": {
+      "title": "Enable SELinux user maps",
+      "message": "Are you sure you want to enable these SELinux user maps?",
+      "success_one": "{{count}} SELinux user map enabled",
+      "success_other": "{{count}} SELinux user maps enabled"
+    },
+    "disable": {
+      "title": "Disable SELinux user maps",
+      "message": "Are you sure you want to disable these SELinux user maps?",
+      "success_one": "{{count}} SELinux user map disabled",
+      "success_other": "{{count}} SELinux user maps disabled"
+    },
+    "sections": {
+      "general": "General",
+      "user": "User",
+      "host": "Host"
+    },
+    "usercategory": {
+      "label": "User category the rule applies to",
+      "all": "Anyone",
+      "specified": "Specified users and groups"
+    },
+    "hostcategory": {
+      "label": "Host category the rule applies to",
+      "all": "Any host",
+      "specified": "Specified hosts and groups"
+    },
+    "memberTypes": {
+      "user": "Users",
+      "group": "User groups",
+      "host": "Hosts",
+      "hostgroup": "Host groups"
+    },
+    "memberColumns": {
+      "user": "User",
+      "group": "User group",
+      "host": "Host",
+      "hostgroup": "Host group"
+    },
+    "members": {
+      "filter": "Filter {{type}}",
+      "tableLabel": "{{type}} of SELinux user map {{name}}",
+      "empty": "No members",
+      "addTitle": {
+        "user": "Add users into SELinux user map {{name}}",
+        "group": "Add user groups into SELinux user map {{name}}",
+        "host": "Add hosts into SELinux user map {{name}}",
+        "hostgroup": "Add host groups into SELinux user map {{name}}"
+      },
+      "removeTitle": {
+        "user": "Remove users from SELinux user map {{name}}",
+        "group": "Remove user groups from SELinux user map {{name}}",
+        "host": "Remove hosts from SELinux user map {{name}}",
+        "hostgroup": "Remove host groups from SELinux user map {{name}}"
+      },
+      "removeMessage": "Are you sure you want to remove these entries from the SELinux user map?",
+      "added_one": "{{count}} entry added to SELinux user map \"{{name}}\"",
+      "added_other": "{{count}} entries added to SELinux user map \"{{name}}\"",
+      "removed_one": "{{count}} entry removed from SELinux user map \"{{name}}\"",
+      "removed_other": "{{count}} entries removed from SELinux user map \"{{name}}\""
+    },
+    "details": {
+      "titlePrefix": "SELinux user map:",
+      "tabsLabel": "SELinux user map details",
+      "loadError": "Cannot load SELinux user map \"{{name}}\"",
+      "saved": "SELinux user map \"{{name}}\" modified",
+      "categoryAllWarning_one": "Saving removes {{count}} member of this category.",
+      "categoryAllWarning_other": "Saving removes the {{count}} members of this category.",
+      "enableTitle": "Enable SELinux user map",
+      "enableMessage": "Are you sure you want to enable SELinux user map \"{{name}}\"?",
+      "enabled": "SELinux user map \"{{name}}\" enabled",
+      "disableTitle": "Disable SELinux user map",
+      "disableMessage": "Are you sure you want to disable SELinux user map \"{{name}}\"?",
+      "disabled": "SELinux user map \"{{name}}\" disabled",
+      "deleteTitle": "Delete SELinux user map",
+      "deleteMessage": "Are you sure you want to delete SELinux user map \"{{name}}\"?",
+      "deleted": "SELinux user map \"{{name}}\" deleted"
+    }
+  }
+}

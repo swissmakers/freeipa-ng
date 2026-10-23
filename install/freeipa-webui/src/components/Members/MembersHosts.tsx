@@ -38,6 +38,7 @@ import {
   useRemoveAsMemberRoleMutation,
 } from "src/services/rpcRoles";
 import { apiToHost } from "src/utils/hostUtils";
+import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 
 interface PropsToMembersHosts {
   entity: Partial<HostGroup>;
@@ -53,6 +54,8 @@ interface PropsToMembersHosts {
 }
 
 const MembersHosts = (props: PropsToMembersHosts) => {
+  // Search size limit of the IPA configuration (truncation is reported)
+  const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
 
   const membershipDisabled =
@@ -101,8 +104,9 @@ const MembersHosts = (props: PropsToMembersHosts) => {
     return toLoad;
   };
 
-  const [hostNamesToLoad, setHostNamesToLoad] =
-    React.useState<string[]>(getHostsNameToLoad());
+  const [hostNamesToLoad, setHostNamesToLoad] = React.useState<string[]>(() =>
+    getHostsNameToLoad()
+  );
 
   // Load hosts
   const fullHostsQuery = useGetHostInfoByNameQuery({
@@ -189,9 +193,9 @@ const MembersHosts = (props: PropsToMembersHosts) => {
   const hostsQuery = useGettingHostQuery({
     searchValue: adderSearchValue,
     apiVersion: API_VERSION_BACKUP,
-    sizeLimit: 100,
+    sizeLimit: searchLimit.sizeLimit,
     startIdx: 0,
-    stopIdx: 100,
+    stopIdx: searchLimit.stopIdx,
   });
 
   // Trigger available hosts search

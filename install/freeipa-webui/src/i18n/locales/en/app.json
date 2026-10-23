@@ -1,0 +1,72 @@
+{
+  "about": {
+    "apiVersion": "API version",
+    "domain": "Domain",
+    "loggedInAs": "Logged in as",
+    "realm": "Realm",
+    "serverVersion": "Server version",
+    "title": "About",
+    "uiVersion": "Web UI version",
+    "website": "Project website"
+  },
+  "customization": {
+    "language": "Language",
+    "languageAuto": "Browser default",
+    "pageSize": "Table page size",
+    "pageSizeHelp": "Number of rows shown per page in tables ({{min}}–{{max}}).",
+    "pageSizeInvalid": "Enter a whole number between {{min}} and {{max}}.",
+    "saved": "Preferences saved",
+    "theme": "Theme",
+    "title": "Customization"
+  },
+  "features": {
+    "disabled": "This feature is not enabled on this IPA server."
+  },
+  "masthead": {
+    "logoAlt": "{{product}} logo",
+    "skipToContent": "Skip to content",
+    "toggleNavigation": "Global navigation",
+    "userMenu": "User menu"
+  },
+  "password": {
+    "expiryAction": "Change your password",
+    "notAvailable": "The password of this identity cannot be changed in the web UI."
+  },
+  "placeholder": {
+    "body": "This page is not available in the modern web UI yet.",
+    "legacyLink": "Open in the classic web UI"
+  },
+  "profile": {
+    "notAvailable": "No profile page is available for this identity."
+  },
+  "session": {
+    "cancel": "Log out",
+    "denied": "Login denied.",
+    "expiredBody": "Your session has expired. Log in again to continue. Pending requests are repeated after the login and unsaved changes on this page are kept.",
+    "expiredTitle": "Session expired",
+    "failed": "Login failed.",
+    "invalidCredentials": "The username or password you entered is incorrect.",
+    "kerberosFailed": "Authentication with Kerberos failed.",
+    "login": "Log in",
+    "loginWithKerberos": "Log in with Kerberos",
+    "passwordExpired": "Your password has expired. Set a new password to continue; unsaved changes on this page are lost.",
+    "principalExpired": "The Kerberos principal is expired.",
+    "resetPassword": "Set new password",
+    "userLocked": "The user account is locked."
+  },
+  "theme": {
+    "dark": "Dark",
+    "label": "Theme",
+    "light": "Light",
+    "system": "System default",
+    "toggleToDark": "Switch to dark theme",
+    "toggleToLight": "Switch to light theme"
+  },
+  "userMenu": {
+    "about": "About",
+    "changePassword": "Change password",
+    "customization": "Customization",
+    "logout": "Log out",
+    "profile": "Profile"
+  }
+}

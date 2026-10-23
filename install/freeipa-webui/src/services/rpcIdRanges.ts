@@ -5,9 +5,11 @@ import {
   getBatchCommand,
   BatchRPCResponse,
   Command,
+  ipaObjectTag,
 } from "./rpc";
 // utils
 import { API_VERSION_BACKUP } from "../utils/utils";
+import { apiToIdRangeDetails, IdRangeDetails } from "../utils/idRangesUtils";
 
 /**
  * ID ranges-related endpoints: useIdRangesFindQuery, useSearchIdRangesEntriesMutation,
@@ -19,7 +21,24 @@ import { API_VERSION_BACKUP } from "../utils/utils";
  * - idrange_show: https://freeipa.readthedocs.io/en/latest/api/idrange_show.html
  * - idrange_add: https://freeipa.readthedocs.io/en/latest/api/idrange_add.html
  * - idrange_del: https://freeipa.readthedocs.io/en/latest/api/idrange_del.html
+ * - idrange_mod: https://freeipa.readthedocs.io/en/latest/api/idrange_mod.html
  */
+
+/** JSON-RPC result of an `idrange_show/_mod` command. */
+interface IdRangeEntryResponse {
+  result: {
+    result: Record<string, unknown>;
+    value: unknown;
+    summary: string | null;
+    messages?: { type?: string; name?: string; message: string }[];
+  };
+}
+
+interface IdRangeModPayload {
+  cn: string;
+  /** Changed attributes ("" removes a value). */
+  changes: Record<string, string>;
+}
 
 interface IdRangesFindResult {
   dn: string;
@@ -105,6 +124,7 @@ const extendedApi = api.injectEndpoints({
         }
         return { data: response };
       },
+      providesTags: [ipaObjectTag("idrange")],
     }),
     /**
      * Add ID range
@@ -161,17 +181,32 @@ const extendedApi = api.injectEndpoints({
       },
     }),
     /**
-     * Show ID range details
-     * @param {string} cn - The name of the ID range to show
-     * @returns {FindRPCResponse} - Response data or error
+     * ID range details for the settings page (with attribute-level rights)
+     * @param {string} cn - The name of the ID range
      */
-    idRangeShow: build.query<FindRPCResponse, string>({
-      query: (cn) => {
-        return getCommand({
+    idRangeDetails: build.query<IdRangeDetails, string>({
+      query: (cn) =>
+        getCommand({
           method: "idrange_show",
           params: [[cn], { all: true, rights: true }],
-        });
-      },
+        }),
+      transformResponse: (response: IdRangeEntryResponse) =>
+        apiToIdRangeDetails(response.result.result),
+      extraOptions: { rejectRpcErrors: true },
+      providesTags: [ipaObjectTag("idrange")],
+    }),
+    /**
+     * Modify an ID range (`idrange_mod`, only the changed attributes). The
+     * server refuses changes of the local domain's ranges.
+     */
+    idRangeMod: build.mutation<IdRangeEntryResponse, IdRangeModPayload>({
+      query: ({ cn, changes }) =>
+        getCommand({
+          method: "idrange_mod",
+          params: [[cn], { ...changes }],
+        }),
+      extraOptions: { rejectRpcErrors: true },
+      invalidatesTags: [ipaObjectTag("idrange")],
     }),
   }),
 });
@@ -180,5 +215,6 @@ export const {
   useGetIdRangeEntriesQuery,
   useAddIdRangeMutation,
   useDeleteIdRangesMutation,
-  useIdRangeShowQuery,
+  useIdRangeDetailsQuery,
+  useIdRangeModMutation,
 } = extendedApi;

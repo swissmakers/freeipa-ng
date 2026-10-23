@@ -28,11 +28,16 @@ import {
 // Components
 import ExpandableCardLayout from "../../layouts/ExpandableCardLayout";
 // Redux
-import { useAppDispatch } from "src/store/hooks";
+import { useAppDispatch, useAppSelector } from "src/store/hooks";
+// Navigation
+import { useNavigate } from "react-router";
+// i18n
+import { useTranslation } from "src/i18n";
 // Hooks
 import { addAlert } from "src/store/Global/alerts-slice";
 // Utils
 import { parseDn } from "src/utils/utils";
+import { certificateUrl } from "src/utils/certificateUtils";
 
 export interface PropsToIpaCertificates {
   dataCy: string;
@@ -61,6 +66,9 @@ interface DictWithName {
 
 const IpaCertificates = (props: PropsToIpaCertificates) => {
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const { t } = useTranslation("certificates");
+  const caIsEnabled = useAppSelector((state) => state.global.caIsEnabled);
 
   // RTK hooks
   const [addCertificate] = useAddCertificateMutation();
@@ -123,7 +131,7 @@ const IpaCertificates = (props: PropsToIpaCertificates) => {
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [certificatesList, setCertificatesList] = React.useState<
     CertificateData[]
-  >(getCertificatesList() || []);
+  >(() => getCertificatesList() || []);
 
   const onChangeTextAreaValue = (value: string) => {
     setTextAreaValue(value);
@@ -206,8 +214,18 @@ const IpaCertificates = (props: PropsToIpaCertificates) => {
     return false;
   };
 
+  // Certificates of an IPA CA have a page of their own (certificates area)
+  const certificatePageUrl = (idx: number) => {
+    const certInfo = certificatesList[idx].certInfo;
+    if (!caIsEnabled || !certInfo?.serial_number || !certInfo.cacn) {
+      return undefined;
+    }
+    return certificateUrl(String(certInfo.serial_number), certInfo.cacn);
+  };
+
   // Function to get the dropdown items (based on 'idx')
   const getDropdownItems = (idx: number) => {
+    const pageUrl = certificatePageUrl(idx);
     return [
       <DropdownItem
         data-cy="ipa-certificates-dropdown-view"
@@ -217,6 +235,18 @@ const IpaCertificates = (props: PropsToIpaCertificates) => {
       >
         View
       </DropdownItem>,
+      ...(pageUrl
+        ? [
+            <DropdownItem
+              data-cy="ipa-certificates-dropdown-open-page"
+              key="open-page"
+              component="button"
+              onClick={() => navigate(pageUrl)}
+            >
+              {t("details.openPage")}
+            </DropdownItem>,
+          ]
+        : []),
       <DropdownItem
         data-cy="ipa-certificates-dropdown-get"
         key="get"

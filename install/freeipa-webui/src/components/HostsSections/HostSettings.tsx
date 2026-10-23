@@ -25,6 +25,8 @@ import PrincipalAliasMultiTextBox from "../Form/PrincipalAliasMultiTextBox";
 import { asRecord } from "../../utils/hostUtils";
 // Hooks
 import useUpdateRoute from "src/hooks/useUpdateRoute";
+// i18n
+import { useTranslation } from "src/i18n";
 
 interface PrincipalAlias {
   id: number | string;
@@ -38,7 +40,21 @@ interface PropsToHostSettings {
   onRefresh: () => void;
 }
 
+const AuthIndicatorsTypesMessage = () => (
+  <div>
+    <p>
+      Defines an allow list for Authentication indicators. Use <b>otp</b> to
+      allow OTP-based 2FA authentications. Use <b>radius</b> to allow
+      RADIUS-based 2FA authentications. Use <b>pkinit</b> to allow PKINIT-based
+      2FA authentications. Use <b>hardened</b> to allow brute-force hardened
+      password authentication by SPAKE or FAST. With <b>no indicator</b>{" "}
+      specified, all authentication mechanisms are allowed.
+    </p>
+  </div>
+);
+
 const HostSettings = (props: PropsToHostSettings) => {
+  const { t } = useTranslation("misc-config");
   // Host name - textbox (mandatory field)
   let fqdn = "";
   if (props.host.fqdn !== undefined) {
@@ -63,20 +79,6 @@ const HostSettings = (props: PropsToHostSettings) => {
   const { ipaObject, recordOnChange } = asRecord(
     props.host,
     props.onHostChange
-  );
-
-  const AuthIndicatorsTypesMessage = () => (
-    <div>
-      <p>
-        Defines an allow list for Authentication indicators. Use <b>otp</b> to
-        allow OTP-based 2FA authentications. Use <b>radius</b> to allow
-        RADIUS-based 2FA authentications. Use <b>pkinit</b> to allow
-        PKINIT-based 2FA authentications. Use <b>hardened</b> to allow
-        brute-force hardened password authentication by SPAKE or FAST. With{" "}
-        <b>no indicator</b> specified, all authentication mechanisms are
-        allowed.
-      </p>
-    </div>
   );
 
   // Assigned ID view - data type unknown, treated as string from now
@@ -244,6 +246,10 @@ const HostSettings = (props: PropsToHostSettings) => {
                   {
                     value: "idp",
                     text: "External Identity Provider",
+                  },
+                  {
+                    value: "passkey",
+                    text: t("user.authTypePasskey"),
                   },
                 ]}
                 ipaObject={ipaObject}

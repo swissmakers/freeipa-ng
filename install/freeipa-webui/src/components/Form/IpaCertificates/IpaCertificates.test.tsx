@@ -11,6 +11,7 @@ import {
 import { parseDn } from "src/utils/utils";
 // Redux
 import { renderWithAlerts } from "src/utils/testUtils";
+import { userMetadataLoaded } from "src/store/Global/global-slice";
 
 interface MockReturn {
   data: { result: boolean } | { error: { message: string } };
@@ -212,6 +213,42 @@ describe("IpaCertificates Component", () => {
     expect(addCertificate).not.toHaveBeenCalled();
   });
 
+  it("links certificates of an IPA CA to their certificate page", async () => {
+    const props: PropsToIpaCertificates = {
+      ...defaultProps,
+      ipaObject: mockIpaObject,
+      certificates: [{ ...mockCertificate, cacn: "ipa" }],
+    };
+    // (a stable query result: the revoke dialog copies it into its state)
+    mockUseGetCertificateAuthorityQuery.mockReturnValue({
+      data: [],
+      isLoading: false,
+    });
+    const { store } = renderWithAlerts(<IpaCertificates {...props} />);
+    const openKebab = async () => {
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Actions" }));
+      });
+    };
+
+    // only with a CA on the server
+    await openKebab();
+    expect(
+      screen.queryByRole("menuitem", { name: "Open certificate page" })
+    ).not.toBeInTheDocument();
+    await openKebab();
+
+    await act(async () => {
+      store.dispatch(
+        userMetadataLoaded({ ...store.getState().global, caIsEnabled: true })
+      );
+    });
+    await openKebab();
+    expect(
+      screen.getByRole("menuitem", { name: "Open certificate page" })
+    ).toBeEnabled();
+  });
+
   it("renders the non-empty IpaCertificates with correct props", async () => {
     const ISSUER_DN = parseDn(mockCertificate.issuer);
     const SUBJECT_DN = parseDn(mockCertificate.subject);
@@ -283,7 +320,7 @@ describe("IpaCertificates Component", () => {
 
     // Validate Kebab menu exists
     const kebabMenuButton = screen.getByRole("button", {
-      name: "kebab dropdown toggle",
+      name: "Actions",
     });
     expect(kebabMenuButton).toBeEnabled();
 
@@ -531,7 +568,7 @@ describe("IpaCertificates Component", () => {
 
     // Validate Kebab menu exists
     const kebabMenuButton = screen.getByRole("button", {
-      name: "kebab dropdown toggle",
+      name: "Actions",
     });
 
     // Open Kebab menu
@@ -616,7 +653,7 @@ describe("IpaCertificates Component", () => {
 
     // Validate Kebab menu exists
     const kebabMenuButton = screen.getByRole("button", {
-      name: "kebab dropdown toggle",
+      name: "Actions",
     });
 
     // Open Kebab menu
@@ -692,7 +729,7 @@ describe("IpaCertificates Component", () => {
 
     // Validate Kebab menu exists
     const kebabMenuButton = screen.getByRole("button", {
-      name: "kebab dropdown toggle",
+      name: "Actions",
     });
 
     // Open Kebab menu
@@ -784,7 +821,7 @@ describe("IpaCertificates Component", () => {
 
     // Validate Kebab menu exists
     const kebabMenuButton = screen.getByRole("button", {
-      name: "kebab dropdown toggle",
+      name: "Actions",
     });
 
     // Open Kebab menu
@@ -863,7 +900,7 @@ describe("IpaCertificates Component", () => {
 
     // Validate Kebab menu exists
     const kebabMenuButton = screen.getByRole("button", {
-      name: "kebab dropdown toggle",
+      name: "Actions",
     });
 
     // Open Kebab menu
@@ -934,7 +971,7 @@ describe("IpaCertificates Component", () => {
 
     // Validate Kebab menu exists
     const kebabMenuButton = screen.getByRole("button", {
-      name: "kebab dropdown toggle",
+      name: "Actions",
     });
 
     // Open Kebab menu
