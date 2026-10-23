@@ -22,7 +22,7 @@ from optparse import (Option, Values, OptionGroup, OptionParser, SUPPRESS_HELP,
                       IndentedHelpFormatter, OptionValueError, make_option)
 # pylint: enable=deprecated-module
 from copy import copy
-from configparser import ConfigParser as SafeConfigParser
+from configparser import ConfigParser
 from urllib.parse import urlsplit
 import functools
 
@@ -180,7 +180,7 @@ class IPAConfig:
 config = IPAConfig()
 
 def __parse_config(discover_server = True):
-    p = SafeConfigParser()
+    p = ConfigParser()
     p.read(paths.IPA_DEFAULT_CONF)
 
     try:
