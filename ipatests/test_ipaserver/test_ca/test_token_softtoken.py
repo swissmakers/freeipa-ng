@@ -132,9 +132,14 @@ def test_uniform_failures():
     key = tok.generate_key_pair('t', 'RSA', 2048)
     secret = tok.generate_secret('AES', 16, extractable=True)
     iv = b'\x00' * 16
+    # one block whose padding byte is 0x01; flipping the last IV bit makes
+    # it decrypt to 0x00, which is never valid padding (a fixed ciphertext
+    # under a random key had valid padding with probability ~1/256)
+    one_block = tok.encrypt(secret, 'AES-CBC-PAD', iv, b'a' * 15)
+    bad_iv = iv[:-1] + bytes([iv[-1] ^ 1])
     bad = []
     for call in (
-            lambda: tok.decrypt(secret, 'AES-CBC-PAD', iv, b'\x00' * 16),
+            lambda: tok.decrypt(secret, 'AES-CBC-PAD', bad_iv, one_block),
             lambda: tok.decrypt(secret, 'AES-CBC-PAD', iv, b'\x00' * 5),
             lambda: tok.rsa_unwrap_secret(key, os.urandom(256), 'oaep'),
             lambda: tok.rsa_unwrap_secret(
