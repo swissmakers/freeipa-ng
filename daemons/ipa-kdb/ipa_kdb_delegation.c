@@ -106,7 +106,6 @@ static bool ipadb_match_member(char *princ, LDAPDerefRes *dres)
     return false;
 }
 
-#if KRB5_KDB_DAL_MAJOR_VERSION >= 9
 static krb5_error_code
 ipadb_has_acl(krb5_context kcontext, LDAPMessage *ldap_acl, bool *res)
 {
@@ -135,7 +134,6 @@ end:
 
     return kerr;
 }
-#endif
 
 static krb5_error_code
 ipadb_match_acl(krb5_context kcontext, LDAPMessage *ldap_acl,
@@ -272,7 +270,6 @@ krb5_error_code ipadb_check_allowed_to_delegate(krb5_context kcontext,
         goto done;
     }
 
-#if KRB5_KDB_DAL_MAJOR_VERSION >= 9
     /*
      * Microsoft revised the S4U2Proxy rules for forwardable tickets.  All
      * S4U2Proxy operations require forwardable evidence tickets, but
@@ -292,9 +289,6 @@ krb5_error_code ipadb_check_allowed_to_delegate(krb5_context kcontext,
         if (!kerr)
             kerr = has_gcd_rules ? 0 : KRB5KDC_ERR_BADOPTION;
     } else if (client) {
-#else
-    if (client && proxy) {
-#endif
         kerr = ipadb_match_acl(kcontext, ldap_gcd_acl, client, proxy);
     } else {
         /* client and/or proxy is missing */
@@ -305,11 +299,7 @@ krb5_error_code ipadb_check_allowed_to_delegate(krb5_context kcontext,
 
 done:
     if (kerr) {
-#if KRB5_KDB_DAL_MAJOR_VERSION >= 9
         kerr = KRB5KDC_ERR_BADOPTION;
-#else
-        kerr = KRB5KDC_ERR_POLICY;
-#endif
     }
     ipadb_free_principal(kcontext, proxy_entry);
     krb5_free_unparsed_name(kcontext, srv_principal);

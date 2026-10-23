@@ -320,17 +320,10 @@ krb5_error_code ipadb_find_principal(krb5_context kcontext,
                                      LDAPMessage *res,
                                      char **principal,
                                      LDAPMessage **entry);
-#if KRB5_KDB_API_VERSION < 8
-krb5_error_code ipadb_iterate(krb5_context kcontext,
-                              char *match_entry,
-                              int (*func)(krb5_pointer, krb5_db_entry *),
-                              krb5_pointer func_arg);
-#else
 krb5_error_code ipadb_iterate(krb5_context kcontext,
                               char *match_entry,
                               int (*func)(krb5_pointer, krb5_db_entry *),
                               krb5_pointer func_arg, krb5_flags iterflags);
-#endif
 
 /* POLICY FUNCTIONS */
 
@@ -389,22 +382,6 @@ krb5_error_code ipadb_get_pwd_expiration(krb5_context context,
 
 /* MS-PAC FUNCTIONS */
 
-#if (KRB5_KDB_DAL_MAJOR_VERSION < 9)
-krb5_error_code ipadb_sign_authdata(krb5_context context,
-                                    unsigned int flags,
-                                    krb5_const_principal client_princ,
-                                    krb5_db_entry *client,
-                                    krb5_db_entry *server,
-                                    krb5_db_entry *krbtgt,
-                                    krb5_keyblock *client_key,
-                                    krb5_keyblock *server_key,
-                                    krb5_keyblock *krbtgt_key,
-                                    krb5_keyblock *session_key,
-                                    krb5_timestamp authtime,
-                                    krb5_authdata **tgt_auth_data,
-                                    krb5_authdata ***signed_auth_data);
-
-#else
 /* DAL 9 or later uses issue_pac */
 krb5_error_code ipadb_v9_issue_pac(krb5_context context, unsigned int flags,
                                    krb5_db_entry *client,
@@ -414,7 +391,6 @@ krb5_error_code ipadb_v9_issue_pac(krb5_context context, unsigned int flags,
                                    krb5_timestamp authtime, krb5_pac old_pac,
                                    krb5_pac new_pac,
                                    krb5_data ***auth_indicators);
-#endif
 
 krb5_error_code ipadb_reinit_mspac(struct ipadb_context *ipactx,
                                    bool force_reinit,
@@ -479,10 +455,8 @@ krb5_error_code ipadb_allowed_to_delegate_from(krb5_context context,
 
 void ipadb_audit_as_req(krb5_context kcontext,
                         krb5_kdc_req *request,
-#if (KRB5_KDB_DAL_MAJOR_VERSION >= 7)
                         const krb5_address *local_addr,
                         const krb5_address *remote_addr,
-#endif
                         krb5_db_entry *client,
                         krb5_db_entry *server,
                         krb5_timestamp authtime,
