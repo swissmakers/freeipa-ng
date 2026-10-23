@@ -48,6 +48,17 @@ def test_defaults(ca_config):
     assert cfg.acme.dns01_nameservers == ()
     assert cfg.acme.validation_deny_self is True
     assert cfg.worker.orphan_key_grace == 600
+    assert cfg.kra.ephemeral_requests is True
+
+
+def test_kra_ephemeral_requests_true_only(ca_config_factory):
+    # kra.ephemeralRequests: only true is implemented (no KRA request
+    # records); translated Dogtag settings with true keep loading
+    cfg = ca_config_factory({'kra': {'ephemeral_requests': 'yes'}})
+    assert cfg.kra.ephemeral_requests is True
+    with pytest.raises(ConfigError) as e:
+        ca_config_factory({'kra': {'ephemeral_requests': 'false'}})
+    assert 'only true is supported' in str(e.value)
 
 
 def test_validation_deny_self(ca_config_factory):
@@ -147,6 +158,8 @@ def test_unknown_section_rejected(ca_config_factory):
     ('acme', 'dogtag_compatible_keys', 'maybe'),
     ('acme', 'dns01_nameservers', 'ns1.ipa.test'),
     ('worker', 'orphan_key_grace', '5'),
+    ('kra', 'ephemeral_requests', 'false'),
+    ('kra', 'ephemeral_requests', 'maybe'),
 ])
 def test_invalid_values(ca_config_factory, section, key, value):
     with pytest.raises(ConfigError) as e:

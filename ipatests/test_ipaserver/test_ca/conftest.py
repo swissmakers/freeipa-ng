@@ -111,7 +111,13 @@ def fixed_clock():
     return clock_mod.FixedClock(FIXED_NOW)
 
 
-def _test_overrides(base):
+def ca_config_values(base):
+    """Settings of a test ``ipa-ca.conf`` whose paths all lie below *base*
+    (``{section: {key: text}}``, realm IPA.TEST, host ca1.ipa.test, UTC).
+
+    Public for tests that need a configuration outside the function-scoped
+    :func:`ca_config_factory` (module fixtures, subprocesses).
+    """
     paths = {
         'config_dir': os.path.join(base, 'etc'),
         'state_dir': os.path.join(base, 'state'),
@@ -152,18 +158,29 @@ def ca_config_factory(ca_tmpdir):
     the file; *text* is appended verbatim.
     """
     def make(overrides=None, text=None):
-        values = _test_overrides(ca_tmpdir)
-        for section, items in (overrides or {}).items():
-            values.setdefault(section, {}).update(items)
-        for name in ('etc', 'state', 'run', 'log', 'publish'):
-            os.makedirs(os.path.join(ca_tmpdir, name), exist_ok=True)
-        path = os.path.join(ca_tmpdir, 'etc', 'ipa-ca.conf')
-        with open(path, 'w', encoding='utf-8') as f:
-            f.write(config_mod.render_config(values))
-            if text:
-                f.write(text)
+        path = write_ca_config(ca_tmpdir, overrides=overrides, text=text)
         return config_mod.load_config(path, default_conf=None)
     return make
+
+
+def write_ca_config(base, overrides=None, text=None, name='ipa-ca.conf'):
+    """Write a test ``ipa-ca.conf`` below *base* and return its path.
+
+    Creates the directories the configuration points to;
+    *overrides* (``{section: {key: text}}``) update
+    :func:`ca_config_values`, *text* is appended verbatim.
+    """
+    values = ca_config_values(base)
+    for section, items in (overrides or {}).items():
+        values.setdefault(section, {}).update(items)
+    for subdir in ('etc', 'state', 'run', 'log', 'publish'):
+        os.makedirs(os.path.join(base, subdir), exist_ok=True)
+    path = os.path.join(base, 'etc', name)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(config_mod.render_config(values))
+        if text:
+            f.write(text)
+    return path
 
 
 @pytest.fixture

@@ -284,6 +284,14 @@ def _choice(*choices):
     return parse
 
 
+def _true_only(text):
+    """A boolean that only accepts true (kept for configuration files
+    translated from Dogtag; the alternative is not implemented)."""
+    if not parse_bool(text):
+        raise ValueError("only true is supported")
+    return True
+
+
 def _choice_list(*choices):
     def parse(text):
         values = tuple(v.lower() for v in parse_list(text))
@@ -483,7 +491,8 @@ SCHEMA = {
         'oaep_hashes': _O(_choice_list('sha256', 'sha1'), 'sha256,sha1'),
         'allow_des3': _O(parse_bool, 'true'),
         'max_data_size': _O(parse_size, '2M'),
-        'ephemeral_requests': _O(parse_bool, 'true'),
+        # kra.ephemeralRequests: the native KRA writes no request records
+        'ephemeral_requests': _O(_true_only, 'true'),
     },
     'worker': {
         'lwca_renewal_check_interval': _O(_duration_range(60, 86400 * 7),
