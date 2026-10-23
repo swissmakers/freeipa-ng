@@ -12,3 +12,5 @@ RUN pip3 install --no-cache-dir rjsmin polib && /usr/libexec/platform-python -c 
 RUN pip3 install --no-cache-dir pytest-multihost pytest-sourceorder pytest-timeout pexpect && dnf -y install nss-tools softhsm openssl python3-pyasn1-modules python3-jwcrypto python3-requests python3-dns && dnf clean all
 # makeapi (make apilint / make api) sets the en_US.UTF-8 locale
 RUN dnf -y install glibc-langpack-en && dnf clean all
+# everyday shell tools test scripts and agents expect
+RUN dnf -y install which procps-ng vim-common jq bc file less && dnf clean all
