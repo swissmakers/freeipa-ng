@@ -1,0 +1,35 @@
+{
+ "items": [
+  {
+   "action": "set",
+   "data": "1",
+   "key": "Software\\Policies\\Microsoft\\Windows\\Control Panel\\Desktop",
+   "name": "ScreenSaveActive",
+   "origin": "bundle:User/Registry.pol",
+   "scope": "user",
+   "type": "registry",
+   "vtype": "REG_SZ"
+  },
+  {
+   "action": "set",
+   "data": "600",
+   "key": "Software\\Policies\\Microsoft\\Windows\\Control Panel\\Desktop",
+   "name": "ScreenSaveTimeOut",
+   "origin": "bundle:User/Registry.pol",
+   "scope": "user",
+   "type": "registry",
+   "vtype": "REG_SZ"
+  },
+  {
+   "action": "set",
+   "data": 255,
+   "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer",
+   "name": "NoDriveTypeAutoRun",
+   "origin": "bundle:User/Registry.pol",
+   "scope": "user",
+   "type": "registry",
+   "vtype": "REG_DWORD"
+  }
+ ],
+ "warnings": []
+}

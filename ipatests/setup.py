@@ -60,7 +60,7 @@ if __name__ == '__main__':
             'ipatests.test_ipaclient': ['data/*/*/*'],
             'ipatests.test_ipalib': ['data/*'],
             'ipatests.test_ipaplatform': ['data/*'],
-            "ipatests.test_ipaserver": ['data/*'],
+            "ipatests.test_ipaserver": ['data/*', 'data/*/*'],
             'ipatests.test_xmlrpc': ['data/*'],
         },
         install_requires=[

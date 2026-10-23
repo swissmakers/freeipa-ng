@@ -1,0 +1,287 @@
+{
+ "items": [
+  {
+   "name": "MinimumPasswordAge",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "System Access",
+   "type": "secedit",
+   "value": "1"
+  },
+  {
+   "name": "MaximumPasswordAge",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "System Access",
+   "type": "secedit",
+   "value": "42"
+  },
+  {
+   "name": "MinimumPasswordLength",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "System Access",
+   "type": "secedit",
+   "value": "14"
+  },
+  {
+   "name": "PasswordComplexity",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "System Access",
+   "type": "secedit",
+   "value": "1"
+  },
+  {
+   "name": "PasswordHistorySize",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "System Access",
+   "type": "secedit",
+   "value": "24"
+  },
+  {
+   "name": "LockoutBadCount",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "System Access",
+   "type": "secedit",
+   "value": "10"
+  },
+  {
+   "name": "ResetLockoutCount",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "System Access",
+   "type": "secedit",
+   "value": "15"
+  },
+  {
+   "name": "LockoutDuration",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "System Access",
+   "type": "secedit",
+   "value": "15"
+  },
+  {
+   "name": "RequireLogonToChangePassword",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "System Access",
+   "type": "secedit",
+   "value": "0"
+  },
+  {
+   "name": "ForceLogoffWhenHourExpire",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "System Access",
+   "type": "secedit",
+   "value": "0"
+  },
+  {
+   "name": "NewAdministratorName",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "System Access",
+   "type": "secedit",
+   "value": "\"LocalAdmin\""
+  },
+  {
+   "name": "NewGuestName",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "System Access",
+   "type": "secedit",
+   "value": "\"Visitor\""
+  },
+  {
+   "name": "LSAAnonymousNameLookup",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "System Access",
+   "type": "secedit",
+   "value": "0"
+  },
+  {
+   "name": "EnableAdminAccount",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "System Access",
+   "type": "secedit",
+   "value": "0"
+  },
+  {
+   "name": "EnableGuestAccount",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "System Access",
+   "type": "secedit",
+   "value": "0"
+  },
+  {
+   "name": "AuditSystemEvents",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Event Audit",
+   "type": "secedit",
+   "value": "3"
+  },
+  {
+   "name": "AuditLogonEvents",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Event Audit",
+   "type": "secedit",
+   "value": "3"
+  },
+  {
+   "name": "AuditObjectAccess",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Event Audit",
+   "type": "secedit",
+   "value": "0"
+  },
+  {
+   "name": "AuditPrivilegeUse",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Event Audit",
+   "type": "secedit",
+   "value": "2"
+  },
+  {
+   "name": "AuditPolicyChange",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Event Audit",
+   "type": "secedit",
+   "value": "3"
+  },
+  {
+   "name": "AuditAccountManage",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Event Audit",
+   "type": "secedit",
+   "value": "3"
+  },
+  {
+   "name": "AuditProcessTracking",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Event Audit",
+   "type": "secedit",
+   "value": "0"
+  },
+  {
+   "name": "AuditDSAccess",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Event Audit",
+   "type": "secedit",
+   "value": "0"
+  },
+  {
+   "name": "AuditAccountLogon",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Event Audit",
+   "type": "secedit",
+   "value": "3"
+  },
+  {
+   "name": "MACHINE\\System\\CurrentControlSet\\Control\\Lsa\\NoLMHash",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Registry Values",
+   "type": "secedit",
+   "value": "4,1"
+  },
+  {
+   "name": "MACHINE\\System\\CurrentControlSet\\Control\\Lsa\\LmCompatibilityLevel",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Registry Values",
+   "type": "secedit",
+   "value": "4,5"
+  },
+  {
+   "name": "MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\LegalNoticeText",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Registry Values",
+   "type": "secedit",
+   "value": "7,Authorized use only,All activity is logged"
+  },
+  {
+   "name": "MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\LegalNoticeCaption",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Registry Values",
+   "type": "secedit",
+   "value": "1,\"Notice\""
+  },
+  {
+   "name": "SeNetworkLogonRight",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Privilege Rights",
+   "type": "secedit",
+   "value": "*S-1-1-0,*S-1-5-32-544,*S-1-5-32-545"
+  },
+  {
+   "name": "SeInteractiveLogonRight",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Privilege Rights",
+   "type": "secedit",
+   "value": "*S-1-5-32-544,*S-1-5-32-545"
+  },
+  {
+   "name": "SeDenyNetworkLogonRight",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Privilege Rights",
+   "type": "secedit",
+   "value": "Guest"
+  },
+  {
+   "name": "SeRemoteInteractiveLogonRight",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Privilege Rights",
+   "type": "secedit",
+   "value": "*S-1-5-32-544,*S-1-5-32-555"
+  },
+  {
+   "name": "SeShutdownPrivilege",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "section": "Privilege Rights",
+   "type": "secedit",
+   "value": "*S-1-5-32-544"
+  },
+  {
+   "name": "Spooler",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "start": "disabled",
+   "type": "service"
+  },
+  {
+   "name": "RemoteRegistry",
+   "origin": "bundle:Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf",
+   "scope": "machine",
+   "start": "disabled",
+   "type": "service"
+  }
+ ],
+ "warnings": [
+  "Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf: line 30: [Kerberos Policy] applies to domain controllers only; ignored",
+  "Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf: line 40: SeDenyNetworkLogonRight uses the account name Guest; SIDs (*S-1-...) are recommended",
+  "Machine/Microsoft/Windows NT/SecEdit/GptTmpl.inf: line 45: the security descriptor of service RemoteRegistry is ignored"
+ ]
+}

@@ -7135,6 +7135,659 @@ option: Str('version?')
 output: Output('arguments', type=[<type 'list'>, <type 'tuple'>])
 output: Output('command', type=[<type 'unicode'>])
 output: Output('object', type=[<type 'unicode'>])
+command: winbitlocker_show/1
+args: 1,5,1
+arg: Str('host', cli_name='hostname')
+option: Flag('envelope', autofill=True, default=False)
+option: Str('key_id?')
+option: Str('reason?')
+option: Str('version?')
+option: Str('volume?')
+output: Output('result', type=[<type 'dict'>])
+command: wincheckin/1
+args: 0,11,1
+option: Str('agent_version?')
+option: StrEnum('arch?', values=[u'x64', u'arm64'])
+option: OpaqueStr('bitlocker_envelopes*')
+option: Str('edition?')
+option: Dict('have?')
+option: OpaqueStr('laps_envelope?')
+option: Str('os_build?')
+option: Str('os_version?')
+option: ReportDict('report?')
+option: StrEnum('state', values=[u'enrolling', u'operational', u'degraded', u'unjoined'])
+option: Str('version?')
+output: Output('result', type=[<type 'dict'>])
+command: winconfig_mod/1
+args: 0,34,3
+option: Str('addattr*', cli_name='addattr')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('delattr*', cli_name='delattr')
+option: Str('escrow_public_key?')
+option: Int('fngwinaccountgracedays?', autofill=False, cli_name='account_grace_days')
+option: Str('fngwinagentminversion?', autofill=False, cli_name='agent_min_version')
+option: Str('fngwinagentupdatesha256*', autofill=False, cli_name='agent_update_sha256')
+option: Str('fngwinagentupdateurl?', autofill=False, cli_name='agent_update_url')
+option: Str('fngwinagentupdateversion?', autofill=False, cli_name='agent_update_version')
+option: Bool('fngwinbitlockerescrow?', autofill=False, cli_name='bitlocker_escrow')
+option: Int('fngwincheckininterval?', autofill=False, cli_name='checkin_interval')
+option: Str('fngwindefaultlogondomain?', autofill=False, cli_name='default_logon_domain')
+option: StrEnum('fngwinenctypes*', autofill=False, cli_name='enctypes', values=[u'aes256-cts-hmac-sha1-96', u'aes128-cts-hmac-sha1-96'])
+option: Str('fngwinenrollkeyid?', autofill=False)
+option: Str('fngwinescrowkeyid?', autofill=False)
+option: StrEnum('fngwinescrowmode?', autofill=False, cli_name='escrow_mode', values=[u'server', u'offline'])
+option: Bool('fngwinhbacenforce?', autofill=False, cli_name='hbac_enforce')
+option: Str('fngwinkdclist*', autofill=False, cli_name='kdc')
+option: Str('fngwinkdcproxyurl?', autofill=False, cli_name='kdc_proxy_url')
+option: Str('fngwinlapsaccountname?', autofill=False, cli_name='laps_account')
+option: Bool('fngwinlapsenabled?', autofill=False, cli_name='laps_enabled')
+option: Int('fngwinlapsmaxage?', autofill=False, cli_name='laps_max_age')
+option: Int('fngwinlapspostrevealrotation?', autofill=False, cli_name='laps_post_reveal_rotation')
+option: Int('fngwinmachinepwdmaxage?', autofill=False, cli_name='machine_password_max_age')
+option: Int('fngwinmaxlocalaccounts?', autofill=False, cli_name='max_local_accounts')
+option: Str('fngwinntpservers*', autofill=False, cli_name='ntp_server')
+option: Int('fngwintokenmaxlifetime?', autofill=False, cli_name='token_max_lifetime')
+option: Bool('fngwinupdatedns?', autofill=False, cli_name='update_dns')
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Flag('rights', autofill=True, default=False)
+option: Flag('rotate_enrollment_key', autofill=True, default=False)
+option: Flag('rotate_escrow_key', autofill=True, default=False)
+option: Str('setattr*', cli_name='setattr')
+option: Str('version?')
+output: Entry('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winconfig_show/1
+args: 0,4,3
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Flag('rights', autofill=True, default=False)
+option: Str('version?')
+output: Entry('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winenrolltoken_add/1
+args: 1,12,3
+arg: Str('cn?', cli_name='jti')
+option: Str('addattr*', cli_name='addattr')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('associateddomain*', cli_name='domain')
+option: Str('description?', cli_name='desc')
+option: Int('fngwinenrolltokenmaxuses?', cli_name='max_uses')
+option: Str('fngwinenrolltokensubject?', cli_name='fqdn')
+option: Str('hostgroup*', cli_name='hostgroup')
+option: Int('lifetime?')
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Str('setattr*', cli_name='setattr')
+option: Str('userclass*', cli_name='userclass')
+option: Str('version?')
+output: Entry('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winenrolltoken_del/1
+args: 1,2,3
+arg: Str('cn+', cli_name='jti')
+option: Flag('continue', autofill=True, cli_name='continue', default=False)
+option: Str('version?')
+output: Output('result', type=[<type 'dict'>])
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: ListOfPrimaryKeys('value')
+command: winenrolltoken_find/1
+args: 1,16,4
+arg: Str('criteria?')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('associateddomain*', autofill=False, cli_name='domain')
+option: Str('cn?', autofill=False, cli_name='jti')
+option: Str('description?', autofill=False, cli_name='desc')
+option: Bool('exhausted?')
+option: Bool('expired?')
+option: Str('fngwinenrolltokencreator?', autofill=False)
+option: Int('fngwinenrolltokenmaxuses?', autofill=False, cli_name='max_uses')
+option: Str('fngwinenrolltokenserver?', autofill=False)
+option: Str('fngwinenrolltokensubject?', autofill=False, cli_name='fqdn')
+option: Flag('pkey_only?', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Int('sizelimit?', autofill=False)
+option: Int('timelimit?', autofill=False)
+option: Str('userclass*', autofill=False, cli_name='userclass')
+option: Str('version?')
+output: Output('count', type=[<type 'int'>])
+output: ListOfEntries('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: Output('truncated', type=[<type 'bool'>])
+command: winenrolltoken_show/1
+args: 1,4,3
+arg: Str('cn', cli_name='jti')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Flag('rights', autofill=True, default=False)
+option: Str('version?')
+output: Entry('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winhost_add/1
+args: 1,27,3
+arg: Str('fqdn', cli_name='hostname')
+option: Str('addattr*', cli_name='addattr')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('description?', cli_name='desc')
+option: Int('fngwinmachinepwdmaxage?', cli_name='machine_password_max_age')
+option: Str('fngwinnetbiosname?', cli_name='netbios_name')
+option: Flag('force', autofill=True, default=False)
+option: Str('ip_address?')
+option: Str('ipaassignedidview?')
+option: Bool('ipakrbokasdelegate?', cli_name='ok_as_delegate')
+option: Bool('ipakrboktoauthasdelegate?', cli_name='ok_to_auth_as_delegate')
+option: Bool('ipakrbrequirespreauth?', cli_name='requires_pre_auth')
+option: Str('ipasshpubkey*', cli_name='sshpubkey')
+option: StrEnum('krbprincipalauthind*', cli_name='auth_ind', values=[u'radius', u'otp', u'pkinit', u'hardened', u'idp', u'passkey'])
+option: Str('l?', cli_name='locality')
+option: Str('macaddress*')
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('no_reverse', autofill=True, default=False)
+option: Str('nshardwareplatform?', cli_name='platform')
+option: Str('nshostlocation?', cli_name='location')
+option: Str('nsosversion?', cli_name='os')
+option: Flag('random?', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Str('setattr*', cli_name='setattr')
+option: Certificate('usercertificate*', cli_name='certificate')
+option: Str('userclass*', cli_name='class')
+option: HostPassword('userpassword?', cli_name='password')
+option: Str('version?')
+output: Entry('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winhost_del/1
+args: 1,4,3
+arg: Str('fqdn+', cli_name='hostname')
+option: Flag('continue', autofill=True, cli_name='continue', default=False)
+option: Flag('purge_escrow?', autofill=True, default=False)
+option: Flag('updatedns?', autofill=True, default=False)
+option: Str('version?')
+output: Output('result', type=[<type 'dict'>])
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: ListOfPrimaryKeys('value')
+command: winhost_disable/1
+args: 1,1,3
+arg: Str('fqdn', cli_name='hostname')
+option: Str('version?')
+output: Output('result', type=[<type 'bool'>])
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winhost_find/1
+args: 1,43,4
+arg: Str('criteria?')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('description?', autofill=False, cli_name='desc')
+option: Str('enroll_by_user*', cli_name='enroll_by_users')
+option: StrEnum('fngwinagentaction*', autofill=False, cli_name='agent_action', values=[u'resync', u'unjoin', u'rotate-password', u'rotate-laps'])
+option: Str('fngwinagentversion?', autofill=False)
+option: Str('fngwindeviceid?', autofill=False, cli_name='device_id')
+option: Str('fngwinedition?', autofill=False)
+option: Int('fngwinmachinepwdmaxage?', autofill=False, cli_name='machine_password_max_age')
+option: Str('fngwinnetbiosname?', autofill=False, cli_name='netbios_name')
+option: Str('fngwinosbuild?', autofill=False)
+option: Str('fqdn?', autofill=False, cli_name='hostname')
+option: Str('in_hbacrule*', cli_name='in_hbacrules')
+option: Str('in_hostgroup*', cli_name='in_hostgroups')
+option: Str('in_netgroup*', cli_name='in_netgroups')
+option: Str('in_role*', cli_name='in_roles')
+option: Str('in_sudorule*', cli_name='in_sudorules')
+option: Str('ipaassignedidview?', autofill=False)
+option: StrEnum('krbprincipalauthind*', autofill=False, cli_name='auth_ind', values=[u'radius', u'otp', u'pkinit', u'hardened', u'idp', u'passkey'])
+option: Str('l?', autofill=False, cli_name='locality')
+option: Str('macaddress*', autofill=False)
+option: Str('man_by_host*', cli_name='man_by_hosts')
+option: Str('man_host*', cli_name='man_hosts')
+option: Flag('no_members', autofill=True, default=True)
+option: Str('not_enroll_by_user*', cli_name='not_enroll_by_users')
+option: Str('not_in_hbacrule*', cli_name='not_in_hbacrules')
+option: Str('not_in_hostgroup*', cli_name='not_in_hostgroups')
+option: Str('not_in_netgroup*', cli_name='not_in_netgroups')
+option: Str('not_in_role*', cli_name='not_in_roles')
+option: Str('not_in_sudorule*', cli_name='not_in_sudorules')
+option: Str('not_man_by_host*', cli_name='not_man_by_hosts')
+option: Str('not_man_host*', cli_name='not_man_hosts')
+option: Str('nshardwareplatform?', autofill=False, cli_name='platform')
+option: Str('nshostlocation?', autofill=False, cli_name='location')
+option: Str('nsosversion?', autofill=False, cli_name='os')
+option: Flag('pkey_only?', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Int('sizelimit?', autofill=False)
+option: Int('stale_checkin?')
+option: Int('stale_password?')
+option: Int('timelimit?', autofill=False)
+option: Certificate('usercertificate*', autofill=False, cli_name='certificate')
+option: Str('userclass*', autofill=False, cli_name='class')
+option: Str('version?')
+output: Output('count', type=[<type 'int'>])
+output: ListOfEntries('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: Output('truncated', type=[<type 'bool'>])
+command: winhost_mod/1
+args: 1,29,3
+arg: Str('fqdn', cli_name='hostname')
+option: Str('addattr*', cli_name='addattr')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('delattr*', cli_name='delattr')
+option: Str('description?', autofill=False, cli_name='desc')
+option: StrEnum('fngwinagentaction*', autofill=False, cli_name='agent_action', values=[u'resync', u'unjoin', u'rotate-password', u'rotate-laps'])
+option: Int('fngwinmachinepwdmaxage?', autofill=False, cli_name='machine_password_max_age')
+option: Str('fngwinnetbiosname?', autofill=False, cli_name='netbios_name')
+option: Str('ipaassignedidview?', autofill=False)
+option: Bool('ipakrbokasdelegate?', autofill=False, cli_name='ok_as_delegate')
+option: Bool('ipakrboktoauthasdelegate?', autofill=False, cli_name='ok_to_auth_as_delegate')
+option: Bool('ipakrbrequirespreauth?', autofill=False, cli_name='requires_pre_auth')
+option: Str('ipasshpubkey*', autofill=False, cli_name='sshpubkey')
+option: StrEnum('krbprincipalauthind*', autofill=False, cli_name='auth_ind', values=[u'radius', u'otp', u'pkinit', u'hardened', u'idp', u'passkey'])
+option: Principal('krbprincipalname*', autofill=False)
+option: Str('l?', autofill=False, cli_name='locality')
+option: Str('macaddress*', autofill=False)
+option: Flag('no_members', autofill=True, default=False)
+option: Str('nshardwareplatform?', autofill=False, cli_name='platform')
+option: Str('nshostlocation?', autofill=False, cli_name='location')
+option: Str('nsosversion?', autofill=False, cli_name='os')
+option: Flag('random?', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Flag('rights', autofill=True, default=False)
+option: Str('setattr*', cli_name='setattr')
+option: Flag('updatedns?', autofill=True, default=False)
+option: Certificate('usercertificate*', autofill=False, cli_name='certificate')
+option: Str('userclass*', autofill=False, cli_name='class')
+option: HostPassword('userpassword?', autofill=False, cli_name='password')
+option: Str('version?')
+output: Entry('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winhost_rotate_password/1
+args: 0,2,1
+option: Password('machine_password')
+option: Str('version?')
+output: Output('result', type=[<type 'dict'>])
+command: winhost_show/1
+args: 1,7,3
+arg: Str('fqdn', cli_name='hostname')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Flag('no_members', autofill=True, default=False)
+option: Str('out?')
+option: Flag('policy_status', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Flag('rights', autofill=True, default=False)
+option: Str('version?')
+output: Entry('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winjoin/1
+args: 1,11,1
+arg: Str('fqdn', cli_name='hostname')
+option: Str('agent_version?')
+option: StrEnum('arch?', values=[u'x64', u'arm64'])
+option: Str('device_id')
+option: Str('edition?')
+option: Str('macaddress*')
+option: Password('machine_password?')
+option: Str('netbios_name?')
+option: Str('os_build?')
+option: Str('os_version?')
+option: Flag('rejoin', autofill=True, default=False)
+option: Str('version?')
+output: Output('result', type=[<type 'dict'>])
+command: winlaps_rotate/1
+args: 1,2,1
+arg: Str('host', cli_name='hostname')
+option: Str('reason?')
+option: Str('version?')
+output: Output('result', type=[<type 'dict'>])
+command: winlaps_show/1
+args: 1,4,1
+arg: Str('host', cli_name='hostname')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Flag('envelope', autofill=True, default=False)
+option: Str('reason?')
+option: Str('version?')
+output: Output('result', type=[<type 'dict'>])
+command: winlocalgroupmap_add/1
+args: 1,13,3
+arg: Str('cn', cli_name='name')
+option: Str('addattr*', cli_name='addattr')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('description?', cli_name='desc')
+option: Bool('fngwinlocalgroupauthoritative?', cli_name='authoritative', default=False)
+option: Str('fngwinlocalgroupname?', cli_name='group_name')
+option: Str('fngwinlocalgroupsid?', cli_name='sid')
+option: StrEnum('hostcategory?', cli_name='hostcat', values=[u'all'])
+option: Bool('ipaenabledflag?')
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Str('setattr*', cli_name='setattr')
+option: StrEnum('usercategory?', cli_name='usercat', values=[u'all'])
+option: Str('version?')
+output: Entry('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winlocalgroupmap_add_host/1
+args: 1,6,3
+arg: Str('cn', cli_name='name')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('host*', alwaysask=True, cli_name='hosts')
+option: Str('hostgroup*', alwaysask=True, cli_name='hostgroups')
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Str('version?')
+output: Output('completed', type=[<type 'int'>])
+output: Output('failed', type=[<type 'dict'>])
+output: Entry('result')
+command: winlocalgroupmap_add_user/1
+args: 1,6,3
+arg: Str('cn', cli_name='name')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('group*', alwaysask=True, cli_name='groups')
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Str('user*', alwaysask=True, cli_name='users')
+option: Str('version?')
+output: Output('completed', type=[<type 'int'>])
+output: Output('failed', type=[<type 'dict'>])
+output: Entry('result')
+command: winlocalgroupmap_del/1
+args: 1,2,3
+arg: Str('cn+', cli_name='name')
+option: Flag('continue', autofill=True, cli_name='continue', default=False)
+option: Str('version?')
+output: Output('result', type=[<type 'dict'>])
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: ListOfPrimaryKeys('value')
+command: winlocalgroupmap_disable/1
+args: 1,1,3
+arg: Str('cn', cli_name='name')
+option: Str('version?')
+output: Output('result', type=[<type 'bool'>])
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winlocalgroupmap_enable/1
+args: 1,1,3
+arg: Str('cn', cli_name='name')
+option: Str('version?')
+output: Output('result', type=[<type 'bool'>])
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winlocalgroupmap_find/1
+args: 1,15,4
+arg: Str('criteria?')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('cn?', autofill=False, cli_name='name')
+option: Str('description?', autofill=False, cli_name='desc')
+option: Bool('fngwinlocalgroupauthoritative?', autofill=False, cli_name='authoritative', default=False)
+option: Str('fngwinlocalgroupname?', autofill=False, cli_name='group_name')
+option: Str('fngwinlocalgroupsid?', autofill=False, cli_name='sid')
+option: StrEnum('hostcategory?', autofill=False, cli_name='hostcat', values=[u'all'])
+option: Bool('ipaenabledflag?', autofill=False)
+option: Flag('no_members', autofill=True, default=True)
+option: Flag('pkey_only?', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Int('sizelimit?', autofill=False)
+option: Int('timelimit?', autofill=False)
+option: StrEnum('usercategory?', autofill=False, cli_name='usercat', values=[u'all'])
+option: Str('version?')
+output: Output('count', type=[<type 'int'>])
+output: ListOfEntries('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: Output('truncated', type=[<type 'bool'>])
+command: winlocalgroupmap_mod/1
+args: 1,16,3
+arg: Str('cn', cli_name='name')
+option: Str('addattr*', cli_name='addattr')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('delattr*', cli_name='delattr')
+option: Str('description?', autofill=False, cli_name='desc')
+option: Bool('fngwinlocalgroupauthoritative?', autofill=False, cli_name='authoritative', default=False)
+option: Str('fngwinlocalgroupname?', autofill=False, cli_name='group_name')
+option: Str('fngwinlocalgroupsid?', autofill=False, cli_name='sid')
+option: StrEnum('hostcategory?', autofill=False, cli_name='hostcat', values=[u'all'])
+option: Bool('ipaenabledflag?', autofill=False)
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Str('rename?', cli_name='rename')
+option: Flag('rights', autofill=True, default=False)
+option: Str('setattr*', cli_name='setattr')
+option: StrEnum('usercategory?', autofill=False, cli_name='usercat', values=[u'all'])
+option: Str('version?')
+output: Entry('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winlocalgroupmap_remove_host/1
+args: 1,6,3
+arg: Str('cn', cli_name='name')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('host*', alwaysask=True, cli_name='hosts')
+option: Str('hostgroup*', alwaysask=True, cli_name='hostgroups')
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Str('version?')
+output: Output('completed', type=[<type 'int'>])
+output: Output('failed', type=[<type 'dict'>])
+output: Entry('result')
+command: winlocalgroupmap_remove_user/1
+args: 1,6,3
+arg: Str('cn', cli_name='name')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('group*', alwaysask=True, cli_name='groups')
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Str('user*', alwaysask=True, cli_name='users')
+option: Str('version?')
+output: Output('completed', type=[<type 'int'>])
+output: Output('failed', type=[<type 'dict'>])
+output: Entry('result')
+command: winlocalgroupmap_show/1
+args: 1,5,3
+arg: Str('cn', cli_name='name')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Flag('rights', autofill=True, default=False)
+option: Str('version?')
+output: Entry('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winpolicy_add/1
+args: 1,11,3
+arg: Str('cn', cli_name='name')
+option: Str('addattr*', cli_name='addattr')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('description?', cli_name='desc')
+option: Int('fngwinpolicypriority?', cli_name='priority')
+option: StrEnum('hostcategory?', cli_name='hostcat', values=[u'all'])
+option: Bool('ipaenabledflag?')
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Str('setattr*', cli_name='setattr')
+option: StrEnum('usercategory?', cli_name='usercat', values=[u'all'])
+option: Str('version?')
+output: Entry('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winpolicy_add_host/1
+args: 1,6,3
+arg: Str('cn', cli_name='name')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('host*', alwaysask=True, cli_name='hosts')
+option: Str('hostgroup*', alwaysask=True, cli_name='hostgroups')
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Str('version?')
+output: Output('completed', type=[<type 'int'>])
+output: Output('failed', type=[<type 'dict'>])
+output: Entry('result')
+command: winpolicy_add_item/1
+args: 1,5,5
+arg: Str('cn', cli_name='name')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('item+', cli_name='item')
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Str('version?')
+output: Output('item_ids', type=[<type 'list'>, <type 'tuple'>])
+output: Entry('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+output: Output('warnings', type=[<type 'list'>, <type 'tuple'>])
+command: winpolicy_add_user/1
+args: 1,6,3
+arg: Str('cn', cli_name='name')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('group*', alwaysask=True, cli_name='groups')
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Str('user*', alwaysask=True, cli_name='users')
+option: Str('version?')
+output: Output('completed', type=[<type 'int'>])
+output: Output('failed', type=[<type 'dict'>])
+output: Entry('result')
+command: winpolicy_del/1
+args: 1,2,3
+arg: Str('cn+', cli_name='name')
+option: Flag('continue', autofill=True, cli_name='continue', default=False)
+option: Str('version?')
+output: Output('result', type=[<type 'dict'>])
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: ListOfPrimaryKeys('value')
+command: winpolicy_disable/1
+args: 1,1,3
+arg: Str('cn', cli_name='name')
+option: Str('version?')
+output: Output('result', type=[<type 'bool'>])
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winpolicy_enable/1
+args: 1,1,3
+arg: Str('cn', cli_name='name')
+option: Str('version?')
+output: Output('result', type=[<type 'bool'>])
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winpolicy_export_bundle/1
+args: 1,2,3
+arg: Str('cn', cli_name='name')
+option: Flag('original', autofill=True, default=False)
+option: Str('version?')
+output: Output('result', type=[<type 'dict'>])
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winpolicy_find/1
+args: 1,14,4
+arg: Str('criteria?')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('cn?', autofill=False, cli_name='name')
+option: Str('description?', autofill=False, cli_name='desc')
+option: Int('fngwinpolicypriority?', autofill=False, cli_name='priority')
+option: Bool('fngwinpolicyunrestricted?', autofill=False, cli_name='unrestricted')
+option: StrEnum('hostcategory?', autofill=False, cli_name='hostcat', values=[u'all'])
+option: Bool('ipaenabledflag?', autofill=False)
+option: Flag('no_members', autofill=True, default=True)
+option: Flag('pkey_only?', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Int('sizelimit?', autofill=False)
+option: Int('timelimit?', autofill=False)
+option: StrEnum('usercategory?', autofill=False, cli_name='usercat', values=[u'all'])
+option: Str('version?')
+output: Output('count', type=[<type 'int'>])
+output: ListOfEntries('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: Output('truncated', type=[<type 'bool'>])
+command: winpolicy_import_bundle/1
+args: 1,8,6
+arg: Str('cn', cli_name='name')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Bytes('bundle')
+option: Flag('ignore_unsupported', autofill=True, default=False)
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Flag('replace', autofill=True, default=False)
+option: StrEnum('scope?', values=[u'machine', u'user'])
+option: Str('version?')
+output: Output('bundle_digest', type=[<type 'unicode'>])
+output: Output('items_added', type=[<type 'int'>])
+output: Entry('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+output: Output('warnings', type=[<type 'list'>, <type 'tuple'>])
+command: winpolicy_mod/1
+args: 1,15,3
+arg: Str('cn', cli_name='name')
+option: Str('addattr*', cli_name='addattr')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('delattr*', cli_name='delattr')
+option: Str('description?', autofill=False, cli_name='desc')
+option: Int('fngwinpolicypriority?', autofill=False, cli_name='priority')
+option: Bool('fngwinpolicyunrestricted?', autofill=False, cli_name='unrestricted')
+option: StrEnum('hostcategory?', autofill=False, cli_name='hostcat', values=[u'all'])
+option: Bool('ipaenabledflag?', autofill=False)
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Str('rename?', cli_name='rename')
+option: Flag('rights', autofill=True, default=False)
+option: Str('setattr*', cli_name='setattr')
+option: StrEnum('usercategory?', autofill=False, cli_name='usercat', values=[u'all'])
+option: Str('version?')
+output: Entry('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winpolicy_remove_host/1
+args: 1,6,3
+arg: Str('cn', cli_name='name')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('host*', alwaysask=True, cli_name='hosts')
+option: Str('hostgroup*', alwaysask=True, cli_name='hostgroups')
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Str('version?')
+output: Output('completed', type=[<type 'int'>])
+output: Output('failed', type=[<type 'dict'>])
+output: Entry('result')
+command: winpolicy_remove_item/1
+args: 1,5,3
+arg: Str('cn', cli_name='name')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('item_id+', cli_name='item_id')
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Str('version?')
+output: Entry('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
+command: winpolicy_remove_user/1
+args: 1,6,3
+arg: Str('cn', cli_name='name')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('group*', alwaysask=True, cli_name='groups')
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Str('user*', alwaysask=True, cli_name='users')
+option: Str('version?')
+output: Output('completed', type=[<type 'int'>])
+output: Output('failed', type=[<type 'dict'>])
+output: Entry('result')
+command: winpolicy_resultant/1
+args: 1,3,1
+arg: Str('host', cli_name='hostname')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Str('user?', cli_name='user')
+option: Str('version?')
+output: Output('result', type=[<type 'dict'>])
+command: winpolicy_show/1
+args: 1,6,3
+arg: Str('cn', cli_name='name')
+option: Flag('all', autofill=True, cli_name='all', default=False)
+option: Flag('items', autofill=True, default=False)
+option: Flag('no_members', autofill=True, default=False)
+option: Flag('raw', autofill=True, cli_name='raw', default=False)
+option: Flag('rights', autofill=True, default=False)
+option: Str('version?')
+output: Entry('result')
+output: Output('summary', type=[<type 'unicode'>, <type 'NoneType'>])
+output: PrimaryKey('value')
 default: aci/1
 default: aci_add/1
 default: aci_del/1
@@ -7749,6 +8402,57 @@ default: vaultcontainer_del/1
 default: vaultcontainer_remove_owner/1
 default: vaultcontainer_show/1
 default: whoami/1
+default: winbitlocker_show/1
+default: wincheckin/1
+default: winconfig/1
+default: winconfig_mod/1
+default: winconfig_show/1
+default: winenrolltoken/1
+default: winenrolltoken_add/1
+default: winenrolltoken_del/1
+default: winenrolltoken_find/1
+default: winenrolltoken_show/1
+default: winhost/1
+default: winhost_add/1
+default: winhost_del/1
+default: winhost_disable/1
+default: winhost_find/1
+default: winhost_mod/1
+default: winhost_rotate_password/1
+default: winhost_show/1
+default: winjoin/1
+default: winkey/1
+default: winlaps_rotate/1
+default: winlaps_show/1
+default: winlocalgroupmap/1
+default: winlocalgroupmap_add/1
+default: winlocalgroupmap_add_host/1
+default: winlocalgroupmap_add_user/1
+default: winlocalgroupmap_del/1
+default: winlocalgroupmap_disable/1
+default: winlocalgroupmap_enable/1
+default: winlocalgroupmap_find/1
+default: winlocalgroupmap_mod/1
+default: winlocalgroupmap_remove_host/1
+default: winlocalgroupmap_remove_user/1
+default: winlocalgroupmap_show/1
+default: winpolicy/1
+default: winpolicy_add/1
+default: winpolicy_add_host/1
+default: winpolicy_add_item/1
+default: winpolicy_add_user/1
+default: winpolicy_del/1
+default: winpolicy_disable/1
+default: winpolicy_enable/1
+default: winpolicy_export_bundle/1
+default: winpolicy_find/1
+default: winpolicy_import_bundle/1
+default: winpolicy_mod/1
+default: winpolicy_remove_host/1
+default: winpolicy_remove_item/1
+default: winpolicy_remove_user/1
+default: winpolicy_resultant/1
+default: winpolicy_show/1
 capability: vault_aes_keywrap 2.246
 capability: messages 2.52
 capability: optional_uid_params 2.54
