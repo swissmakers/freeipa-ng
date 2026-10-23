@@ -13,11 +13,14 @@ import useUpdateRoute from "src/hooks/useUpdateRoute";
 import useContextualHelpTopic from "src/hooks/useContextualHelpTopic";
 // RPC
 import { useGetGroupByIdQuery } from "src/services/rpcUserGroups";
+// i18n
+import { useTranslation } from "src/i18n";
 // 'Members' sections
 import MembersUsers from "src/components/Members/MembersUsers";
 import MembersUserGroups from "src/components/Members/MembersUserGroups";
 import MembersServices from "src/components/Members/MembersServices";
 import MembersExternal from "src/components/Members/MembersExternal";
+import MembersUserIdOverride from "src/components/Members/MembersUserIdOverride";
 
 interface PropsToUserGroupsMembers {
   userGroup: UserGroup;
@@ -25,6 +28,7 @@ interface PropsToUserGroupsMembers {
 }
 
 const UserGroupsMembers = (props: PropsToUserGroupsMembers) => {
+  const { t } = useTranslation("idoverrides-radius-idranges");
   const navigate = useNavigate();
   useContextualHelpTopic("user-groups");
 
@@ -154,10 +158,7 @@ const UserGroupsMembers = (props: PropsToUserGroupsMembers) => {
     _event: React.MouseEvent<HTMLElement, MouseEvent>,
     tabIndex: number | string
   ) => {
-    // id override not implemented yet
-    if (tabIndex !== "member_iduseroverride") {
-      navigate("/user-groups/" + props.userGroup.cn + "/" + tabIndex);
-    }
+    navigate("/user-groups/" + props.userGroup.cn + "/" + tabIndex);
   };
 
   return (
@@ -266,17 +267,33 @@ const UserGroupsMembers = (props: PropsToUserGroupsMembers) => {
             />
           </Tab>
           <Tab
-            eventKey={"member_iduseroverride"}
-            name="idoverrideuser"
+            eventKey={"member_idoverrideuser"}
+            name="member_idoverrideuser"
+            data-cy="user-groups-tab-member-idoverrideuser"
             title={
               <TabTitleText>
-                User ID overrides{" "}
-                <Badge key={4} id="override_count" isRead>
+                {t("members.tabTitle")}{" "}
+                <Badge
+                  key={4}
+                  id="override_count"
+                  data-cy="user-groups-tab-member-idoverrideuser-count"
+                  isRead
+                >
                   {overrideCount}
                 </Badge>
               </TabTitleText>
             }
-          ></Tab>
+          >
+            {/* legacy group.js member_idoverrideuser association */}
+            <MembersUserIdOverride
+              entity={userGroup}
+              id={userGroup.cn as string}
+              from="user-groups"
+              isDataLoading={userGroupQuery.isFetching}
+              onRefreshData={onRefreshUserGroupData}
+              member_idoverrideuser={userGroup.member_idoverrideuser || []}
+            />
+          </Tab>
         </Tabs>
       </TabLayout>
     </div>

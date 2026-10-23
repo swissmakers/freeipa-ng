@@ -1,1 +1,169 @@
-{}
+{
+  "shared": {
+    "backToView": "Torna alla vista ID {{name}}",
+    "invalidNumber": "Inserire un numero intero (0 o maggiore).",
+    "loadFailed": "Impossibile caricare {{name}}",
+    "loading": "Caricamento",
+    "moreActions": "Altre azioni",
+    "required": "Questo campo è obbligatorio.",
+    "saving": "Salvataggio",
+    "settingsTab": "Impostazioni",
+    "tabsLabel": "Sezioni di {{name}}",
+    "working": "Elaborazione in corso"
+  },
+  "overrideFields": {
+    "cn": "Nome del gruppo",
+    "description": "Descrizione",
+    "gecos": "GECOS",
+    "gidnumber": "GID",
+    "homedirectory": "Directory home",
+    "loginshell": "Shell di login",
+    "uid": "Login utente",
+    "uidnumber": "UID"
+  },
+  "overrideUser": {
+    "anchorLabel": "Utente da sostituire",
+    "deleteQuestion": "Eliminare la sostituzione ID dell'utente «{{name}}» nella vista ID «{{view}}»?",
+    "deleteTitle": "Elimina sostituzione ID utente",
+    "deleted": "Sostituzione ID utente «{{name}}» eliminata",
+    "notFoundBody": "La vista ID «{{view}}» non contiene alcuna sostituzione dell'utente «{{name}}».",
+    "notFoundTitle": "Sostituzione ID utente non trovata",
+    "saved": "Sostituzione ID utente «{{name}}» modificata",
+    "titlePrefix": "Sostituzione ID utente:"
+  },
+  "overrideGroup": {
+    "anchorLabel": "Gruppo da sostituire",
+    "deleteQuestion": "Eliminare la sostituzione ID del gruppo «{{name}}» nella vista ID «{{view}}»?",
+    "deleteTitle": "Elimina sostituzione ID gruppo",
+    "deleted": "Sostituzione ID gruppo «{{name}}» eliminata",
+    "notFoundBody": "La vista ID «{{view}}» non contiene alcuna sostituzione del gruppo «{{name}}».",
+    "notFoundTitle": "Sostituzione ID gruppo non trovata",
+    "saved": "Sostituzione ID gruppo «{{name}}» modificata",
+    "titlePrefix": "Sostituzione ID gruppo:"
+  },
+  "sshKeys": {
+    "add": "Aggiungi chiave",
+    "addTitle": "Aggiungi chiave pubblica SSH",
+    "empty": "Nessuna chiave pubblica SSH",
+    "keyLabel": "Chiave pubblica SSH",
+    "label": "Chiavi pubbliche SSH",
+    "notSaved": "Non salvata",
+    "remove": "Rimuovi",
+    "removeKeyLabel": "Rimuovi chiave pubblica SSH {{index}}",
+    "set": "Imposta",
+    "show": "Mostra chiave",
+    "showKeyLabel": "Mostra chiave pubblica SSH {{index}}",
+    "title": "Chiave pubblica SSH"
+  },
+  "certificates": {
+    "actionsLabel": "Azioni per il certificato {{name}}",
+    "add": "Aggiungi certificato",
+    "addTitle": "Nuovo certificato",
+    "added": "Certificato aggiunto a «{{name}}»",
+    "certificateFor": "Certificato {{name}}",
+    "download": "Scarica",
+    "empty": "Nessun certificato",
+    "get": "Ottieni",
+    "invalid": "Il testo non è un certificato in formato base64 o PEM.",
+    "issuedBy": "Emesso da",
+    "issuer": "Emittente",
+    "label": "Certificati",
+    "pemHelp": "Certificato in formato base64 o PEM",
+    "pemLabel": "Certificato",
+    "remove": "Rimuovi",
+    "removeHold": "Rimuovi sospensione",
+    "removeQuestion": "Rimuovere da «{{name}}» il certificato con numero di serie {{serial}}?",
+    "removeQuestionUnknown": "Rimuovere questo certificato da «{{name}}»?",
+    "removeTitle": "Rimuovi certificato",
+    "removed": "Certificato rimosso da «{{name}}»",
+    "revoke": "Revoca",
+    "revoked": "Revocato",
+    "serial": "Numero di serie",
+    "serialHex": "Numero di serie (hex)",
+    "sha1": "Impronta SHA1",
+    "sha256": "Impronta SHA256",
+    "status": "Stato",
+    "subject": "Soggetto",
+    "unnamed": "Certificato {{index}}",
+    "validFrom": "Valido dal",
+    "validTo": "Valido fino al",
+    "view": "Visualizza"
+  },
+  "members": {
+    "addToGroupTitle": "Aggiungi sostituzioni ID utente al gruppo di utenti {{name}}",
+    "addToRoleTitle": "Assegna sostituzioni ID utente al ruolo {{name}}",
+    "addedToGroup": "Sostituzioni ID utente aggiunte al gruppo di utenti «{{name}}»",
+    "addedToRole": "Sostituzioni ID utente assegnate al ruolo «{{name}}»",
+    "column": "Sostituzione ID utente",
+    "noTrustView": "Solo le sostituzioni di utenti Active Directory in «{{view}}» possono essere membri. Questa vista non esiste: configurare prima il supporto per i trust Active Directory.",
+    "removeFromGroupTitle": "Rimuovi sostituzioni ID utente dal gruppo di utenti {{name}}",
+    "removeFromRoleTitle": "Rimuovi sostituzioni ID utente dal ruolo {{name}}",
+    "removedFromGroup": "Sostituzioni ID utente rimosse dal gruppo di utenti «{{name}}»",
+    "removedFromRole": "Sostituzioni ID utente rimosse dal ruolo «{{name}}»",
+    "search": "Cerca sostituzioni ID utente",
+    "tabTitle": "Sostituzioni ID utente"
+  },
+  "secret": {
+    "mismatch": "I segreti non corrispondono.",
+    "newSecret": "Nuovo segreto",
+    "verifySecret": "Conferma segreto"
+  },
+  "radius": {
+    "backToList": "Torna ai server RADIUS",
+    "changeSecret": "Cambia segreto",
+    "changeSecretTitle": "Cambia il segreto del server RADIUS {{name}}",
+    "deleteQuestion": "Eliminare il server RADIUS «{{name}}»?",
+    "deleteTitle": "Elimina server RADIUS",
+    "deleted": "Server RADIUS «{{name}}» eliminato",
+    "fields": {
+      "description": "Descrizione",
+      "name": "Nome del server proxy RADIUS",
+      "retries": "Tentativi",
+      "server": "Server",
+      "timeout": "Timeout",
+      "userAttribute": "Attributo utente"
+    },
+    "help": {
+      "retries": "Numero totale di nuovi tentativi",
+      "server": "Nome host o indirizzo IP, con porta facoltativa",
+      "timeout": "Timeout complessivo di tutti i tentativi, in secondi",
+      "userAttribute": "Attributo della voce utente inviato come nome utente"
+    },
+    "notFoundBody": "Il server RADIUS «{{name}}» non esiste.",
+    "notFoundTitle": "Server RADIUS non trovato",
+    "saved": "Server RADIUS «{{name}}» modificato",
+    "secretChanged": "Segreto del server RADIUS «{{name}}» cambiato",
+    "titlePrefix": "Server RADIUS:"
+  },
+  "idRange": {
+    "autoPrivateGroups": {
+      "false": "No (false)",
+      "hybrid": "Ibrido (hybrid)",
+      "true": "Sì (true)",
+      "unset": "Non impostato"
+    },
+    "backToList": "Torna agli intervalli di ID",
+    "fields": {
+      "autoPrivateGroups": "Gruppi privati automatici",
+      "baseId": "ID di base",
+      "baseRid": "Base RID primaria",
+      "cn": "Nome dell'intervallo",
+      "domainSid": "SID del dominio",
+      "effectiveRange": "Intervallo effettivo",
+      "rangeType": "Tipo di intervallo",
+      "secondaryBaseRid": "Base RID secondaria",
+      "size": "Dimensione dell'intervallo"
+    },
+    "help": {
+      "baseId": "Primo ID POSIX dell'intervallo",
+      "baseRid": "Primo RID dell'intervallo RID corrispondente",
+      "secondaryBaseRid": "Primo RID dell'intervallo RID secondario",
+      "size": "Numero di ID nell'intervallo"
+    },
+    "localReadOnly": "Gli intervalli di ID del dominio IPA locale non possono essere modificati qui. «ipa help idrange» spiega come modificare l'assegnazione degli ID.",
+    "notFoundBody": "L'intervallo di ID «{{name}}» non esiste.",
+    "notFoundTitle": "Intervallo di ID non trovato",
+    "saved": "Intervallo di ID «{{name}}» modificato",
+    "titlePrefix": "Intervallo di ID:"
+  }
+}

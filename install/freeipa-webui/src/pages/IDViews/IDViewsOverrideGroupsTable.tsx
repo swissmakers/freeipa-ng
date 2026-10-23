@@ -1,6 +1,8 @@
 import React, { useEffect } from "react";
 // PatternFly
 import { Td, Th, Tr } from "@patternfly/react-table";
+// React Router
+import { Link } from "react-router";
 // Tables
 import TableLayout from "../../components/layouts/TableLayout";
 // Data types
@@ -9,6 +11,9 @@ import { IDViewOverrideGroup } from "src/utils/datatypes/globalDataTypes";
 import SkeletonOnTableLayout from "../../components/layouts/Skeleton/SkeletonOnTableLayout";
 // Hooks
 import useShifting from "src/hooks/useShifting";
+// Utils
+import { idOverridePath } from "src/utils/idOverrideUtils";
+import { ipaPrimaryKey } from "src/utils/selectedPerPage";
 
 interface IDViewsOverrideData {
   isSelectable: (view: IDViewOverrideGroup) => boolean;
@@ -30,6 +35,8 @@ interface PaginationData {
 }
 
 interface PropsToTable {
+  /** ID view of the overrides (for the links to the override details). */
+  idView: string;
   elementsList: IDViewOverrideGroup[];
   shownElementsList: IDViewOverrideGroup[];
   showTableRows: boolean;
@@ -101,7 +108,17 @@ const IDViewsOverrideGroupsTable = (props: PropsToTable) => {
           isDisabled: !props.overrideEntryData.isSelectable(group),
         }}
       />
-      <Td dataLabel={groupColumnNames.ipaanchoruuid}>{group.ipaanchoruuid}</Td>
+      <Td dataLabel={groupColumnNames.ipaanchoruuid}>
+        <Link
+          to={idOverridePath(
+            props.idView,
+            ipaPrimaryKey(group.ipaanchoruuid),
+            "group"
+          )}
+        >
+          {group.ipaanchoruuid}
+        </Link>
+      </Td>
       <Td dataLabel={groupColumnNames.cn}>{group.cn}</Td>
       <Td dataLabel={groupColumnNames.gidnumber}>{group.gidnumber}</Td>
       <Td dataLabel={groupColumnNames.description}>{group.description}</Td>

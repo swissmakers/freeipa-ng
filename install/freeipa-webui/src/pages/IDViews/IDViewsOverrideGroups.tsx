@@ -305,6 +305,7 @@ const IDViewsOverrideGroups = (props: PropsToOverrides) => {
               <GlobalErrors errors={globalErrors.getAll()} />
             ) : (
               <IDViewsOverrideGroupsTable
+                idView={props.idview}
                 elementsList={groupsList}
                 shownElementsList={groupsList}
                 showTableRows={!isBatchFetching}

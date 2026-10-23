@@ -1,1 +1,169 @@
-{}
+{
+  "shared": {
+    "backToView": "Retour à la vue d'ID {{name}}",
+    "invalidNumber": "Saisissez un nombre entier (0 ou plus).",
+    "loadFailed": "Impossible de charger {{name}}",
+    "loading": "Chargement",
+    "moreActions": "Autres actions",
+    "required": "Ce champ est obligatoire.",
+    "saving": "Enregistrement",
+    "settingsTab": "Paramètres",
+    "tabsLabel": "Sections de {{name}}",
+    "working": "Traitement en cours"
+  },
+  "overrideFields": {
+    "cn": "Nom du groupe",
+    "description": "Description",
+    "gecos": "GECOS",
+    "gidnumber": "GID",
+    "homedirectory": "Répertoire personnel",
+    "loginshell": "Shell de connexion",
+    "uid": "Identifiant de connexion",
+    "uidnumber": "UID"
+  },
+  "overrideUser": {
+    "anchorLabel": "Utilisateur à remplacer",
+    "deleteQuestion": "Supprimer le remplacement d'ID de l'utilisateur « {{name}} » dans la vue d'ID « {{view}} » ?",
+    "deleteTitle": "Supprimer le remplacement d'ID utilisateur",
+    "deleted": "Remplacement d'ID utilisateur « {{name}} » supprimé",
+    "notFoundBody": "La vue d'ID « {{view}} » ne contient aucun remplacement de l'utilisateur « {{name}} ».",
+    "notFoundTitle": "Remplacement d'ID utilisateur introuvable",
+    "saved": "Remplacement d'ID utilisateur « {{name}} » modifié",
+    "titlePrefix": "Remplacement d'ID utilisateur :"
+  },
+  "overrideGroup": {
+    "anchorLabel": "Groupe à remplacer",
+    "deleteQuestion": "Supprimer le remplacement d'ID du groupe « {{name}} » dans la vue d'ID « {{view}} » ?",
+    "deleteTitle": "Supprimer le remplacement d'ID de groupe",
+    "deleted": "Remplacement d'ID de groupe « {{name}} » supprimé",
+    "notFoundBody": "La vue d'ID « {{view}} » ne contient aucun remplacement du groupe « {{name}} ».",
+    "notFoundTitle": "Remplacement d'ID de groupe introuvable",
+    "saved": "Remplacement d'ID de groupe « {{name}} » modifié",
+    "titlePrefix": "Remplacement d'ID de groupe :"
+  },
+  "sshKeys": {
+    "add": "Ajouter une clé",
+    "addTitle": "Ajouter une clé publique SSH",
+    "empty": "Aucune clé publique SSH",
+    "keyLabel": "Clé publique SSH",
+    "label": "Clés publiques SSH",
+    "notSaved": "Non enregistrée",
+    "remove": "Retirer",
+    "removeKeyLabel": "Retirer la clé publique SSH {{index}}",
+    "set": "Définir",
+    "show": "Afficher la clé",
+    "showKeyLabel": "Afficher la clé publique SSH {{index}}",
+    "title": "Clé publique SSH"
+  },
+  "certificates": {
+    "actionsLabel": "Actions pour le certificat {{name}}",
+    "add": "Ajouter un certificat",
+    "addTitle": "Nouveau certificat",
+    "added": "Certificat ajouté à « {{name}} »",
+    "certificateFor": "Certificat {{name}}",
+    "download": "Télécharger",
+    "empty": "Aucun certificat",
+    "get": "Obtenir",
+    "invalid": "Le texte n'est pas un certificat au format base64 ou PEM.",
+    "issuedBy": "Émis par",
+    "issuer": "Émetteur",
+    "label": "Certificats",
+    "pemHelp": "Certificat au format base64 ou PEM",
+    "pemLabel": "Certificat",
+    "remove": "Retirer",
+    "removeHold": "Lever la suspension",
+    "removeQuestion": "Retirer de « {{name}} » le certificat portant le numéro de série {{serial}} ?",
+    "removeQuestionUnknown": "Retirer ce certificat de « {{name}} » ?",
+    "removeTitle": "Retirer le certificat",
+    "removed": "Certificat retiré de « {{name}} »",
+    "revoke": "Révoquer",
+    "revoked": "Révoqué",
+    "serial": "Numéro de série",
+    "serialHex": "Numéro de série (hex)",
+    "sha1": "Empreinte SHA1",
+    "sha256": "Empreinte SHA256",
+    "status": "Statut",
+    "subject": "Sujet",
+    "unnamed": "Certificat {{index}}",
+    "validFrom": "Valide à partir du",
+    "validTo": "Valide jusqu'au",
+    "view": "Afficher"
+  },
+  "members": {
+    "addToGroupTitle": "Ajouter des remplacements d'ID utilisateur au groupe d'utilisateurs {{name}}",
+    "addToRoleTitle": "Attribuer des remplacements d'ID utilisateur au rôle {{name}}",
+    "addedToGroup": "Remplacements d'ID utilisateur ajoutés au groupe d'utilisateurs « {{name}} »",
+    "addedToRole": "Remplacements d'ID utilisateur attribués au rôle « {{name}} »",
+    "column": "Remplacement d'ID utilisateur",
+    "noTrustView": "Seuls les remplacements d'utilisateurs Active Directory de « {{view}} » peuvent être membres. Cette vue n'existe pas : configurez d'abord la prise en charge des relations d'approbation Active Directory.",
+    "removeFromGroupTitle": "Retirer des remplacements d'ID utilisateur du groupe d'utilisateurs {{name}}",
+    "removeFromRoleTitle": "Retirer des remplacements d'ID utilisateur du rôle {{name}}",
+    "removedFromGroup": "Remplacements d'ID utilisateur retirés du groupe d'utilisateurs « {{name}} »",
+    "removedFromRole": "Remplacements d'ID utilisateur retirés du rôle « {{name}} »",
+    "search": "Rechercher des remplacements d'ID utilisateur",
+    "tabTitle": "Remplacements d'ID utilisateur"
+  },
+  "secret": {
+    "mismatch": "Les secrets ne correspondent pas.",
+    "newSecret": "Nouveau secret",
+    "verifySecret": "Confirmer le secret"
+  },
+  "radius": {
+    "backToList": "Retour aux serveurs RADIUS",
+    "changeSecret": "Changer le secret",
+    "changeSecretTitle": "Changer le secret du serveur RADIUS {{name}}",
+    "deleteQuestion": "Supprimer le serveur RADIUS « {{name}} » ?",
+    "deleteTitle": "Supprimer le serveur RADIUS",
+    "deleted": "Serveur RADIUS « {{name}} » supprimé",
+    "fields": {
+      "description": "Description",
+      "name": "Nom du serveur proxy RADIUS",
+      "retries": "Tentatives",
+      "server": "Serveur",
+      "timeout": "Délai d'attente",
+      "userAttribute": "Attribut utilisateur"
+    },
+    "help": {
+      "retries": "Nombre total de nouvelles tentatives",
+      "server": "Nom d'hôte ou adresse IP, avec port facultatif",
+      "timeout": "Délai total pour toutes les tentatives, en secondes",
+      "userAttribute": "Attribut de l'entrée utilisateur envoyé comme nom d'utilisateur"
+    },
+    "notFoundBody": "Le serveur RADIUS « {{name}} » n'existe pas.",
+    "notFoundTitle": "Serveur RADIUS introuvable",
+    "saved": "Serveur RADIUS « {{name}} » modifié",
+    "secretChanged": "Secret du serveur RADIUS « {{name}} » changé",
+    "titlePrefix": "Serveur RADIUS :"
+  },
+  "idRange": {
+    "autoPrivateGroups": {
+      "false": "Non (false)",
+      "hybrid": "Hybride (hybrid)",
+      "true": "Oui (true)",
+      "unset": "Non défini"
+    },
+    "backToList": "Retour aux plages d'ID",
+    "fields": {
+      "autoPrivateGroups": "Groupes privés automatiques",
+      "baseId": "ID de base",
+      "baseRid": "Base RID primaire",
+      "cn": "Nom de la plage",
+      "domainSid": "SID du domaine",
+      "effectiveRange": "Plage effective",
+      "rangeType": "Type de plage",
+      "secondaryBaseRid": "Base RID secondaire",
+      "size": "Taille de la plage"
+    },
+    "help": {
+      "baseId": "Premier ID POSIX de la plage",
+      "baseRid": "Premier RID de la plage RID correspondante",
+      "secondaryBaseRid": "Premier RID de la plage RID secondaire",
+      "size": "Nombre d'ID dans la plage"
+    },
+    "localReadOnly": "Les plages d'ID du domaine IPA local ne peuvent pas être modifiées ici. « ipa help idrange » explique comment modifier l'attribution des ID.",
+    "notFoundBody": "La plage d'ID « {{name}} » n'existe pas.",
+    "notFoundTitle": "Plage d'ID introuvable",
+    "saved": "Plage d'ID « {{name}} » modifiée",
+    "titlePrefix": "Plage d'ID :"
+  }
+}

@@ -5,11 +5,21 @@ import {
   getBatchCommand,
   BatchRPCResponse,
   FindRPCResponse,
+  ipaObjectTag,
 } from "./rpc";
 import { API_VERSION_BACKUP } from "../utils/utils";
 // Data types
-import { IDViewOverrideUser } from "src/utils/datatypes/globalDataTypes";
+import {
+  Certificate,
+  IDViewOverrideUser,
+} from "src/utils/datatypes/globalDataTypes";
 import { FetchBaseQueryError } from "@reduxjs/toolkit/query/react";
+// Utils
+import {
+  apiToIdOverrideDetails,
+  IdOverrideDetails,
+} from "src/utils/idOverrideUtils";
+import { FormValues } from "src/utils/entryFormUtils";
 
 /**
  * ID override-related endpoints:
@@ -27,7 +37,40 @@ import { FetchBaseQueryError } from "@reduxjs/toolkit/query/react";
  * - idoverridegroup_find: https://freeipa.readthedocs.io/en/latest/api/idoverridegroup_find.html
  * - idoverridegroup_show: https://freeipa.readthedocs.io/en/latest/api/idoverridegroup_show.html
  * - idoverridegroup_mod: https://freeipa.readthedocs.io/en/latest/api/idoverridegroup_mod.html
+ * - idoverrideuser_add_cert / idoverrideuser_remove_cert (certificates of a
+ *   user override)
+ * - cert_find (details of the certificates of a user override)
  */
+
+/** ID override of `idView` for the object `anchor` (name or raw anchor). */
+interface IdOverrideKey {
+  idView: string;
+  anchor: string;
+}
+
+interface IdOverrideModPayload extends IdOverrideKey {
+  /** Changed attributes ("" / [] remove a value). */
+  changes: FormValues;
+}
+
+interface IdOverrideCertPayload extends IdOverrideKey {
+  /** base64 DER certificates. */
+  certificates: string[];
+}
+
+/** JSON-RPC result of a `<object>_show/_mod/_add/_del` command. */
+interface IdOverrideEntryResponse {
+  result: {
+    result: Record<string, unknown>;
+    value: unknown;
+    summary: string | null;
+    messages?: { type?: string; name?: string; message: string }[];
+  };
+}
+
+interface CertFindBatchResponse {
+  result: { results: ({ result?: Certificate[] } | null)[] };
+}
 
 export interface AddUserPayload {
   idview: string;
@@ -311,18 +354,15 @@ const extendedApi = api.injectEndpoints({
      */
     searchIdOverrideUsers: build.query<
       IDViewOverrideUser[],
-      { idView: string; searchValue: string }
+      { idView: string; searchValue: string; sizeLimit?: number }
     >({
-      query: ({ idView, searchValue }) => {
+      query: ({ idView, searchValue, sizeLimit }) => {
+        const options: Record<string, unknown> = { no_members: true };
+        // Adders use the configured search size limit (useSearchSizeLimit)
+        if (sizeLimit !== undefined) options.sizelimit = sizeLimit;
         const findCmd: Command = {
           method: "idoverrideuser_find",
-          params: [
-            [idView, searchValue],
-            {
-              version: API_VERSION_BACKUP,
-              no_members: true,
-            },
-          ],
+          params: [[idView, searchValue], options],
         };
         return getCommand(findCmd);
       },
@@ -332,6 +372,140 @@ const extendedApi = api.injectEndpoints({
         }
         return [];
       },
+      // e.g. NotFound when the ID view does not exist (no AD trust)
+      extraOptions: { rejectRpcErrors: true },
+    }),
+    /**
+     * Details of a user ID override (with attribute-level rights, used by
+     * the details page and the AD self-service profile)
+     */
+    idOverrideUserShow: build.query<IdOverrideDetails, IdOverrideKey>({
+      query: ({ idView, anchor }) =>
+        getCommand({
+          method: "idoverrideuser_show",
+          params: [[idView, anchor], { all: true, rights: true }],
+        }),
+      transformResponse: (response: IdOverrideEntryResponse) =>
+        apiToIdOverrideDetails(response.result.result, "user"),
+      extraOptions: { rejectRpcErrors: true },
+      providesTags: [ipaObjectTag("idoverrideuser")],
+    }),
+    /** Modify a user ID override (only the changed attributes) */
+    idOverrideUserMod: build.mutation<
+      IdOverrideEntryResponse,
+      IdOverrideModPayload
+    >({
+      query: ({ idView, anchor, changes }) =>
+        getCommand({
+          method: "idoverrideuser_mod",
+          params: [[idView, anchor], { ...changes }],
+        }),
+      extraOptions: { rejectRpcErrors: true },
+      invalidatesTags: [ipaObjectTag("idoverrideuser")],
+    }),
+    /** Add certificates to a user ID override */
+    idOverrideUserAddCert: build.mutation<
+      IdOverrideEntryResponse,
+      IdOverrideCertPayload
+    >({
+      query: ({ idView, anchor, certificates }) =>
+        getCommand({
+          method: "idoverrideuser_add_cert",
+          params: [[idView, anchor], { usercertificate: certificates }],
+        }),
+      extraOptions: { rejectRpcErrors: true },
+      invalidatesTags: [ipaObjectTag("idoverrideuser"), ipaObjectTag("cert")],
+    }),
+    /** Remove certificates from a user ID override */
+    idOverrideUserRemoveCert: build.mutation<
+      IdOverrideEntryResponse,
+      IdOverrideCertPayload
+    >({
+      query: ({ idView, anchor, certificates }) =>
+        getCommand({
+          method: "idoverrideuser_remove_cert",
+          params: [[idView, anchor], { usercertificate: certificates }],
+        }),
+      extraOptions: { rejectRpcErrors: true },
+      invalidatesTags: [ipaObjectTag("idoverrideuser"), ipaObjectTag("cert")],
+    }),
+    /** Delete one user ID override (details page) */
+    idOverrideUserDelete: build.mutation<
+      IdOverrideEntryResponse,
+      IdOverrideKey
+    >({
+      query: ({ idView, anchor }) =>
+        getCommand({
+          method: "idoverrideuser_del",
+          params: [[idView, anchor], {}],
+        }),
+      extraOptions: { rejectRpcErrors: true },
+      invalidatesTags: [ipaObjectTag("idoverrideuser"), ipaObjectTag("idview")],
+    }),
+    /** Details of a group ID override */
+    idOverrideGroupShow: build.query<IdOverrideDetails, IdOverrideKey>({
+      query: ({ idView, anchor }) =>
+        getCommand({
+          method: "idoverridegroup_show",
+          params: [[idView, anchor], { all: true, rights: true }],
+        }),
+      transformResponse: (response: IdOverrideEntryResponse) =>
+        apiToIdOverrideDetails(response.result.result, "group"),
+      extraOptions: { rejectRpcErrors: true },
+      providesTags: [ipaObjectTag("idoverridegroup")],
+    }),
+    /** Modify a group ID override (only the changed attributes) */
+    idOverrideGroupMod: build.mutation<
+      IdOverrideEntryResponse,
+      IdOverrideModPayload
+    >({
+      query: ({ idView, anchor, changes }) =>
+        getCommand({
+          method: "idoverridegroup_mod",
+          params: [[idView, anchor], { ...changes }],
+        }),
+      extraOptions: { rejectRpcErrors: true },
+      invalidatesTags: [ipaObjectTag("idoverridegroup")],
+    }),
+    /** Delete one group ID override (details page) */
+    idOverrideGroupDelete: build.mutation<
+      IdOverrideEntryResponse,
+      IdOverrideKey
+    >({
+      query: ({ idView, anchor }) =>
+        getCommand({
+          method: "idoverridegroup_del",
+          params: [[idView, anchor], {}],
+        }),
+      extraOptions: { rejectRpcErrors: true },
+      invalidatesTags: [
+        ipaObjectTag("idoverridegroup"),
+        ipaObjectTag("idview"),
+      ],
+    }),
+    /**
+     * Details of certificates (subject, issuer, serial, validity, status)
+     * via `cert_find --certificate`, one per certificate in one batch.
+     * Like the legacy idviews_cert_widget: `cert_show` does not support the
+     * nested ID override entries. Unknown certificates give `undefined`.
+     */
+    idOverrideCertificatesInfo: build.query<
+      (Certificate | undefined)[],
+      string[]
+    >({
+      query: (certificates) =>
+        getBatchCommand(
+          certificates.map((certificate) => ({
+            method: "cert_find",
+            params: [[], { certificate, all: true }],
+          }))
+        ),
+      transformResponse: (response: CertFindBatchResponse) =>
+        (response.result?.results ?? []).map(
+          (item) => item?.result?.[0] ?? undefined
+        ),
+      extraOptions: { rejectRpcErrors: true, suppressTruncationWarning: true },
+      providesTags: [ipaObjectTag("cert")],
     }),
   }),
   overrideExisting: false,
@@ -345,4 +519,13 @@ export const {
   useGettingIDOverrideUsersQuery,
   useGettingIDOverrideGroupsQuery,
   useSearchIdOverrideUsersQuery,
+  useIdOverrideUserShowQuery,
+  useIdOverrideUserModMutation,
+  useIdOverrideUserAddCertMutation,
+  useIdOverrideUserRemoveCertMutation,
+  useIdOverrideUserDeleteMutation,
+  useIdOverrideGroupShowQuery,
+  useIdOverrideGroupModMutation,
+  useIdOverrideGroupDeleteMutation,
+  useIdOverrideCertificatesInfoQuery,
 } = extendedApi;
