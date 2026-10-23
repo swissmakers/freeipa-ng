@@ -1,1 +1,175 @@
-{}
+{
+  "actions": {
+    "addAndAddAnother": "Ajouter et en ajouter un autre",
+    "addAndEdit": "Ajouter et modifier",
+    "adding": "Ajout en cours",
+    "deleting": "Suppression en cours",
+    "disabling": "Désactivation en cours",
+    "enabling": "Activation en cours",
+    "import": "Importer",
+    "importAndEdit": "Importer et modifier",
+    "importing": "Importation en cours",
+    "rename": "Renommer",
+    "renaming": "Renommage en cours",
+    "saving": "Enregistrement en cours"
+  },
+  "table": {
+    "selectAll": "Sélectionner toutes les lignes de cette page",
+    "selectRow": "Sélectionner {{name}}"
+  },
+  "states": {
+    "notFound": "« {{name}} » n'existe pas ou a été supprimé.",
+    "reverted": "Modifications annulées"
+  },
+  "ca": {
+    "fields": {
+      "cn": "Nom",
+      "description": "Description",
+      "ipacaid": "ID de l'autorité",
+      "ipacaissuerdn": "DN de l'émetteur",
+      "ipacasubjectdn": "DN du sujet",
+      "ipacarandomserialnumberversion": "Version des numéros de série aléatoires"
+    },
+    "help": {
+      "cn": "Nom utilisé pour désigner l'autorité, par exemple dans les ACL de CA et les demandes de certificat.",
+      "subjectDn": "Sujet du nouveau certificat de CA, par exemple CN=Sub CA,O=EXAMPLE.TEST. Il ne peut plus être modifié ensuite."
+    },
+    "list": {
+      "title": "Autorités de certification",
+      "searchLabel": "Rechercher des autorités de certification",
+      "empty": "Aucune autorité de certification ne correspond à la recherche.",
+      "loadFailed": "Impossible de charger les autorités de certification"
+    },
+    "details": {
+      "preTitle": "Autorité de certification :",
+      "tabsLabel": "Détails de l'autorité de certification",
+      "tabSettings": "Paramètres",
+      "tabCertificate": "Certificat",
+      "loadFailed": "Impossible de charger l'autorité de certification",
+      "mainCa": "Il s'agit de la CA IPA. Elle ne peut être ni renommée, ni désactivée, ni supprimée.",
+      "back": "Retour aux autorités de certification"
+    },
+    "settings": {
+      "saved": "Autorité de certification « {{name}} » enregistrée",
+      "saveFailed": "Impossible d'enregistrer l'autorité de certification"
+    },
+    "certificate": {
+      "title": "Certificat de la CA",
+      "subject": "Sujet",
+      "issuer": "Émetteur",
+      "validity": "Validité",
+      "validityRange": "du {{from}} au {{to}}",
+      "serialNumber": "Numéro de série",
+      "fingerprint": "Empreinte SHA-256",
+      "pem": "Certificat de la CA au format PEM",
+      "showPem": "Afficher le certificat au format PEM",
+      "copied": "Copié",
+      "notAvailable": "Le certificat de cette CA n'est pas encore disponible. Réessayez plus tard.",
+      "chainTitle": "Chaîne de certificats",
+      "chainCount_one": "{{count}} certificat",
+      "chainCount_other": "{{count}} certificats",
+      "chainItem": "Certificat {{index}}",
+      "chainNotAvailable": "La chaîne de certificats n'est pas disponible.",
+      "downloadCertificate": "Télécharger le certificat",
+      "downloadChain": "Télécharger la chaîne"
+    },
+    "add": {
+      "title": "Ajouter une autorité de certification",
+      "success": "Autorité de certification « {{name}} » ajoutée",
+      "failed": "Impossible d'ajouter l'autorité de certification"
+    },
+    "delete": {
+      "title": "Supprimer des autorités de certification",
+      "question_one": "Supprimer cette autorité de certification ?",
+      "question_other": "Supprimer ces {{count}} autorités de certification ?",
+      "disableFirst": "Désactiver avant de supprimer",
+      "disableFirstHelp": "Le serveur ne supprime que les autorités de certification désactivées.",
+      "success_one": "Autorité de certification supprimée",
+      "success_other": "{{count}} autorités de certification supprimées",
+      "failed": "Certaines autorités de certification n'ont pas pu être supprimées"
+    },
+    "enable": {
+      "title": "Activer des autorités de certification",
+      "question_one": "Activer cette autorité de certification ?",
+      "question_other": "Activer ces {{count}} autorités de certification ?",
+      "success_one": "Autorité de certification activée",
+      "success_other": "{{count}} autorités de certification activées",
+      "failed": "Certaines autorités de certification n'ont pas pu être activées"
+    },
+    "disable": {
+      "title": "Désactiver des autorités de certification",
+      "question_one": "Désactiver cette autorité de certification ? Elle n'émettra plus de certificats tant qu'elle ne sera pas réactivée.",
+      "question_other": "Désactiver ces {{count}} autorités de certification ? Elles n'émettront plus de certificats tant qu'elles ne seront pas réactivées.",
+      "success_one": "Autorité de certification désactivée",
+      "success_other": "{{count}} autorités de certification désactivées",
+      "failed": "Certaines autorités de certification n'ont pas pu être désactivées"
+    },
+    "rename": {
+      "title": "Renommer l'autorité de certification « {{name}} »",
+      "newName": "Nouveau nom",
+      "success": "Autorité de certification « {{name}} » renommée en « {{newName}} »",
+      "failed": "Impossible de renommer l'autorité de certification"
+    }
+  },
+  "profile": {
+    "fields": {
+      "cn": "ID du profil",
+      "description": "Description",
+      "ipacertprofilestoreissued": "Conserver les certificats émis",
+      "config": "Configuration du profil"
+    },
+    "help": {
+      "id": "Lettres, chiffres et traits de soulignement, en commençant par une lettre.",
+      "idInvalid": "Utilisez uniquement des lettres, des chiffres et des traits de soulignement, en commençant par une lettre.",
+      "storeIssued": "Conserver dans la base de données de la CA les certificats émis avec ce profil."
+    },
+    "list": {
+      "title": "Profils de certificat",
+      "searchLabel": "Rechercher des profils de certificat",
+      "empty": "Aucun profil de certificat ne correspond à la recherche.",
+      "loadFailed": "Impossible de charger les profils de certificat"
+    },
+    "details": {
+      "preTitle": "Profil de certificat :",
+      "tabsLabel": "Détails du profil de certificat",
+      "tabSettings": "Paramètres",
+      "tabConfiguration": "Configuration",
+      "loadFailed": "Impossible de charger le profil de certificat",
+      "back": "Retour aux profils de certificat"
+    },
+    "settings": {
+      "saved": "Profil de certificat « {{name}} » enregistré",
+      "saveFailed": "Impossible d'enregistrer le profil de certificat",
+      "editConfiguration": "Modifier la configuration"
+    },
+    "config": {
+      "intro": "Voici la configuration brute telle que l'autorité de certification la stocke. Le serveur la vérifie à l'enregistrement.",
+      "saved": "Configuration du profil de certificat « {{name}} » enregistrée",
+      "rejected": "Le serveur a refusé la configuration",
+      "loadFailed": "Impossible de charger la configuration du profil",
+      "unsaved": "La configuration contient des modifications non enregistrées."
+    },
+    "editor": {
+      "help": "Collez la configuration, ou déposez un fichier ici ou parcourez pour en choisir un.",
+      "filenamePlaceholder": "Déposez un fichier ici ou parcourez pour le téléverser",
+      "filenameAria": "Nom du fichier téléversé",
+      "browse": "Parcourir…",
+      "clear": "Effacer",
+      "readFailed": "Impossible de lire le fichier."
+    },
+    "import": {
+      "title": "Importer un profil de certificat",
+      "description": "Ajoute un profil à l'autorité de certification à partir de sa configuration brute.",
+      "success": "Profil de certificat « {{name}} » importé",
+      "failed": "Impossible d'importer le profil de certificat"
+    },
+    "delete": {
+      "title": "Supprimer des profils de certificat",
+      "question_one": "Supprimer ce profil de certificat ?",
+      "question_other": "Supprimer ces {{count}} profils de certificat ?",
+      "success_one": "Profil de certificat supprimé",
+      "success_other": "{{count}} profils de certificat supprimés",
+      "failed": "Certains profils de certificat n'ont pas pu être supprimés"
+    }
+  }
+}

@@ -1,1 +1,175 @@
-{}
+{
+  "actions": {
+    "addAndAddAnother": "Add and add another",
+    "addAndEdit": "Add and edit",
+    "adding": "Adding",
+    "deleting": "Deleting",
+    "disabling": "Disabling",
+    "enabling": "Enabling",
+    "import": "Import",
+    "importAndEdit": "Import and edit",
+    "importing": "Importing",
+    "rename": "Rename",
+    "renaming": "Renaming",
+    "saving": "Saving"
+  },
+  "table": {
+    "selectAll": "Select all rows on this page",
+    "selectRow": "Select {{name}}"
+  },
+  "states": {
+    "notFound": "\"{{name}}\" does not exist or was deleted.",
+    "reverted": "Changes reverted"
+  },
+  "ca": {
+    "fields": {
+      "cn": "Name",
+      "description": "Description",
+      "ipacaid": "Authority ID",
+      "ipacaissuerdn": "Issuer DN",
+      "ipacasubjectdn": "Subject DN",
+      "ipacarandomserialnumberversion": "Random serial number version"
+    },
+    "help": {
+      "cn": "Name used to refer to the CA, for example in CA ACLs and certificate requests.",
+      "subjectDn": "Subject of the new CA certificate, for example CN=Sub CA,O=EXAMPLE.TEST. It cannot be changed later."
+    },
+    "list": {
+      "title": "Certificate authorities",
+      "searchLabel": "Search certificate authorities",
+      "empty": "No certificate authority matches the search.",
+      "loadFailed": "Cannot load the certificate authorities"
+    },
+    "details": {
+      "preTitle": "Certificate authority:",
+      "tabsLabel": "Certificate authority details",
+      "tabSettings": "Settings",
+      "tabCertificate": "Certificate",
+      "loadFailed": "Cannot load the certificate authority",
+      "mainCa": "This is the IPA CA. It cannot be renamed, disabled or deleted.",
+      "back": "Back to certificate authorities"
+    },
+    "settings": {
+      "saved": "Certificate authority \"{{name}}\" saved",
+      "saveFailed": "Cannot save the certificate authority"
+    },
+    "certificate": {
+      "title": "CA certificate",
+      "subject": "Subject",
+      "issuer": "Issuer",
+      "validity": "Validity",
+      "validityRange": "{{from}} to {{to}}",
+      "serialNumber": "Serial number",
+      "fingerprint": "SHA-256 fingerprint",
+      "pem": "CA certificate in PEM format",
+      "showPem": "Show the certificate in PEM format",
+      "copied": "Copied",
+      "notAvailable": "The certificate of this CA is not available yet. Try again later.",
+      "chainTitle": "Certificate chain",
+      "chainCount_one": "{{count}} certificate",
+      "chainCount_other": "{{count}} certificates",
+      "chainItem": "Certificate {{index}}",
+      "chainNotAvailable": "The certificate chain is not available.",
+      "downloadCertificate": "Download certificate",
+      "downloadChain": "Download chain"
+    },
+    "add": {
+      "title": "Add certificate authority",
+      "success": "Certificate authority \"{{name}}\" added",
+      "failed": "Cannot add the certificate authority"
+    },
+    "delete": {
+      "title": "Delete certificate authorities",
+      "question_one": "Delete this certificate authority?",
+      "question_other": "Delete these {{count}} certificate authorities?",
+      "disableFirst": "Disable before deleting",
+      "disableFirstHelp": "The server deletes only disabled certificate authorities.",
+      "success_one": "Certificate authority deleted",
+      "success_other": "{{count}} certificate authorities deleted",
+      "failed": "Some certificate authorities could not be deleted"
+    },
+    "enable": {
+      "title": "Enable certificate authorities",
+      "question_one": "Enable this certificate authority?",
+      "question_other": "Enable these {{count}} certificate authorities?",
+      "success_one": "Certificate authority enabled",
+      "success_other": "{{count}} certificate authorities enabled",
+      "failed": "Some certificate authorities could not be enabled"
+    },
+    "disable": {
+      "title": "Disable certificate authorities",
+      "question_one": "Disable this certificate authority? It will not issue certificates until it is enabled again.",
+      "question_other": "Disable these {{count}} certificate authorities? They will not issue certificates until they are enabled again.",
+      "success_one": "Certificate authority disabled",
+      "success_other": "{{count}} certificate authorities disabled",
+      "failed": "Some certificate authorities could not be disabled"
+    },
+    "rename": {
+      "title": "Rename certificate authority \"{{name}}\"",
+      "newName": "New name",
+      "success": "Certificate authority \"{{name}}\" renamed to \"{{newName}}\"",
+      "failed": "Cannot rename the certificate authority"
+    }
+  },
+  "profile": {
+    "fields": {
+      "cn": "Profile ID",
+      "description": "Description",
+      "ipacertprofilestoreissued": "Store issued certificates",
+      "config": "Profile configuration"
+    },
+    "help": {
+      "id": "Letters, digits and underscores, starting with a letter.",
+      "idInvalid": "Use only letters, digits and underscores, and start with a letter.",
+      "storeIssued": "Keep the certificates issued with this profile in the CA's database."
+    },
+    "list": {
+      "title": "Certificate profiles",
+      "searchLabel": "Search certificate profiles",
+      "empty": "No certificate profile matches the search.",
+      "loadFailed": "Cannot load the certificate profiles"
+    },
+    "details": {
+      "preTitle": "Certificate profile:",
+      "tabsLabel": "Certificate profile details",
+      "tabSettings": "Settings",
+      "tabConfiguration": "Configuration",
+      "loadFailed": "Cannot load the certificate profile",
+      "back": "Back to certificate profiles"
+    },
+    "settings": {
+      "saved": "Certificate profile \"{{name}}\" saved",
+      "saveFailed": "Cannot save the certificate profile",
+      "editConfiguration": "Edit configuration"
+    },
+    "config": {
+      "intro": "This is the raw configuration as stored by the certificate authority. The server checks it when you save it.",
+      "saved": "Configuration of certificate profile \"{{name}}\" saved",
+      "rejected": "The server rejected the configuration",
+      "loadFailed": "Cannot load the profile configuration",
+      "unsaved": "The configuration has unsaved changes."
+    },
+    "editor": {
+      "help": "Paste the configuration, or drop a file here or browse for one.",
+      "filenamePlaceholder": "Drag a file here or browse to upload",
+      "filenameAria": "Name of the uploaded file",
+      "browse": "Browse…",
+      "clear": "Clear",
+      "readFailed": "Cannot read the file."
+    },
+    "import": {
+      "title": "Import certificate profile",
+      "description": "Adds a profile to the certificate authority from its raw configuration.",
+      "success": "Certificate profile \"{{name}}\" imported",
+      "failed": "Cannot import the certificate profile"
+    },
+    "delete": {
+      "title": "Delete certificate profiles",
+      "question_one": "Delete this certificate profile?",
+      "question_other": "Delete these {{count}} certificate profiles?",
+      "success_one": "Certificate profile deleted",
+      "success_other": "{{count}} certificate profiles deleted",
+      "failed": "Some certificate profiles could not be deleted"
+    }
+  }
+}

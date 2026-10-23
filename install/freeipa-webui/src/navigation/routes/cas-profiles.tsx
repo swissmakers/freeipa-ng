@@ -1,24 +1,68 @@
 /**
  * Certificate profiles and certificate authorities (legacy plugins/certprofile.js, plugins/ca.js).
  *
- * Owned by the "cas-profiles" area. Replace the placeholder routes by the real
- * pages (lazyPage + nested routes) as they are implemented; see
- * doc/designs/ng/02-registries.md.
+ * Owned by the "cas-profiles" area; see doc/designs/ng/02-registries.md.
  */
+import React from "react";
 import type { AreaRouteModule } from "../types";
-import { placeholderRoute } from "./routeUtils";
+import { lazyPage } from "./routeUtils";
+
+const CertificateProfiles = lazyPage(
+  () => import("src/pages/CertificateProfiles/CertificateProfiles")
+);
+const CertificateProfileTabs = lazyPage(
+  () => import("src/pages/CertificateProfiles/CertificateProfileTabs")
+);
+const CertificateAuthorities = lazyPage(
+  () => import("src/pages/CertificateAuthorities/CertificateAuthorities")
+);
+const CertificateAuthorityTabs = lazyPage(
+  () => import("src/pages/CertificateAuthorities/CertificateAuthorityTabs")
+);
 
 const routes: AreaRouteModule = {
   area: "cas-profiles",
   routes: [
-    placeholderRoute("certificate-profiles", "cas-profiles", {
+    {
+      path: "certificate-profiles",
       feature: "ca",
-      legacyHash: "#/e/certprofile/search",
-    }),
-    placeholderRoute("certificate-authorities", "cas-profiles", {
+      children: [
+        { path: "", element: <CertificateProfiles /> },
+        {
+          path: ":cn",
+          children: [
+            {
+              path: "",
+              element: <CertificateProfileTabs section="settings" />,
+            },
+            {
+              path: "configuration",
+              element: <CertificateProfileTabs section="configuration" />,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      path: "certificate-authorities",
       feature: "ca",
-      legacyHash: "#/e/ca/search",
-    }),
+      children: [
+        { path: "", element: <CertificateAuthorities /> },
+        {
+          path: ":cn",
+          children: [
+            {
+              path: "",
+              element: <CertificateAuthorityTabs section="settings" />,
+            },
+            {
+              path: "certificate",
+              element: <CertificateAuthorityTabs section="certificate" />,
+            },
+          ],
+        },
+      ],
+    },
   ],
 };
 

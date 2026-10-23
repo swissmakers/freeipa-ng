@@ -1,1 +1,175 @@
-{}
+{
+  "actions": {
+    "addAndAddAnother": "Hinzufügen und weitere hinzufügen",
+    "addAndEdit": "Hinzufügen und bearbeiten",
+    "adding": "Wird hinzugefügt",
+    "deleting": "Wird gelöscht",
+    "disabling": "Wird deaktiviert",
+    "enabling": "Wird aktiviert",
+    "import": "Importieren",
+    "importAndEdit": "Importieren und bearbeiten",
+    "importing": "Wird importiert",
+    "rename": "Umbenennen",
+    "renaming": "Wird umbenannt",
+    "saving": "Wird gespeichert"
+  },
+  "table": {
+    "selectAll": "Alle Zeilen dieser Seite auswählen",
+    "selectRow": "{{name}} auswählen"
+  },
+  "states": {
+    "notFound": "«{{name}}» existiert nicht oder wurde gelöscht.",
+    "reverted": "Änderungen rückgängig gemacht"
+  },
+  "ca": {
+    "fields": {
+      "cn": "Name",
+      "description": "Beschreibung",
+      "ipacaid": "Authority-ID",
+      "ipacaissuerdn": "Aussteller-DN",
+      "ipacasubjectdn": "Subjekt-DN",
+      "ipacarandomserialnumberversion": "Version der zufälligen Seriennummern"
+    },
+    "help": {
+      "cn": "Name, unter dem die Zertifizierungsstelle angesprochen wird, z. B. in CA-ACLs und Zertifikatsanforderungen.",
+      "subjectDn": "Subjekt des neuen CA-Zertifikats, z. B. CN=Sub CA,O=EXAMPLE.TEST. Es kann später nicht geändert werden."
+    },
+    "list": {
+      "title": "Zertifizierungsstellen",
+      "searchLabel": "Zertifizierungsstellen durchsuchen",
+      "empty": "Keine Zertifizierungsstelle entspricht der Suche.",
+      "loadFailed": "Die Zertifizierungsstellen können nicht geladen werden"
+    },
+    "details": {
+      "preTitle": "Zertifizierungsstelle:",
+      "tabsLabel": "Details der Zertifizierungsstelle",
+      "tabSettings": "Einstellungen",
+      "tabCertificate": "Zertifikat",
+      "loadFailed": "Die Zertifizierungsstelle kann nicht geladen werden",
+      "mainCa": "Dies ist die IPA-CA. Sie kann nicht umbenannt, deaktiviert oder gelöscht werden.",
+      "back": "Zurück zu den Zertifizierungsstellen"
+    },
+    "settings": {
+      "saved": "Zertifizierungsstelle «{{name}}» gespeichert",
+      "saveFailed": "Die Zertifizierungsstelle kann nicht gespeichert werden"
+    },
+    "certificate": {
+      "title": "CA-Zertifikat",
+      "subject": "Subjekt",
+      "issuer": "Aussteller",
+      "validity": "Gültigkeit",
+      "validityRange": "{{from}} bis {{to}}",
+      "serialNumber": "Seriennummer",
+      "fingerprint": "SHA-256-Fingerabdruck",
+      "pem": "CA-Zertifikat im PEM-Format",
+      "showPem": "Zertifikat im PEM-Format anzeigen",
+      "copied": "Kopiert",
+      "notAvailable": "Das Zertifikat dieser Zertifizierungsstelle ist noch nicht verfügbar. Versuchen Sie es später erneut.",
+      "chainTitle": "Zertifikatskette",
+      "chainCount_one": "{{count}} Zertifikat",
+      "chainCount_other": "{{count}} Zertifikate",
+      "chainItem": "Zertifikat {{index}}",
+      "chainNotAvailable": "Die Zertifikatskette ist nicht verfügbar.",
+      "downloadCertificate": "Zertifikat herunterladen",
+      "downloadChain": "Kette herunterladen"
+    },
+    "add": {
+      "title": "Zertifizierungsstelle hinzufügen",
+      "success": "Zertifizierungsstelle «{{name}}» hinzugefügt",
+      "failed": "Die Zertifizierungsstelle kann nicht hinzugefügt werden"
+    },
+    "delete": {
+      "title": "Zertifizierungsstellen löschen",
+      "question_one": "Diese Zertifizierungsstelle löschen?",
+      "question_other": "Diese {{count}} Zertifizierungsstellen löschen?",
+      "disableFirst": "Vor dem Löschen deaktivieren",
+      "disableFirstHelp": "Der Server löscht nur deaktivierte Zertifizierungsstellen.",
+      "success_one": "Zertifizierungsstelle gelöscht",
+      "success_other": "{{count}} Zertifizierungsstellen gelöscht",
+      "failed": "Einige Zertifizierungsstellen konnten nicht gelöscht werden"
+    },
+    "enable": {
+      "title": "Zertifizierungsstellen aktivieren",
+      "question_one": "Diese Zertifizierungsstelle aktivieren?",
+      "question_other": "Diese {{count}} Zertifizierungsstellen aktivieren?",
+      "success_one": "Zertifizierungsstelle aktiviert",
+      "success_other": "{{count}} Zertifizierungsstellen aktiviert",
+      "failed": "Einige Zertifizierungsstellen konnten nicht aktiviert werden"
+    },
+    "disable": {
+      "title": "Zertifizierungsstellen deaktivieren",
+      "question_one": "Diese Zertifizierungsstelle deaktivieren? Sie stellt keine Zertifikate mehr aus, bis sie wieder aktiviert wird.",
+      "question_other": "Diese {{count}} Zertifizierungsstellen deaktivieren? Sie stellen keine Zertifikate mehr aus, bis sie wieder aktiviert werden.",
+      "success_one": "Zertifizierungsstelle deaktiviert",
+      "success_other": "{{count}} Zertifizierungsstellen deaktiviert",
+      "failed": "Einige Zertifizierungsstellen konnten nicht deaktiviert werden"
+    },
+    "rename": {
+      "title": "Zertifizierungsstelle «{{name}}» umbenennen",
+      "newName": "Neuer Name",
+      "success": "Zertifizierungsstelle «{{name}}» in «{{newName}}» umbenannt",
+      "failed": "Die Zertifizierungsstelle kann nicht umbenannt werden"
+    }
+  },
+  "profile": {
+    "fields": {
+      "cn": "Profil-ID",
+      "description": "Beschreibung",
+      "ipacertprofilestoreissued": "Ausgestellte Zertifikate speichern",
+      "config": "Profilkonfiguration"
+    },
+    "help": {
+      "id": "Buchstaben, Ziffern und Unterstriche, beginnend mit einem Buchstaben.",
+      "idInvalid": "Nur Buchstaben, Ziffern und Unterstriche verwenden und mit einem Buchstaben beginnen.",
+      "storeIssued": "Die mit diesem Profil ausgestellten Zertifikate in der Datenbank der Zertifizierungsstelle aufbewahren."
+    },
+    "list": {
+      "title": "Zertifikatsprofile",
+      "searchLabel": "Zertifikatsprofile durchsuchen",
+      "empty": "Kein Zertifikatsprofil entspricht der Suche.",
+      "loadFailed": "Die Zertifikatsprofile können nicht geladen werden"
+    },
+    "details": {
+      "preTitle": "Zertifikatsprofil:",
+      "tabsLabel": "Details des Zertifikatsprofils",
+      "tabSettings": "Einstellungen",
+      "tabConfiguration": "Konfiguration",
+      "loadFailed": "Das Zertifikatsprofil kann nicht geladen werden",
+      "back": "Zurück zu den Zertifikatsprofilen"
+    },
+    "settings": {
+      "saved": "Zertifikatsprofil «{{name}}» gespeichert",
+      "saveFailed": "Das Zertifikatsprofil kann nicht gespeichert werden",
+      "editConfiguration": "Konfiguration bearbeiten"
+    },
+    "config": {
+      "intro": "Dies ist die Rohkonfiguration, wie sie die Zertifizierungsstelle speichert. Der Server prüft sie beim Speichern.",
+      "saved": "Konfiguration des Zertifikatsprofils «{{name}}» gespeichert",
+      "rejected": "Der Server hat die Konfiguration abgelehnt",
+      "loadFailed": "Die Profilkonfiguration kann nicht geladen werden",
+      "unsaved": "Die Konfiguration enthält ungespeicherte Änderungen."
+    },
+    "editor": {
+      "help": "Konfiguration einfügen oder eine Datei hierher ziehen bzw. auswählen.",
+      "filenamePlaceholder": "Datei hierher ziehen oder zum Hochladen auswählen",
+      "filenameAria": "Name der hochgeladenen Datei",
+      "browse": "Durchsuchen…",
+      "clear": "Leeren",
+      "readFailed": "Die Datei kann nicht gelesen werden."
+    },
+    "import": {
+      "title": "Zertifikatsprofil importieren",
+      "description": "Fügt der Zertifizierungsstelle ein Profil aus seiner Rohkonfiguration hinzu.",
+      "success": "Zertifikatsprofil «{{name}}» importiert",
+      "failed": "Das Zertifikatsprofil kann nicht importiert werden"
+    },
+    "delete": {
+      "title": "Zertifikatsprofile löschen",
+      "question_one": "Dieses Zertifikatsprofil löschen?",
+      "question_other": "Diese {{count}} Zertifikatsprofile löschen?",
+      "success_one": "Zertifikatsprofil gelöscht",
+      "success_other": "{{count}} Zertifikatsprofile gelöscht",
+      "failed": "Einige Zertifikatsprofile konnten nicht gelöscht werden"
+    }
+  }
+}
