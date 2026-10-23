@@ -12,6 +12,10 @@
  *     otherwise asks for credentials in the re-authentication modal while
  *     the request waits, then repeats the request (all concurrent requests
  *     share one attempt),
+ *     When the server still refuses the session after a successful
+ *     re-authentication (account disabled meanwhile), the initial data is
+ *     reloaded (notifySessionRefused): that logs out and the login page
+ *     shows why,
  *  3. reloads the application when the server version or the principal of
  *     the session changes (legacy rpc.js behaviour),
  *  4. shows a warning when a search result was truncated by the size limit
@@ -35,6 +39,7 @@ import { toIpaRpcQueryError, isIpaRpcErrorObject } from "./rpcErrors";
 import {
   getDetectedApiVersion,
   isLoggingOut,
+  notifySessionRefused,
   parseApiVersionFromMessages,
   setDetectedApiVersion,
   trackServerIdentity,
@@ -124,6 +129,16 @@ const isUnauthorized = (result: {
     | { status?: unknown; originalStatus?: unknown }
     | undefined;
   return error?.status === 401 || error?.originalStatus === 401;
+};
+
+/**
+ * HTTP 401 with the error page of rpcserver.py (the server refused the
+ * session of an authenticated principal), not Apache's "please authenticate".
+ */
+const isRefusedSession = (result: { error?: unknown }) => {
+  if (!isUnauthorized(result)) return false;
+  const data = (result.error as { data?: unknown } | undefined)?.data;
+  return typeof data === "string" && data.includes("Invalid Authentication");
 };
 
 /** `{count}` of the first truncated result, or undefined. */
@@ -243,6 +258,9 @@ const createIpaBaseQuery = (
           api,
           {}
         );
+        if (isRefusedSession(result) && isLoggedIn(api) && !isLoggingOut()) {
+          notifySessionRefused(api.dispatch);
+        }
       }
     }
 

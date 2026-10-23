@@ -6,10 +6,7 @@ import {
   getBatchCommand,
   getCommand,
 } from "./rpc";
-import {
-  FetchBaseQueryError,
-  FetchBaseQueryMeta,
-} from "@reduxjs/toolkit/query";
+import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import {
   buildIdentity,
   LoggedInIdentity,
@@ -19,9 +16,12 @@ import {
   WhoamiInfo,
   whoamiShowMethod,
 } from "src/utils/identityUtils";
+import { setSessionRefusedHandler } from "./session/sessionState";
 
 /**
- * Endpoints: userPasswordLogin, logout
+ * Endpoints: logout, userMetadata (initial data). The session login
+ * endpoints are plain form posts: src/services/session/login.ts and
+ * src/services/rpcLoginPages.ts.
  *
  * API commands:
  * - session_logout: https://freeipa.readthedocs.io/en/latest/api/session_logout.html
@@ -83,83 +83,9 @@ type BatchItem = Record<string, unknown> & {
 const succeeded = (item: BatchItem | undefined) =>
   item !== undefined && (item.error === null || item.error === undefined);
 
-interface UserPasswordPayload {
-  username: string;
-  password: string;
-}
-
-export interface ResetPasswordPayload {
-  username: string;
-  oldPassword: string;
-  newPassword: string;
-  otp?: string;
-}
-
-export interface MetaResponse {
-  request: Request;
-  response: Response;
-}
-
-export interface ResponseOnPwdReset {
-  response: FetchBaseQueryError;
-  metaResponse: MetaResponse;
-}
-
-export interface SyncOtpPayload {
-  user: string;
-  password: string;
-  first_code: string;
-  second_code: string;
-  token?: string;
-}
-
-// List of URLs
-const LOGIN_URL = "/ipa/session/login_password";
-const KERBEROS_URL = "/ipa/session/login_kerberos";
-const X509_URL = "/ipa/session/login_x509";
-const RESET_PASSWORD_URL = "/ipa/session/change_password";
-const SYNC_OTP_URL = "/ipa/session/sync_token";
-
-// Utils
-const encodeURIObject = (obj: Record<string, string>) => {
-  return Object.keys(obj)
-    .map((key) => {
-      return encodeURIComponent(key) + "=" + encodeURIComponent(obj[key]);
-    })
-    .join("&");
-};
-
 // API
 const extendedApi = api.injectEndpoints({
   endpoints: (build) => ({
-    userPasswordLogin: build.mutation<
-      FindRPCResponse | MetaResponse,
-      UserPasswordPayload
-    >({
-      query: (payload) => {
-        const encodedCredentials = encodeURIObject({
-          user: payload.username,
-          password: payload.password,
-        });
-
-        const loginRequest = {
-          url: LOGIN_URL,
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-          },
-          body: encodedCredentials,
-        };
-
-        return loginRequest;
-      },
-      transformErrorResponse: (
-        response: FetchBaseQueryError,
-        meta: FetchBaseQueryMeta
-      ) => {
-        return meta as unknown as MetaResponse;
-      },
-    }),
     logout: build.mutation<FindRPCResponse, void>({
       query: () =>
         getCommand({
@@ -167,108 +93,6 @@ const extendedApi = api.injectEndpoints({
           params: [[], {}],
         }),
       extraOptions: { noReauth: true },
-    }),
-    krbLogin: build.mutation<FindRPCResponse | MetaResponse, void>({
-      query: () => {
-        const loginRequest = {
-          url: KERBEROS_URL,
-          method: "GET",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-          },
-          responseHandler: (response) => response.json(),
-        };
-        return loginRequest;
-      },
-      transformErrorResponse: (
-        response: FetchBaseQueryError,
-        meta: FetchBaseQueryMeta
-      ) => {
-        return meta as unknown as MetaResponse;
-      },
-    }),
-    x509Login: build.mutation<FindRPCResponse | MetaResponse, string>({
-      query: (username) => {
-        const encodedCredentials = encodeURIObject({
-          username: username,
-        });
-        const loginRequest = {
-          url: X509_URL + "?" + encodedCredentials,
-          method: "GET",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-          },
-          responseHandler: (response) => response.json(),
-        };
-        return loginRequest;
-      },
-      transformErrorResponse: (
-        response: FetchBaseQueryError,
-        meta: FetchBaseQueryMeta
-      ) => {
-        return meta as unknown as MetaResponse;
-      },
-    }),
-    resetPassword: build.mutation<ResponseOnPwdReset, ResetPasswordPayload>({
-      query: (payload) => {
-        const encodedCredentials = encodeURIObject({
-          user: payload.username,
-          old_password: payload.oldPassword,
-          new_password: payload.newPassword,
-          ...(payload.otp && { otp: payload.otp }),
-        });
-
-        const resetPasswordRequest = {
-          url: RESET_PASSWORD_URL,
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-          },
-          body: encodedCredentials,
-        };
-
-        return resetPasswordRequest;
-      },
-      transformErrorResponse: (
-        response: FetchBaseQueryError,
-        meta: FetchBaseQueryMeta
-      ) => {
-        const responseData: ResponseOnPwdReset = {
-          response: response as FetchBaseQueryError,
-          metaResponse: meta as unknown as MetaResponse,
-        };
-        return responseData;
-      },
-    }),
-    syncOtp: build.mutation<FindRPCResponse | MetaResponse, SyncOtpPayload>({
-      query: (payload) => {
-        const encodedCredentials = encodeURIObject({
-          user: payload.user,
-          password: payload.password,
-          first_code: payload.first_code,
-          second_code: payload.second_code,
-          // The token ID is optional: without it the server tries all
-          // tokens of the user.
-          ...(payload.token ? { token: payload.token } : {}),
-        });
-
-        const syncOtpRequest = {
-          url: SYNC_OTP_URL,
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-          },
-          body: encodedCredentials,
-        };
-
-        return syncOtpRequest;
-      },
-      transformErrorResponse: (
-        response: FetchBaseQueryError,
-        meta: FetchBaseQueryMeta
-      ) => {
-        return meta as unknown as MetaResponse;
-      },
     }),
     /**
      * Initial data: server configuration, environment, feature flags and the
@@ -342,12 +166,17 @@ const extendedApi = api.injectEndpoints({
 
 export const authApi = extendedApi;
 
-export const {
-  useUserPasswordLoginMutation,
-  useLogoutMutation,
-  useKrbLoginMutation,
-  useX509LoginMutation,
-  useResetPasswordMutation,
-  useSyncOtpMutation,
-  useUserMetadataQuery,
-} = authApi;
+// The server refuses the session although the re-authentication succeeded
+// (e.g. the account was disabled meanwhile): reload the initial data. It
+// fails with the refusal, which logs out (global-slice), and the login page
+// shows the reason.
+setSessionRefusedHandler((dispatch) => {
+  dispatch(
+    authApi.endpoints.userMetadata.initiate(undefined, {
+      forceRefetch: true,
+      subscribe: false,
+    })
+  );
+});
+
+export const { useLogoutMutation, useUserMetadataQuery } = authApi;

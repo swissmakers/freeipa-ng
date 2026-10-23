@@ -29,6 +29,7 @@
     "userMenu": "Menu utente"
   },
   "password": {
+    "expiryAction": "Cambia la password",
     "notAvailable": "La password di questa identità non può essere modificata nell'interfaccia web."
   },
   "placeholder": {
@@ -48,8 +49,9 @@
     "kerberosFailed": "Autenticazione Kerberos non riuscita.",
     "login": "Accedi",
     "loginWithKerberos": "Accedi con Kerberos",
-    "passwordExpired": "La password è scaduta. Esci e imposta una nuova password nella pagina di accesso.",
+    "passwordExpired": "La password è scaduta. Imposta una nuova password per continuare; le modifiche non salvate in questa pagina andranno perse.",
     "principalExpired": "Il principal Kerberos è scaduto.",
+    "resetPassword": "Imposta una nuova password",
     "userLocked": "L'account utente è bloccato."
   },
   "theme": {

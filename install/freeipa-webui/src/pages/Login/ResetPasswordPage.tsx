@@ -1,280 +1,355 @@
 import React from "react";
 // PatternFly
 import {
+  ActionGroup,
+  Alert,
+  Button,
   Form,
   FormGroup,
+  FormHelperText,
+  HelperText,
+  HelperTextItem,
   TextInput,
-  ActionGroup,
-  Button,
-  LoginPage,
-  ListVariant,
 } from "@patternfly/react-core";
-// Images
-import { BRANDING } from "src/branding/branding";
-// RPC
-import {
-  ResponseOnPwdReset,
-  ResetPasswordPayload,
-  useResetPasswordMutation,
-} from "src/services/rpcAuth";
-// Redux
-import { useAppDispatch } from "src/store/hooks";
-// Hooks
-import { addAlert } from "src/store/Global/alerts-slice";
-// Components
-import PasswordInput from "src/components/layouts/PasswordInput";
+// Navigation
 import { useLocation, useNavigate, useParams } from "react-router";
+// Endpoints
+import { changePassword } from "src/services/rpcLoginPages";
+import { passwordLogin } from "src/services/session/login";
+// Components
+import LoginPagesLayout from "src/components/LoginPages/LoginPagesLayout";
+import PasswordField from "src/components/LoginPages/PasswordField";
+import RichText from "src/components/LoginPages/RichText";
+import {
+  CapsLockWarning,
+  useCapsLock,
+} from "src/components/LoginPages/CapsLock";
+import {
+  LoginPagesState,
+  readResetPasswordState,
+  useCompleteLogin,
+} from "src/components/LoginPages/loginFlow";
+// i18n
+import { KeyOf, useTranslation } from "src/i18n";
 
-interface ResetPasswordLocationState {
-  username?: string;
-  msg?: string;
+interface ResultMessage {
+  key: KeyOf<"login-pages">;
+  /** Server text (password policy violation). */
+  detail?: string;
 }
 
+/**
+ * Password change of a logged-out user (legacy LoginScreen.js "reset" and
+ * "reset_and_login" views, /ipa/ui/reset_password.html):
+ *
+ * - opened by the login page after "password expired" (router state
+ *   `expired`): the user name is fixed and "Reset password and log in"
+ *   changes the password and logs in with the new one. With a one-time
+ *   password only the reset is offered: the code cannot be used twice.
+ * - opened directly (/reset-password or /reset-password/:uid): change the
+ *   password, then log in on the login page.
+ *
+ * Password policy violations show the server's text from the
+ * X-IPA-Pwchange-Policy-Error header.
+ */
 const ResetPasswordPage = () => {
-  const dispatch = useAppDispatch();
-
-  // Get user Id: from the login page (navigation state), from the URL
-  // (/reset-password/:uid, e.g. a bookmark) or typed in by the user
+  const { t } = useTranslation("login-pages");
+  const navigate = useNavigate();
   const location = useLocation();
   const params = useParams();
-  const state = (location.state ?? {}) as ResetPasswordLocationState;
-  const initialUid = state.username ?? params.uid ?? "";
-  const [uid, setUid] = React.useState<string>(initialUid);
-  const uidIsEditable = initialUid === "";
-  const msg = state.msg;
+  const completeLogin = useCompleteLogin();
 
-  // Show error message from login page when the page is loaded the first time
+  const [initial] = React.useState(() =>
+    readResetPasswordState(location.state)
+  );
+  const expired = initial.expired === true;
+  const initialUid = initial.username ?? params.uid ?? "";
+  const uidReadOnly = expired && initialUid !== "";
+
+  const [uid, setUid] = React.useState(initialUid);
+  const [currentPassword, setCurrentPassword] = React.useState("");
+  const [newPassword, setNewPassword] = React.useState("");
+  const [verifyPassword, setVerifyPassword] = React.useState("");
+  const [otp, setOtp] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [result, setResult] = React.useState<ResultMessage | null>(null);
+  const [invalidCurrent, setInvalidCurrent] = React.useState(false);
+  const { capsLock, keyHandlers } = useCapsLock();
+
+  const uidRef = React.useRef<HTMLInputElement>(null);
+  const currentRef = React.useRef<HTMLInputElement>(null);
+  const newRef = React.useRef<HTMLInputElement>(null);
+
   React.useEffect(() => {
-    if (msg) {
-      dispatch(
-        addAlert({
-          name: "reset-password-error",
-          title: msg,
-          variant: "danger",
-        })
-      );
-    }
+    (uid === "" ? uidRef : currentRef).current?.focus();
   }, []);
 
-  // Navigate
-  const navigate = useNavigate();
+  const user = uid.trim();
+  const mismatch = verifyPassword !== "" && verifyPassword !== newPassword;
+  const complete =
+    user !== "" &&
+    currentPassword !== "" &&
+    newPassword !== "" &&
+    verifyPassword !== "" &&
+    !mismatch;
+  // A one-time password cannot be used twice: no automatic login with OTP
+  const offerLogin = expired && otp === "";
 
-  // API calls
-  const [resetPassword] = useResetPasswordMutation();
-
-  // Main states
-  const [currentPassword, setCurrentPassword] = React.useState<string>("");
-  const [newPassword, setNewPassword] = React.useState<string>("");
-  const [verifyPassword, setVerifyPassword] = React.useState<string>("");
-  const [otp, setOtp] = React.useState<string>("");
-  const [spinning, setBtnSpinning] = React.useState<boolean>(false);
-
-  // Password visibility
-  const [currentPasswordHidden, setCurrentPasswordHidden] =
-    React.useState(true);
-  const [newPasswordHidden, setNewPasswordHidden] = React.useState(true);
-  const [verifyPasswordHidden, setVerifyPasswordHidden] = React.useState(true);
-  const [otpHidden, setOtpHidden] = React.useState(true);
-
-  // Reset button should be disabled if some conditions are met
-  const evaluateResetButtonDisabled = () => {
-    if (
-      uid === "" ||
-      currentPassword === "" ||
-      newPassword === "" ||
-      verifyPassword === "" ||
-      newPassword !== verifyPassword
-    ) {
-      return true;
-    } else {
-      return false;
-    }
+  const toLoginPage = (notice: LoginPagesState["notice"]) => {
+    const state: LoginPagesState = { username: user, notice };
+    navigate("/login", { state });
   };
 
-  const isResetButtonDisabled = evaluateResetButtonDisabled();
-
-  // Clear fields when the reset password operation failed
-  const clearFields = () => {
-    setCurrentPassword("");
-    setNewPassword("");
-    setVerifyPassword("");
-    setOtp("");
-  };
-
-  // Reset password function
-  const onResetPwd = () => {
-    setBtnSpinning(true);
-
-    const resetPwdData: ResetPasswordPayload = {
-      username: uid,
+  const onReset = async (andLogin: boolean) => {
+    if (!complete || busy) return;
+    setBusy(true);
+    setResult(null);
+    setInvalidCurrent(false);
+    const outcome = await changePassword({
+      user,
       oldPassword: currentPassword,
-      newPassword: newPassword,
-    };
-    if (otp !== "") {
-      resetPwdData.otp = otp;
-    }
-
-    resetPassword(resetPwdData).then((response) => {
-      const { response: resp, metaResponse } =
-        response.error as ResponseOnPwdReset;
-
-      if (resp !== undefined && metaResponse !== undefined) {
-        const reason = metaResponse?.response?.headers.get(
-          "x-ipa-pwchange-result"
-        );
-        const htmlMessage = resp.data as string;
-
-        const match = htmlMessage.match(/<strong>(.*?)<\/strong>/);
-
-        if (match && match[1]) {
-          const errorMessage = match[1];
-          if (errorMessage.includes("Password is too short")) {
-            dispatch(
-              addAlert({
-                name: "reset-password-error",
-                title: errorMessage,
-                variant: "danger",
-              })
-            );
-            setBtnSpinning(false);
-          } else if (reason === "invalid-password") {
-            dispatch(
-              addAlert({
-                name: "reset-password-error",
-                title: "The password or username you entered is incorrect",
-                variant: "danger",
-              })
-            );
-            clearFields();
-            setBtnSpinning(false);
-          } else if (reason !== "ok" && reason !== "invalid-password") {
-            dispatch(
-              addAlert({
-                name: "reset-password-error",
-                title: reason,
-                variant: "danger",
-              })
-            );
-            setBtnSpinning(false);
-          } else {
-            // Redirect to login page to allow the user to login with new credentials
-            navigate("/login");
-          }
-        }
-      }
+      newPassword,
+      otp: otp || undefined,
     });
+
+    switch (outcome.result) {
+      case "ok": {
+        if (andLogin) {
+          const login = await passwordLogin(user, newPassword);
+          if (login.ok && (await completeLogin()).ok) {
+            // Logged in: /reset-password does not exist in the application,
+            // "/" leads to the landing page of the identity
+            navigate("/", { replace: true });
+            return;
+          }
+          // Not logged in (or the session was refused): the login page
+          // reports why
+        }
+        toLoginPage(otp ? "passwordChangedOtp" : "passwordChanged");
+        return;
+      }
+      case "invalid-password":
+        setResult({ key: "reset.errors.invalidPassword" });
+        setInvalidCurrent(true);
+        setCurrentPassword("");
+        setOtp("");
+        currentRef.current?.focus();
+        break;
+      case "policy-error":
+        setResult({
+          key: "reset.errors.policy",
+          detail: outcome.policyError,
+        });
+        setNewPassword("");
+        setVerifyPassword("");
+        setOtp("");
+        newRef.current?.focus();
+        break;
+      default:
+        setResult({
+          key:
+            outcome.status === 0
+              ? "reset.errors.network"
+              : "reset.errors.failed",
+        });
+    }
+    setBusy(false);
   };
 
-  // Form fields
-  const formFields = (
-    <Form isHorizontal>
-      <FormGroup label="username" fieldId="username">
-        <TextInput
-          data-cy="reset-password-textbox-username"
-          id="username"
-          name="username"
-          type="text"
-          value={uid}
-          onChange={(_event, value) => setUid(value)}
-          readOnlyVariant={uidIsEditable ? undefined : "plain"}
-          isRequired
-        />
-      </FormGroup>
-      <FormGroup label="Current password" fieldId="current-password">
-        <PasswordInput
-          dataCy="reset-password-textbox-current-password"
-          id="current-password"
-          name="current_password"
-          value={currentPassword}
-          onChange={setCurrentPassword}
-          onRevealHandler={setCurrentPasswordHidden}
-          passwordHidden={currentPasswordHidden}
-          isDisabled={!uid}
-        />
-      </FormGroup>
-      <FormGroup label="New password" fieldId="new-password">
-        <PasswordInput
-          dataCy="reset-password-textbox-new-password"
-          id="new-password"
-          name="new_password"
-          value={newPassword}
-          onChange={setNewPassword}
-          onRevealHandler={setNewPasswordHidden}
-          passwordHidden={newPasswordHidden}
-          isRequired={true}
-          isDisabled={!uid}
-        />
-      </FormGroup>
-      <FormGroup label="Verify password" fieldId="verify-password">
-        <PasswordInput
-          dataCy="reset-password-textbox-verify-password"
-          id="verify-password"
-          name="verify_password"
-          value={verifyPassword}
-          onChange={setVerifyPassword}
-          onRevealHandler={setVerifyPasswordHidden}
-          passwordHidden={verifyPasswordHidden}
-          isRequired={true}
-          isDisabled={!uid}
-          rules={[
-            {
-              id: "verify-match",
-              message: "Passwords must match",
-              validate: (v: string) => v === newPassword,
-            },
-          ]}
-        />
-      </FormGroup>
-      <FormGroup label="OTP" fieldId="otp">
-        <PasswordInput
-          dataCy="reset-password-textbox-otp"
-          id="otp"
-          name="otp"
-          value={otp}
-          onChange={setOtp}
-          onRevealHandler={setOtpHidden}
-          passwordHidden={otpHidden}
-          isDisabled={!uid}
-        />
-      </FormGroup>
-      <ActionGroup>
-        <Button
-          data-cy="reset-password-button-cancel"
-          variant="link"
-          onClick={() => navigate(-1)}
-        >
-          Cancel
-        </Button>
-        <Button
-          data-cy="reset-password-button-reset"
-          variant="primary"
-          isDisabled={isResetButtonDisabled || spinning}
-          onClick={onResetPwd}
-          isLoading={spinning}
-        >
-          {spinning ? "Resetting" : "Reset password"}
-        </Button>
-      </ActionGroup>
-    </Form>
+  const onSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    void onReset(offerLogin);
+  };
+
+  const onCancel = () => {
+    const state: LoginPagesState = { username: user || undefined };
+    navigate("/login", { state });
+  };
+
+  const aside = (
+    <p>
+      <RichText text={t("reset.otpInfo")} />
+    </p>
   );
 
   return (
-    <>
-      <LoginPage
-        style={{ whiteSpace: "pre-line" }}
-        footerListVariants={ListVariant.inline}
-        brandImgSrc={BRANDING.loginLogo}
-        brandImgAlt={`${BRANDING.productName} logo`}
-        backgroundImgSrc={BRANDING.loginBackground}
-        textContent={
-          "OTP (One-Time Password): Leave blank if you are not using OTP tokens for authentication."
-        }
-        loginTitle="Reset password"
-        loginSubtitle="Your password has expired. Please enter a new password"
+    <LoginPagesLayout
+      title={t("reset.title")}
+      subtitle={expired ? t("reset.subtitleExpired") : t("reset.subtitle")}
+      aside={aside}
+    >
+      <Form
+        onSubmit={onSubmit}
+        noValidate
+        data-cy="reset-password-form"
+        {...keyHandlers}
       >
-        {formFields}
-      </LoginPage>
-    </>
+        {expired && (
+          <Alert
+            isInline
+            variant="warning"
+            title={t("reset.expired")}
+            data-cy="reset-password-alert-expired"
+          />
+        )}
+        {result && (
+          <Alert
+            isInline
+            isLiveRegion
+            variant="danger"
+            title={t(result.key)}
+            data-cy="reset-password-alert-error"
+          >
+            {result.detail && (
+              <span data-cy="reset-password-policy-error">{result.detail}</span>
+            )}
+          </Alert>
+        )}
+        <FormGroup
+          label={t("fields.username")}
+          fieldId="reset-password-username"
+          isRequired
+        >
+          <TextInput
+            ref={uidRef}
+            id="reset-password-username"
+            name="username"
+            data-cy="reset-password-textbox-username"
+            type="text"
+            autoComplete="username"
+            value={uid}
+            onChange={(_event, value) => setUid(value)}
+            readOnlyVariant={uidReadOnly ? "plain" : undefined}
+            isRequired
+          />
+        </FormGroup>
+        <FormGroup
+          label={t("fields.currentPassword")}
+          fieldId="reset-password-current-password"
+          isRequired
+        >
+          <PasswordField
+            ref={currentRef}
+            id="reset-password-current-password"
+            name="current_password"
+            dataCy="reset-password-textbox-current-password"
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(value) => {
+              setCurrentPassword(value);
+              setInvalidCurrent(false);
+            }}
+            validated={invalidCurrent ? "error" : "default"}
+            isRequired
+          />
+        </FormGroup>
+        <FormGroup label={t("fields.otp")} fieldId="reset-password-otp">
+          <PasswordField
+            id="reset-password-otp"
+            name="otp"
+            dataCy="reset-password-textbox-otp"
+            autoComplete="one-time-code"
+            placeholder={t("fields.otpLong")}
+            value={otp}
+            onChange={setOtp}
+            describedBy={expired ? "reset-password-otp-helper" : undefined}
+          />
+          {expired && (
+            <FormHelperText>
+              <HelperText id="reset-password-otp-helper">
+                <HelperTextItem>{t("reset.otpNoLogin")}</HelperTextItem>
+              </HelperText>
+            </FormHelperText>
+          )}
+        </FormGroup>
+        <FormGroup
+          label={t("fields.newPassword")}
+          fieldId="reset-password-new-password"
+          isRequired
+        >
+          <PasswordField
+            ref={newRef}
+            id="reset-password-new-password"
+            name="new_password"
+            dataCy="reset-password-textbox-new-password"
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={setNewPassword}
+            isRequired
+          />
+        </FormGroup>
+        <FormGroup
+          label={t("fields.verifyPassword")}
+          fieldId="reset-password-verify-password"
+          isRequired
+        >
+          <PasswordField
+            id="reset-password-verify-password"
+            name="verify_password"
+            dataCy="reset-password-textbox-verify-password"
+            autoComplete="new-password"
+            value={verifyPassword}
+            onChange={setVerifyPassword}
+            validated={mismatch ? "error" : "default"}
+            describedBy="reset-password-verify-helper"
+            isRequired
+          />
+          <FormHelperText>
+            <HelperText id="reset-password-verify-helper" isLiveRegion>
+              {mismatch && (
+                <HelperTextItem
+                  variant="error"
+                  data-cy="reset-password-verify-mismatch"
+                >
+                  {t("fields.passwordsMustMatch")}
+                </HelperTextItem>
+              )}
+            </HelperText>
+            <CapsLockWarning
+              show={capsLock}
+              dataCy="reset-password-caps-lock-warning"
+            />
+          </FormHelperText>
+        </FormGroup>
+        <ActionGroup>
+          {offerLogin && (
+            <Button
+              type="submit"
+              variant="primary"
+              data-cy="reset-password-button-reset-and-login"
+              isDisabled={!complete || busy}
+              isLoading={busy}
+            >
+              {t("reset.resetAndLogin")}
+            </Button>
+          )}
+          <Button
+            type={offerLogin ? "button" : "submit"}
+            variant={offerLogin ? "secondary" : "primary"}
+            data-cy="reset-password-button-reset"
+            isDisabled={!complete || busy}
+            isLoading={busy && !offerLogin}
+            onClick={
+              offerLogin
+                ? () => {
+                    void onReset(false);
+                  }
+                : undefined
+            }
+          >
+            {t("reset.reset")}
+          </Button>
+          <Button
+            variant="link"
+            data-cy="reset-password-button-cancel"
+            onClick={onCancel}
+            isDisabled={busy}
+          >
+            {t("common:actions.cancel")}
+          </Button>
+        </ActionGroup>
+      </Form>
+    </LoginPagesLayout>
   );
 };
 

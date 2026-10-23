@@ -240,6 +240,53 @@ describe("ipaBaseQuery: session expiry", () => {
   });
 });
 
+describe("ipaBaseQuery: session refused after re-authentication", () => {
+  // rpcserver.py: the KDC accepted the ticket, IPA refuses the session
+  const refused = () =>
+    new Response(
+      "<html><head><title>401 Unauthorized</title></head><body>" +
+        "<h1>Invalid Authentication</h1><p><strong>account disabled" +
+        "</strong></p></body></html>",
+      {
+        status: 401,
+        headers: {
+          "Content-Type": "text/html",
+          "X-IPA-Rejection-Reason": "account disabled",
+        },
+      }
+    );
+
+  it("reloads the initial data, which logs out", async () => {
+    server = mockIpaServer({
+      kerberosOk: true,
+      endpoints: { "/ipa/session/json": refused },
+    });
+    const store = newStore();
+    const result = await store.dispatch(
+      testApi.endpoints.testUserFind.initiate("")
+    );
+    expect(result.error).toMatchObject({ originalStatus: 401 });
+    // the refused userMetadata reload logs out (global-slice)
+    await waitFor(() => expect(store.getState().global.loggedInUser).toBe(""));
+    expect(store.getState().session.reauthRequired).toBe(false);
+    // no loop: the failed request, the reload and their single retries
+    expect(
+      server.requests.filter((r) => r.url === "/ipa/session/json").length
+    ).toBeLessThanOrEqual(4);
+  });
+
+  it("keeps the session for an ordinary expiry", async () => {
+    server = mockIpaServer({
+      kerberosOk: true,
+      unauthorized: true,
+      handlers: { user_find: () => findOutput([]) },
+    });
+    const store = newStore();
+    await store.dispatch(testApi.endpoints.testUserFind.initiate(""));
+    expect(store.getState().global.loggedInUser).toBe("admin");
+  });
+});
+
 describe("ipaBaseQuery: server identity", () => {
   it("reloads when the principal changes", async () => {
     server = mockIpaServer({ handlers: { user_find: () => findOutput([]) } });

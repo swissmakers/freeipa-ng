@@ -11,6 +11,8 @@ import {
   ModalHeader,
   TextInput,
 } from "@patternfly/react-core";
+// React router
+import { useNavigate } from "react-router";
 // Redux
 import { useAppDispatch, useAppSelector } from "src/store/hooks";
 import { reauthFinished } from "src/store/Global/session-slice";
@@ -23,9 +25,10 @@ import {
 import {
   kerberosLogin,
   LoginRejectionReason,
-  passwordLogin,
   setKerberosAutoLoginDisabled,
 } from "src/services/session/login";
+import { passwordLoginWithReason } from "src/services/rpcLoginPages";
+import type { ResetPasswordState } from "src/components/LoginPages/loginFlow";
 // i18n
 import { KeyOf, useTranslation } from "src/i18n";
 
@@ -48,6 +51,7 @@ const reasonKey = (reason?: LoginRejectionReason): KeyOf<"app"> =>
 const ReauthDialog = () => {
   const { t } = useTranslation("app");
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
   const loggedInUser = useAppSelector((state) => state.global.loggedInUser);
   const identity = useAppSelector((state) => state.global.identity);
 
@@ -58,6 +62,8 @@ const ReauthDialog = () => {
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState<string>("");
   const [busy, setBusy] = React.useState(false);
+  // The password of this user expired: offer the reset page
+  const [expiredUser, setExpiredUser] = React.useState("");
 
   const finish = (ok: boolean) => {
     setPassword("");
@@ -69,13 +75,16 @@ const ReauthDialog = () => {
   const onLogin = async (event?: React.FormEvent) => {
     event?.preventDefault();
     setBusy(true);
-    const result = await passwordLogin(username, password);
+    // Also recognizes the expired password of an OTP user (the server
+    // reports it as invalid password, see rpcLoginPages.ts)
+    const result = await passwordLoginWithReason(username, password);
     setBusy(false);
     if (result.ok) {
       setKerberosAutoLoginDisabled(false);
       finish(true);
     } else {
       setError(t(reasonKey(result.reason)));
+      setExpiredUser(result.reason === "password-expired" ? username : "");
     }
   };
 
@@ -94,6 +103,18 @@ const ReauthDialog = () => {
   const onCancel = () => {
     finish(false);
     dispatch(logoutUser());
+  };
+
+  /** Log out and set a new password on the reset page (legacy LoginScreen). */
+  const onResetPassword = () => {
+    const user = expiredUser;
+    finish(false);
+    dispatch(logoutUser());
+    const state: ResetPasswordState = { username: user, expired: true };
+    navigate(`/reset-password/${encodeURIComponent(user)}`, {
+      replace: true,
+      state,
+    });
   };
 
   return (
@@ -164,6 +185,16 @@ const ReauthDialog = () => {
         >
           {t("session.login")}
         </Button>
+        {expiredUser !== "" && (
+          <Button
+            data-cy="reauth-modal-button-reset-password"
+            variant="secondary"
+            onClick={onResetPassword}
+            isDisabled={busy}
+          >
+            {t("session.resetPassword")}
+          </Button>
+        )}
         <Button
           data-cy="reauth-modal-button-kerberos"
           variant="secondary"

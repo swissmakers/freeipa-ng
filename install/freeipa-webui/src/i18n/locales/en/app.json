@@ -29,6 +29,7 @@
     "userMenu": "User menu"
   },
   "password": {
+    "expiryAction": "Change your password",
     "notAvailable": "The password of this identity cannot be changed in the web UI."
   },
   "placeholder": {
@@ -48,8 +49,9 @@
     "kerberosFailed": "Authentication with Kerberos failed.",
     "login": "Log in",
     "loginWithKerberos": "Log in with Kerberos",
-    "passwordExpired": "Your password has expired. Log out and set a new password on the login page.",
+    "passwordExpired": "Your password has expired. Set a new password to continue; unsaved changes on this page are lost.",
     "principalExpired": "The Kerberos principal is expired.",
+    "resetPassword": "Set new password",
     "userLocked": "The user account is locked."
   },
   "theme": {

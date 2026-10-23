@@ -7,6 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { useLocation } from "react-router";
 import ReauthModal from "./ReauthModal";
 import { adminMetadata, renderWithProviders } from "src/test/render";
 import { mockIpaServer, MockIpaServer } from "src/test/rpcMock";
@@ -20,7 +21,9 @@ beforeEach(() => {
     passwordLogin: (user, password) =>
       user === "admin" && password === "Secret123"
         ? { ok: true }
-        : { ok: false, reason: "invalid-password" },
+        : password === "Expired123"
+          ? { ok: false, reason: "password-expired" }
+          : { ok: false, reason: "invalid-password" },
   });
 });
 
@@ -90,5 +93,42 @@ describe("ReauthModal", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
     await expect(waiting).resolves.toBe(false);
     expect(store.getState().global.loggedInUser).toBe("");
+  });
+
+  it("offers the reset page when the password expired", async () => {
+    const Where = () => {
+      const location = useLocation();
+      return (
+        <div data-testid="where">
+          {location.pathname + " " + JSON.stringify(location.state)}
+        </div>
+      );
+    };
+    const { store } = renderWithProviders(
+      <>
+        <ReauthModal />
+        <Where />
+      </>,
+      { metadata: adminMetadata(), route: "/hosts" }
+    );
+    const waiting = openDialog(store);
+    await screen.findByText("Session expired");
+    expect(
+      screen.queryByRole("button", { name: "Set new password" })
+    ).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Password/), {
+      target: { value: "Expired123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Set new password" })
+    );
+
+    await expect(waiting).resolves.toBe(false);
+    expect(store.getState().global.loggedInUser).toBe("");
+    expect(screen.getByTestId("where")).toHaveTextContent(
+      '/reset-password/admin {"username":"admin","expired":true}'
+    );
   });
 });

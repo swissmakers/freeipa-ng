@@ -132,56 +132,6 @@ describe("userMetadata (initial batch)", () => {
   });
 });
 
-describe("syncOtp", () => {
-  it("sends the token ID (was dropped before)", async () => {
-    let body = "";
-    const spy = vi
-      .spyOn(globalThis, "fetch")
-      .mockImplementation(async (input) => {
-        body = await (input as Request).text();
-        return new Response("", {
-          status: 200,
-          headers: { "X-IPA-TokenSync-Result": "ok" },
-        });
-      });
-    const store = setupStore();
-    await store.dispatch(
-      authApi.endpoints.syncOtp.initiate({
-        user: "jdoe",
-        password: "pw",
-        first_code: "111111",
-        second_code: "222222",
-        token: "token-1",
-      })
-    );
-    const form = new URLSearchParams(body);
-    expect(form.get("token")).toBe("token-1");
-    expect(form.get("first_code")).toBe("111111");
-    spy.mockRestore();
-  });
-
-  it("omits the token when not given", async () => {
-    let body = "";
-    const spy = vi
-      .spyOn(globalThis, "fetch")
-      .mockImplementation(async (input) => {
-        body = await (input as Request).text();
-        return new Response("", { status: 200 });
-      });
-    const store = setupStore();
-    await store.dispatch(
-      authApi.endpoints.syncOtp.initiate({
-        user: "jdoe",
-        password: "pw",
-        first_code: "1",
-        second_code: "2",
-      })
-    );
-    expect(new URLSearchParams(body).has("token")).toBe(false);
-    spy.mockRestore();
-  });
-});
-
 describe("findOutput helper", () => {
   it("builds find results", () => {
     expect(findOutput([{ a: 1 }], { truncated: true })).toMatchObject({

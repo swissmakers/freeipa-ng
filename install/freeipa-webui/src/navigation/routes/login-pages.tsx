@@ -1,21 +1,34 @@
 /**
- * Pages outside the application layout: login, password reset, OTP sync, browser setup (legacy LoginScreen.js, SyncOTPScreen.js, ssbrowser.html, unauthorized.html, migration).
+ * Pages outside the application layout (legacy widgets/LoginScreen.js,
+ * SyncOTPScreen.js, MigrateScreen.js, install/html/ssbrowser.html).
  *
- * Owned by the "login-pages" area. Replace the placeholder routes by the real
- * pages (lazyPage + nested routes) as they are implemented; see
- * doc/designs/ng/02-registries.md.
+ * Owned by the "login-pages" area; see doc/designs/ng/02-registries.md.
+ *   /login                   password (+OTP), Kerberos and certificate login
+ *   /reset-password[/:uid]   change an (expired) password, optionally log in
+ *   /sync-otp                resynchronize an OTP token
+ *   /migration               password migration of `ipa migrate-ds` users
+ *   /browser-config          browser Kerberos setup
+ *   /unauthorized            "Unable to verify your Kerberos credentials"
+ *                            (install/html/unauthorized.html); Apache's
+ *                            ErrorDocument 401 is the static shim
+ *                            public/unauthorized.html, which forwards here
  */
 import React from "react";
 import type { AreaRouteModule } from "../types";
+import { lazyPage } from "./routeUtils";
 
 // Pages (lazy)
-const LoginMainPage = React.lazy(() => import("src/pages/Login/LoginMainPage"));
-const ResetPasswordPage = React.lazy(
+const LoginMainPage = lazyPage(() => import("src/pages/Login/LoginMainPage"));
+const ResetPasswordPage = lazyPage(
   () => import("src/pages/Login/ResetPasswordPage")
 );
-const SyncOtpPage = React.lazy(() => import("src/pages/Login/SyncOtpPage"));
-const SetupBrowserConfig = React.lazy(
+const SyncOtpPage = lazyPage(() => import("src/pages/Login/SyncOtpPage"));
+const MigrationPage = lazyPage(() => import("src/pages/Login/MigrationPage"));
+const SetupBrowserConfig = lazyPage(
   () => import("src/pages/SetupBrowserConfig")
+);
+const UnauthorizedPage = lazyPage(
+  () => import("src/pages/Login/UnauthorizedPage")
 );
 
 const routes: AreaRouteModule = {
@@ -35,6 +48,8 @@ const routes: AreaRouteModule = {
   publicRoutes: [
     { path: "browser-config", element: <SetupBrowserConfig /> },
     { path: "sync-otp", element: <SyncOtpPage /> },
+    { path: "migration", element: <MigrationPage /> },
+    { path: "unauthorized", element: <UnauthorizedPage /> },
   ],
 };
 

@@ -1,1 +1,159 @@
-{}
+{
+  "browserSetup": {
+    "chrome": {
+      "advanced": "Click Show <em>advanced settings</em> to display more options, and then click the <em>Manage certificates</em> button located under the HTTPS/SSL heading.",
+      "authorities": "In the Authorities tab, click the <em>Import</em> button at the bottom.",
+      "chromium": "Note: If you use Chromium, use <code>/etc/chromium/policies/managed/</code> instead of <code>/etc/opt/chrome/policies/managed/</code> for the two SPNEGO configuration steps above.",
+      "download": "Download the <ca>CA certificate</ca>. Alternatively, if the host is also an IdM client, you can find the certificate in <code>/etc/ipa/ca.crt</code>.",
+      "heading": "Chrome",
+      "importHeading": "Import the CA certificate",
+      "intro": "You can configure Chrome to use Kerberos for single sign-on. The following instructions guide you in configuring your web browser to send your Kerberos credentials to the appropriate Key Distribution Center, which enables single sign-on.",
+      "mkdir": "Make sure the necessary directory exists by running:",
+      "policyFile": "Create a new <code>/etc/opt/chrome/policies/managed/mydomain.json</code> file with write privileges limited to the system administrator or root, and include the following line:",
+      "select": "Select the CA certificate file that you downloaded in the first step.",
+      "settings": "Click the menu button with the <em>Customize and control Google Chrome</em> tooltip, which is by default in the top right-hand corner of Chrome, and click <em>Settings</em>.",
+      "spnegoHeading": "Enable SPNEGO (Simple and Protected GSSAPI Negotiation Mechanism) to use Kerberos authentication in Chrome"
+    },
+    "firefox": {
+      "aboutConfig": "In the address bar of Firefox, type <code>about:config</code> to display the list of current configuration options.",
+      "back": "Return to the <login>web UI</login>.",
+      "domain": "Enter the name of the domain against which you want to authenticate, for example <code>.example.com</code>.",
+      "filter": "In the Filter field, type <code>negotiate</code> to restrict the list of options.",
+      "heading": "Firefox",
+      "importCa": "Import the <ca>certificate authority certificate</ca>.",
+      "intro": "You can configure Firefox to use Kerberos for single sign-on. The following instructions guide you in configuring your web browser to send your Kerberos credentials to the appropriate Key Distribution Center, which enables single sign-on.",
+      "trustedUris": "Double-click the <code>network.negotiate-auth.trusted-uris</code> entry to display the Enter string value dialog box."
+    },
+    "ie": {
+      "addDomain": "Add your domain to the list.",
+      "advanced": "Click <em>Advanced</em>.",
+      "automaticLogon": "Select <em>Automatic logon only in Intranet zone</em>.",
+      "customLevel": "Click <em>Custom Level</em>.",
+      "done": "<strong>You are all set.</strong>",
+      "heading": "Internet Explorer",
+      "localIntranet": "Click <em>Local intranet</em>.",
+      "login": "<strong>Log in to the Windows machine using an account of your Kerberos realm (administrative domain).</strong>",
+      "options": "<strong>In Internet Explorer, click Tools, and then click Internet Options.</strong>",
+      "security": "Click the <em>Security</em> tab.",
+      "sites": "Click <em>Sites</em>.",
+      "ticket": "Once you are able to log in to the workstation with your Kerberos key, you can use that ticket in Internet Explorer.",
+      "visit": "Visit a kerberized web site using Internet Explorer (you must use the fully qualified domain name in the URL).",
+      "warning": "<strong>Warning:</strong> Internet Explorer is no longer a supported browser."
+    },
+    "showLess": "Show less",
+    "showMore": "Show more",
+    "title": "Browser Kerberos setup"
+  },
+  "fields": {
+    "capsLock": "Caps Lock is on.",
+    "currentPassword": "Current password",
+    "firstOtp": "First OTP",
+    "hidePassword": "Hide password",
+    "newPassword": "New password",
+    "otp": "OTP",
+    "otpLong": "One-time password",
+    "password": "Password",
+    "passwordOrOtp": "Password or password + one-time password",
+    "passwordsMustMatch": "The passwords must match.",
+    "secondOtp": "Second OTP",
+    "showPassword": "Show password",
+    "tokenId": "Token ID",
+    "username": "Username",
+    "verifyPassword": "Verify password"
+  },
+  "layout": {
+    "browserSetup": "Browser Kerberos setup",
+    "classicUi": "Classic web UI",
+    "language": "Language",
+    "website": "Project website"
+  },
+  "login": {
+    "certificateLogin": "Log in using certificate",
+    "errors": {
+      "accountDisabled": "Your account is disabled. Contact your administrator.",
+      "certificate": "Authentication with personal certificate failed.",
+      "denied": "Login denied. Check the user name.",
+      "invalidPassword": "The password or username you entered is incorrect.",
+      "kerberos": "Authentication with Kerberos failed.",
+      "kerberosHint": "Make sure you have valid Kerberos tickets (obtainable with kinit) and have <link>configured the browser</link> correctly.",
+      "metadata": "You are logged in, but the user data could not be loaded. Try again.",
+      "network": "The server cannot be reached. Try again later.",
+      "passwordRequired": "Enter the password.",
+      "principalExpired": "The Kerberos principal you entered has expired.",
+      "sessionDenied": "Your credentials are valid, but the server does not accept this identity. A user of a trusted domain needs an ID override in the Default Trust View.",
+      "unknown": "Login failed due to an unknown reason.",
+      "userLocked": "The user account you entered is locked.",
+      "usernameRequired": "Enter the username."
+    },
+    "help": {
+      "certificate": "To log in with a <strong>certificate</strong>, make sure you have a valid personal certificate, then click 'Log in using certificate'.",
+      "kerberos": "To log in with <strong>Kerberos</strong>, make sure you have valid tickets (obtainable with kinit) and have <link>configured the browser</link> correctly, leave the fields empty and click 'Log in'.",
+      "password": "To log in with <strong>username and password</strong>, enter them in the corresponding fields, then click 'Log in'."
+    },
+    "notices": {
+      "migrated": "Password migration was successful. You can now log in.",
+      "otpSynced": "OTP token synced successfully.",
+      "passwordChanged": "Password changed. Log in with your new password.",
+      "passwordChangedOtp": "Password changed. Log in with your new password and a new one-time password."
+    },
+    "otherOptions": "Other login options",
+    "submit": "Log in",
+    "subtitle": "Enter your credentials.",
+    "syncOtp": "Sync OTP token",
+    "title": "Log in to your account"
+  },
+  "migration": {
+    "errors": {
+      "failed": "Password migration was not successful.",
+      "invalidPassword": "The password or username you entered is incorrect.",
+      "network": "The server cannot be reached. Try again later.",
+      "server": "There was a problem with your request. Try again later."
+    },
+    "info": "If you have been sent here by your administrator, your personal information is being migrated to a new identity management solution (IPA).",
+    "instructions": "Enter your credentials in the form to complete the process. Upon successful login your Kerberos account will be activated.",
+    "loginNow": "Log in now",
+    "redirecting": "You are taken to the login page in a moment.",
+    "submit": "Migrate",
+    "subtitle": "Enter the password of your old account.",
+    "success": "Password migration was successful",
+    "title": "Password migration"
+  },
+  "reset": {
+    "errors": {
+      "failed": "The password could not be changed.",
+      "invalidPassword": "The current password or the username is incorrect.",
+      "network": "The server cannot be reached. Try again later.",
+      "policy": "The new password was rejected by the password policy."
+    },
+    "expired": "Your password has expired. Please enter a new password.",
+    "otpInfo": "<strong>OTP (one-time password):</strong> leave it blank if you are not using OTP tokens for authentication.",
+    "otpNoLogin": "A one-time password can only be used once: after the change, log in with a new one.",
+    "reset": "Reset password",
+    "resetAndLogin": "Reset password and log in",
+    "subtitle": "Change the password of your account.",
+    "subtitleExpired": "Your password has expired.",
+    "title": "Reset password"
+  },
+  "syncOtp": {
+    "errors": {
+      "failed": "The token could not be synchronized.",
+      "invalidCredentials": "Token sync rejected. The username, password or token codes are not correct.",
+      "network": "The server cannot be reached. Try again later."
+    },
+    "otpInfo": "<strong>OTP (one-time password):</strong> generate a new code for each OTP field.",
+    "submit": "Sync OTP token",
+    "success": "OTP token synced successfully.",
+    "title": "Sync OTP token",
+    "tokenIdHelp": "Optional. Without a token ID all tokens of the user are tried."
+  },
+  "unauthorized": {
+    "body": "Make sure that you have valid Kerberos tickets (obtainable with <strong>kinit</strong>) and that you have configured your browser correctly.",
+    "browserHeading": "Browser configuration",
+    "continue": "Continue to the application",
+    "firstTime": "If this is your first time, <link>configure your browser</link>.",
+    "loggedIn": "You are logged in.",
+    "passwordLogin": "Log in with password",
+    "retry": "Try Kerberos again",
+    "title": "Unable to verify your Kerberos credentials"
+  }
+}

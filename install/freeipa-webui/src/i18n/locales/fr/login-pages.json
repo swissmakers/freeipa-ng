@@ -1,1 +1,159 @@
-{}
+{
+  "browserSetup": {
+    "chrome": {
+      "advanced": "Cliquez sur <em>Afficher les paramètres avancés</em> pour afficher plus d'options, puis sur le bouton <em>Gérer les certificats</em> sous la rubrique HTTPS/SSL.",
+      "authorities": "Dans l'onglet Autorités, cliquez sur le bouton <em>Importer</em> en bas.",
+      "chromium": "Remarque : avec Chromium, utilisez <code>/etc/chromium/policies/managed/</code> au lieu de <code>/etc/opt/chrome/policies/managed/</code> pour les deux étapes de configuration SPNEGO ci-dessus.",
+      "download": "Téléchargez le <ca>certificat de l'AC</ca>. Si l'hôte est aussi un client IdM, vous trouvez également le certificat dans <code>/etc/ipa/ca.crt</code>.",
+      "heading": "Chrome",
+      "importHeading": "Importer le certificat de l'AC",
+      "intro": "Vous pouvez configurer Chrome pour utiliser Kerberos pour l'authentification unique. Les instructions suivantes vous guident pour que votre navigateur envoie vos identifiants Kerberos au centre de distribution de clés (KDC) approprié, ce qui permet l'authentification unique.",
+      "mkdir": "Assurez-vous que le répertoire nécessaire existe en exécutant :",
+      "policyFile": "Créez un fichier <code>/etc/opt/chrome/policies/managed/mydomain.json</code>, modifiable uniquement par l'administrateur système ou root, contenant la ligne suivante :",
+      "select": "Sélectionnez le fichier du certificat de l'AC téléchargé à la première étape.",
+      "settings": "Cliquez sur le bouton de menu avec l'info-bulle <em>Personnaliser et contrôler Google Chrome</em>, par défaut en haut à droite de Chrome, puis sur <em>Paramètres</em>.",
+      "spnegoHeading": "Activer SPNEGO (Simple and Protected GSSAPI Negotiation Mechanism) pour utiliser l'authentification Kerberos dans Chrome"
+    },
+    "firefox": {
+      "aboutConfig": "Dans la barre d'adresse de Firefox, saisissez <code>about:config</code> pour afficher la liste des options de configuration.",
+      "back": "Revenez à l'<login>interface web</login>.",
+      "domain": "Saisissez le nom du domaine auprès duquel vous voulez vous authentifier, par exemple <code>.example.com</code>.",
+      "filter": "Dans le champ de filtre, saisissez <code>negotiate</code> pour limiter la liste des options.",
+      "heading": "Firefox",
+      "importCa": "Importez le <ca>certificat de l'autorité de certification</ca>.",
+      "intro": "Vous pouvez configurer Firefox pour utiliser Kerberos pour l'authentification unique. Les instructions suivantes vous guident pour que votre navigateur envoie vos identifiants Kerberos au centre de distribution de clés (KDC) approprié, ce qui permet l'authentification unique.",
+      "trustedUris": "Double-cliquez sur l'entrée <code>network.negotiate-auth.trusted-uris</code> pour ouvrir la boîte de dialogue de saisie de la valeur."
+    },
+    "ie": {
+      "addDomain": "Ajoutez votre domaine à la liste.",
+      "advanced": "Cliquez sur <em>Avancé</em>.",
+      "automaticLogon": "Sélectionnez <em>Connexion automatique uniquement dans la zone Intranet</em>.",
+      "customLevel": "Cliquez sur <em>Personnaliser le niveau</em>.",
+      "done": "<strong>C'est terminé.</strong>",
+      "heading": "Internet Explorer",
+      "localIntranet": "Cliquez sur <em>Intranet local</em>.",
+      "login": "<strong>Connectez-vous à la machine Windows avec un compte de votre royaume Kerberos (domaine administratif).</strong>",
+      "options": "<strong>Dans Internet Explorer, cliquez sur Outils, puis sur Options Internet.</strong>",
+      "security": "Cliquez sur l'onglet <em>Sécurité</em>.",
+      "sites": "Cliquez sur <em>Sites</em>.",
+      "ticket": "Dès que vous pouvez vous connecter au poste de travail avec votre clé Kerberos, vous pouvez utiliser ce ticket dans Internet Explorer.",
+      "visit": "Ouvrez avec Internet Explorer un site web utilisant Kerberos (l'URL doit contenir le nom de domaine complet).",
+      "warning": "<strong>Avertissement :</strong> Internet Explorer n'est plus pris en charge."
+    },
+    "showLess": "Afficher moins",
+    "showMore": "Afficher plus",
+    "title": "Configuration Kerberos du navigateur"
+  },
+  "fields": {
+    "capsLock": "Le verrouillage des majuscules est activé.",
+    "currentPassword": "Mot de passe actuel",
+    "firstOtp": "Premier OTP",
+    "hidePassword": "Masquer le mot de passe",
+    "newPassword": "Nouveau mot de passe",
+    "otp": "OTP",
+    "otpLong": "Mot de passe à usage unique",
+    "password": "Mot de passe",
+    "passwordOrOtp": "Mot de passe ou mot de passe + mot de passe à usage unique",
+    "passwordsMustMatch": "Les mots de passe doivent être identiques.",
+    "secondOtp": "Deuxième OTP",
+    "showPassword": "Afficher le mot de passe",
+    "tokenId": "ID du jeton",
+    "username": "Nom d'utilisateur",
+    "verifyPassword": "Confirmer le mot de passe"
+  },
+  "layout": {
+    "browserSetup": "Configuration Kerberos du navigateur",
+    "classicUi": "Interface web classique",
+    "language": "Langue",
+    "website": "Site web du projet"
+  },
+  "login": {
+    "certificateLogin": "Se connecter avec un certificat",
+    "errors": {
+      "accountDisabled": "Votre compte est désactivé. Contactez votre administrateur.",
+      "certificate": "L'authentification avec le certificat personnel a échoué.",
+      "denied": "Connexion refusée. Vérifiez le nom d'utilisateur.",
+      "invalidPassword": "Le nom d'utilisateur ou le mot de passe saisi est incorrect.",
+      "kerberos": "L'authentification Kerberos a échoué.",
+      "kerberosHint": "Assurez-vous d'avoir des tickets Kerberos valides (obtenus avec kinit) et d'avoir <link>configuré le navigateur</link> correctement.",
+      "metadata": "Vous êtes connecté, mais les données de l'utilisateur n'ont pas pu être chargées. Réessayez.",
+      "network": "Le serveur est inaccessible. Réessayez plus tard.",
+      "passwordRequired": "Saisissez le mot de passe.",
+      "principalExpired": "Le principal Kerberos saisi a expiré.",
+      "sessionDenied": "Vos identifiants sont valides, mais le serveur n'accepte pas cette identité. Un utilisateur d'un domaine approuvé doit avoir un remplacement d'ID dans la vue Default Trust View.",
+      "unknown": "La connexion a échoué pour une raison inconnue.",
+      "userLocked": "Le compte utilisateur saisi est verrouillé.",
+      "usernameRequired": "Saisissez le nom d'utilisateur."
+    },
+    "help": {
+      "certificate": "Pour vous connecter avec un <strong>certificat</strong>, assurez-vous d'avoir un certificat personnel valide, puis cliquez sur « Se connecter avec un certificat ».",
+      "kerberos": "Pour vous connecter avec <strong>Kerberos</strong>, assurez-vous d'avoir des tickets valides (obtenus avec kinit) et d'avoir <link>configuré le navigateur</link> correctement, laissez les champs vides et cliquez sur « Se connecter ».",
+      "password": "Pour vous connecter avec <strong>nom d'utilisateur et mot de passe</strong>, saisissez-les dans les champs correspondants, puis cliquez sur « Se connecter »."
+    },
+    "notices": {
+      "migrated": "La migration du mot de passe a réussi. Vous pouvez maintenant vous connecter.",
+      "otpSynced": "Le jeton OTP a été synchronisé.",
+      "passwordChanged": "Mot de passe modifié. Connectez-vous avec le nouveau mot de passe.",
+      "passwordChangedOtp": "Mot de passe modifié. Connectez-vous avec le nouveau mot de passe et un nouveau mot de passe à usage unique."
+    },
+    "otherOptions": "Autres options de connexion",
+    "submit": "Se connecter",
+    "subtitle": "Saisissez vos identifiants.",
+    "syncOtp": "Synchroniser le jeton OTP",
+    "title": "Connexion à votre compte"
+  },
+  "migration": {
+    "errors": {
+      "failed": "La migration du mot de passe a échoué.",
+      "invalidPassword": "Le nom d'utilisateur ou le mot de passe saisi est incorrect.",
+      "network": "Le serveur est inaccessible. Réessayez plus tard.",
+      "server": "Un problème est survenu lors du traitement de votre demande. Réessayez plus tard."
+    },
+    "info": "Si votre administrateur vous a envoyé ici, vos informations personnelles sont en cours de migration vers une nouvelle solution de gestion des identités (IPA).",
+    "instructions": "Saisissez vos identifiants dans le formulaire pour terminer l'opération. Après une connexion réussie, votre compte Kerberos sera activé.",
+    "loginNow": "Se connecter maintenant",
+    "redirecting": "Vous allez être redirigé vers la page de connexion.",
+    "submit": "Migrer",
+    "subtitle": "Saisissez le mot de passe de votre ancien compte.",
+    "success": "La migration du mot de passe a réussi",
+    "title": "Migration du mot de passe"
+  },
+  "reset": {
+    "errors": {
+      "failed": "Le mot de passe n'a pas pu être modifié.",
+      "invalidPassword": "Le mot de passe actuel ou le nom d'utilisateur est incorrect.",
+      "network": "Le serveur est inaccessible. Réessayez plus tard.",
+      "policy": "La politique de mots de passe a refusé le nouveau mot de passe."
+    },
+    "expired": "Votre mot de passe a expiré. Veuillez saisir un nouveau mot de passe.",
+    "otpInfo": "<strong>OTP (mot de passe à usage unique) :</strong> laissez le champ vide si vous n'utilisez pas de jetons OTP pour vous authentifier.",
+    "otpNoLogin": "Un mot de passe à usage unique ne peut servir qu'une fois : après la modification, connectez-vous avec un nouveau.",
+    "reset": "Réinitialiser le mot de passe",
+    "resetAndLogin": "Réinitialiser le mot de passe et se connecter",
+    "subtitle": "Modifiez le mot de passe de votre compte.",
+    "subtitleExpired": "Votre mot de passe a expiré.",
+    "title": "Réinitialiser le mot de passe"
+  },
+  "syncOtp": {
+    "errors": {
+      "failed": "Le jeton n'a pas pu être synchronisé.",
+      "invalidCredentials": "Synchronisation refusée. Le nom d'utilisateur, le mot de passe ou les codes du jeton sont incorrects.",
+      "network": "Le serveur est inaccessible. Réessayez plus tard."
+    },
+    "otpInfo": "<strong>OTP (mot de passe à usage unique) :</strong> générez un nouveau code pour chaque champ OTP.",
+    "submit": "Synchroniser le jeton OTP",
+    "success": "Le jeton OTP a été synchronisé.",
+    "title": "Synchroniser le jeton OTP",
+    "tokenIdHelp": "Facultatif. Sans ID de jeton, tous les jetons de l'utilisateur sont essayés."
+  },
+  "unauthorized": {
+    "body": "Assurez-vous d'avoir des tickets Kerberos valides (obtenus avec <strong>kinit</strong>) et d'avoir configuré votre navigateur correctement.",
+    "browserHeading": "Configuration du navigateur",
+    "continue": "Continuer vers l'application",
+    "firstTime": "Si c'est votre première visite, <link>configurez votre navigateur</link>.",
+    "loggedIn": "Vous êtes connecté.",
+    "passwordLogin": "Se connecter avec un mot de passe",
+    "retry": "Réessayer Kerberos",
+    "title": "Impossible de vérifier vos identifiants Kerberos"
+  }
+}

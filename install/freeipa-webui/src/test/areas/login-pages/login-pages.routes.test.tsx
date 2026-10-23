@@ -20,6 +20,8 @@ describe("login-pages routes", () => {
     expect(module.publicRoutes?.map((r) => r.path)).toEqual([
       "browser-config",
       "sync-otp",
+      "migration",
+      "unauthorized",
     ]);
   });
 });

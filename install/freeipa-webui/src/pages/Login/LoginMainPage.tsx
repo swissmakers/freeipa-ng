@@ -1,428 +1,363 @@
 import React from "react";
 // PatternFly
 import {
-  LoginFooterItem,
-  LoginForm,
-  LoginMainFooterLinksItem,
-  ListItem,
-  ListVariant,
-  Content,
+  ActionGroup,
+  Alert,
   Button,
-  ContentVariants,
-  Modal,
-  ModalBody,
-  ModalHeader,
-  ModalFooter,
+  Form,
+  FormGroup,
+  FormHelperText,
   List,
+  ListItem,
+  LoginMainFooterLinksItem,
+  TextInput,
 } from "@patternfly/react-core";
-// Hooks
-import { addAlert } from "src/store/Global/alerts-slice";
-// Icons
-import { ExclamationCircleIcon } from "@patternfly/react-icons";
-// Images
-import { BRANDING } from "src/branding/branding";
-// RPC
-import {
-  authApi,
-  MetaResponse,
-  useKrbLoginMutation,
-  useUserPasswordLoginMutation,
-  useX509LoginMutation,
-} from "src/services/rpcAuth";
-// Redux
-import { useAppDispatch } from "src/store/hooks";
 // Navigation
-import { useLocation, useNavigate } from "react-router";
-import { Link } from "react-router";
-import { LoginPage } from "./LoginPage";
+import { Link, useLocation, useNavigate } from "react-router";
+// Session endpoints
+import { kerberosLogin } from "src/services/session/login";
+import {
+  certificateLogin,
+  passwordLoginWithReason,
+} from "src/services/rpcLoginPages";
+// Components
+import LoginPagesLayout from "src/components/LoginPages/LoginPagesLayout";
+import PasswordField from "src/components/LoginPages/PasswordField";
+import RichText from "src/components/LoginPages/RichText";
+import {
+  CapsLockWarning,
+  useCapsLock,
+} from "src/components/LoginPages/CapsLock";
+import {
+  completionFailureMessage,
+  LOGIN_NOTICE_KEYS,
+  LoginNotice,
+  LoginPagesMessage,
+  LoginPagesState,
+  readLoginPagesState,
+  refusalMessage,
+  ResetPasswordState,
+  useCompleteLogin,
+  useStartupSessionRefusal,
+} from "src/components/LoginPages/loginFlow";
+// i18n
+import { KeyOf, useTranslation } from "src/i18n";
 
-interface StateFromSyncOtpPage {
-  alertMessage: string;
+/** X-IPA-Rejection-Reason of /ipa/session/login_password → message. */
+const REJECTION_KEYS: Record<string, KeyOf<"login-pages">> = {
+  "invalid-password": "login.errors.invalidPassword",
+  "krbprincipal-expired": "login.errors.principalExpired",
+  "user-locked": "login.errors.userLocked",
+  // malformed principal (user@REALM1@REALM2, NETBIOS\user)
+  denied: "login.errors.denied",
+};
+
+interface LoginError extends LoginPagesMessage {
+  /** Show the browser Kerberos setup hint below the message. */
+  kerberosHint?: boolean;
 }
 
-const LoginMainPage = () => {
-  // Redux
-  const dispatch = useAppDispatch();
+interface InvalidFields {
+  username?: boolean;
+  password?: boolean;
+}
 
-  // Navigate
+/**
+ * Login page (legacy widgets/LoginScreen.js, "login" view): password (+OTP),
+ * Kerberos and certificate login, OTP sync. An expired password continues
+ * on the reset page, which can log in right after the change.
+ *
+ * Kerberos is tried only when the user asks for it (empty user name and
+ * password, then "Log in"): the silent attempt at start-up is done by the
+ * baseQuery for the initial request, and after a logout or a cancelled
+ * session dialog the user must not be logged in again behind their back.
+ *
+ * "denied" / unauthorized: a malformed principal is rejected by the login
+ * endpoint; an identity the KDC accepted can still be refused by the
+ * JSON-RPC endpoint (disabled account, AD user without ID override). That
+ * reason is shown after a login attempt and, when the silent Kerberos login
+ * at start-up was refused, as soon as the page opens.
+ */
+const LoginMainPage = () => {
+  const { t } = useTranslation("login-pages");
   const navigate = useNavigate();
   const location = useLocation();
+  const completeLogin = useCompleteLogin();
 
-  // There are some cases (e.g., sync OTP token) that the
-  //   login page can receive a given state from navigate.
-  //   This message must be shown as an alert.
-  React.useEffect(() => {
-    if (location.state) {
-      const { alertMessage } = location.state as StateFromSyncOtpPage;
-      dispatch(
-        addAlert({
-          name: "sync-otp-message",
-          title: alertMessage,
-          variant: "success",
-        })
-      );
-    }
-  }, [location.state]);
-
-  const [showHelperText, setShowHelperText] = React.useState(false);
-  const [username, setUsername] = React.useState("");
-  const [isValidUsername, setIsValidUsername] = React.useState(true);
+  // Router state of the page that sent the user here (read once)
+  const [initial] = React.useState<LoginPagesState>(() =>
+    readLoginPagesState(location.state)
+  );
+  const [username, setUsername] = React.useState(initial.username ?? "");
   const [password, setPassword] = React.useState("");
-  const [isValidPassword, setIsValidPassword] = React.useState(true);
-  const [authenticating, setAuthenticating] = React.useState(false);
+  const [notice, setNotice] = React.useState<LoginNotice | undefined>(
+    initial.notice
+  );
+  const [error, setError] = React.useState<LoginError | null>(null);
+  const [invalid, setInvalid] = React.useState<InvalidFields>({});
+  const [busy, setBusy] = React.useState(false);
+  const { capsLock, keyHandlers } = useCapsLock();
 
-  const handleUsernameChange = (
-    _event: React.FormEvent<HTMLInputElement>,
-    value: string
-  ) => {
-    setUsername(value);
-  };
+  const usernameRef = React.useRef<HTMLInputElement>(null);
+  const passwordRef = React.useRef<HTMLInputElement>(null);
 
-  const handlePasswordChange = (
-    _event: React.FormEvent<HTMLInputElement>,
-    value: string
-  ) => {
-    setPassword(value);
-  };
-
-  /**
-   * If no username is provided and krb enabled, try to login using Kerberos.
-   * 1.- Check if Kerberos is enabled
-   * 2.- Based on the result, authenticate using one method (Kerberos) or the other (via user + password)
-   */
-  const isKerberosDisabled =
-    sessionStorage.getItem("isKerberosDisabled") === "true";
-
-  // API calls
-  const [onUserPwdLogin] = useUserPasswordLoginMutation();
-  const [onKrbLogin] = useKrbLoginMutation();
-  const [onCertLogin] = useX509LoginMutation();
-
-  // Kerberos login when loading the component
   React.useEffect(() => {
-    if (!username && !isKerberosDisabled) {
-      onKrbLogin().then((response) => {
-        if ("error" in response) {
-          const receivedError = response.error as MetaResponse;
-          const status = receivedError.response?.status;
-          const wwwAuthenticateHeader =
-            receivedError.response?.headers.get("www-authenticate");
-
-          if (
-            status === 200 &&
-            wwwAuthenticateHeader?.startsWith("Negotiate")
-          ) {
-            // Success on Kerberos login
-            onSuccessLogin();
-          } else {
-            // Set error without showing the modal
-            setErrorMessage("Authentication with Kerberos failed");
-          }
-        }
-      });
+    // Show a notice only once: a reload must not repeat it. The requested
+    // page (`from`) stays for the redirect after the login.
+    if (location.state) {
+      const kept: LoginPagesState | null = initial.from
+        ? { from: initial.from }
+        : null;
+      navigate(location.pathname, { replace: true, state: kept });
     }
+    (initial.username ? passwordRef : usernameRef).current?.focus();
   }, []);
 
-  // Handling API errors
-  const [showErrorModal, setShowErrorModal] = React.useState(false);
-  const [errorMessage, setErrorMessage] = React.useState<string>("");
+  // The browser's Kerberos ticket was accepted but the session refused
+  useStartupSessionRefusal((refusal) => {
+    setError((current) => current ?? refusalMessage(refusal));
+  });
 
-  // Modal to show any received error
-  const errorModal = (errorMessage: string) => {
-    if (errorMessage !== "") {
-      return (
-        <Modal
-          data-cy="authentication-modal-error"
-          variant={"small"}
-          isOpen={showErrorModal}
-          onClose={() => setShowErrorModal(false)}
-        >
-          <ModalHeader
-            title="Authentication error"
-            labelId="authentication-modal-error-title"
-          />
-          <ModalBody id="authentication-modal-error-body">
-            {errorMessage}
-          </ModalBody>
-          <ModalFooter>
-            <Button
-              data-cy="modal-button-ok"
-              key="confirm"
-              variant="primary"
-              onClick={() => setShowErrorModal(false)}
-            >
-              OK
-            </Button>
-          </ModalFooter>
-        </Modal>
-      );
-    }
+  const startAttempt = () => {
+    setNotice(undefined);
+    setError(null);
+    setInvalid({});
+    setBusy(true);
   };
 
-  // Action on login success
-  const onSuccessLogin = async () => {
-    try {
-      await dispatch(
-        authApi.endpoints.userMetadata.initiate(undefined, {
-          forceRefetch: true,
-          subscribe: false,
-        })
-      ).unwrap();
-      sessionStorage.removeItem("isKerberosDisabled");
-    } catch (error) {
-      setShowErrorModal(true);
-      setErrorMessage(
-        "Error fetching user metadata: " +
-          (typeof error === "object" && error !== null && "message" in error
-            ? error.message
-            : "Unknown error")
-      );
-    }
+  const fail = (loginError: LoginError, fields: InvalidFields = {}) => {
+    setBusy(false);
+    setError(loginError);
+    setInvalid(fields);
+    (fields.username ? usernameRef : passwordRef).current?.focus();
   };
 
-  // Analyze the error reason
-  // - A modal will be shown if the error should be shown in the same page
-  // - Otherwise, the error will be sent to the redirected page (e.g., reset password)
-  const analyzeErrorReason = (reason: string | null) => {
-    let returnMessage = "";
-    switch (reason) {
-      case "password-expired":
-        returnMessage =
-          "Your password has expired. Please enter a new password.";
-        break;
-      case "denied":
-        // TODO: Specify what to do in this case
-        break;
-      case "krbprincipal-expired":
-        // Show modal with the error
-        setShowErrorModal(true);
-        setErrorMessage("Kerberos Principal you entered is expired");
-        break;
-      case "invalid-password":
-        // Show modal with the error
-        setShowErrorModal(true);
-        setErrorMessage("The password or username you entered is incorrect");
-        break;
-      case "user-locked":
-        // Show modal with the error
-        setShowErrorModal(true);
-        setErrorMessage("The user account you entered is locked");
-        break;
-      case null:
-        // Assume sucessful login
-        onSuccessLogin();
-        break;
-      default:
-        // Unknown error. This should not happen
-        console.error("Unknown error reason: ", reason);
-        break;
-    }
-    return returnMessage;
+  const finish = async () => {
+    const completion = await completeLogin();
+    // Logged in: the route tree switches to the application and this page
+    // unmounts
+    if (!completion.ok) fail(completionFailureMessage(completion));
   };
 
-  // On login handler
-  const onLoginButtonClick = (
-    event: React.MouseEvent<HTMLButtonElement, MouseEvent>
-  ) => {
-    event.preventDefault();
-
-    setAuthenticating(true);
-    if (!username) {
-      onKrbLogin()
-        .then((response) => {
-          if ("error" in response) {
-            const receivedError = response.error as MetaResponse;
-
-            const status = receivedError.response?.status;
-            const wwwAuthenticateHeader =
-              receivedError.response?.headers.get("www-authenticate");
-            if (
-              status === 200 &&
-              wwwAuthenticateHeader?.startsWith("Negotiate")
-            ) {
-              // Success on Kerberos login
-              onSuccessLogin();
-            } else {
-              // Set error without showing the modal
-              setErrorMessage("Authentication with Kerberos failed");
-              setIsValidUsername(!!username);
-              setIsValidPassword(!!password);
-              setShowHelperText(!username || !password);
-            }
-          } else {
-            // Success on Kerberos login
-            onSuccessLogin();
-          }
-        })
-        .catch(() => {
-          setIsValidUsername(!!username);
-          setIsValidPassword(!!password);
-          setShowHelperText(!username || !password);
-        })
-        .finally(() => {
-          setAuthenticating(false);
-        });
+  const loginWithKerberos = async () => {
+    startAttempt();
+    const result = await kerberosLogin();
+    if (result.ok) {
+      await finish();
     } else {
-      setIsValidUsername(!!username);
-      setIsValidPassword(!!password);
-      setShowHelperText(!username || !password);
-      onUserPwdLogin({ username, password })
-        .then((response) => {
-          if ("error" in response) {
-            const receivedError = response.error as MetaResponse;
-
-            // Get the reason of the error
-            const reason = receivedError.response?.headers.get(
-              "x-ipa-rejection-reason"
-            );
-
-            const msg = analyzeErrorReason(reason);
-
-            if (msg) {
-              navigate("/reset-password/" + username, {
-                state: { username, msg },
-              });
-            }
-          } else {
-            onSuccessLogin();
-          }
-        })
-        .finally(() => {
-          setAuthenticating(false);
-        });
+      fail({ key: "login.errors.kerberos", kerberosHint: true });
     }
   };
 
-  // Login using certificate
-  const onLoginWithCertClick = (_event) => {
-    _event.preventDefault();
-    setAuthenticating(true);
-    onCertLogin(username)
-      .then((response) => {
-        if ("error" in response) {
-          const receivedError = response.error as MetaResponse;
-          const status = receivedError.response?.status;
-          const statusText = "Authentication with personal certificate failed";
-
-          if (status === 200) {
-            onSuccessLogin();
-          } else {
-            // Set error without showing the modal
-            setErrorMessage(statusText);
-            setShowHelperText(true);
-          }
-        } else {
-          onSuccessLogin();
-        }
-      })
-      .finally(() => {
-        setAuthenticating(false);
-      });
+  const loginWithPassword = async (user: string) => {
+    startAttempt();
+    const result = await passwordLoginWithReason(user, password);
+    if (result.ok) {
+      setPassword("");
+      await finish();
+      return;
+    }
+    if (result.reason === "password-expired") {
+      const state: ResetPasswordState = { username: user, expired: true };
+      navigate(`/reset-password/${encodeURIComponent(user)}`, { state });
+      return;
+    }
+    setPassword("");
+    const key =
+      (result.reason && REJECTION_KEYS[result.reason]) ||
+      (result.status === 0 ? "login.errors.network" : "login.errors.unknown");
+    fail(
+      { key },
+      result.reason === "invalid-password"
+        ? { username: true, password: true }
+        : result.reason === "denied"
+          ? { username: true }
+          : {}
+    );
   };
 
-  const socialMediaLoginContent = (
-    <React.Fragment>
-      <LoginMainFooterLinksItem>
-        <Button
-          variant="link"
-          component="a"
-          data-cy="login-button-cert"
-          aria-label="Login using personal Certificate"
-          href=""
-        >
-          <Content
-            component={ContentVariants.p}
-            onClick={onLoginWithCertClick}
-            name="cert_auth"
-          >
-            Login using Certificate
-          </Content>
-        </Button>
-      </LoginMainFooterLinksItem>
-      <LoginMainFooterLinksItem>
-        <Button
-          variant="link"
-          data-cy="login-button-sync-otp"
-          aria-label="Synchronize otp token"
-          onClick={() => navigate("/sync-otp")}
-        >
-          <Content component="p">Sync OTP Token</Content>
-        </Button>
-      </LoginMainFooterLinksItem>
-    </React.Fragment>
+  const onSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    const user = username.trim();
+    if (user === "") {
+      if (password !== "") {
+        setNotice(undefined);
+        fail({ key: "login.errors.usernameRequired" }, { username: true });
+        return;
+      }
+      await loginWithKerberos();
+      return;
+    }
+    if (password === "") {
+      setNotice(undefined);
+      fail({ key: "login.errors.passwordRequired" }, { password: true });
+      return;
+    }
+    await loginWithPassword(user);
+  };
+
+  const onCertificateLogin = async () => {
+    if (busy) return;
+    startAttempt();
+    const result = await certificateLogin(username.trim());
+    if (result.ok) {
+      await finish();
+    } else {
+      // No (accepted) client certificate: the TLS handshake fails (status 0)
+      // or the server rejects it
+      fail({ key: "login.errors.certificate" });
+    }
+  };
+
+  const onSyncOtp = () => {
+    const state: LoginPagesState = {
+      username: username.trim() || undefined,
+    };
+    navigate("/sync-otp", { state });
+  };
+
+  const browserSetupLink = (content: string) => (
+    <Link to="/browser-config">{content}</Link>
   );
 
-  const listItem = (
-    <React.Fragment>
+  const aside = (
+    <List
+      component="ul"
+      className="pf-v6-u-pt-0 login-page-list"
+      data-cy="login-help"
+    >
       <ListItem>
-        <Link to="/browser-config">Browser Kerberos setup</Link>
+        <RichText text={t("login.help.password")} />
       </ListItem>
       <ListItem>
-        <LoginFooterItem href="https://www.freeipa.org/">
-          FreeIPA website{" "}
-        </LoginFooterItem>
-      </ListItem>
-    </React.Fragment>
-  );
-
-  const loginForm = (
-    <LoginForm
-      showHelperText={showHelperText}
-      helperText={errorMessage}
-      helperTextIcon={<ExclamationCircleIcon />}
-      usernameLabel="Username"
-      usernameValue={username}
-      onChangeUsername={handleUsernameChange}
-      isValidUsername={isValidUsername}
-      passwordLabel="Password"
-      passwordValue={password}
-      isShowPasswordEnabled
-      onChangePassword={handlePasswordChange}
-      isValidPassword={isValidPassword}
-      onLoginButtonClick={onLoginButtonClick}
-      loginButtonLabel="Log in"
-      isLoginButtonDisabled={authenticating}
-    />
-  );
-
-  const placeHolderText = (
-    <List component="ul" className="pf-v6-u-pt-0 login-page-list">
-      <ListItem>
-        <a href="../ui">Take me back to the old WebUI</a>
+        <RichText
+          text={t("login.help.kerberos")}
+          renderers={{ link: browserSetupLink }}
+        />
       </ListItem>
       <ListItem>
-        To log in with username and password, enter them in the corresponding
-        fields, then click &apos;Log in&apos;.
-      </ListItem>
-      <ListItem>
-        To log in with Kerberos, please make sure you have valid tickets
-        (obtainable via kinit) and configured the browser correctly, then click
-        &apos;Log in&apos;.
-      </ListItem>
-      <ListItem>
-        To log in with certificate, please make sure you have valid personal
-        certificate.
+        <RichText text={t("login.help.certificate")} />
       </ListItem>
     </List>
   );
 
+  const formFooter = (
+    <>
+      <LoginMainFooterLinksItem>
+        <Button
+          variant="link"
+          isInline
+          data-cy="login-button-cert"
+          isDisabled={busy}
+          onClick={onCertificateLogin}
+        >
+          {t("login.certificateLogin")}
+        </Button>
+      </LoginMainFooterLinksItem>
+      <LoginMainFooterLinksItem>
+        <Button
+          variant="link"
+          isInline
+          data-cy="login-button-sync-otp"
+          onClick={onSyncOtp}
+        >
+          {t("login.syncOtp")}
+        </Button>
+      </LoginMainFooterLinksItem>
+    </>
+  );
+
   return (
-    <LoginPage
-      style={{ whiteSpace: "pre-line" }}
-      footerListVariants={ListVariant.inline}
-      brandImgSrc={BRANDING.loginLogo}
-      brandImgAlt={`${BRANDING.productName} logo`}
-      backgroundImgSrc={BRANDING.loginBackground}
-      footerListItems={listItem}
-      loginPageContent={placeHolderText}
-      loginTitle="Log in to your account"
-      loginSubtitle="Enter your credentials."
-      socialMediaLoginContent={socialMediaLoginContent}
-      socialMediaLoginAriaLabel="Other options to log in"
+    <LoginPagesLayout
+      title={t("login.title")}
+      subtitle={t("login.subtitle")}
+      aside={aside}
+      formFooter={formFooter}
+      formFooterLabel={t("login.otherOptions")}
     >
-      {loginForm}
-      {showErrorModal && errorModal(errorMessage)}
-    </LoginPage>
+      <Form
+        onSubmit={onSubmit}
+        noValidate
+        data-cy="login-form"
+        {...keyHandlers}
+      >
+        {notice && (
+          <Alert
+            isInline
+            variant="success"
+            title={t(LOGIN_NOTICE_KEYS[notice])}
+            data-cy="login-alert-notice"
+          />
+        )}
+        {error && (
+          <Alert
+            isInline
+            isLiveRegion
+            variant="danger"
+            title={t(error.key)}
+            data-cy="login-alert-error"
+          >
+            {error.kerberosHint && (
+              <RichText
+                text={t("login.errors.kerberosHint")}
+                renderers={{ link: browserSetupLink }}
+              />
+            )}
+            {error.detail && (
+              <span data-cy="login-alert-detail">{error.detail}</span>
+            )}
+          </Alert>
+        )}
+        <FormGroup label={t("fields.username")} fieldId="pf-login-username-id">
+          {/* PatternFly LoginForm ids: used by the Cypress login steps */}
+          <TextInput
+            ref={usernameRef}
+            id="pf-login-username-id"
+            name="pf-login-username-id"
+            data-cy="login-textbox-username"
+            type="text"
+            autoComplete="username"
+            value={username}
+            validated={invalid.username ? "error" : "default"}
+            onChange={(_event, value) => {
+              setUsername(value);
+              setInvalid((prev) => ({ ...prev, username: false }));
+            }}
+          />
+        </FormGroup>
+        <FormGroup label={t("fields.password")} fieldId="pf-login-password-id">
+          <PasswordField
+            ref={passwordRef}
+            id="pf-login-password-id"
+            dataCy="login-textbox-password"
+            autoComplete="current-password"
+            placeholder={t("fields.passwordOrOtp")}
+            value={password}
+            validated={invalid.password ? "error" : "default"}
+            onChange={(value) => {
+              setPassword(value);
+              setInvalid((prev) => ({ ...prev, password: false }));
+            }}
+          />
+          <FormHelperText>
+            <CapsLockWarning show={capsLock} dataCy="login-caps-lock-warning" />
+          </FormHelperText>
+        </FormGroup>
+        <ActionGroup>
+          <Button
+            type="submit"
+            variant="primary"
+            isBlock
+            isLoading={busy}
+            isDisabled={busy}
+            data-cy="login-button-login"
+          >
+            {t("login.submit")}
+          </Button>
+        </ActionGroup>
+      </Form>
+    </LoginPagesLayout>
   );
 };
 

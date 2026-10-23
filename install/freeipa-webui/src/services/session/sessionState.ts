@@ -157,6 +157,30 @@ export const completeInteractiveReauth = (ok: boolean) => {
 };
 
 // ---------------------------------------------------------------------------
+// Session refused by the server
+// ---------------------------------------------------------------------------
+
+type SessionRefusedHandler = (dispatch: (action: unknown) => unknown) => void;
+
+let sessionRefusedHandler: SessionRefusedHandler = () => {};
+
+/**
+ * What to do when the server refuses the session of a logged-in user although
+ * the re-authentication succeeded (HTTP 401 "Invalid Authentication", e.g.
+ * the account was disabled meanwhile). Registered by services/rpcAuth.ts,
+ * which reloads the initial data (the baseQuery cannot import it).
+ */
+export const setSessionRefusedHandler = (handler: SessionRefusedHandler) => {
+  sessionRefusedHandler = handler;
+};
+
+export const notifySessionRefused = (
+  dispatch: (action: unknown) => unknown
+) => {
+  sessionRefusedHandler(dispatch);
+};
+
+// ---------------------------------------------------------------------------
 // Test support
 // ---------------------------------------------------------------------------
 

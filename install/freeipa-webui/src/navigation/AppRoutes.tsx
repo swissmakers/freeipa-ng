@@ -1,6 +1,6 @@
 import * as React from "react";
 // React router
-import { Navigate, RouteObject, useRoutes } from "react-router";
+import { Navigate, RouteObject, useLocation, useRoutes } from "react-router";
 import { NotFound } from "src/components/errors/PageErrors";
 // Redux
 import { useAppSelector } from "src/store/hooks";
@@ -16,12 +16,43 @@ import {
   profilePathOf,
   UiProfile,
 } from "src/utils/identityUtils";
+import {
+  LoginPagesState,
+  readLoginPagesState,
+} from "src/components/LoginPages/loginFlow";
+import { isKerberosAutoLoginDisabled } from "src/services/session/login";
 
 /** Landing page of a profile ("/" and unknown routes of self-service). */
 export const landingPathOf = (
   profile: UiProfile,
   identity: LoggedInIdentity | null
 ) => (profile === "admin" ? "/active-users" : profilePathOf(identity));
+
+/**
+ * Logged out: any page of the application leads to the login page, which
+ * keeps the requested page (`from`) for the redirect after the login. Not
+ * after an explicit logout: the next login starts on the landing page.
+ */
+const RedirectToLogin = () => {
+  const location = useLocation();
+  const requested = location.pathname + location.search;
+  const state: LoginPagesState | undefined =
+    location.pathname !== "/" && !isKerberosAutoLoginDisabled()
+      ? { from: requested }
+      : undefined;
+  return <Navigate to="/login" replace state={state} />;
+};
+
+/**
+ * Logged in: `/login` leads to the page requested before the login, else to
+ * the landing page (directly, so there is only one redirect after logging
+ * in).
+ */
+const LoginDone = ({ landing }: { landing: string }) => {
+  const location = useLocation();
+  const { from } = readLoginPagesState(location.state);
+  return <Navigate to={from ?? landing} replace />;
+};
 
 interface BuildRoutesOptions {
   loggedIn: boolean;
@@ -56,7 +87,7 @@ export const buildAppRoutes = ({
     return [
       ...anonymousRoutes,
       ...publicRoutes,
-      { path: "*", element: <Navigate to="/login" replace /> },
+      { path: "*", element: <RedirectToLogin /> },
     ];
   }
 
@@ -71,9 +102,9 @@ export const buildAppRoutes = ({
       element: <AppLayout />,
       children: [
         ...layoutChildren,
-        // Logged in: the login page leads to the landing page (directly, so
-        // there is only one redirect after logging in)
-        { path: "login", element: <Navigate to={landing} replace /> },
+        // Logged in: the login page leads to the requested page or the
+        // landing page
+        { path: "login", element: <LoginDone landing={landing} /> },
         { index: true, element: <Navigate to={landing} replace /> },
         {
           path: "*",

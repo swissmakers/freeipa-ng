@@ -29,6 +29,7 @@
     "userMenu": "Benutzermenü"
   },
   "password": {
+    "expiryAction": "Passwort ändern",
     "notAvailable": "Das Passwort dieser Identität kann nicht in der Web-UI geändert werden."
   },
   "placeholder": {
@@ -48,8 +49,9 @@
     "kerberosFailed": "Die Kerberos-Authentifizierung ist fehlgeschlagen.",
     "login": "Anmelden",
     "loginWithKerberos": "Mit Kerberos anmelden",
-    "passwordExpired": "Ihr Passwort ist abgelaufen. Melden Sie sich ab und legen Sie auf der Anmeldeseite ein neues Passwort fest.",
+    "passwordExpired": "Ihr Passwort ist abgelaufen. Legen Sie ein neues Passwort fest, um fortzufahren; nicht gespeicherte Änderungen auf dieser Seite gehen verloren.",
     "principalExpired": "Der Kerberos-Principal ist abgelaufen.",
+    "resetPassword": "Neues Passwort festlegen",
     "userLocked": "Das Benutzerkonto ist gesperrt."
   },
   "theme": {

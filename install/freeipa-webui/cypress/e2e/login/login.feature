@@ -19,7 +19,7 @@ Feature: Login page
   Scenario: Successful non-privileged user login with valid username and password with password reset and re-login
     When I log in as "jdoe" with password "Secret123"
     Then I should be on "reset-password/jdoe" page
-    And I should see "reset-password-error" alert
+    And I should see "reset-password-alert-expired" alert
     And I should see "jdoe" in the "reset-password-textbox-username" textbox
 
     When I type in the "reset-password-textbox-current-password" textbox text "Secret123"
@@ -43,22 +43,17 @@ Feature: Login page
   @test
   Scenario: Unsuccessful login with invalid username or password
     When I log in as "admin" with password "IncorrectPassword"
-    Then I should see "authentication-modal-error" modal
-
-    When I click on the "modal-button-ok" button
-    Then I should not see "authentication-modal-error" modal
+    Then I should see "login-alert-error" alert
 
     When I log in as "admin" with password "Secret123"
     Then I should be logged in as "Administrator"
 
   @seed
-  @ignore
   Scenario: Create user "otpuser"
     Given User "otpuser" "OTP" "User" exists and is using password "Secret123"
     And User "otpuser" has OTP enabled
 
   @test
-  @ignore
   Scenario: Successful login with valid OTP with password reset and re-login
     When I log in as "otpuser" with password "Secret123" and generated OTP
     Then I should be on "reset-password/otpuser" page
@@ -79,18 +74,15 @@ Feature: Login page
     Then I should be logged in as "OTP User"
 
   @cleanup
-  @ignore
   Scenario: Delete user "otpuser"
     Given I delete user "otpuser"
 
   @seed
-  @ignore
   Scenario: Create user "otpuser"
     Given User "otpuser" "OTP" "User" exists and is using password "Secret123"
     And User "otpuser" has OTP enabled
 
   @test
-  @ignore
   Scenario: Unsuccessful login with invalid or expired OTP
     When I log in as "otpuser" with password "Secret123" and generated OTP
     Then I should be on "reset-password/otpuser" page
@@ -108,10 +100,9 @@ Feature: Login page
     Then I should be on "login" page
 
     When I log in as "otpuser" with password "NewSecret123"
-    Then I should see "authentication-modal-error" modal
+    Then I should see "login-alert-error" alert
 
   @cleanup
-  @ignore
   Scenario: Delete user "otpuser"
     Given I delete user "otpuser"
 
@@ -123,57 +114,37 @@ Feature: Login page
   Scenario: Blocked login after multiple failed attempts with username and password
     # Default number of failed attempts is 6
     When I log in as "jdoe" with password "IncorrectPassword"
-    Then I should see "authentication-modal-error" modal
-
-    When I click on the "modal-button-ok" button
-    Then I should not see "authentication-modal-error" modal
+    Then I should see "login-alert-error" alert
 
     When I log in as "jdoe" with password "IncorrectPassword"
-    Then I should see "authentication-modal-error" modal
-
-    When I click on the "modal-button-ok" button
-    Then I should not see "authentication-modal-error" modal
+    Then I should see "login-alert-error" alert
 
     When I log in as "jdoe" with password "IncorrectPassword"
-    Then I should see "authentication-modal-error" modal
-
-    When I click on the "modal-button-ok" button
-    Then I should not see "authentication-modal-error" modal
+    Then I should see "login-alert-error" alert
 
     When I log in as "jdoe" with password "IncorrectPassword"
-    Then I should see "authentication-modal-error" modal
-
-    When I click on the "modal-button-ok" button
-    Then I should not see "authentication-modal-error" modal
+    Then I should see "login-alert-error" alert
 
     When I log in as "jdoe" with password "IncorrectPassword"
-    Then I should see "authentication-modal-error" modal
-
-    When I click on the "modal-button-ok" button
-    Then I should not see "authentication-modal-error" modal
+    Then I should see "login-alert-error" alert
 
     When I log in as "jdoe" with password "IncorrectPassword"
-    Then I should see "authentication-modal-error" modal
-
-    When I click on the "modal-button-ok" button
-    Then I should not see "authentication-modal-error" modal
+    Then I should see "login-alert-error" alert
     # End login attempts
 
     When I log in as "jdoe" with password "Secret123"
-    Then I should see "authentication-modal-error" modal
+    Then I should see "login-alert-error" alert
 
   @cleanup
   Scenario: Delete user "jdoe"
     Given I delete user "jdoe"
 
   @seed
-  @ignore
   Scenario: Create user "otpuser"
     Given User "otpuser" "OTP" "User" exists and is using password "Secret123"
     And User "otpuser" has OTP enabled
 
   @test
-  @ignore
   Scenario: Blocked login after multiple failed OTP attempts
     When I log in as "otpuser" with password "Secret123" and generated OTP
     Then I should be on "reset-password/otpuser" page
@@ -192,46 +163,27 @@ Feature: Login page
 
     # Default number of failed attempts is 6
     When I log in as "otpuser" with password "NewSecret123123456"
-    Then I should see "authentication-modal-error" modal
-
-    When I click on the "modal-button-ok" button
-    Then I should not see "authentication-modal-error" modal
+    Then I should see "login-alert-error" alert
 
     When I log in as "otpuser" with password "NewSecret123123456"
-    Then I should see "authentication-modal-error" modal
-
-    When I click on the "modal-button-ok" button
-    Then I should not see "authentication-modal-error" modal
+    Then I should see "login-alert-error" alert
 
     When I log in as "otpuser" with password "NewSecret123123456"
-    Then I should see "authentication-modal-error" modal
-
-    When I click on the "modal-button-ok" button
-    Then I should not see "authentication-modal-error" modal
+    Then I should see "login-alert-error" alert
 
     When I log in as "otpuser" with password "NewSecret123123456"
-    Then I should see "authentication-modal-error" modal
-
-    When I click on the "modal-button-ok" button
-    Then I should not see "authentication-modal-error" modal
+    Then I should see "login-alert-error" alert
 
     When I log in as "otpuser" with password "NewSecret123123456"
-    Then I should see "authentication-modal-error" modal
-
-    When I click on the "modal-button-ok" button
-    Then I should not see "authentication-modal-error" modal
+    Then I should see "login-alert-error" alert
 
     When I log in as "otpuser" with password "NewSecret123123456"
-    Then I should see "authentication-modal-error" modal
-
-    When I click on the "modal-button-ok" button
-    Then I should not see "authentication-modal-error" modal
+    Then I should see "login-alert-error" alert
     # End login attempts
 
     When I log in as "otpuser" with password "NewSecret123" and generated OTP
-    Then I should see "authentication-modal-error" modal
+    Then I should see "login-alert-error" alert
 
   @cleanup
-  @ignore
   Scenario: Delete user "otpuser"
     Given I delete user "otpuser"

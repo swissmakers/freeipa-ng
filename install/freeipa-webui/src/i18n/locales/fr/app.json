@@ -29,6 +29,7 @@
     "userMenu": "Menu utilisateur"
   },
   "password": {
+    "expiryAction": "Changer votre mot de passe",
     "notAvailable": "Le mot de passe de cette identité ne peut pas être modifié dans l'interface web."
   },
   "placeholder": {
@@ -48,8 +49,9 @@
     "kerberosFailed": "L'authentification Kerberos a échoué.",
     "login": "Se connecter",
     "loginWithKerberos": "Se connecter avec Kerberos",
-    "passwordExpired": "Votre mot de passe a expiré. Déconnectez-vous et définissez un nouveau mot de passe sur la page de connexion.",
+    "passwordExpired": "Votre mot de passe a expiré. Définissez un nouveau mot de passe pour continuer ; les modifications non enregistrées de cette page seront perdues.",
     "principalExpired": "Le principal Kerberos a expiré.",
+    "resetPassword": "Définir un nouveau mot de passe",
     "userLocked": "Le compte utilisateur est verrouillé."
   },
   "theme": {
