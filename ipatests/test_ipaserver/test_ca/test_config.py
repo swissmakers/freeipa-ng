@@ -47,6 +47,7 @@ def test_defaults(ca_config):
     assert cfg.acme.dogtag_compatible_keys == 'auto'
     assert cfg.acme.dns01_nameservers == ()
     assert cfg.acme.validation_deny_self is True
+    assert cfg.acme.max_concurrent_validations == 4
     assert cfg.worker.orphan_key_grace == 600
     assert cfg.kra.ephemeral_requests is True
 
@@ -157,6 +158,8 @@ def test_unknown_section_rejected(ca_config_factory):
     ('acme', 'max_nonces', '10'),
     ('acme', 'dogtag_compatible_keys', 'maybe'),
     ('acme', 'dns01_nameservers', 'ns1.ipa.test'),
+    ('acme', 'max_concurrent_validations', '0'),
+    ('acme', 'max_concurrent_validations', '65'),
     ('worker', 'orphan_key_grace', '5'),
     ('kra', 'ephemeral_requests', 'false'),
     ('kra', 'ephemeral_requests', 'maybe'),

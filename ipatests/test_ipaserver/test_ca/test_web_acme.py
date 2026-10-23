@@ -13,11 +13,15 @@ with the oracle captures (``GOLD/rest/acme-admin``).
 """
 
 import json
+import socket
+import threading
+import time
 import urllib.parse
 
 import pytest
 
 from ipaserver.ca import constants
+from ipaserver.ca.acme import validators as validators_mod
 from ipaserver.ca.web.app import CAApplication
 
 from ipatests.test_ipaserver.test_ca import test_acme_service_support as \
@@ -195,6 +199,148 @@ def test_disabled(acme_env):
     response = web.call_app(acme_env.app, 'POST', '/acme/new-account',
                             body=b'{}')
     assert response.status == 503
+
+
+# ---------------------------------------------------------------------------
+# validation concurrency (request threads, SEC2-3)
+# ---------------------------------------------------------------------------
+
+class _Tarpit:
+    """Local TCP listener that accepts connections and never answers."""
+
+    def __init__(self):
+        self.listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.listener.bind(('127.0.0.1', 0))
+        self.listener.listen(64)
+        self.port = self.listener.getsockname()[1]
+        self.connections = []
+        self.lock = threading.Lock()
+        self.thread = threading.Thread(target=self._accept, daemon=True)
+        self.thread.start()
+
+    def _accept(self):
+        while True:
+            try:
+                conn, _addr = self.listener.accept()
+            except OSError:
+                return
+            with self.lock:
+                self.connections.append(conn)
+
+    def close(self):
+        """Drop every connection (the validators see EOF)."""
+        try:
+            self.listener.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        self.listener.close()
+        self.thread.join(5)
+        with self.lock:
+            for conn in self.connections:
+                conn.close()
+
+
+@pytest.fixture
+def tarpit():
+    server = _Tarpit()
+    try:
+        yield server
+    finally:
+        server.close()
+
+
+def test_validation_concurrency_bounded_over_wsgi(
+        ca_config_factory, fixed_clock, ca_keypair, tarpit):
+    """http-01 targets that never answer hold a request thread for
+    ``http01_timeout``; with ``[acme] max_concurrent_validations`` of
+    them in flight every further challenge POST is answered
+    ``rateLimited`` at once (the daemon threads stay free for the RA,
+    KRA, OCSP and CRL), the challenge stays pending, and no more than the
+    limit ever run (SEC2-3)."""
+    limit, extra = 2, 3
+    config = ca_config_factory(overrides={
+        'acme': dict(acme_sup.ACME_TEST_SECTION,
+                     max_concurrent_validations=str(limit),
+                     http01_timeout='30', dns01_timeout='5',
+                     validation_allow_networks='127.0.0.0/8'),
+        'global': {'timezone_check': 'off'}})
+    cond = threading.Condition()
+    state = {'active': 0, 'peak': 0, 'calls': 0}
+
+    def connector(address, port, host, path, tls, timeout, max_body):
+        with cond:
+            state['active'] += 1
+            state['calls'] += 1
+            state['peak'] = max(state['peak'], state['active'])
+            cond.notify_all()
+        try:
+            return validators_mod.fetch(address, tarpit.port, host, path,
+                                        tls, timeout, max_body)
+        finally:
+            with cond:
+                state['active'] -= 1
+
+    http01 = validators_mod.HTTP01Validator(
+        config, resolver=lambda name: ['127.0.0.1'], connector=connector)
+    env = acme_sup.make_env(config, fixed_clock, ca_keypair,
+                            validators={'http-01': http01,
+                                        'dns-01': acme_sup.DNSChallengeStub()})
+    env.app = CAApplication(runtime_factory=lambda: env.runtime)
+    owner = _client(env)
+    owner.register()
+    names = ['host%d.ipa.test' % i for i in range(limit + extra)]
+    order = owner.new_order(names).json()
+    challenges = [owner.challenge(owner.get(url).json(), 'http-01')
+                  for url in order['authorizations']]
+    results = {}
+
+    def answer(index):
+        client = _client(env, key=owner.key)
+        client.kid = owner.kid
+        results[index] = client.post(challenges[index]['url'], {})
+
+    holders = [threading.Thread(target=answer, args=(i,), daemon=True)
+               for i in range(limit)]
+    others = [threading.Thread(target=answer, args=(i,), daemon=True)
+              for i in range(limit, limit + extra)]
+    try:
+        for thread in holders:
+            thread.start()
+        with cond:
+            assert cond.wait_for(lambda: state['active'] == limit, 10)
+        start = time.monotonic()
+        for thread in others:
+            thread.start()
+        for thread in others:
+            thread.join(10)
+        elapsed = time.monotonic() - start
+        # answered while the tarpit still holds every slot
+        assert all(thread.is_alive() for thread in holders)
+        assert elapsed < 10
+        for index in range(limit, limit + extra):
+            response = results[index]
+            assert response.status == 429, response
+            assert response.content_type == PROBLEM
+            assert response.json()['type'] == \
+                'urn:ietf:params:acme:error:rateLimited'
+            assert response.header('Retry-After') == '30'
+            assert response.header('Replay-Nonce')
+            challenge_id = challenges[index]['url'].rsplit('/', 1)[1]
+            assert env.repo.get_challenge(challenge_id).status == 'pending'
+        assert state['calls'] == limit
+    finally:
+        tarpit.close()
+        for thread in holders:
+            thread.join(10)
+    for index in range(limit):
+        assert results[index].status == 200
+        assert results[index].json()['status'] == 'invalid'
+    assert state['peak'] == limit
+    # a limited challenge was left pending and can be answered again
+    retry = owner.post(challenges[limit]['url'], {})
+    assert retry.status == 200, retry
+    assert retry.json()['status'] == 'invalid'
+    assert state['calls'] == limit + 1
 
 
 # ---------------------------------------------------------------------------

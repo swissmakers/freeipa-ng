@@ -479,6 +479,9 @@ SCHEMA = {
         'http01_redirect_ports': _O(_parse_ports, '80,443'),
         'dns01_timeout': _O(_duration_range(1, 120), '10'),
         'dns01_max_records': _O(_int_range(1, 1000), '100'),
+        # validations hold a request thread (D-CA-21); keep it well
+        # below the mod_wsgi threads of the ipa-ca daemon (16, design 9.9)
+        'max_concurrent_validations': _O(_int_range(1, 64), '4'),
         'validation_deny_networks': _O(parse_networks, _DENY_NETWORKS),
         'validation_allow_networks': _O(parse_networks, ''),
         'validation_deny_self': _O(parse_bool, 'true'),
