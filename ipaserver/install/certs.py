@@ -34,10 +34,6 @@ import fcntl
 import time
 import datetime
 
-import pki.ca
-import pki.cert
-import pki.client
-
 from ipalib.install import certmonger, sysrestore
 from ipapython import dogtag
 from ipapython import ipautil
@@ -828,7 +824,19 @@ class CertDB:
 
         `csrfile` points to the CSR.  `certfile` is the path where we
         write the issued certificate.
+
+        Dogtag bootstrap only: it authenticates with the Dogtag admin
+        PKCS#12 (``DOGTAG_ADMIN_P12``) that ``pkispawn`` creates, so the
+        ``pki`` client library is imported here and nowhere at module
+        level. freeipa-ng servers issue the RA certificate with the native
+        CA (``ipaserver.ca.install``).
         """
+        # pylint: disable=import-error
+        import pki.ca
+        import pki.cert
+        import pki.client
+        # pylint: enable=import-error
+
         pk12pwfile = ipautil.write_tmp_file(dm_password)
         agent_key = ipautil.write_tmp_file("")
         agent_cert = ipautil.write_tmp_file("")
@@ -892,8 +900,11 @@ class CertDB:
     def pki_issue_certificate(self, service, profile, keyfile, certfile,
                               key_passwd_file=None, dns_2_san='',
                               othername_2_san=''):
-        """Use openssl to generate a CSR and submit it using the pki
-           Python API, using the IPA RA certificate.
+        """Use openssl to generate a CSR and submit it to the CA REST API
+           (``ipaserver.ca.client``), using the IPA RA certificate.
+
+           The CA's TLS certificate is verified against ``paths.IPA_CA_CRT``
+           (4.13.4 disabled verification here).
         """
         (keytype, keysize) = (
             get_key_type_and_strength(api.env.key_type_size)
@@ -974,31 +985,38 @@ class CertDB:
         else:
             port = 443
 
-        # initialise PKIClient
-        pki_client = pki.client.PKIClient(
-            url=f'https://{ca_host}:{port}', verify=False)
-        pki_client.set_client_auth(
-            client_cert=paths.RA_AGENT_PEM,
-            client_key=paths.RA_AGENT_KEY)
-        ca_client = pki.ca.CAClient(pki_client)
-        cert_client = pki.cert.CertClient(ca_client)
+        from ipaserver.ca import client as ca_client
+        from ipaserver.ca import errors as ca_errors
 
         inputs = dict()
         inputs['cert_request_type'] = 'pkcs10'
         with open(os.path.join(self.secdir, "csr"), 'r') as f:
             inputs['cert_request'] = f.read()
-        with log_level_override():
-            result = cert_client.enroll_cert(profile, inputs)[0]
+
+        try:
+            with ca_client.DogtagClient(
+                    ca_host, port=port, ca_bundle=paths.IPA_CA_CRT,
+                    client_cert=paths.RA_AGENT_PEM,
+                    client_key=paths.RA_AGENT_KEY) as client:
+                client.detect_api()
+                results = client.enroll(profile, inputs)
+        except ca_errors.CAError as e:
+            raise RuntimeError(
+                "The certificate submission failed: %s" % e) from e
+        if len(results) != 1:
+            raise RuntimeError(
+                "Expected one certificate and got %d" % len(results))
+        result = results[0]
 
         request_data = result.request
-        if request_data.operation_result != "success":
+        encoded = (result.certificate or {}).get('Encoded')
+        if request_data.get('operationResult') != "success" or \
+                not isinstance(encoded, str):
             raise RuntimeError(
                 "The certificate submission was not successful")
 
-        cert_data = result.cert
-        c = cert_client.get_cert(cert_data.serial_number)
         with open(certfile, "w") as fd:
-            fd.write(c.encoded)
+            fd.write(encoded)
 
 
 class _CrossProcessLock:

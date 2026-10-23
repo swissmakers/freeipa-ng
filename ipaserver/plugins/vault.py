@@ -17,6 +17,9 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+import base64
+import contextlib
+
 import six
 
 from ipalib.frontend import Command, Object
@@ -39,17 +42,13 @@ from ipalib import _, ngettext
 from ipapython import kerberos
 from ipapython.dn import DN
 from ipaserver.masters import is_service_enabled
+from ipaserver.ca import client as ca_client
+from ipaserver.ca import constants as ca_constants
+from ipaserver.ca import errors as ca_errors
 
-if api.env.in_server:
-    import pki.account
-    import pki.key
-    from pki.crypto import DES_EDE3_CBC_OID
-    from pki.crypto import AES_128_CBC_OID
-    from pki import PKIException
-else:
-    DES_EDE3_CBC_OID = "{1 2 840 113549 3 7}"
-    AES_128_CBC_OID = "{2 16 840 1 101 3 4 1 2}"
-    PKIException = Exception
+# KRA payload encryption OIDs in the Dogtag brace notation
+DES_EDE3_CBC_OID = ca_client.DES_EDE3_CBC_OID
+AES_128_CBC_OID = ca_client.AES_128_CBC_OID
 
 if six.PY3:
     unicode = str
@@ -825,6 +824,58 @@ class vault_add_internal(LDAPCreate):
         return dn
 
 
+@contextlib.contextmanager
+def _kra_session(kra_client):
+    """Log in to the KRA (``/kra/<api>/account/login``) for the suite and
+    log out exactly once afterwards, also when the suite fails."""
+    try:
+        kra_client.login('kra')
+    except ca_errors.CAError as e:
+        raise ca_client.ipa_error(e, 'kra_login') from None
+    try:
+        yield kra_client
+    finally:
+        kra_client.logout('kra')
+
+
+def _list_keys(kra_client, client_key_id, status):
+    """KeyInfo dicts of *client_key_id* with *status*."""
+    try:
+        return kra_client.list_keys(client_key_id, status)
+    except ca_errors.CAError as e:
+        raise ca_client.ipa_error(e, 'list_keys') from None
+
+
+def _deactivate_keys(kra_client, client_key_id):
+    """Mark every active KRA record of *client_key_id* inactive.
+
+    The KRA keeps exactly one active record per client key id.
+    """
+    for key_info in _list_keys(kra_client, client_key_id,
+                               ca_constants.KEY_STATUS_ACTIVE):
+        try:
+            kra_client.modify_key_status(
+                ca_client.key_id_from_info(key_info),
+                ca_constants.KEY_STATUS_INACTIVE)
+        except ca_errors.CAError as e:
+            raise ca_client.ipa_error(e, 'modify_key_status') from None
+
+
+def _decode_key_data(key_data):
+    """Return ``(encrypted data, nonce)`` bytes of a KRA KeyData dict."""
+    data = key_data.get('wrappedPrivateData')
+    nonce = key_data.get('nonceData')
+    if not isinstance(data, str) or not isinstance(nonce, str):
+        raise ca_client.ResponseError(
+            "KRA response without wrapped key data")
+    try:
+        return (base64.b64decode(data, validate=True),
+                base64.b64decode(nonce, validate=True))
+    except ValueError:
+        raise ca_client.ResponseError(
+            "KRA response with invalid key data") from None
+
+
 @register()
 class vault_del(LDAPDelete):
     __doc__ = _('Delete a vault.')
@@ -845,25 +896,12 @@ class vault_del(LDAPDelete):
     def post_callback(self, ldap, dn, *args, **options):
         assert isinstance(dn, DN)
 
+        client_key_id = self.obj.get_key_id(dn)
+
         with self.api.Backend.kra.get_client() as kra_client:
-            # pylint: disable=used-before-assignment
-            kra_account = pki.account.AccountClient(kra_client.connection,
-                                                    subsystem='kra')
-            # pylint: enable=used-before-assignment
-            kra_account.login()
-
-            client_key_id = self.obj.get_key_id(dn)
-
-            # deactivate vault record in KRA
-            response = kra_client.keys.list_keys(
-                client_key_id, pki.key.KeyClient.KEY_STATUS_ACTIVE)
-
-            for key_info in response.key_infos:
-                kra_client.keys.modify_key_status(
-                    key_info.get_key_id(),
-                    pki.key.KeyClient.KEY_STATUS_INACTIVE)
-
-            kra_account.logout()
+            with _kra_session(kra_client):
+                # deactivate vault record in KRA
+                _deactivate_keys(kra_client, client_key_id)
 
         return True
 
@@ -1033,8 +1071,10 @@ class vaultconfig_show(Retrieve):
         )
 
         with self.api.Backend.kra.get_client() as kra_client:
-            transport_cert = kra_client.system_certs.get_transport_cert()
-            config['transport_cert'] = transport_cert.binary
+            try:
+                config['transport_cert'] = kra_client.get_transport_cert()
+            except ca_errors.CAError as e:
+                raise ca_client.ipa_error(e, 'get_transport_cert') from None
 
         self.api.Object.config.show_servroles_attributes(
             config, "KRA server", **options)
@@ -1093,40 +1133,26 @@ class vault_archive_internal(PKQuery):
         # retrieve vault info
         vault = self.api.Command.vault_show(*args, **options)['result']
 
+        client_key_id = self.obj.get_key_id(vault['dn'])
+
         # connect to KRA
         with self.api.Backend.kra.get_client() as kra_client:
-            kra_account = pki.account.AccountClient(kra_client.connection,
-                                                    subsystem='kra')
-            kra_account.login()
+            with _kra_session(kra_client):
+                # deactivate existing vault record in KRA
+                _deactivate_keys(kra_client, client_key_id)
 
-            client_key_id = self.obj.get_key_id(vault['dn'])
-
-            # deactivate existing vault record in KRA
-            response = kra_client.keys.list_keys(
-                client_key_id,
-                pki.key.KeyClient.KEY_STATUS_ACTIVE)
-
-            for key_info in response.key_infos:
-                kra_client.keys.modify_key_status(
-                    key_info.get_key_id(),
-                    pki.key.KeyClient.KEY_STATUS_INACTIVE)
-
-            # forward wrapped data to KRA
-            try:
-                kra_client.keys.archive_encrypted_data(
-                    client_key_id,
-                    pki.key.KeyClient.PASS_PHRASE_TYPE,
-                    wrapped_vault_data,
-                    wrapped_session_key,
-                    algorithm_oid=algorithm_oid,
-                    nonce_iv=nonce,
-                )
-            except PKIException as e:
-                kra_account.logout()
-                raise errors.EncodingError(
-                    message=_("Unable to archive key: %s") % e)
-            finally:
-                kra_account.logout()
+                # forward wrapped data to KRA
+                try:
+                    kra_client.archive_encrypted_data(
+                        client_key_id,
+                        ca_constants.KEY_DATA_TYPE_PASSPHRASE,
+                        wrapped_vault_data,
+                        wrapped_session_key,
+                        algorithm_oid,
+                        nonce,
+                    )
+                except ca_errors.CAError as e:
+                    raise ca_client.ipa_error(e, 'archive_key') from None
 
         response = {
             'value': args[-1],
@@ -1176,45 +1202,40 @@ class vault_retrieve_internal(PKQuery):
         # retrieve vault info
         vault = self.api.Command.vault_show(*args, **options)['result']
 
+        client_key_id = self.obj.get_key_id(vault['dn'])
+
         # connect to KRA
         with self.api.Backend.kra.get_client() as kra_client:
-            kra_account = pki.account.AccountClient(kra_client.connection,
-                                                    subsystem='kra')
-            kra_account.login()
+            with _kra_session(kra_client):
+                # find vault record in KRA
+                key_infos = _list_keys(kra_client, client_key_id,
+                                       ca_constants.KEY_STATUS_ACTIVE)
 
-            client_key_id = self.obj.get_key_id(vault['dn'])
+                if not key_infos:
+                    raise errors.NotFound(reason=_('No archived data.'))
 
-            # find vault record in KRA
-            response = kra_client.keys.list_keys(
-                client_key_id,
-                pki.key.KeyClient.KEY_STATUS_ACTIVE)
+                key_id = ca_client.key_id_from_info(key_infos[0])
 
-            if not len(response.key_infos):
-                raise errors.NotFound(reason=_('No archived data.'))
-
-            key_info = response.key_infos[0]
-
-            # XXX hack
-            kra_client.keys.encrypt_alg_oid = algorithm_oid
-
-            # retrieve encrypted data from KRA
-            try:
-
-                key = kra_client.keys.retrieve_key(
-                    key_info.get_key_id(),
-                    wrapped_session_key)
-            except PKIException as e:
-                kra_account.logout()
-                raise errors.EncodingError(
-                    message=_("Unable to retrieve key: %s") % e)
-            finally:
-                kra_account.logout()
+                # retrieve encrypted data from KRA: the payload is encrypted
+                # with the algorithm the client chose, the wrapping name
+                # follows the KRA key wrap parameter set (pki KeyClient)
+                try:
+                    _oid, wrap_name = ca_client.keyset_parameters(
+                        kra_client.kra_keyset())
+                    key_data = kra_client.retrieve_key(
+                        key_id,
+                        wrapped_session_key,
+                        payload_wrapping_name=wrap_name,
+                        payload_encryption_oid=algorithm_oid)
+                    vault_data, nonce = _decode_key_data(key_data)
+                except ca_errors.CAError as e:
+                    raise ca_client.ipa_error(e, 'retrieve_key') from None
 
         response = {
             'value': args[-1],
             'result': {
-                'vault_data': key.encrypted_data,
-                'nonce': key.nonce_data,
+                'vault_data': vault_data,
+                'nonce': nonce,
             },
         }
 
