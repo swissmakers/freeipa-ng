@@ -154,6 +154,41 @@ def test_order_crud_and_find(acme):
 
 
 @pytest.mark.ldapserver
+def test_order_and_challenge_status_compare_and_swap(acme, ldap_server):
+    acme.add_order(_order(status='ready'))
+    first = _order(status='processing')
+    acme.update_order(first, expected_status='ready')
+    assert acme.get_order('rmoGxdAnSL').status == 'processing'
+    # the second finalizer lost the race; nothing of its modify applies
+    with pytest.raises(errors.ConcurrentModification):
+        acme.update_order(_order(status='processing', error='{"x":1}'),
+                          expected_status='ready')
+    assert acme.get_order('rmoGxdAnSL') == first
+    raw = ldap_server.entry('acmeOrderId=rmoGxdAnSL,%s'
+                            % constants.ACME_ORDERS_DN)
+    assert raw['acmeStatus'] == [b'processing']
+    with pytest.raises(errors.CAValueError):
+        acme.update_order(_order(status='valid'), expected_status='valid')
+    with pytest.raises(errors.CAValueError):
+        acme.update_order(_order(status='valid'), expected_status='')
+
+    acme.add_authorization(_authz())
+    acme.add_challenge(_challenge())
+    acme.update_challenge(_challenge(status='processing'),
+                          expected_status='pending')
+    with pytest.raises(errors.ConcurrentModification):
+        acme.update_challenge(_challenge(status='processing'),
+                              expected_status='pending')
+    done = _challenge(status='valid', validated_at=CREATED)
+    acme.update_challenge(done, expected_status='processing')
+    assert acme.get_challenge('gtHqeO5cX0') == done
+    with pytest.raises(errors.ConcurrentModification):
+        acme.update_challenge(_challenge(status='pending'),
+                              expected_status='processing')
+    assert acme.get_challenge('gtHqeO5cX0') == done
+
+
+@pytest.mark.ldapserver
 def test_authorization_and_challenges(acme, ldap_server):
     acme.add_authorization(_authz())
     acme.add_authorization(_authz(id='wild000001', wildcard=True,

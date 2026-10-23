@@ -218,6 +218,25 @@ def test_update_without_loaded_snapshot(requests_repo):
 
 
 @pytest.mark.ldapserver
+def test_update_writes_realm(requests_repo, ldap_server):
+    created = requests_repo.create('enrollment', 'begin',
+                                   _enrollment_ext())
+    assert 'realm' not in ldap_server.entry(created.dn)
+    record = requests_repo.get(created.request_id)
+    record.request_state = 'complete'
+    updated = requests_repo.update(record)
+    assert updated.realm is None
+    assert 'realm' not in ldap_server.entry(created.dn)
+    updated.realm = 'IPA.TEST'
+    updated = requests_repo.update(updated)
+    assert updated.realm == 'IPA.TEST'
+    assert ldap_server.entry(created.dn)['realm'] == [b'IPA.TEST']
+    updated.realm = ''
+    with pytest.raises(errors.CAValueError):
+        requests_repo.update(updated)
+
+
+@pytest.mark.ldapserver
 def test_update_state_compare_and_swap(requests_repo):
     record = requests_repo.create('enrollment', 'pending',
                                   _enrollment_ext())

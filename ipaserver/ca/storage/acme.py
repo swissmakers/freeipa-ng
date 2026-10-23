@@ -392,17 +392,38 @@ class ACMERepository(Repository):
         """Return an order or raise EntryNotFound."""
         return _order_from_entry(self._get_entry(self._order_dn(order_id)))
 
-    def update_order(self, record):
-        """Persist status, error, expiry and certificate id of an order."""
+    @staticmethod
+    def _status_mods(status, expected_status):
+        """``acmeStatus`` modification, a compare-and-swap with
+        *expected_status* (``MOD_DELETE`` old + ``MOD_ADD`` new in one
+        modify: only one of several concurrent writers succeeds)."""
+        status = _check_text(status, 'status')
+        if expected_status is None:
+            return [(ldap.MOD_REPLACE, 'acmeStatus', [status])]
+        expected_status = _check_text(expected_status, 'expected status')
+        if expected_status == status:
+            raise errors.CAValueError("expected status equals the new "
+                                      "status")
+        return [(ldap.MOD_DELETE, 'acmeStatus', [expected_status]),
+                (ldap.MOD_ADD, 'acmeStatus', [status])]
+
+    def update_order(self, record, expected_status=None):
+        """Persist status, error, expiry and certificate id of an order.
+
+        :param expected_status: when given, ``acmeStatus`` changes from
+            this value with a compare-and-swap (one of two concurrent
+            finalizations wins)
+        :raises ConcurrentModification: if *expected_status* no longer
+            matches the stored status
+        """
         if not isinstance(record, ACMEOrderRecord):
             raise errors.CAValueError("record must be ACMEOrderRecord")
         certificate_id = None
         if record.certificate_id is not None:
             certificate_id = _check_id(record.certificate_id,
                                        'certificate id')
-        self._modify(self._order_dn(record.id), [
-            (ldap.MOD_REPLACE, 'acmeStatus',
-             [_check_text(record.status, 'status')]),
+        self._modify(self._order_dn(record.id), self._status_mods(
+            record.status, expected_status) + [
             self._optional('acmeCertificateId', certificate_id),
             self._optional('acmeError', _check_text(record.error, 'error',
                                                     required=False)),
@@ -534,13 +555,19 @@ class ACMERepository(Repository):
         return _challenge_from_entry(self._get_entry(
             self._challenge_dn(challenge_id)))
 
-    def update_challenge(self, record):
-        """Persist status, validation time and error of a challenge."""
+    def update_challenge(self, record, expected_status=None):
+        """Persist status, validation time and error of a challenge.
+
+        :param expected_status: when given, ``acmeStatus`` changes from
+            this value with a compare-and-swap (one of two concurrent
+            validations wins)
+        :raises ConcurrentModification: if *expected_status* no longer
+            matches the stored status
+        """
         if not isinstance(record, ACMEChallengeRecord):
             raise errors.CAValueError("record must be ACMEChallengeRecord")
-        self._modify(self._challenge_dn(record.id), [
-            (ldap.MOD_REPLACE, 'acmeStatus',
-             [_check_text(record.status, 'status')]),
+        self._modify(self._challenge_dn(record.id), self._status_mods(
+            record.status, expected_status) + [
             self._optional('acmeValidatedAt', _check_time(
                 record.validated_at, 'validated_at', required=False)),
             self._optional('acmeError', _check_text(record.error, 'error',

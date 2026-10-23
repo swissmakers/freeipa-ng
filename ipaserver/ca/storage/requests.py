@@ -415,8 +415,9 @@ class RequestRepository(Repository):
         """Persist state, timestamps and the whole ExtData set.
 
         ``RequestRecord.mod``: REPLACE ``requestState``, ``dateOfModify``
-        (+ ``requestOwner``/``requestSourceId`` when set); extdata
-        attributes are added, replaced or deleted to match ``record.ext``.
+        (+ ``requestOwner``/``requestSourceId``/``realm`` when set);
+        extdata attributes are added, replaced or deleted to match
+        ``record.ext``.
 
         :param expected_state: when given, ``requestState`` is changed
             with a compare-and-swap (concurrent approvals of one pending
@@ -434,6 +435,7 @@ class RequestRepository(Repository):
             raise errors.CAValueError("record.ext must be ExtData")
         _check_text(record.owner, 'owner')
         _check_text(record.source_id, 'source id')
+        _check_text(record.realm, 'realm')
         dn = self._dn(record.request_id)
         stored = record._stored
         if stored is None:
@@ -457,6 +459,11 @@ class RequestRepository(Repository):
         if record.source_id is not None:
             modlist.append((ldap.MOD_REPLACE, 'requestSourceId',
                             [record.source_id.encode('utf-8')]))
+        if record.realm is not None:
+            # RequestRecord.mod: Dogtag writes the realm the profile's
+            # authenticator resolved (ca-design 18.1.1 step 5)
+            modlist.append((ldap.MOD_REPLACE, 'realm',
+                            [record.realm.encode('utf-8')]))
         ext = record.ext.copy()
         ext.set('requestId', str(record.request_id))
         new = {k.lower(): v for k, v in ext.to_ldap().items()}
