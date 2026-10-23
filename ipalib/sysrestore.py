@@ -31,8 +31,7 @@ import random
 
 from hashlib import sha256
 
-# The SafeConfigParser class has been renamed to ConfigParser in Py3
-from configparser import ConfigParser as SafeConfigParser
+from configparser import ConfigParser
 
 from ipaplatform.tasks import tasks
 from ipaplatform.paths import paths
@@ -71,7 +70,7 @@ class FileStore:
 
         self.files = {}
 
-        p = SafeConfigParser(interpolation=None)
+        p = ConfigParser(interpolation=None)
         p.optionxform = str
         p.read(self._index)
 
@@ -92,7 +91,7 @@ class FileStore:
                 os.remove(self._index)
             return
 
-        p = SafeConfigParser(interpolation=None)
+        p = ConfigParser(interpolation=None)
         p.optionxform = str
 
         p.add_section('files')
@@ -333,7 +332,7 @@ class StateFile:
 
         self.modules = {}
 
-        p = SafeConfigParser(interpolation=None)
+        p = ConfigParser(interpolation=None)
         p.optionxform = str
         p.read(self._path)
 
@@ -362,7 +361,7 @@ class StateFile:
                 os.remove(self._path)
             return
 
-        p = SafeConfigParser(interpolation=None)
+        p = ConfigParser(interpolation=None)
         p.optionxform = str
 
         for module, vals in self.modules.items():

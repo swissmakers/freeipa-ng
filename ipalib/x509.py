@@ -118,8 +118,7 @@ class IPACertificate:
         self._subject = state['_subject']
         self._issuer = state['_issuer']
         self._issuer = state['_serial_number']
-        self._cert = crypto_x509.load_der_x509_certificate(
-            state['_cert'], backend=default_backend())
+        self._cert = crypto_x509.load_der_x509_certificate(state['_cert'])
 
     def __eq__(self, other):
         """
@@ -254,11 +253,11 @@ class IPACertificate:
 
     @property
     def not_valid_before(self):
-        return self._cert.not_valid_before.replace(tzinfo=datetime.timezone.utc)
+        return self._cert.not_valid_before_utc
 
     @property
     def not_valid_after(self):
-        return self._cert.not_valid_after.replace(tzinfo=datetime.timezone.utc)
+        return self._cert.not_valid_after_utc
 
     @property
     def not_valid_before_utc(self):
@@ -429,7 +428,7 @@ def load_pem_x509_certificate(data):
     if isinstance(data, IPACertificate):
         return data
     return IPACertificate(
-        crypto_x509.load_pem_x509_certificate(data, backend=default_backend())
+        crypto_x509.load_pem_x509_certificate(data)
     )
 
 
@@ -443,7 +442,7 @@ def load_der_x509_certificate(data):
     if isinstance(data, IPACertificate):
         return data
     return IPACertificate(
-        crypto_x509.load_der_x509_certificate(data, backend=default_backend())
+        crypto_x509.load_der_x509_certificate(data)
     )
 
 
@@ -501,7 +500,6 @@ def load_private_key_list(data, password=None):
 
     :returns: List of python-cryptography ``PrivateKey`` objects
     """
-    crypto_backend = default_backend()
     priv_keys = []
 
     for match in re.finditer(PEM_PRIV_REGEX, data):
@@ -511,12 +509,10 @@ def load_private_key_list(data, password=None):
                                    "keys in the bundle.")
             # Load private key as encrypted
             priv_keys.append(
-                load_pem_private_key(match.group(), password,
-                                     backend=crypto_backend))
+                load_pem_private_key(match.group(), password))
         else:
             priv_keys.append(
-                load_pem_private_key(match.group(), None,
-                                     backend=crypto_backend))
+                load_pem_private_key(match.group(), None))
 
     return priv_keys
 
