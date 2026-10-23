@@ -1,0 +1,19 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!--
+    FreeIPA-ng Windows Agent MSI (design 13.15). WiX v5 needs msi.dll: build on a Windows runner only.
+    Inputs: PublishDir (folder with the signed, self-contained single-file fng-agent.exe for the platform),
+    InstallerPlatform (x64 or arm64) and ProductVersion (defaults to VersionPrefix).
+    The exact pipeline, including publish and Authenticode signing, is .github/workflows/fng-agent.yml (repository root).
+  -->
+  <PropertyGroup>
+    <OutputType>Package</OutputType>
+    <InstallerPlatform Condition="'$(InstallerPlatform)' == ''">x64</InstallerPlatform>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">$(VersionPrefix)</ProductVersion>
+    <OutputName>fng-agent-$(ProductVersion)-$(InstallerPlatform)</OutputName>
+    <DefineConstants>ProductVersion=$(ProductVersion);PublishDir=$(PublishDir)</DefineConstants>
+    <!-- The MSI is not restored on Linux; the lock file is produced by the Windows CI restore. -->
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <SuppressIces>ICE61</SuppressIces>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

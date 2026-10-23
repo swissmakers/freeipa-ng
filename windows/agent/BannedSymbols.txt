@@ -1,0 +1,13 @@
+T:System.Random;Use System.Security.Cryptography.RandomNumberGenerator (jitter through IJitter)
+T:System.Net.WebClient;Use IHttpTransport (pinned CA)
+T:System.Net.ServicePointManager;Use SocketsHttpHandler settings in PinnedHttpTransport
+T:System.Net.CredentialCache;The agent never uses Windows default credentials
+P:System.Net.Http.HttpClientHandler.UseDefaultCredentials;The agent never uses Windows default credentials
+P:System.Net.Http.HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;Use the pinned CA validator
+P:System.Net.Http.SocketsHttpHandler.Credentials;The agent never uses Windows default credentials
+M:System.Diagnostics.Process.Start(System.String);Use IProcessRunner (ArgumentList, UseShellExecute=false)
+M:System.Diagnostics.Process.Start(System.String,System.String);Use IProcessRunner (ArgumentList, UseShellExecute=false)
+M:System.Diagnostics.Process.Start(System.String,System.Collections.Generic.IEnumerable{System.String});Use IProcessRunner
+M:System.Diagnostics.Process.Start(System.String,System.String,System.String,System.Security.SecureString,System.String);Use IProcessRunner
+M:System.Diagnostics.Process.Start(System.String,System.String,System.Security.SecureString,System.String);Use IProcessRunner
+P:System.Diagnostics.ProcessStartInfo.Arguments;Use ProcessStartInfo.ArgumentList (no shell quoting)

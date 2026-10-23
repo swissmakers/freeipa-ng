@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Classic event log "FreeIPA-ng", source "fng-agent" (design §13.13, Appendix B), registered with plain registry
+  values (equivalent to util:EventSource, without the WiX extension). The generic %1 message file of
+  .NET Framework 4 is present on x64 and ARM64 Windows. [VERIFY T-16]
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Fragment>
+    <ComponentGroup Id="AgentEventLog" Directory="INSTALLFOLDER">
+      <Component Id="FngEventLog" Bitness="always64">
+        <RegistryKey Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\EventLog\FreeIPA-ng">
+          <RegistryValue Name="MaxSize" Type="integer" Value="20971520" KeyPath="yes" />
+          <RegistryValue Name="Retention" Type="integer" Value="0" />
+          <RegistryValue Name="Sources" Type="multiString">
+            <MultiStringValue Value="fng-agent" />
+            <MultiStringValue Value="FreeIPA-ng" />
+          </RegistryValue>
+        </RegistryKey>
+      </Component>
+      <Component Id="FngEventSource" Bitness="always64">
+        <RegistryKey Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\EventLog\FreeIPA-ng\fng-agent">
+          <RegistryValue Name="EventMessageFile" Type="expandable" Value="%SystemRoot%\Microsoft.NET\Framework\v4.0.30319\EventLogMessages.dll" KeyPath="yes" />
+          <RegistryValue Name="TypesSupported" Type="integer" Value="7" />
+        </RegistryKey>
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

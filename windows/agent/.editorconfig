@@ -1,0 +1,65 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{csproj,props,targets,slnx,wixproj,wxs,xml,json,yml,yaml}]
+indent_size = 2
+
+[*.ps1]
+end_of_line = crlf
+charset = utf-8-bom
+
+[*.cs]
+# Style (enforced in build through EnforceCodeStyleInBuild).
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_prefer_braces = true:warning
+dotnet_style_qualification_for_field = false:warning
+dotnet_style_readonly_field = true:warning
+csharp_style_var_for_built_in_types = true:silent
+csharp_style_var_when_type_is_apparent = true:silent
+dotnet_sort_system_directives_first = true
+dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.IDE0161.severity = warning
+dotnet_diagnostic.IDE0011.severity = warning
+dotnet_diagnostic.IDE0044.severity = warning
+
+# The agent is a service without a SynchronizationContext; ConfigureAwait noise is not useful.
+dotnet_diagnostic.CA2007.severity = none
+# Messages are operator-facing English and identifiers only; no localization in 5.0.
+dotnet_diagnostic.CA1303.severity = none
+# The Event Log sink is the structured logging channel (Appendix B); LoggerMessage delegates are not required.
+dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.CA1873.severity = none
+# Wire models mirror the server JSON; collections are settable for deserialization.
+dotnet_diagnostic.CA2227.severity = none
+dotnet_diagnostic.CA1002.severity = none
+# Protocol strings are compared ordinally by design.
+dotnet_diagnostic.CA1309.severity = warning
+dotnet_diagnostic.CA1307.severity = warning
+dotnet_diagnostic.CA1305.severity = warning
+dotnet_diagnostic.CA1304.severity = warning
+dotnet_diagnostic.CA1311.severity = warning
+# Lowercase normalization is the documented canonical form for keys and hostnames.
+dotnet_diagnostic.CA1308.severity = none
+
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1515.severity = none
+dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.CA2000.severity = none
+dotnet_diagnostic.CA1001.severity = none
+dotnet_diagnostic.CA1062.severity = none
+dotnet_diagnostic.CA1305.severity = none
+dotnet_diagnostic.CA1307.severity = none
+dotnet_diagnostic.CA1310.severity = none
+dotnet_diagnostic.CA1812.severity = none
+dotnet_diagnostic.CA5394.severity = none
+dotnet_diagnostic.CA1859.severity = none
+dotnet_diagnostic.CA1819.severity = none
+dotnet_diagnostic.CA1822.severity = none

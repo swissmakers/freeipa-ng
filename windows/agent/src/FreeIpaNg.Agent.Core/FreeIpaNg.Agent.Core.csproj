@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- All agent logic. Platform-neutral: no Windows APIs and no P/Invoke (design §13.1, §13.2). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>FreeIpaNg.Agent.Core</RootNamespace>
+    <AssemblyName>FreeIpaNg.Agent.Core</AssemblyName>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <IsTrimmable>false</IsTrimmable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FreeIpaNg.Agent.Core.Tests" />
+  </ItemGroup>
+  <!-- Release builds compile in the default publisher pins: dotnet publish -p:FngPublisherPins=<sha256>;<sha256> (IR-3). -->
+  <ItemGroup Condition="'$(FngPublisherPins)' != ''">
+    <AssemblyMetadata Include="FngPublisherPins" Value="$(FngPublisherPins)" />
+  </ItemGroup>
+</Project>
