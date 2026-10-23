@@ -33,8 +33,10 @@ ENV CYPRESS_INSTALL_BINARY=0 \
     npm_config_audit=false \
     npm_config_fund=false \
     npm_config_update_notifier=false
-# .nvmrc: lts/jod (Node.js 22, the default nodejs of EL10 AppStream)
-RUN dnf -y install --setopt=install_weak_deps=False nodejs nodejs-npm \
+# .nvmrc: lts/jod (Node.js 22, the default nodejs of EL10 AppStream);
+# nodejs-full-i18n (a weak dependency) has the ICU data of the non-English
+# locales the unit tests format dates in (de, fr, it)
+RUN dnf -y install --setopt=install_weak_deps=False nodejs nodejs-npm nodejs-full-i18n \
  && dnf clean all
 WORKDIR /src/install/freeipa-webui
 COPY install/freeipa-webui/package.json install/freeipa-webui/package-lock.json ./
