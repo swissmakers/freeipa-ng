@@ -322,6 +322,12 @@ const core: AreaRouteModule = {
               path: "member_external",
               element: <UserGroupsTabs section="member_external" />,
             },
+            // ID override members (idoverrides-radius-idranges area implements
+            // the tab in src/pages/UserGroups/UserGroupsMembers.tsx)
+            {
+              path: "member_idoverrideuser",
+              element: <UserGroupsTabs section="member_idoverrideuser" />,
+            },
             {
               path: "memberof_usergroup",
               element: <UserGroupsTabs section="memberof_usergroup" />,
