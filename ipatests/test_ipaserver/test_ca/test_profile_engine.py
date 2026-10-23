@@ -303,7 +303,9 @@ def test_list_paging_and_filters(engine, records):
     page, total = engine.list(0, 20)
     assert total == len(records)
     assert len(page) == 20
-    assert [r.profile_id for r in page] == sorted(records)[:20]
+    # the repository's (directory) order, as Dogtag pages its profiles
+    assert [r.profile_id for r in page] == list(records)[:20]
+    assert page[0].profile_id == 'acmeServerCert'
     page, total = engine.list(100, 20)
     assert len(page) == len(records) - 100
     _page, enabled = engine.list(0, 1000, enabled=True)

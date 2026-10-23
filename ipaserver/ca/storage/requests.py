@@ -19,12 +19,13 @@ from ipaserver.ca import constants
 from ipaserver.ca import errors
 from ipaserver.ca.storage import filters
 from ipaserver.ca.storage.base import (
-    RawEntry, Repository, raw_text, raw_values)
+    RawEntry, Repository, preferred_text, raw_text, raw_values)
 
 logger = logging.getLogger(__name__)
 
 __all__ = ['ExtData', 'RequestRecord', 'RequestRepository',
-           'EXTDATA_PREFIX']
+           'EXTDATA_PREFIX', 'ORDER_ID', 'ORDER_SERVER', 'ORDERS',
+           'STATE_PREFERENCE']
 
 EXTDATA_PREFIX = 'extdata-'
 MAX_REQUEST_ID = (1 << 160) - 1
@@ -32,6 +33,25 @@ MAX_REQUEST_ID = (1 << 160) - 1
 MAX_KEY_LENGTH = 256
 MAX_KEYS = 1024
 MAX_VALUE_LENGTH = 4 * 1024 * 1024
+#: result orders of :meth:`RequestRepository.find`: ascending request id
+#: (Dogtag v1 VLV sorted by ``requestId``) and the directory's own order
+#: (Dogtag v2 ``pagedSearch`` without sort key)
+ORDER_ID = 'id'
+ORDER_SERVER = 'server'
+ORDERS = (ORDER_ID, ORDER_SERVER)
+#: matches scanned by id-order listings and counts, as a multiple of
+#: ``[ca] search_size_limit``
+ID_SCAN_FACTOR = 10
+#: the ``requestState`` used when replication left several values: a
+#: final state wins (``complete``: a certificate was issued), then the
+#: later state of the life cycle
+STATE_PREFERENCE = (constants.REQUEST_STATE_COMPLETE,
+                    constants.REQUEST_STATE_REJECTED,
+                    constants.REQUEST_STATE_CANCELED,
+                    constants.REQUEST_STATE_APPROVED,
+                    constants.REQUEST_STATE_SVC_PENDING,
+                    constants.REQUEST_STATE_PENDING,
+                    constants.REQUEST_STATE_BEGIN)
 #: attributes RequestRecord maps besides ExtData
 _FIXED_ATTRS = ('requestId', 'requestState', 'requestType',
                 'requestOwner', 'requestSourceId', 'realm', 'dateOfCreate',
@@ -315,7 +335,8 @@ class RequestRecord:
         record = cls(
             request_id=request_id,
             request_type=raw_text(entry, 'requestType'),
-            request_state=raw_text(entry, 'requestState'),
+            request_state=preferred_text(entry, 'requestState',
+                                         STATE_PREFERENCE),
             ext=ExtData.from_ldap(entry),
             owner=raw_text(entry, 'requestOwner'),
             source_id=raw_text(entry, 'requestSourceId'),
@@ -407,9 +428,18 @@ class RequestRepository(Repository):
     def get(self, request_id):
         """Return a request.
 
+        Several ``requestState`` values (a replication conflict) are read
+        as the value of :data:`STATE_PREFERENCE` and replaced by it.
+
         :raises EntryNotFound:
         """
-        return self._record(self._get_entry(self._dn(request_id)))
+        entry = self._get_entry(self._dn(request_id))
+        record = self._record(entry)
+        stored = raw_values(entry, 'requestState')
+        if len(stored) > 1:
+            self._collapse(entry.dn, 'requestState', stored,
+                           record.request_state)
+        return record
 
     def update(self, record, expected_state=None):
         """Persist state, timestamps and the whole ExtData set.
@@ -421,7 +451,8 @@ class RequestRepository(Repository):
 
         :param expected_state: when given, ``requestState`` is changed
             with a compare-and-swap (concurrent approvals of one pending
-            request: only one wins)
+            request on this server: only one wins), followed by a
+            ``MOD_REPLACE`` so that replication keeps one value
         :raises ConcurrentModification: if *expected_state* no longer
             matches
         :returns: the updated record
@@ -473,38 +504,115 @@ class RequestRepository(Repository):
         for name in sorted(stored):
             if name not in new:
                 modlist.append((ldap.MOD_REPLACE, name, None))
-        self._modify(dn, modlist)
+        if expected_state is not None:
+            self._modify_cas(dn, modlist, 'requestState', state)
+        else:
+            self._modify(dn, modlist)
         return self.get(record.request_id)
 
-    def find(self, state=None, request_type=None, start=0, size=20):
-        """List requests (sorted by id)."""
+    def find(self, state=None, request_type=None, start=0, size=20,
+             order=ORDER_ID, min_id=None, time_limit=None):
+        """List the requests matching *state* and *request_type*.
+
+        :param start: offset into the ordered matches
+        :param size: page size, capped at ``[ca] search_size_limit``
+        :param order: :data:`ORDER_ID` (ascending id) or
+            :data:`ORDER_SERVER` (directory order, Dogtag v2
+            ``pagedSearch``; at most ``start + size`` entries are read)
+        :param min_id: with :data:`ORDER_ID` only: the page starts at the
+            first id >= *min_id* (Dogtag v1 VLV target). When no match
+            has such an id, only the highest-id match is returned, where
+            389-ds VLV positions a target past the end.
+        :param time_limit: server time limit per page (None: ``[ca]
+            search_time_limit``)
+        """
         for what, value in (('start', start), ('size', size)):
             if isinstance(value, bool) or not isinstance(value, int) or \
                     value < 0:
                 raise errors.CAValueError("%s must be a non-negative int"
                                           % what)
+        if order not in ORDERS:
+            raise errors.CAValueError("unknown result order %r" % (order,))
+        if min_id is not None:
+            if order != ORDER_ID:
+                raise errors.CAValueError("min_id needs ORDER_ID")
+            if isinstance(min_id, bool) or not isinstance(min_id, int):
+                raise errors.CAValueError("min_id must be an int")
         ldap_filter = filters.request_search_filter(state, request_type)
         cap = self._search_cap()
-        window = min(start + size, cap)
-        if size == 0 or start >= window:
+        size = min(size, cap)
+        if time_limit is None:
+            time_limit = self._search_time_limit()
+        if size == 0:
             return []
-        ids = []
-        for entry in self._search(self.base_dn, ldap_filter,
-                                  attrs=['requestId'],
-                                  size_limit=cap * 10):
-            try:
-                ids.append(codec.bigint_from_db(raw_text(entry,
-                                                         'requestId')))
-            except errors.CodecError as e:
-                logger.error("request %s: %s", entry.dn, e)
-        ids = sorted(ids)[start:start + size]
+        if order == ORDER_SERVER:
+            return self._find_server_order(ldap_filter, start,
+                                           min(start + size, cap),
+                                           time_limit)
+        ids = sorted(self._matching_ids(ldap_filter, time_limit))
+        if min_id is not None:
+            first = next((i for i, request_id in enumerate(ids)
+                          if request_id >= min_id), None)
+            if first is None:
+                # VLV positions a target past the end at the last entry
+                ids = ids[-1:]
+            else:
+                ids = ids[first:]
         result = []
-        for request_id in ids:
+        for request_id in ids[start:start + size]:
             try:
                 result.append(self.get(request_id))
             except errors.EntryNotFound:
                 continue
         return result
+
+    def count(self, state=None, request_type=None, time_limit=None):
+        """Number of requests matching *state* and *request_type*.
+
+        ``RequestRepository.getTotalRequestsByFilter``; only ids are read,
+        and the count stops at ``ID_SCAN_FACTOR * [ca]
+        search_size_limit``.
+        """
+        ldap_filter = filters.request_search_filter(state, request_type)
+        if time_limit is None:
+            time_limit = self._search_time_limit()
+        return len(self._matching_ids(ldap_filter, time_limit))
+
+    def _matching_ids(self, ldap_filter, time_limit):
+        ids = []
+        for entry in self._search(self.base_dn, ldap_filter,
+                                  attrs=['requestId'],
+                                  size_limit=self._search_cap() *
+                                  ID_SCAN_FACTOR,
+                                  time_limit=time_limit):
+            try:
+                ids.append(codec.bigint_from_db(raw_text(entry,
+                                                         'requestId')))
+            except errors.CodecError as e:
+                logger.error("request %s: %s", entry.dn, e)
+        return ids
+
+    def _find_server_order(self, ldap_filter, start, window, time_limit):
+        if start >= window:
+            return []
+        result = []
+        for index, entry in enumerate(self._search(
+                self.base_dn, ldap_filter, size_limit=window,
+                time_limit=time_limit)):
+            if index < start:
+                continue
+            try:
+                result.append(self._record(entry))
+            except errors.CodecError as e:
+                logger.error("skipping undecodable request %s: %s",
+                             entry.dn, e)
+        return result
+
+    def _search_time_limit(self):
+        try:
+            return self.config.ca.search_time_limit
+        except AttributeError:
+            return None
 
     def iter_stale(self, cutoff, size_limit, time_limit):
         """Yield incomplete requests modified before *cutoff* (pruning).

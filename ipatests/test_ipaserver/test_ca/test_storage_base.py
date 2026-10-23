@@ -13,7 +13,7 @@ from ipaserver.ca import errors
 from ipaserver.ca.storage import base
 from ipaserver.ca.storage.base import RawEntry, Repository
 from ipatests.test_ipaserver.test_ca.ldapserver import (  # noqa: F401
-    ipaca_config_factory)
+    ipaca_config_factory, ldap_modifies)
 
 PROFILES = constants.PROFILES_DN
 
@@ -47,6 +47,27 @@ def test_raw_helpers():
     assert base.to_bytes(DN('cn=a')) == b'cn=a'
     with pytest.raises(errors.CAValueError):
         base.to_bytes(None)
+
+
+def test_preferred_text(caplog):
+    preference = ('REVOKED', 'VALID')
+    entry = RawEntry('cn=x,o=ipaca', {'certStatus': [b'VALID']})
+    assert base.preferred_text(entry, 'certStatus', preference) == 'VALID'
+    assert base.preferred_text(entry, 'missing', preference) is None
+    assert not caplog.records
+    for values in ([b'VALID', b'REVOKED'], [b'REVOKED', b'VALID']):
+        entry = RawEntry('cn=x,o=ipaca', {'certStatus': values})
+        assert base.preferred_text(entry, 'certStatus',
+                                   preference) == 'REVOKED'
+    assert 'concurrent changes on two servers' in caplog.text
+    # unlisted values follow the listed ones, in sorted order
+    entry = RawEntry('cn=x,o=ipaca', {'s': [b'b', b'VALID', b'a']})
+    assert base.preferred_text(entry, 's', preference) == 'VALID'
+    entry = RawEntry('cn=x,o=ipaca', {'s': [b'b', b'a']})
+    assert base.preferred_text(entry, 's', preference) == 'a'
+    entry = RawEntry('cn=x,o=ipaca', {'s': [b'a', b'\xff']})
+    with pytest.raises(errors.CodecError):
+        base.preferred_text(entry, 's', preference)
 
 
 @pytest.fixture
@@ -92,6 +113,101 @@ def test_add_get_modify_delete(repo):
     assert not repo._entry_exists(dn)
     with pytest.raises(errors.EntryNotFound):
         repo._modify(dn, [(ldap.MOD_REPLACE, 'classId', ['x'])])
+
+
+def _status_entry(repo, *values):
+    dn = DN(('ou', 'castest'), constants.CA_DN)
+    repo._add_entry(dn, {'objectClass': ['top', 'organizationalUnit',
+                                         'extensibleObject'],
+                         'ou': ['castest'], 'certStatus': list(values)})
+    return dn
+
+
+def _values(repo, dn):
+    return sorted(base.raw_values(repo._get_entry(dn, ['certStatus']),
+                                  'certStatus'))
+
+
+@pytest.mark.ldapserver
+def test_modify_cas(repo, ldap_modifies):
+    """DATA-3: a successful compare-and-swap is followed by a separate
+    MOD_REPLACE (replication converges to one value)."""
+    dn = _status_entry(repo, 'VALID')
+    swap = [(ldap.MOD_DELETE, 'certStatus', ['VALID']),
+            (ldap.MOD_ADD, 'certStatus', ['EXPIRED'])]
+    repo._modify_cas(dn, swap, 'certStatus', 'EXPIRED')
+    assert [mods for _dn, mods in ldap_modifies] == [
+        [(ldap.MOD_DELETE, 'certStatus', [b'VALID']),
+         (ldap.MOD_ADD, 'certStatus', [b'EXPIRED'])],
+        [(ldap.MOD_REPLACE, 'certStatus', [b'EXPIRED'])]]
+    assert _values(repo, dn) == [b'EXPIRED']
+    del ldap_modifies[:]
+    # the old value is gone: lost, and nothing is replaced
+    with pytest.raises(errors.ConcurrentModification):
+        repo._modify_cas(dn, swap, 'certStatus', 'EXPIRED')
+    assert len(ldap_modifies) == 1
+    # the new value is already there (left by replication): lost too
+    repo._modify(dn, [(ldap.MOD_REPLACE, 'certStatus',
+                       ['EXPIRED', 'REVOKED'])])
+    with pytest.raises(errors.ConcurrentModification):
+        repo._modify_cas(dn, [(ldap.MOD_DELETE, 'certStatus', ['EXPIRED']),
+                              (ldap.MOD_ADD, 'certStatus', ['REVOKED'])],
+                         'certStatus', 'REVOKED')
+    assert _values(repo, dn) == [b'EXPIRED', b'REVOKED']
+    # repair of a conflict: a swap on every stored value
+    assert repo._collapse(dn, 'certStatus', [b'EXPIRED', b'REVOKED'],
+                          'REVOKED')
+    assert _values(repo, dn) == [b'REVOKED']
+    assert not repo._collapse(dn, 'certStatus', [b'EXPIRED', b'REVOKED'],
+                              'REVOKED')
+    assert not repo._collapse(DN(('ou', 'missing'), constants.CA_DN),
+                              'certStatus', [b'A', b'B'], 'A')
+
+
+@pytest.mark.ldapserver
+def test_find_multi_valued(ipaca_conn, ipaca_config_factory):
+    """Healthcheck primitive: entries that replication left with several
+    status values."""
+    class StatusRepository(Repository):
+        base_dn = constants.CA_DN
+
+    repo = StatusRepository(ipaca_conn, ipaca_config_factory())
+    single = _status_entry(repo, 'VALID')
+    assert repo.find_multi_valued('certStatus') == []
+    for name in ('two', 'three'):
+        repo._add_entry(DN(('ou', name), constants.CA_DN), {
+            'objectClass': ['top', 'organizationalUnit', 'extensibleObject'],
+            'ou': [name], 'certStatus': ['EXPIRED', 'REVOKED']})
+    found = repo.find_multi_valued('certStatus')
+    assert sorted(str(dn) for dn, _values in found) == [
+        'ou=three,ou=ca,o=ipaca', 'ou=two,ou=ca,o=ipaca']
+    assert all(sorted(v) == [b'EXPIRED', b'REVOKED'] for _dn, v in found)
+    assert single not in [dn for dn, _values in found]
+    assert len(repo.find_multi_valued('certStatus', limit=1)) == 1
+    for bad in ({'attr': 'a)(b'}, {'attr': 'certStatus', 'limit': 0},
+                {'attr': 'certStatus', 'scan_limit': True}):
+        with pytest.raises(errors.CAValueError):
+            repo.find_multi_valued(**bad)
+
+
+@pytest.mark.ldapserver
+def test_modify_cas_replace_failure_is_not_raised(repo, monkeypatch,
+                                                  caplog):
+    dn = _status_entry(repo, 'VALID')
+    original = ldap.ldapobject.SimpleLDAPObject.modify_ext_s
+
+    def modify_ext_s(self, target, modlist, *args, **kwargs):
+        if [m[0] for m in modlist] == [ldap.MOD_REPLACE]:
+            raise ldap.UNWILLING_TO_PERFORM({'desc': 'test'})
+        return original(self, target, modlist, *args, **kwargs)
+
+    monkeypatch.setattr(ldap.ldapobject.SimpleLDAPObject, 'modify_ext_s',
+                        modify_ext_s)
+    repo._modify_cas(dn, [(ldap.MOD_DELETE, 'certStatus', ['VALID']),
+                          (ldap.MOD_ADD, 'certStatus', ['EXPIRED'])],
+                     'certStatus', 'EXPIRED')
+    assert _values(repo, dn) == [b'EXPIRED']
+    assert 'was changed but not replaced' in caplog.text
 
 
 @pytest.mark.ldapserver

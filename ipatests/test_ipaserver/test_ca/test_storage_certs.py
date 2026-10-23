@@ -6,6 +6,7 @@
 import datetime
 import zoneinfo
 
+import ldap
 import pytest
 from cryptography import x509
 
@@ -19,8 +20,8 @@ from ipaserver.ca.storage.base import RawEntry
 from ipaserver.ca.storage.certs import CertRecord, CertificateRepository
 from ipaserver.ca.storage.filters import CertSearchCriteria
 from ipatests.test_ipaserver.test_ca.ldapserver import (  # noqa: F401
-    golden_attr, golden_records, ipaca_config_factory, make_leaf_certificate,
-    record_zone, strip_operational)
+    golden_attr, golden_records, ipaca_config_factory, ldap_modifies,
+    make_leaf_certificate, record_zone, strip_operational)
 
 pytestmark = pytest.mark.ldapserver
 
@@ -184,6 +185,115 @@ def test_set_status_with_compare_and_swap(certs, ca_keypair):
     certs.set_status(record.serial, constants.CERT_STATUS_VALID)
     with pytest.raises(errors.CAValueError):
         certs.set_status(record.serial, 'BOGUS')
+
+
+def _store_status(ldap_server, record, *values):
+    """Write several ``certStatus`` values, as replication leaves them
+    after two servers swapped the status concurrently (DATA-3)."""
+    with ldap_server.admin() as conn:
+        conn.modify_s(str(record.dn), [(ldap.MOD_REPLACE, 'certStatus',
+                                        [v.encode() for v in values])])
+
+
+def _stored_status(ldap_server, record):
+    return sorted(ldap_server.entry(record.dn, ['certStatus'])['certStatus'])
+
+
+@pytest.mark.parametrize('values, expected', [
+    (('EXPIRED', 'REVOKED'), 'REVOKED'),
+    (('REVOKED', 'EXPIRED'), 'REVOKED'),
+    (('REVOKED_EXPIRED', 'REVOKED'), 'REVOKED'),
+    (('VALID', 'REVOKED_EXPIRED'), 'REVOKED_EXPIRED'),
+    (('VALID', 'EXPIRED'), 'EXPIRED'),
+    (('INVALID', 'VALID'), 'VALID'),
+    (('BOGUS', 'VALID'), 'VALID'),
+    (('ZZZ', 'AAA'), 'AAA'),
+])
+def test_several_status_values_resolve_deterministically(ca_keypair, values,
+                                                         expected):
+    der = make_leaf_certificate(ca_keypair, serial=5)
+    for order in (values, values[::-1]):
+        entry = RawEntry('cn=5,ou=certificateRepository,ou=ca,o=ipaca', {
+            'userCertificate;binary': [der],
+            'certStatus': [v.encode() for v in order]})
+        assert CertRecord.from_entry(entry, UTC).status == expected
+
+
+def test_get_repairs_several_status_values(certs, ca_keypair, ldap_server):
+    record = _add(certs, ca_keypair, 2101)
+    _store_status(ldap_server, record, 'EXPIRED', 'REVOKED')
+    assert certs.get(record.serial).status == constants.CERT_STATUS_REVOKED
+    assert _stored_status(ldap_server, record) == [b'REVOKED']
+
+
+def test_status_changes_of_several_values(certs, ca_keypair, ldap_server,
+                                          clock):
+    # the next status transition collapses the values (PROBE-R4 left
+    # [REVOKED, REVOKED_EXPIRED] behind)
+    record = _add(certs, ca_keypair, 2201)
+    _store_status(ldap_server, record, 'REVOKED', 'REVOKED_EXPIRED')
+    certs.set_status(record.serial, constants.CERT_STATUS_REVOKED_EXPIRED,
+                     expected=constants.CERT_STATUS_REVOKED)
+    assert _stored_status(ldap_server, record) == [b'REVOKED_EXPIRED']
+    # the swap compares with the status as read, not with one of the
+    # values: a revoked record never becomes EXPIRED
+    past = datetime.datetime(2020, 1, 1, tzinfo=UTC)
+    old = _add(certs, ca_keypair, 2202, not_before=past, days=30)
+    _store_status(ldap_server, old, 'VALID', 'REVOKED')
+    with pytest.raises(errors.ConcurrentModification):
+        certs.set_status(old.serial, constants.CERT_STATUS_EXPIRED,
+                         expected=constants.CERT_STATUS_VALID)
+    due = [(r.serial, new) for r, new in
+           certs.iter_status_transitions(NOW, 100, 10)]
+    assert due == [(old.serial, constants.CERT_STATUS_REVOKED_EXPIRED)]
+    # a revocation removes every stored value
+    other = _add(certs, ca_keypair, 2203)
+    _store_status(ldap_server, other, 'EXPIRED', 'VALID')
+    when = datetime.datetime(2026, 10, 23, 1, 0, 39, tzinfo=UTC)
+    certs.mark_revoked(other.serial, codec.RevocationInfo(when, 1), 'ipara',
+                       when)
+    assert _stored_status(ldap_server, other) == [b'REVOKED']
+
+
+def _status_modifies(calls, record):
+    return [mods for dn, mods in calls if DN(dn) == record.dn]
+
+
+def test_status_swaps_are_followed_by_replace(certs, ca_keypair, clock,
+                                              ldap_modifies):
+    """DATA-3: a compare-and-swap (MOD_DELETE + MOD_ADD) alone leaves two
+    values when two servers swap within the replication delay; a second
+    modify MOD_REPLACE makes replication converge to one value."""
+    record = _add(certs, ca_keypair, 2301)
+    certs.set_status(record.serial, constants.CERT_STATUS_EXPIRED,
+                     expected=constants.CERT_STATUS_VALID)
+    swap, replace = _status_modifies(ldap_modifies, record)
+    assert swap[:2] == [(ldap.MOD_DELETE, 'certStatus', [b'VALID']),
+                        (ldap.MOD_ADD, 'certStatus', [b'EXPIRED'])]
+    assert replace == [(ldap.MOD_REPLACE, 'certStatus', [b'EXPIRED'])]
+    del ldap_modifies[:]
+    when = datetime.datetime(2026, 10, 23, 1, 0, 39, tzinfo=UTC)
+    hold = codec.RevocationInfo(when, constants.REASON_CERTIFICATE_HOLD)
+    certs.mark_revoked(record.serial, hold, 'ipara', when)
+    swap, replace = _status_modifies(ldap_modifies, record)
+    assert swap[0] == (ldap.MOD_DELETE, 'certStatus', [b'EXPIRED'])
+    assert replace == [(ldap.MOD_REPLACE, 'certStatus', [b'REVOKED'])]
+    del ldap_modifies[:]
+    certs.mark_unrevoked(record.serial)
+    swap, replace = _status_modifies(ldap_modifies, record)
+    assert replace == [(ldap.MOD_REPLACE, 'certStatus', [b'VALID'])]
+    # a lost swap is not followed by a replace
+    del ldap_modifies[:]
+    with pytest.raises(errors.ConcurrentModification):
+        certs.mark_unrevoked(record.serial)
+    with pytest.raises(errors.ConcurrentModification):
+        certs.set_status(record.serial, constants.CERT_STATUS_VALID,
+                         expected=constants.CERT_STATUS_EXPIRED)
+    assert _status_modifies(ldap_modifies, record) == []
+    # an unconditional status write is one MOD_REPLACE already
+    certs.set_status(record.serial, constants.CERT_STATUS_EXPIRED)
+    [single] = _status_modifies(ldap_modifies, record)
+    assert single[0] == (ldap.MOD_REPLACE, 'certStatus', [b'EXPIRED'])
 
 
 def test_link_renewal(certs, ca_keypair, ldap_server):

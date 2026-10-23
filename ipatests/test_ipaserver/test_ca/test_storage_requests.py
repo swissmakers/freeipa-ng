@@ -5,6 +5,7 @@
 
 import datetime
 
+import ldap
 import pytest
 
 from ipapython.dn import DN
@@ -15,9 +16,9 @@ from ipaserver.ca import errors
 from ipaserver.ca.clock import FixedClock
 from ipaserver.ca.storage.base import RawEntry
 from ipaserver.ca.storage.requests import (
-    ExtData, RequestRecord, RequestRepository)
+    ExtData, ORDER_ID, ORDER_SERVER, RequestRecord, RequestRepository)
 from ipatests.test_ipaserver.test_ca.ldapserver import (  # noqa: F401
-    golden_records, ipaca_config_factory, record_zone,
+    golden_records, ipaca_config_factory, ldap_modifies, record_zone,
     strip_operational)
 
 UTC = datetime.timezone.utc
@@ -251,6 +252,64 @@ def test_update_state_compare_and_swap(requests_repo):
 
 
 @pytest.mark.ldapserver
+def test_state_swap_is_followed_by_replace(requests_repo, ldap_modifies):
+    """DATA-3: the compare-and-swap of ``requestState`` (not SINGLE-VALUE)
+    is followed by a MOD_REPLACE, so that replication keeps one value."""
+    record = requests_repo.create('enrollment', 'pending',
+                                  _enrollment_ext())
+    record.request_state = 'complete'
+    requests_repo.update(record, expected_state='pending')
+    mods = [m for dn, m in ldap_modifies if DN(dn) == record.dn]
+    assert len(mods) == 2
+    assert mods[0][:2] == [(ldap.MOD_DELETE, 'requestState', [b'pending']),
+                           (ldap.MOD_ADD, 'requestState', [b'complete'])]
+    assert mods[1] == [(ldap.MOD_REPLACE, 'requestState', [b'complete'])]
+    # a plain update is one modify with MOD_REPLACE
+    del ldap_modifies[:]
+    requests_repo.update(requests_repo.get(record.request_id))
+    [single] = [m for dn, m in ldap_modifies if DN(dn) == record.dn]
+    assert single[0] == (ldap.MOD_REPLACE, 'requestState', [b'complete'])
+
+
+@pytest.mark.parametrize('values, expected', [
+    (('complete', 'rejected'), 'complete'),
+    (('canceled', 'rejected'), 'rejected'),
+    (('pending', 'approved'), 'approved'),
+    (('begin', 'svc_pending'), 'svc_pending'),
+    (('pending', 'unknown'), 'pending'),
+])
+def test_several_states_resolve_deterministically(values, expected):
+    for order in (values, values[::-1]):
+        entry = RawEntry('cn=7,ou=ca,ou=requests,o=ipaca', {
+            'requestId': [b'017'],
+            'requestState': [v.encode() for v in order]})
+        assert RequestRecord.from_entry(entry, UTC).request_state == \
+            expected
+
+
+@pytest.mark.ldapserver
+def test_get_repairs_several_states(requests_repo, ldap_server):
+    """PROBE-R3: approval on one server and rejection on another left
+    ``requestState: complete`` and ``rejected``; every server reads
+    ``complete`` and the first read repairs the entry."""
+    record = requests_repo.create('enrollment', 'pending',
+                                  _enrollment_ext())
+    stale = requests_repo.get(record.request_id)
+    with ldap_server.admin() as conn:
+        conn.modify_s(str(record.dn), [(ldap.MOD_REPLACE, 'requestState',
+                                        [b'rejected', b'complete'])])
+    assert requests_repo.get(record.request_id).request_state == 'complete'
+    assert ldap_server.entry(record.dn)['requestState'] == [b'complete']
+    # a swap from a state that is no longer the only one loses cleanly
+    with ldap_server.admin() as conn:
+        conn.modify_s(str(record.dn), [(ldap.MOD_REPLACE, 'requestState',
+                                        [b'pending', b'complete'])])
+    stale.request_state = 'complete'
+    with pytest.raises(errors.ConcurrentModification):
+        requests_repo.update(stale, expected_state='pending')
+
+
+@pytest.mark.ldapserver
 def test_create_with_id_and_collisions(requests_repo):
     record = requests_repo.create('revocation', 'complete', ExtData(),
                                   request_id=12345)
@@ -288,6 +347,50 @@ def test_find_stale_delete(requests_repo, clock):
         requests_repo.get(ids[0])
     with pytest.raises(errors.EntryNotFound):
         requests_repo.delete(ids[0])
+
+
+@pytest.mark.ldapserver
+def test_find_orders_min_id_and_count(requests_repo):
+    """The two Dogtag listing orders (W2-6): ORDER_SERVER is the
+    directory's order (v2 ``pagedSearch``), ORDER_ID ascending ids with an
+    optional first id (v1 VLV target; past the end: the highest id
+    only); ``count`` is ``getTotalRequestsByFilter``."""
+    added = [(50, 'complete'), (10, 'pending'), (30, 'complete'),
+             (20, 'complete'), (40, 'rejected')]
+    for request_id, state in added:
+        requests_repo.create('enrollment', state, ExtData(),
+                             request_id=request_id)
+
+    def ids(**kwargs):
+        return [r.request_id for r in requests_repo.find(**kwargs)]
+
+    # directory order is the order of the adds
+    assert ids(order=ORDER_SERVER) == [50, 10, 30, 20, 40]
+    assert ids(order=ORDER_SERVER, start=1, size=2) == [10, 30]
+    assert ids(order=ORDER_SERVER, start=5) == []
+    assert ids(order=ORDER_SERVER, state='complete', start=1) == [30, 20]
+    assert ids() == [10, 20, 30, 40, 50]
+    assert ids(order=ORDER_ID) == ids()
+    assert ids(min_id=25, size=2) == [30, 40]
+    assert ids(min_id=30) == [30, 40, 50]
+    assert ids(min_id=-5, size=1) == [10]
+    assert ids(min_id=0) == ids()
+    # past the end: VLV positions at the last entry
+    assert ids(min_id=51) == [50]
+    assert ids(min_id=1 << 200, state='complete') == [50]
+    assert ids(min_id=51, size=0) == []
+    assert ids(min_id=51, state='canceled') == []
+    assert ids(min_id=15, state='complete', size=1) == [20]
+    assert requests_repo.count() == 5
+    assert requests_repo.count(state='complete') == 3
+    assert requests_repo.count(state='complete',
+                               request_type='enrollment') == 3
+    assert requests_repo.count(request_type='renewal') == 0
+    for kwargs in (dict(order='bogus'), dict(order=ORDER_SERVER, min_id=1),
+                   dict(min_id='1'), dict(min_id=True), dict(start=-1),
+                   dict(size=-1)):
+        with pytest.raises(errors.CAValueError):
+            requests_repo.find(**kwargs)
 
 
 @pytest.mark.ldapserver

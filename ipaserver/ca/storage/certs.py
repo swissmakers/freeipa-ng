@@ -23,12 +23,13 @@ from ipaserver.ca import constants
 from ipaserver.ca import errors
 from ipaserver.ca.storage import filters
 from ipaserver.ca.storage.base import (
-    RawEntry, Repository, raw_first, raw_text, raw_texts, raw_values)
+    RawEntry, Repository, preferred_text, raw_first, raw_text, raw_texts,
+    raw_values)
 
 logger = logging.getLogger(__name__)
 
 __all__ = ['CertRecord', 'CertificateRepository', 'ORDER_SERIAL',
-           'ORDER_SERVER']
+           'ORDER_SERVER', 'STATUS_PREFERENCE']
 
 #: result orders of :meth:`CertificateRepository.search`
 ORDER_SERIAL = 'serial'
@@ -44,6 +45,13 @@ FETCH_CHUNK = 100
 SAMPLE_SCAN_LIMIT = 1000000
 
 _CERT_ATTRS = ('userCertificate;binary', 'userCertificate')
+#: the ``certStatus`` used when replication left several values: a
+#: revocation always wins, then the later state of the life cycle
+STATUS_PREFERENCE = (constants.CERT_STATUS_REVOKED,
+                     constants.CERT_STATUS_REVOKED_EXPIRED,
+                     constants.CERT_STATUS_EXPIRED,
+                     constants.CERT_STATUS_VALID,
+                     constants.CERT_STATUS_INVALID)
 
 
 def _check_serial(serial):
@@ -56,6 +64,10 @@ def _check_serial(serial):
 def _cert_dn(serial):
     return DN(('cn', str(_check_serial(serial))),
               constants.CERT_REPOSITORY_DN)
+
+
+def _status(entry):
+    return preferred_text(entry, 'certStatus', STATUS_PREFERENCE)
 
 
 def _generalized_time(value):
@@ -123,7 +135,7 @@ class CertRecord:
         record = cls(
             serial=serial,
             certificate=bytes(der),
-            status=raw_text(entry, 'certStatus'),
+            status=_status(entry),
             auto_renew=raw_text(entry, 'autoRenew'),
             issued_by=raw_text(entry, 'issuedBy'),
             revoked_by=raw_text(entry, 'revokedBy'),
@@ -231,9 +243,17 @@ class CertificateRepository(Repository):
     def get(self, serial):
         """Return the record of *serial*.
 
+        Several ``certStatus`` values (a replication conflict) are read as
+        the value of :data:`STATUS_PREFERENCE` and replaced by it.
+
         :raises EntryNotFound:
         """
-        return self._record(self._get_entry(_cert_dn(serial)))
+        entry = self._get_entry(_cert_dn(serial))
+        record = self._record(entry)
+        stored = raw_values(entry, 'certStatus')
+        if len(stored) > 1:
+            self._collapse(entry.dn, 'certStatus', stored, record.status)
+        return record
 
     def exists(self, serial):
         """True if a record for *serial* exists."""
@@ -339,9 +359,13 @@ class CertificateRepository(Repository):
         return entry
 
     def _status_cas(self, entry, new_status):
-        """Modlist part replacing ``certStatus`` only if unchanged."""
+        """Modlist part replacing ``certStatus`` only if unchanged.
+
+        Every stored value is deleted by value, also several values left
+        by replication; apply it with :meth:`_modify_cas`.
+        """
         old = raw_values(entry, 'certStatus')
-        if len(old) != 1:
+        if not old:
             return [(ldap.MOD_REPLACE, 'certStatus', [new_status])]
         return [(ldap.MOD_DELETE, 'certStatus', old),
                 (ldap.MOD_ADD, 'certStatus', [new_status])]
@@ -355,7 +379,9 @@ class CertificateRepository(Repository):
         """Write ``revInfo``/``revokedBy``/``revokedOn``/``certStatus``.
 
         The status is changed with a compare-and-swap on the value just
-        read, so a concurrent revocation or status update is detected.
+        read, so a concurrent revocation or status update on this server
+        is detected (another server's change within the replication delay
+        is not: replication keeps the later write).
 
         :param revocation: :class:`ipaserver.ca.codec.RevocationInfo`
         :param revoked_on: aware datetime (None: now)
@@ -374,7 +400,7 @@ class CertificateRepository(Repository):
             revoked_on = self._now()
         dn = _cert_dn(serial)
         current = self._current(serial)
-        status = raw_text(current, 'certStatus')
+        status = _status(current)
         already = status in (constants.CERT_STATUS_REVOKED,
                              constants.CERT_STATUS_REVOKED_EXPIRED)
         if already and not replace:
@@ -389,7 +415,8 @@ class CertificateRepository(Repository):
              [codec.date_to_db(revoked_on, self.tz)]),
             self._modified(),
         ])
-        self._modify(dn, modlist)
+        self._modify_cas(dn, modlist, 'certStatus',
+                         constants.CERT_STATUS_REVOKED)
         return self.get(serial)
 
     def mark_unrevoked(self, serial):
@@ -403,7 +430,7 @@ class CertificateRepository(Repository):
         """
         dn = _cert_dn(serial)
         current = self._current(serial)
-        status = raw_text(current, 'certStatus')
+        status = _status(current)
         revinfo = raw_values(current, 'revInfo')
         reason = None
         if revinfo:
@@ -420,29 +447,38 @@ class CertificateRepository(Repository):
             (ldap.MOD_REPLACE, 'revokedOn', None),
             self._modified(),
         ])
-        self._modify(dn, modlist)
+        self._modify_cas(dn, modlist, 'certStatus',
+                         constants.CERT_STATUS_VALID)
         return self.get(serial)
 
     def set_status(self, serial, status, expected=None):
         """Replace ``certStatus`` (status update task).
 
         :param expected: when given, the change is applied only if the
-            stored status still equals it (compare-and-swap)
+            stored status (as :class:`CertRecord` reads it) still equals
+            it: a compare-and-swap on the stored values
+        :raises EntryNotFound:
         :raises ConcurrentModification: if *expected* no longer matches
         """
         if status not in constants.CERT_STATUSES:
             raise errors.CAValueError("invalid certificate status %r"
                                       % (status,))
+        dn = _cert_dn(serial)
         if expected is None:
-            modlist = [(ldap.MOD_REPLACE, 'certStatus', [status])]
-        else:
-            if expected not in constants.CERT_STATUSES:
-                raise errors.CAValueError("invalid expected status %r"
-                                          % (expected,))
-            modlist = [(ldap.MOD_DELETE, 'certStatus', [expected]),
-                       (ldap.MOD_ADD, 'certStatus', [status])]
+            self._modify(dn, [(ldap.MOD_REPLACE, 'certStatus', [status]),
+                              self._modified()])
+            return
+        if expected not in constants.CERT_STATUSES:
+            raise errors.CAValueError("invalid expected status %r"
+                                      % (expected,))
+        current = self._get_entry(dn, attrs=['certStatus'])
+        if _status(current) != expected:
+            raise errors.ConcurrentModification(
+                "status of certificate 0x%x is no longer %s"
+                % (serial, expected))
+        modlist = self._status_cas(current, status)
         modlist.append(self._modified())
-        self._modify(_cert_dn(serial), modlist)
+        self._modify_cas(dn, modlist, 'certStatus', status)
 
     def link_renewal(self, old_serial, new_serial):
         """Mark the old record: ``renewedCertSerialNo``, ``autoRenew=DONE``."""
@@ -512,7 +548,10 @@ class CertificateRepository(Repository):
             for record in self._records(self._search(
                     self.base_dn, ldap_filter, size_limit=max_records,
                     page_size=page_size)):
-                yield record, new
+                # the filter also matches records with several status
+                # values; a revoked one must not become EXPIRED
+                if record.status == old:
+                    yield record, new
 
     def find_by_public_key(self, spki_der, limit=100):
         """Records with the given ``publicKeyData`` (uniqueKeyConstraint)."""

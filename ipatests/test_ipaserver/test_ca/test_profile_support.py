@@ -93,7 +93,11 @@ def golden_profile_records(golden):
 
 
 class FakeProfileRepository:
-    """In-memory stand-in for ``storage.profiles.ProfileRepository``."""
+    """In-memory stand-in for ``storage.profiles.ProfileRepository``.
+
+    Like the directory, :meth:`list` returns the records in the order
+    they were added.
+    """
 
     def __init__(self, records=()):
         self._lock = threading.Lock()
@@ -104,8 +108,7 @@ class FakeProfileRepository:
 
     def list(self):
         with self._lock:
-            return sorted(self._records.values(),
-                          key=lambda r: r.profile_id)
+            return list(self._records.values())
 
     def get(self, profile_id):
         with self._lock:

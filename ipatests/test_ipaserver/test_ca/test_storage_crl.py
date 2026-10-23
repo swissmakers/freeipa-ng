@@ -6,6 +6,7 @@
 import datetime
 import threading
 
+import ldap
 import pytest
 
 from ipapython.dn import DN
@@ -15,7 +16,7 @@ from ipaserver.ca import errors
 from ipaserver.ca.storage.base import RawEntry
 from ipaserver.ca.storage.crl import CRLIssuingPointRecord, CRLRepository
 from ipatests.test_ipaserver.test_ca.ldapserver import (  # noqa: F401
-    golden_records, ipaca_config_factory, strip_operational)
+    golden_records, ipaca_config_factory, ldap_modifies, strip_operational)
 
 pytestmark = pytest.mark.ldapserver
 
@@ -98,6 +99,45 @@ def test_concurrent_writers_only_one_wins(crl):
     for thread in threads:
         thread.join()
     assert sorted(results) == ['lost', 'lost', 'lost', 'stored']
+
+
+def test_store_is_followed_by_replace(crl, ldap_modifies):
+    """DATA-3: ``crlNumber`` is not SINGLE-VALUE; the compare-and-swap is
+    followed by a MOD_REPLACE so that replication keeps one value."""
+    crl.create()
+    crl.store('MasterCRL', CRL_DER, 1, 0, THIS, NEXT, expected_number=0)
+    mods = [m for dn, m in ldap_modifies
+            if DN(dn) == constants.MASTER_CRL_DN]
+    assert len(mods) == 2
+    assert mods[0][:2] == [(ldap.MOD_DELETE, 'crlNumber', [b'010']),
+                           (ldap.MOD_ADD, 'crlNumber', [b'011'])]
+    assert mods[1] == [(ldap.MOD_REPLACE, 'crlNumber', [b'011'])]
+    # the guard of mark_new_cache changes no value and replaces nothing
+    del ldap_modifies[:]
+    crl.mark_new_cache('MasterCRL', 1)
+    [guard] = [m for dn, m in ldap_modifies
+               if DN(dn) == constants.MASTER_CRL_DN]
+    assert guard[:2] == [(ldap.MOD_DELETE, 'crlNumber', [b'011']),
+                         (ldap.MOD_ADD, 'crlNumber', [b'011'])]
+
+
+def test_several_numbers_read_as_the_highest(crl, ldap_server,
+                                             ldap_modifies):
+    crl.create()
+    with ldap_server.admin() as conn:
+        conn.modify_s(str(constants.MASTER_CRL_DN), [
+            (ldap.MOD_REPLACE, 'crlNumber', [b'019', b'0210', b'018'])])
+    del ldap_modifies[:]
+    record = crl.get()
+    assert record.crl_number == 10
+    # not repaired on read: that would make this server the last writer
+    # of the record (foreign-writer guard R-C3)
+    assert ldap_modifies == []
+    assert len(ldap_server.entry(constants.MASTER_CRL_DN)['crlNumber']) == 3
+    crl.store('MasterCRL', CRL_DER, 11, 0, THIS, NEXT,
+              expected_number=record.crl_number)
+    assert ldap_server.entry(constants.MASTER_CRL_DN)['crlNumber'] == \
+        [b'0211']
 
 
 def test_store_on_dogtag_record_removes_java_caches(crl, ldap_server):
