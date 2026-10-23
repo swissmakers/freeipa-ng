@@ -25,6 +25,10 @@ const globalSlice = createSlice({
     userMetadataLoaded: (state, action: PayloadAction<UserMetadata>) => {
       Object.assign(state, action.payload);
     },
+    /** The domain level was raised (domainlevel_set). */
+    domainLevelChanged: (state, action: PayloadAction<number>) => {
+      state.domainLevel = action.payload;
+    },
     // We need logout reducer, whoami together with Kerberos will always report a user thus being unable to logout
     logoutUser: (state) => {
       state.loggedInUser = "";
@@ -49,5 +53,6 @@ const globalSlice = createSlice({
   },
 });
 
-export const { logoutUser, userMetadataLoaded } = globalSlice.actions;
+export const { domainLevelChanged, logoutUser, userMetadataLoaded } =
+  globalSlice.actions;
 export default globalSlice.reducer;
