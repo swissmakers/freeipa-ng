@@ -76,7 +76,7 @@ describe("App", () => {
         memberof_group: ["admins"],
       }),
     });
-    const store = renderApp("/certificates");
+    const store = renderApp("/active-users");
     expect(
       await screen.findByText("Administrator", undefined, { timeout: 15000 })
     ).toBeInTheDocument();
@@ -93,11 +93,11 @@ describe("App", () => {
     ]) {
       expect(within(nav).getByText(section)).toBeInTheDocument();
     }
-    // placeholder page of a pre-declared route
+    // the page of the route (lazily loaded inside the layout)
     expect(
-      await screen.findByText(
-        "This page is not available in the modern web UI yet.",
-        undefined,
+      await screen.findByRole(
+        "heading",
+        { level: 1, name: "Active Users" },
         { timeout: 15000 }
       )
     ).toBeInTheDocument();

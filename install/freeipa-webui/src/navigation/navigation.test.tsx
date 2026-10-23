@@ -1,12 +1,27 @@
 import React from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, screen } from "@testing-library/react";
-import { matchRoutes, RouteObject, useRoutes } from "react-router";
+import {
+  matchRoutes,
+  MemoryRouter,
+  RouteObject,
+  useLocation,
+  useRoutes,
+} from "react-router";
+import { Provider } from "react-redux";
+import { render } from "@testing-library/react";
 import { buildMenu, findMenuChain, flattenLinks } from "./menu/menuRegistry";
 import { ADMIN_MENU } from "./menu/menuSpec";
 import { buildAppRoutes, landingPathOf } from "./AppRoutes";
 import { AREA_ROUTE_MODULES } from "./routes";
-import { AREAS, AreaRouteModule, FeatureFlags, MenuNode } from "./types";
+import {
+  AppRoute,
+  AREAS,
+  AreaRouteModule,
+  FeatureFlags,
+  MenuNode,
+} from "./types";
+import { isPlaceholderRoute, placeholderRoute } from "./routes/routeUtils";
 import {
   getBreadCrumbByPath,
   getGroupByPath,
@@ -19,6 +34,8 @@ import {
   selfServiceMetadata,
 } from "src/test/render";
 import { i18n } from "src/i18n";
+import { setupStore } from "src/store/store";
+import { setKerberosAutoLoginDisabled } from "src/services/session/login";
 
 const ALL_FEATURES: FeatureFlags = {
   dns: true,
@@ -153,7 +170,6 @@ describe("menu registry", () => {
       "user-vaults",
       "service-vaults",
       "shared-vaults",
-      "vault-config",
     ]);
     expect(ids(buildMenu("self-service", NO_FEATURES))).toEqual([
       "active-users",
@@ -315,18 +331,51 @@ const TestRoutes = ({ routes }: { routes: RouteObject[] }) => (
   </React.Suspense>
 );
 
+/** All routes of a module tree, depth first. */
+const allRoutes = (routes: AppRoute[]): AppRoute[] =>
+  routes.flatMap((route) => [route, ...allRoutes(route.children ?? [])]);
+
 describe("placeholder pages", () => {
+  it("leaves no page of the legacy menus on a placeholder", () => {
+    const placeholders = AREA_ROUTE_MODULES.flatMap((m) =>
+      allRoutes([
+        ...(m.routes ?? []),
+        ...(m.anonymousRoutes ?? []),
+        ...(m.publicRoutes ?? []),
+      ])
+        .filter(isPlaceholderRoute)
+        .map((route) => `${m.area}: ${route.path}`)
+    );
+    expect(placeholders).toEqual([]);
+    expect(
+      isPlaceholderRoute(
+        placeholderRoute("certificates", "certificates", { feature: "ca" })
+      )
+    ).toBe(true);
+  });
+
   it(
     "renders the placeholder of a pre-declared page",
     { timeout: 20000 },
     async () => {
       const metadata = adminMetadata();
+      // every page is implemented now: declare one as in an area module
       const routes = buildAppRoutes({
         loggedIn: true,
         profile: "admin",
         features: ALL_FEATURES,
         identity: metadata.identity,
-        modules: AREA_ROUTE_MODULES.filter((m) => m.area === "certificates"),
+        modules: [
+          {
+            area: "certificates",
+            routes: [
+              placeholderRoute("certificates", "certificates", {
+                feature: "ca",
+                legacyHash: "#/e/cert/search",
+              }),
+            ],
+          },
+        ],
       }).flatMap((r) => r.children ?? []);
       renderWithProviders(<TestRoutes routes={routes} />, {
         route: "/certificates",
@@ -347,4 +396,76 @@ describe("placeholder pages", () => {
       ).toHaveAttribute("href", "/ipa/ui/#/e/cert/search");
     }
   );
+});
+
+/** Shows where the router is and the router state. */
+const LocationProbe = () => {
+  const location = useLocation();
+  return (
+    <div data-testid="location">
+      {location.pathname + " " + JSON.stringify(location.state ?? null)}
+    </div>
+  );
+};
+
+const PROBE_MODULE: AreaRouteModule = {
+  area: "login-pages",
+  routes: [
+    { path: "hosts", element: <LocationProbe /> },
+    { path: "active-users", element: <LocationProbe /> },
+  ],
+  anonymousRoutes: [{ path: "login", element: <LocationProbe /> }],
+};
+
+const renderRoutes = (
+  loggedIn: boolean,
+  entry: string | { pathname: string; state?: unknown }
+) => {
+  const metadata = adminMetadata();
+  const routes = buildAppRoutes({
+    loggedIn,
+    profile: "admin",
+    features: ALL_FEATURES,
+    identity: metadata.identity,
+    modules: [PROBE_MODULE],
+  }).flatMap((r) => (r.path === "/" ? (r.children ?? []) : [r]));
+  render(
+    <Provider store={setupStore()}>
+      <MemoryRouter initialEntries={[entry]}>
+        <TestRoutes routes={routes} />
+      </MemoryRouter>
+    </Provider>
+  );
+  return screen.getByTestId("location").textContent;
+};
+
+describe("login redirects", () => {
+  afterEach(() => setKerberosAutoLoginDisabled(false));
+
+  it("keeps the requested page when it leads to the login page", () => {
+    expect(renderRoutes(false, "/hosts?x=1")).toBe(
+      '/login {"from":"/hosts?x=1"}'
+    );
+  });
+
+  it("does not keep the page after an explicit logout", () => {
+    setKerberosAutoLoginDisabled(true);
+    expect(renderRoutes(false, "/hosts")).toBe("/login null");
+  });
+
+  it("returns to the requested page after the login", () => {
+    expect(
+      renderRoutes(true, { pathname: "/login", state: { from: "/hosts" } })
+    ).toBe("/hosts null");
+  });
+
+  it("never leaves the application for a foreign `from`", () => {
+    // "//evil.example" would be a protocol-relative URL: the landing page
+    expect(
+      renderRoutes(true, {
+        pathname: "/login",
+        state: { from: "//evil.example/hosts" },
+      })
+    ).toBe("/active-users null");
+  });
 });
