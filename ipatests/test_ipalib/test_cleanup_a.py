@@ -332,3 +332,23 @@ class TestCLI:
 
         cli.console.run(FakeConsole(), filename=str(script))
         assert out.read() == 'ok\n'
+
+    def test_console_script_legacy_names(self, tmpdir):
+        # 'ipa console FILE' scripts could always use 'unicode' and 'six'
+        # without importing them, at top level and in their functions
+        out = tmpdir.join('out.txt')
+        script = tmpdir.join('script.py')
+        script.write(
+            'def conv(value):\n'
+            '    return unicode(value), six.text_type(value)\n'
+            'with open({!r}, "w") as f:\n'
+            '    print(unicode(1), conv(2), file=f)\n'.format(str(out)))
+
+        class FakeConsole:
+            api = None
+
+        cli.console.run(FakeConsole(), filename=str(script))
+        assert out.read() == "1 ('2', '2')\n"
+        # the names are not defined in the module itself
+        assert not hasattr(cli, 'unicode')
+        assert not hasattr(cli, 'six')

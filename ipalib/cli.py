@@ -939,6 +939,26 @@ class InteractiveConsole(code.InteractiveConsole):
             super().showtraceback()
 
 
+def _console_script_globals():
+    """Return the global namespace for 'ipa console FILE' scripts
+
+    Scripts run in the namespace of this module. Until the Python 2
+    compatibility code was removed, that namespace also provided ``unicode``
+    (an alias of ``str``) and ``six``, so existing scripts may use both
+    without importing them. Keep providing them to the scripts without
+    defining them in this module.
+    """
+    namespace = dict(globals())
+    namespace.setdefault('unicode', str)
+    try:
+        import six  # pylint: disable=import-outside-toplevel
+    except ImportError:
+        pass
+    else:
+        namespace.setdefault('six', six)
+    return namespace
+
+
 class console(frontend.Command):
     """Start the IPA interactive Python console, or run a script.
 
@@ -993,7 +1013,7 @@ class console(frontend.Command):
                     'exec',
                     flags=__future__.print_function.compiler_flag
                 )
-                exec(compiled, globals(), local)
+                exec(compiled, _console_script_globals(), local)
             except Exception:
                 traceback.print_exc()
                 sys.exit(1)
