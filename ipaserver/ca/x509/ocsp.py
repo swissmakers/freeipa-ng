@@ -5,7 +5,12 @@
 
 Multiple CertIDs per request are supported (ipacta G6 fixed);
 ``doc/ng/ca-design.md`` 14.11. Requests are decoded with pyasn1
-(``pyasn1_modules.rfc6960``, BER tolerant like Dogtag); responses are
+(``pyasn1_modules.rfc6960``, BER tolerant like Dogtag) after an
+iterative walk of the BER framing has bounded the nesting depth
+(:data:`ipaserver.ca.asn1.MAX_DEPTH`), the length fields (at most 4
+octets, inside the enclosing element) and the identifiers, so that no
+hostile request reaches pyasn1's recursive decoder unchecked (the
+endpoint is unauthenticated, design 10.9); responses are
 encoded with :mod:`~ipaserver.ca.x509.der` so that every octet is under
 control. The layout reproduces Dogtag 11.9 (``GOLD/ocsp/``): version
 omitted, responder id byKey or byName, ``producedAt`` and ``thisUpdate``
@@ -22,12 +27,11 @@ import logging
 
 from cryptography import x509 as crypto_x509
 from cryptography.hazmat.primitives import serialization
-from pyasn1 import error as pyasn1_error
 from pyasn1.codec.ber import decoder as ber_decoder
 from pyasn1.codec.der import encoder as der_encoder
 from pyasn1_modules import rfc6960
 
-from ipaserver.ca import constants, errors
+from ipaserver.ca import asn1, constants, errors
 from ipaserver.ca.x509 import algorithms, der, verify
 
 logger = logging.getLogger(__name__)
@@ -59,7 +63,14 @@ MAX_REQUEST_SIZE = 65536
 MIN_NONCE_LENGTH = 1
 MAX_NONCE_LENGTH = 32
 MAX_RESPONSE_CERTS = 16
+#: longest BER length field accepted in a request (``0x84`` + 4 octets)
+MAX_LENGTH_OCTETS = 4
+#: longest high-tag-number identifier accepted (first octet + 4 octets)
+MAX_IDENTIFIER_OCTETS = 5
 _UTC = datetime.timezone.utc
+_HIGH_TAG = 0x1f
+_CONSTRUCTED = 0x20
+_INDEFINITE = 0x80
 
 
 class OCSPCertID:
@@ -161,11 +172,115 @@ def nonce_value(extension_der):
         return value
 
 
+def _ber_header(data, pos, limit):
+    """Read the identifier and length octets of the BER element at *pos*.
+
+    :returns: ``(identifier octet, content offset, length)``; *length* is
+        None for the indefinite form
+    :raises ASN1Error: on truncation, identifiers longer than
+        :data:`MAX_IDENTIFIER_OCTETS`, length fields longer than
+        :data:`MAX_LENGTH_OCTETS` or content running past *limit*
+    """
+    if pos >= limit:
+        raise errors.ASN1Error("truncated BER: missing identifier octet")
+    identifier = data[pos]
+    pos += 1
+    if identifier & _HIGH_TAG == _HIGH_TAG:
+        # high-tag-number form: base-128 octets, bit 8 set on all but
+        # the last one
+        for _index in range(MAX_IDENTIFIER_OCTETS - 1):
+            if pos >= limit:
+                raise errors.ASN1Error("truncated BER identifier")
+            octet = data[pos]
+            pos += 1
+            if not octet & 0x80:
+                break
+        else:
+            raise errors.ASN1Error("BER identifier too long")
+    if pos >= limit:
+        raise errors.ASN1Error("truncated BER: missing length octet")
+    first = data[pos]
+    pos += 1
+    if first == _INDEFINITE:
+        return identifier, pos, None
+    if first < 0x80:
+        length = first
+    else:
+        count = first & 0x7f
+        if count > MAX_LENGTH_OCTETS:
+            raise errors.ASN1Error("BER length field too long")
+        if count > limit - pos:
+            raise errors.ASN1Error("truncated BER: incomplete length")
+        length = int.from_bytes(data[pos:pos + count], 'big')
+        pos += count
+    if length > limit - pos:
+        raise errors.ASN1Error("truncated BER: content exceeds the buffer")
+    return identifier, pos, length
+
+
+def _check_ber_structure(data, max_depth=asn1.MAX_DEPTH):
+    """Validate the BER framing of one request (iterative walk).
+
+    The BER counterpart of ``asn1._check_structure``: definite and
+    indefinite lengths and non-minimal length octets are accepted (BER
+    tolerant like Dogtag); rejected are nesting deeper than *max_depth*,
+    definite lengths running past the enclosing element, length fields
+    longer than :data:`MAX_LENGTH_OCTETS`, indefinite primitive
+    encodings, missing or misplaced end-of-contents octets and trailing
+    data. No recursion, so a hostile request costs one linear scan.
+
+    :raises ASN1Error:
+    """
+    size = len(data)
+    # open constructed elements: (end, indefinite); the end of an
+    # indefinite element is the end of its enclosing element
+    stack = []
+    pos = 0
+    limit = size
+    while True:
+        identifier, content, length = _ber_header(data, pos, limit)
+        if identifier == 0x00:
+            # end-of-contents: closes the innermost indefinite element
+            if length != 0 or not stack or not stack[-1][1]:
+                raise errors.ASN1Error("unexpected BER end-of-contents")
+            stack.pop()
+            pos = content
+        elif length is None:
+            if not identifier & _CONSTRUCTED:
+                raise errors.ASN1Error("indefinite length of a primitive "
+                                       "BER encoding")
+            stack.append((limit, True))
+            pos = content
+        elif identifier & _CONSTRUCTED and length:
+            stack.append((content + length, False))
+            pos = content
+        else:
+            pos = content + length
+        if len(stack) > max_depth:
+            raise errors.ASN1Error("BER nesting deeper than %d" % max_depth)
+        # close the definite elements that end here
+        while stack and not stack[-1][1] and pos == stack[-1][0]:
+            stack.pop()
+        if not stack:
+            break
+        limit = stack[-1][0]
+        if pos >= limit:
+            raise errors.ASN1Error("truncated BER: missing end-of-contents")
+    if pos != size:
+        raise errors.ASN1Error("trailing data after OCSP request")
+
+
 def _decode(data, spec):
+    _check_ber_structure(data)
     try:
         value, rest = ber_decoder.decode(data, asn1Spec=spec)
-    except (pyasn1_error.PyAsn1Error, ValueError, TypeError) as e:
-        raise errors.ASN1Error("malformed OCSP request: %s" % e)
+    except asn1._DECODE_ERRORS as e:
+        # hostile input is common here (unauthenticated endpoint): no
+        # traceback, no echo of attacker controlled text above debug
+        logger.debug("OCSP request decoding failed: %s: %s",
+                     type(e).__name__, e)
+        raise errors.ASN1Error("malformed OCSP request (%s)"
+                               % type(e).__name__) from None
     if rest:
         raise errors.ASN1Error("trailing data after OCSP request")
     return value
@@ -174,8 +289,11 @@ def _decode(data, spec):
 def _encode(value):
     try:
         return der_encoder.encode(value)
-    except (pyasn1_error.PyAsn1Error, ValueError, TypeError) as e:
-        raise errors.ASN1Error("cannot encode OCSP structure: %s" % e)
+    except asn1._DECODE_ERRORS as e:
+        logger.debug("OCSP structure encoding failed: %s: %s",
+                     type(e).__name__, e)
+        raise errors.ASN1Error("cannot encode OCSP structure (%s)"
+                               % type(e).__name__) from None
 
 
 def parse_request(der_data, max_cert_ids=64,

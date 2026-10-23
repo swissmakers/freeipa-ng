@@ -11,6 +11,7 @@ OCSP is answered for POST and GET (raw ``REQUEST_URI``, so base64 with
 """
 
 import base64
+import logging
 import os
 
 import pytest
@@ -20,11 +21,13 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.x509 import ocsp as crypto_ocsp
 
 from ipaserver.ca import constants
+from ipaserver.ca.x509 import ocsp as x509_ocsp
 
 from ipatests.test_ipaserver.test_ca import test_engine_support as sup
 from ipatests.test_ipaserver.test_ca import test_web_support as web
 from ipatests.test_ipaserver.test_ca.ldapserver import (  # noqa: F401
     ipaca_config_factory, make_leaf_certificate)
+from ipatests.test_ipaserver.test_ca.test_x509_ocsp import HOSTILE_REQUESTS
 
 pytestmark = pytest.mark.ldapserver
 
@@ -284,6 +287,47 @@ def test_ocsp_malformed(env):
                         scheme='http')
     assert _parse(response).response_status == \
         crypto_ocsp.OCSPResponseStatus.MALFORMED_REQUEST
+
+
+@pytest.mark.parametrize('name', sorted(HOSTILE_REQUESTS))
+def test_ocsp_hostile_requests(env, caplog, name):
+    """Unauthenticated hostile BER on port 80 (POST and GET) gets
+    malformedRequest with no warning, error or traceback in the log;
+    it used to get internalError plus a traceback 37 to 87 times its own
+    size (SEC2-2)."""
+    request = HOSTILE_REQUESTS[name]
+    text = base64.b64encode(request).decode('ascii')
+    caplog.set_level(logging.DEBUG)
+    responses = [
+        env.call('POST', '/ca/ocsp', body=request, cert=None, scheme='http',
+                 content_type='application/ocsp-request'),
+        env.call('GET', '/ca/ocsp/' + text.replace('//', '/'), cert=None,
+                 scheme='http', request_uri='/ca/ocsp/' + text),
+    ]
+    for response in responses:
+        assert _parse(response).response_status == \
+            crypto_ocsp.OCSPResponseStatus.MALFORMED_REQUEST
+        assert response.body == x509_ocsp.build_error_response(
+            x509_ocsp.RESPONSE_MALFORMED_REQUEST)
+    loud = [(r.levelname, r.getMessage()) for r in caplog.records
+            if r.levelno >= logging.WARNING or r.exc_info]
+    assert loud == []
+
+
+def test_ocsp_out_of_range_serial(env, caplog):
+    """A negative CertID serial is answered ``unknown`` like Dogtag does,
+    not internalError (SEC2-2)."""
+    caplog.set_level(logging.DEBUG)
+    cert_id = x509_ocsp.make_cert_id(env.keypair.der, -1)
+    response = env.call('POST', '/ca/ocsp',
+                        body=x509_ocsp.build_request([cert_id]), cert=None,
+                        scheme='http', content_type='application/ocsp-request')
+    answer = _parse(response)
+    assert answer.response_status == \
+        crypto_ocsp.OCSPResponseStatus.SUCCESSFUL
+    assert answer.certificate_status == crypto_ocsp.OCSPCertStatus.UNKNOWN
+    assert cert_id in answer.tbs_response_bytes
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
 
 
 def test_ocsp_golden_requests(env):

@@ -12,6 +12,7 @@ verified with the ``openssl ocsp`` CLI.
 import base64
 import datetime
 import hashlib
+import logging
 import os
 import urllib.parse
 
@@ -39,6 +40,7 @@ from ipatests.test_ipaserver.test_ca.test_crl_support import (
     store_certificate)
 from ipatests.test_ipaserver.test_ca.test_token_helpers import (
     openssl, pem_file)
+from ipatests.test_ipaserver.test_ca.test_x509_ocsp import HOSTILE_REQUESTS
 
 pytestmark = pytest.mark.ldapserver
 
@@ -355,6 +357,58 @@ def test_nonce_handling(env):
 ])
 def test_malformed_requests(env, payload):
     assert env.responder.respond(payload) == MALFORMED
+
+
+def _loud(caplog):
+    return [(r.levelname, r.getMessage()) for r in caplog.records
+            if r.levelno > logging.DEBUG or r.exc_info]
+
+
+@pytest.mark.parametrize('name', sorted(HOSTILE_REQUESTS))
+def test_hostile_requests(env, caplog, name):
+    """Requests on which pyasn1 raised RecursionError, OverflowError or
+    AttributeError are malformedRequest, logged at debug only: no
+    internalError, no traceback per unauthenticated request (SEC2-2)."""
+    caplog.set_level(logging.DEBUG)
+    assert env.responder.respond(HOSTILE_REQUESTS[name]) == MALFORMED
+    text = base64.b64encode(HOSTILE_REQUESTS[name]).decode('ascii')
+    assert env.responder.respond_get(text) == MALFORMED
+    assert _loud(caplog) == []
+
+
+def test_out_of_range_serials(env, monkeypatch, caplog):
+    """CertID serials no certificate can carry are answered ``unknown``
+    without a repository read, like Dogtag (oracle: -1, 0, 2**160 and a
+    200-octet INTEGER), instead of internalError (SEC2-2)."""
+    env.issue(0x1201)
+    real_get = env.certs.get
+    looked_up = []
+
+    def get(serial):
+        looked_up.append(serial)
+        return real_get(serial)
+
+    monkeypatch.setattr(env.certs, 'get', get)
+    caplog.set_level(logging.DEBUG)
+    for serial in (-1, 0, -(1 << 200), 1 << 160, (1 << 1600) - 1):
+        cert_id = env.cert_id(serial)
+        del looked_up[:]
+        # first CertID (dispatch) and a later one
+        for ids in ((cert_id, env.cert_id(0x1201)),
+                    (env.cert_id(0x1201), cert_id)):
+            _request, response = env.ask(*ids)
+            resp = _load(response)
+            assert _statuses(resp) == [
+                'unknown' if i == cert_id else 'good' for i in ids]
+            for i in ids:
+                assert i in resp.tbs_response_bytes
+        assert looked_up == [0x1201, 0x1201], serial
+    assert _loud(caplog) == []
+    # the largest storable serial is still looked up
+    del looked_up[:]
+    _request, response = env.ask(env.cert_id((1 << 160) - 1))
+    assert _statuses(_load(response)) == ['unknown']
+    assert looked_up and set(looked_up) == {(1 << 160) - 1}
 
 
 def test_request_limits(make_env):
