@@ -24,8 +24,6 @@
 # to ensure that changes aren't made lightly.
 # Can either regenerate ACI.txt, or validate against it.
 
-from __future__ import print_function
-
 import sys
 import difflib
 from argparse import ArgumentParser

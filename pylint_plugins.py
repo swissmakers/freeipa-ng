@@ -2,8 +2,6 @@
 # Copyright (C) 2015  FreeIPA Contributors see COPYING for license
 #
 
-from __future__ import print_function
-
 import copy
 import os.path
 import sys
