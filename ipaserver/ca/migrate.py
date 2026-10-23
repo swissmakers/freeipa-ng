@@ -1794,6 +1794,42 @@ def _file_meta(path):
     return [info.st_uid, info.st_gid, stat.S_IMODE(info.st_mode)]
 
 
+#: programs of FreeIPA 4.x that freeipa-ng does not ship any more but that
+#: a restored Dogtag systemd drop-in may still run (IR-P5-5)
+REMOVED_4X_PROGRAMS = ('/usr/libexec/ipa/ipa-pki-wait-running',)
+
+
+def _strip_removed_programs(path):
+    """Remove the ``Exec*=`` lines of the systemd drop-in *path* that run a
+    program of :data:`REMOVED_4X_PROGRAMS` which does not exist: 4.13
+    starts ``ipa-pki-wait-running`` after pki-tomcatd, and a failing
+    ``ExecStartPost`` would fail the Dogtag start after a rollback.
+
+    :returns: True when the file changed
+    """
+    try:
+        with open(path, encoding='utf-8') as f:
+            lines = f.readlines()
+    except FileNotFoundError:
+        return False
+    kept = []
+    for line in lines:
+        key, sep, value = line.partition('=')
+        if sep and key.strip().startswith('Exec'):
+            program = value.strip().lstrip('-@:+!').split(None, 1)
+            if (program and program[0] in REMOVED_4X_PROGRAMS
+                    and not os.path.exists(program[0])):
+                logger.info("dropping %s from %s (not part of freeipa-ng)",
+                            line.strip(), path)
+                continue
+        kept.append(line)
+    if kept == lines:
+        return False
+    with open(path, 'w', encoding='utf-8') as f:
+        f.writelines(kept)
+    return True
+
+
 def _restore_path_file(backup_dir, relative, target, meta=None):
     """Copy a backed up file back with its original owner and mode."""
     source = os.path.join(backup_dir, relative)
@@ -2049,6 +2085,7 @@ class _Conversion:
             self._save_manifest()
         ldap_ops.configure_autobind(self.uid, self.gid)
         ldap_ops.install_acis()
+        ldap_ops.add_ca_server_member()
         ldap_ops.create_indexes()
         services = list(self.analysis.ng_services)
         created['ng_markers'] = services
@@ -2478,6 +2515,7 @@ class _Rollback:
                 _restore_path_file(self.backup_dir, relative,
                                    layout.pki_dropin,
                                    manifest['meta'].get(layout.pki_dropin))
+                _strip_removed_programs(layout.pki_dropin)
             target = manifest['links'].get(layout.pki_wants_link)
             if target and not os.path.lexists(layout.pki_wants_link):
                 os.makedirs(os.path.dirname(layout.pki_wants_link),
@@ -2628,8 +2666,13 @@ class SystemOperations:
         self._dogtag('stop')
 
     def start_dogtag(self):
-        """Start pki-tomcatd@pki-tomcat."""
-        self._service(DOGTAG_SERVICE).start(DOGTAG_INSTANCE)
+        """Start pki-tomcatd@pki-tomcat (rollback).
+
+        The freeipa-ng container image has no pki-tomcatd unit: the start
+        fails with a warning there, and the way back to Dogtag is the
+        ``/data`` snapshot (container/README-ng.md).
+        """
+        self._dogtag('start')
 
     def disable_dogtag(self):
         """Disable pki-tomcatd@pki-tomcat."""
@@ -3006,6 +3049,12 @@ class LDAPOperations:
         """ACIs of ``ipa-ca/*`` (present after 74-ipa-ca-service.update)."""
         return install.install_service_acis(self.conn, self.basedn,
                                             self.realm)
+
+    def add_ca_server_member(self):
+        """``ipa-ca/<fqdn>`` joins the CA servers group that the ACIs of
+        :meth:`install_acis` grant their rights to (SEC2-1)."""
+        return install.add_ca_server_principal(self.conn, self.basedn,
+                                               self.realm, self.fqdn)
 
     def create_indexes(self):
         """Dogtag indexes on the ipaca backend (``cn=config`` only)."""

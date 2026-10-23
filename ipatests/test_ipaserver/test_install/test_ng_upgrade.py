@@ -125,6 +125,34 @@ class TestRemovedSteps:
         assert list(inspect.signature(
             upgrade.upgrade_configuration).parameters) == ['options']
 
+    def test_instances_follow_the_converted_state(self):
+        """After a committed conversion the CA steps see the ipa-ca
+        sysrestore module (they skipped the CA and removed ipa-ca.conf
+        when the instances kept the state read before the conversion)."""
+        source = inspect.getsource(upgrade.upgrade_configuration)
+        conversion = source.index(
+            'if dogtag_pending and ca_convert_dogtag(fstore, sstore')
+        renewed = source.index('ca, kra = ca_kra_instances()', conversion)
+        assert renewed < source.index('ca_configure_httpd(ca)')
+
+    def test_ca_kra_instances_read_the_current_state(self, tmp_path,
+                                                     monkeypatch, fake_api):
+        from ipalib.install import sysrestore
+        monkeypatch.setattr(paths, 'SYSRESTORE', str(tmp_path))
+        old = sysrestore.StateFile(str(tmp_path))
+        old.backup_state('pki-tomcatd', 'installed', True)
+        ca, kra = upgrade.ca_kra_instances()
+        assert not ca.is_configured()
+        # what the conversion does through its own StateFile
+        new = sysrestore.StateFile(str(tmp_path))
+        new.delete_state('pki-tomcatd', 'installed')
+        new.backup_state('ipa-ca', 'installed', True)
+        new.backup_state('ipa-ca', 'kra_installed', True)
+        assert not ca.is_configured()
+        ca, kra = upgrade.ca_kra_instances()
+        assert ca.is_configured()
+        assert kra.is_installed()
+
     def test_conversion_is_the_first_ca_step(self):
         source = inspect.getsource(upgrade.upgrade_configuration)
         conversion = source.index('ca_convert_dogtag(fstore, sstore')
@@ -461,6 +489,25 @@ class TestNativeCASteps:
         upgrade.ca_mark_ng_server(FakeCA(), FakeKRA(False))
         assert calls == [('CA',)]
         assert upgrade.ca_mark_ng_server(FakeCA(False), FakeKRA()) is False
+
+    def test_ca_server_member(self, monkeypatch, fake_api):
+        from ipaserver.ca import install as ca_install
+        calls = []
+
+        def add(conn, basedn, realm, fqdn):
+            calls.append((conn, basedn, realm, fqdn))
+            if len(calls) > 1:
+                raise ca_errors.EntryNotFound('no principal entry')
+            return True
+
+        monkeypatch.setattr(ca_install, 'add_ca_server_principal', add)
+        assert upgrade.ca_ensure_ca_server_member(FakeCA()) is True
+        assert calls == [(fake_api.Backend.ldap2, fake_api.env.basedn,
+                          'IPA.TEST', FQDN)]
+        assert upgrade.ca_ensure_ca_server_member(FakeCA()) is False
+        assert upgrade.ca_ensure_ca_server_member(
+            FakeCA(configured=False)) is False
+        assert len(calls) == 2
 
     def test_acme_and_indexes(self, monkeypatch, fake_api):
         from ipaserver.ca import install as ca_install

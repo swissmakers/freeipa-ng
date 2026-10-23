@@ -394,6 +394,14 @@ def conversion_timezone(options):
     return zone
 
 
+def ca_kra_instances():
+    """The CA and KRA instances of this server, with the sysrestore state
+    as it is now (``Service`` reads it once, when it is created)."""
+    ca = cainstance.CAInstance(api.env.realm, host_name=api.env.host)
+    kra = krainstance.KRAInstance(api.env.realm)
+    return ca, kra
+
+
 # migration-only: in-place conversion of a 4.x Dogtag CA (D-INT-16)
 def ca_convert_dogtag(fstore, sstore, options=None):
     """Convert a local Dogtag CA to the native CA.
@@ -533,6 +541,25 @@ def ca_mark_ng_server(ca, kra):
         except ca_errors.EntryNotFound as e:
             logger.warning('Cannot mark the %s role: %s', name, e)
     return True
+
+
+def ca_ensure_ca_server_member(ca):
+    """``ipa-ca/<fqdn>`` in the CA servers group that the service ACIs
+    grant their rights to (SEC2-1, ca-design 8.14). Installs and the
+    conversion add it; this repairs servers of earlier ng builds."""
+    logger.info('[Ensuring the CA servers group membership]')
+    if not ca.is_configured():
+        logger.info('CA is not configured')
+        return False
+    from ipaserver.ca import errors as ca_errors
+    from ipaserver.ca import install as ca_install
+    try:
+        return ca_install.add_ca_server_principal(
+            api.Backend.ldap2, api.env.basedn, api.env.realm, api.env.host)
+    except ca_errors.EntryNotFound as e:
+        logger.warning('Cannot add the ipa-ca principal to the CA servers '
+                       'group: %s', e)
+        return False
 
 
 def dnssec_set_openssl_provider(dnskeysyncd):
@@ -1393,9 +1420,7 @@ def upgrade_configuration(options=None):
     if subject_base:
         sub_dict['ISSUER_DN'] = 'CN=Certificate Authority,' + subject_base
 
-    ca = cainstance.CAInstance(
-            api.env.realm, host_name=api.env.host)
-    kra = krainstance.KRAInstance(api.env.realm)
+    ca, kra = ca_kra_instances()
 
     # migration-only: a Dogtag CA that awaits its conversion
     from ipaserver.ca import migrate
@@ -1422,8 +1447,10 @@ def upgrade_configuration(options=None):
 
     # The first CA step: convert a Dogtag CA in place (D-INT-16). It runs
     # after the LDAP data updates and before every native CA step.
-    if dogtag_pending:
-        ca_convert_dogtag(fstore, sstore, options)
+    if dogtag_pending and ca_convert_dogtag(fstore, sstore, options):
+        # the conversion rewrote the sysrestore state (module pki-tomcatd
+        # became ipa-ca); the instances read it when they are created
+        ca, kra = ca_kra_instances()
 
     ca_configure_httpd(ca)
 
@@ -1538,6 +1565,7 @@ def upgrade_configuration(options=None):
         cainstance.ensure_ipa_authority_entry()
         ca_setup_acme(ca)
         ca_mark_ng_server(ca, kra)
+        ca_ensure_ca_server_member(ca)
 
     migrate_to_authselect()
     add_systemd_user_hbac()

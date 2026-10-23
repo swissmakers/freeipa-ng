@@ -603,6 +603,9 @@ class FakeLDAP:
     def install_acis(self):
         self._call('install_acis')
 
+    def add_ca_server_member(self):
+        self._call('add_ca_server_member')
+
     def create_indexes(self):
         self._call('create_indexes')
 
@@ -663,6 +666,9 @@ class MigrationEnv:
         monkeypatch.setattr(migrate, 'ldap_operations',
                             self._ldap_operations)
         monkeypatch.setattr(migrate, 'host_timezone', lambda: self.host_zone)
+        # the restored drop-in stays byte-identical (see
+        # test_rollback_strips_removed_programs)
+        monkeypatch.setattr(migrate, 'REMOVED_4X_PROGRAMS', ())
 
     def _ldap_operations(self, conn, basedn, realm, fqdn):
         assert conn is self.api.Backend.ldap2
@@ -1213,11 +1219,11 @@ class TestConvert:
         assert indexes == sorted(indexes)
         ldap = [c[0] for c in env.ldap.calls if c[0] in (
             'move_principal', 'ensure_custodia_container',
-            'configure_autobind', 'install_acis', 'create_indexes',
-            'mark_ng', 'set_crl_generation_master')]
+            'configure_autobind', 'install_acis', 'add_ca_server_member',
+            'create_indexes', 'mark_ng', 'set_crl_generation_master')]
         assert ldap == ['move_principal', 'ensure_custodia_container',
                         'configure_autobind', 'install_acis',
-                        'create_indexes', 'mark_ng',
+                        'add_ca_server_member', 'create_indexes', 'mark_ng',
                         'set_crl_generation_master']
 
     def test_crl_clone_conversion(self, env_factory):
@@ -1331,6 +1337,22 @@ class TestRollback:
             env.convert()
         assert 'getStatus' in str(excinfo.value)
         assert 'unhealthy' in str(excinfo.value)
+
+    def test_rollback_strips_removed_programs(self, tmp_path):
+        """IR-P5-5: the 4.13 drop-in of pki-tomcatd runs
+        ipa-pki-wait-running, which freeipa-ng does not ship."""
+        dropin = tmp_path / 'ipa.conf'
+        dropin.write_text(fixture_text('systemd/ipa.conf'))
+        program = '/usr/libexec/ipa/ipa-pki-wait-running'
+        assert program in migrate.REMOVED_4X_PROGRAMS
+        if os.path.exists(program):
+            pytest.skip('%s exists here' % program)
+        assert migrate._strip_removed_programs(str(dropin)) is True
+        assert dropin.read_text() == (
+            '[Service]\nEnvironment=LC_ALL=C.UTF-8\nTimeoutStartSec=90\n')
+        assert migrate._strip_removed_programs(str(dropin)) is False
+        assert migrate._strip_removed_programs(
+            str(tmp_path / 'missing.conf')) is False
 
     def test_rollback_problem_is_reported(self, env):
         env.ops.fail_at = ('end', migrate.STEP_SERVICES)

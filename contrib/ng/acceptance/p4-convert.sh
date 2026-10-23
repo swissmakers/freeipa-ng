@@ -104,7 +104,7 @@ swap_image() {
     # IMAGE on it (the entrypoint runs ipa-server-upgrade)
     local name=$1 ip=$2 image=$3
     podman stop -t 300 "$name" >/dev/null
-    podman rm "$name" >/dev/null
+    podman rm -v "$name" >/dev/null
     ng_require_memory 2500 || return 1
     ng_start_server "$name" "$ip" "$image"
 }
@@ -120,26 +120,26 @@ ipa ca-add wave4-lwca1 --subject "CN=Wave4 LWCA 1,O=IPA.TEST" >/dev/null
 ipa caacl-add-ca hosts_services_caIPAserviceCert --ca wave4-lwca1 >/dev/null
 ipa host-add wave4-h1.ipa.test --force >/dev/null
 ipa service-add HTTP/wave4-h1.ipa.test --force >/dev/null
-mkdir -p /root/w4
+mkdir -p /data/ng-test-w4
 for i in 1 2 3; do
-    openssl req -new -newkey rsa:2048 -nodes -keyout /root/w4/c$i.key \
-        -out /root/w4/c$i.csr -subj "/O=IPA.TEST/CN=wave4-h1.ipa.test" \
+    openssl req -new -newkey rsa:2048 -nodes -keyout /data/ng-test-w4/c$i.key \
+        -out /data/ng-test-w4/c$i.csr -subj "/O=IPA.TEST/CN=wave4-h1.ipa.test" \
         2>/dev/null
-    ipa cert-request /root/w4/c$i.csr --principal HTTP/wave4-h1.ipa.test \
-        | awk "/Serial number:/ {print \$3}" >> /root/w4/serials
+    ipa cert-request /data/ng-test-w4/c$i.csr --principal HTTP/wave4-h1.ipa.test \
+        | awk "/Serial number:/ {print \$3}" >> /data/ng-test-w4/serials
 done
-ipa cert-revoke "$(sed -n 1p /root/w4/serials)" --revocation-reason=1 >/dev/null
-ipa cert-revoke "$(sed -n 2p /root/w4/serials)" --revocation-reason=6 >/dev/null
-head -c 4096 /dev/urandom > /root/w4/vault.bin
+ipa cert-revoke "$(sed -n 1p /data/ng-test-w4/serials)" --revocation-reason=1 >/dev/null
+ipa cert-revoke "$(sed -n 2p /data/ng-test-w4/serials)" --revocation-reason=6 >/dev/null
+head -c 4096 /dev/urandom > /data/ng-test-w4/vault.bin
 ipa vault-add wave4-v1 --type standard >/dev/null
-ipa vault-archive wave4-v1 --in /root/w4/vault.bin >/dev/null
+ipa vault-archive wave4-v1 --in /data/ng-test-w4/vault.bin >/dev/null
 '
 }
 
 cert_states() {
     # cert_states NAME: "<serial> <revoked> <reason>" of the enrich certs
     in_ct "$1" '
-for s in $(cat /root/w4/serials); do
+for s in $(cat /data/ng-test-w4/serials); do
     ipa cert-show "$s" --raw | awk -v s="$s" "
         /revoked:/ {r=\$2} /revocation_reason:/ {why=\$2}
         END {print s, r, why}"
@@ -258,11 +258,11 @@ assert_data_kept() {
         test "$(cert_states "$name")" = "$states"
     check "$name: the CRL number continues" crl_continues "$name" "$crl"
     check "$name: the vault returns the archived bytes" \
-        in_ct "$name" 'ipa vault-retrieve wave4-v1 --out /root/w4/vault.out >/dev/null && cmp -s /root/w4/vault.bin /root/w4/vault.out'
+        in_ct "$name" 'ipa vault-retrieve wave4-v1 --out /data/ng-test-w4/vault.out >/dev/null && cmp -s /data/ng-test-w4/vault.bin /data/ng-test-w4/vault.out'
     check "$name: the lightweight CA issues" \
-        in_ct "$name" 'openssl req -new -newkey rsa:2048 -nodes -keyout /root/w4/l.key -out /root/w4/l.csr -subj "/O=IPA.TEST/CN=wave4-h1.ipa.test" 2>/dev/null && ipa cert-request /root/w4/l.csr --principal HTTP/wave4-h1.ipa.test --ca wave4-lwca1 >/dev/null'
+        in_ct "$name" 'openssl req -new -newkey rsa:2048 -nodes -keyout /data/ng-test-w4/l.key -out /data/ng-test-w4/l.csr -subj "/O=IPA.TEST/CN=wave4-h1.ipa.test" 2>/dev/null && ipa cert-request /data/ng-test-w4/l.csr --principal HTTP/wave4-h1.ipa.test --ca wave4-lwca1 >/dev/null'
     check "$name: OCSP answers revoked for the key-compromised certificate" \
-        in_ct "$name" 'ipa cert-show "$(sed -n 1p /root/w4/serials)" --out /root/w4/r.pem >/dev/null && openssl ocsp -issuer /etc/ipa/ca.crt -cert /root/w4/r.pem -url http://ipa-ca.ipa.test/ca/ocsp -noverify 2>/dev/null | grep -q ": revoked"'
+        in_ct "$name" 'ipa cert-show "$(sed -n 1p /data/ng-test-w4/serials)" --out /data/ng-test-w4/r.pem >/dev/null && openssl ocsp -issuer /etc/ipa/ca.crt -cert /data/ng-test-w4/r.pem -url http://ipa-ca.ipa.test/ca/ocsp -noverify 2>/dev/null | grep -q ": revoked"'
 }
 
 fresh_master() {
@@ -326,7 +326,7 @@ scenario_b1() {
     crl=$(crl_number conv1)
     install_repo conv1
     check "conv1: dnf upgrade to freeipa-ng runs the conversion in %posttrans" \
-        in_ct conv1 'dnf -y upgrade --refresh >/root/w4/dnf.log 2>&1 && grep -q "dogtag_converted = True" /var/lib/ipa/sysupgrade/sysupgrade.state'
+        in_ct conv1 'dnf -y upgrade --refresh >/data/ng-test-w4/dnf.log 2>&1 && grep -q "dogtag_converted = True" /var/lib/ipa/sysupgrade/sysupgrade.state'
     in_ct conv1 'systemctl daemon-reload'
     assert_converted conv1 1
     assert_data_kept conv1 "$states" "$crl"
@@ -347,7 +347,7 @@ scenario_b2() {
     install_repo conv1
     # the packages without scriptlets: %post/%posttrans are run by hand so
     # that the dry run sees the untouched 4.13.4 state
-    if ! in_ct conv1 'dnf -y --setopt=tsflags=noscripts upgrade --refresh >/root/w4/dnf.log 2>&1 && systemd-sysusers && systemd-tmpfiles --create && systemctl daemon-reload'; then
+    if ! in_ct conv1 'dnf -y --setopt=tsflags=noscripts upgrade --refresh >/data/ng-test-w4/dnf.log 2>&1 && systemd-sysusers && systemd-tmpfiles --create && systemctl daemon-reload'; then
         abort_scenario rpm-dry-run-rollback "dnf upgrade failed"
         return
     fi
@@ -356,7 +356,7 @@ scenario_b2() {
     in_ct conv1 'systemctl stop pki-tomcatd@pki-tomcat.service certmonger.service'
     data_snapshot conv1 > "$WORK/dry-before"
     check "conv1: ipa-server-upgrade --check-dogtag-conversion prints the plan" \
-        in_ct conv1 'ipa-server-upgrade --check-dogtag-conversion > /root/w4/plan.txt 2>&1; grep -q "Dogtag to native CA conversion plan" /root/w4/plan.txt'
+        in_ct conv1 'ipa-server-upgrade --check-dogtag-conversion > /data/ng-test-w4/plan.txt 2>&1; grep -q "Dogtag to native CA conversion plan" /data/ng-test-w4/plan.txt'
     data_snapshot conv1 > "$WORK/dry-after"
     check "conv1: the dry run changed no file and no LDAP entry" \
         diff -u "$WORK/dry-before" "$WORK/dry-after"
@@ -365,7 +365,7 @@ scenario_b2() {
     dogtag_state conv1 > "$WORK/failure-before"
     in_ct conv1 'systemctl mask ipa-ca.service'
     check "conv1: ipa-server-upgrade fails with NGMIG-020 when ipa-ca.service is masked" \
-        in_ct conv1 '! ipa-server-upgrade > /root/w4/failed.txt 2>&1 && grep -q NGMIG-020 /root/w4/failed.txt /var/log/ipaupgrade.log'
+        in_ct conv1 '! ipa-server-upgrade > /data/ng-test-w4/failed.txt 2>&1 && grep -q NGMIG-020 /data/ng-test-w4/failed.txt /var/log/ipaupgrade.log'
     dogtag_state conv1 > "$WORK/failure-after"
     check "conv1: the rollback restored Dogtag files, sysrestore, httpd and certmonger" \
         diff -u "$WORK/failure-before" "$WORK/failure-after"
@@ -373,7 +373,7 @@ scenario_b2() {
         in_ct conv1 'systemctl -q is-active pki-tomcatd@pki-tomcat.service'
     in_ct conv1 'systemctl unmask ipa-ca.service'
     check "conv1: ipa-server-upgrade converts after the repair" \
-        in_ct conv1 'ipa-server-upgrade > /root/w4/upgrade.txt 2>&1'
+        in_ct conv1 'ipa-server-upgrade > /data/ng-test-w4/upgrade.txt 2>&1'
     assert_converted conv1 1
     end_scenario rpm-dry-run-rollback
     ng_rm conv1
