@@ -591,26 +591,6 @@ def pkcs7_to_certs(data, datatype=PEM):
     return result
 
 
-def validate_pem_x509_certificate(cert):
-    """
-    Perform cert validation by trying to load it via python-cryptography.
-    """
-    try:
-        load_pem_x509_certificate(cert)
-    except ValueError as e:
-        raise errors.CertificateFormatError(error=str(e))
-
-
-def validate_der_x509_certificate(cert):
-    """
-    Perform cert validation by trying to load it via python-cryptography.
-    """
-    try:
-        load_der_x509_certificate(cert)
-    except ValueError as e:
-        raise errors.CertificateFormatError(error=str(e))
-
-
 def write_certificate(cert, filename):
     """
     Write the certificate to a file in PEM format.
