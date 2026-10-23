@@ -31,12 +31,7 @@ from ipapython.dn import DN
 from ipapython.fqdn import gethostfqdn
 from ipapython.version import VERSION, API_VERSION
 from cryptography.hazmat.primitives.ciphers import modes
-try:
-    # cryptography>=43.0.0
-    from cryptography.hazmat.decrepit.ciphers.algorithms import TripleDES
-except ImportError:
-    # will be removed from this module in cryptography 48.0.0
-    from cryptography.hazmat.primitives.ciphers.algorithms import TripleDES
+from cryptography.hazmat.decrepit.ciphers.algorithms import TripleDES
 
 from cryptography.hazmat.backends.openssl.backend import backend
 

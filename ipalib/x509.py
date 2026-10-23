@@ -43,16 +43,12 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.serialization import (
     Encoding, PublicFormat, PrivateFormat, load_pem_private_key
 )
-import pyasn1
 import pyasn1.error
 from pyasn1.type import univ, char, namedtype, tag
 from pyasn1.codec.der import decoder, encoder
 from pyasn1_modules import rfc2315, rfc2459
 
-try:
-    from urllib3.util import ssl_match_hostname
-except ImportError:
-    from urllib3.packages import ssl_match_hostname
+from urllib3.util import ssl_match_hostname
 
 from ipalib import errors
 from ipapython.dnsutil import DNSName
@@ -160,10 +156,6 @@ class IPACertificate:
         # which are capable of providing python-native types
         ext['extnID'] = univ.ObjectIdentifier(oid)
         ext['critical'] = univ.Boolean(critical)
-        if pyasn1.__version__.startswith('0.3'):
-            # pyasn1 <= 0.3.7 needs explicit encoding
-            # see https://codeberg.org/freeipa/freeipa/issues/7685
-            value = encoder.encode(univ.OctetString(value))
         ext['extnValue'] = univ.Any(value)
         ext = encoder.encode(ext)
         return ext
@@ -241,11 +233,9 @@ class IPACertificate:
         """
         return self._cert.signature_algorithm_oid
 
-    if hasattr(crypto_x509.Certificate, "signature_algorithm_parameters"):
-        # added in python-cryptography 41.0
-        @property
-        def signature_algorithm_parameters(self):
-            return self._cert.signature_algorithm_parameters
+    @property
+    def signature_algorithm_parameters(self):
+        return self._cert.signature_algorithm_parameters
 
     @property
     def signature(self):
@@ -270,36 +260,20 @@ class IPACertificate:
     def not_valid_after(self):
         return self._cert.not_valid_after.replace(tzinfo=datetime.timezone.utc)
 
-    if hasattr(crypto_x509.Certificate, "not_valid_before_utc"):
-        # added in python-cryptography 42.0.0
-        @property
-        def not_valid_before_utc(self):
-            return self._cert.not_valid_before_utc
+    @property
+    def not_valid_before_utc(self):
+        return self._cert.not_valid_before_utc
 
-        @property
-        def not_valid_after_utc(self):
-            return self._cert.not_valid_after_utc
-    else:
-        @property
-        def not_valid_before_utc(self):
-            return self._cert.not_valid_before.replace(
-                tzinfo=datetime.timezone.utc
-            )
+    @property
+    def not_valid_after_utc(self):
+        return self._cert.not_valid_after_utc
 
-        @property
-        def not_valid_after_utc(self):
-            return self._cert.not_valid_after.replace(
-                tzinfo=datetime.timezone.utc
-            )
-
-    if hasattr(crypto_x509.Certificate, "public_key_algorithm_oid"):
-        # added in python-cryptography 43.0.0
-        @property
-        def public_key_algorithm_oid(self):
-            """
-            Returns the ObjectIdentifier of the public key.
-            """
-            return self._cert.public_key_algorithm_oid
+    @property
+    def public_key_algorithm_oid(self):
+        """
+        Returns the ObjectIdentifier of the public key.
+        """
+        return self._cert.public_key_algorithm_oid
 
     @property
     def tbs_certificate_bytes(self):
@@ -399,10 +373,6 @@ class IPACertificate:
         for ext in extensions:
             if ext['extnID'] == OID_SAN:
                 der = ext['extnValue']
-                if pyasn1.__version__.startswith('0.3'):
-                    # pyasn1 <= 0.3.7 needs explicit unwrap of ANY container
-                    # see https://codeberg.org/freeipa/freeipa/issues/7685
-                    der = decoder.decode(der, asn1Spec=univ.OctetString())[0]
                 gns = decoder.decode(der, asn1Spec=rfc2459.SubjectAltName())[0]
                 break
         return gns
@@ -445,10 +415,8 @@ class IPACertificate:
     def tbs_precertificate_bytes(self):
         return self._cert.tbs_precertificate_bytes
 
-    if hasattr(crypto_x509.Certificate, "verify_directly_issued_by"):
-        # added in python-cryptography 40.0
-        def verify_directly_issued_by(self, issuer):
-            return self._cert.verify_directly_issued_by(issuer)
+    def verify_directly_issued_by(self, issuer):
+        return self._cert.verify_directly_issued_by(issuer)
 
 
 def load_pem_x509_certificate(data):
