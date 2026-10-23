@@ -479,16 +479,10 @@ TREE_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.dirname(os.path.abspath(__file__)))))
 
 
-def test_secrets_store_selects_ng_handlers(ca_tmpdir, monkeypatch):
+def test_secrets_store_selects_ng_handlers(monkeypatch):
     from ipaserver.secrets import store
-    conf = os.path.join(ca_tmpdir, 'ipa-ca.conf')
-    monkeypatch.setattr(store, 'IPA_CA_CONF', conf)
-    # a server whose Dogtag instance is not converted keeps Dogtag's
-    assert store.get_dbmap('ca')['command'] == 'ipa-custodia-pki-tomcat'
-    assert store.get_dbmap('ca_wrapped')['command'] == \
-        'ipa-custodia-pki-tomcat-wrapped'
-    with open(conf, 'w', encoding='utf-8'):
-        pass
+    # D-INT-12 (integration plan, IR-W4-2): ng ships no Dogtag NSS DB
+    # handler, the CA keys always come from the ipa-ca handlers
     ca = store.get_dbmap('ca')
     assert ca['handler'] is store.NSSCertDB
     assert ca['command'] == 'ipa-custodia-ipa-ca'
