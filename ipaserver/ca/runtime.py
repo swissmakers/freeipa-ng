@@ -78,7 +78,10 @@ def _build_acme(runtime):
 
 def _build_audit(runtime):
     from ipaserver.ca.audit import AuditLog
-    return AuditLog(runtime.config, token=runtime.token_if_open(),
+    # the token is opened on the first signature, not when the first
+    # record is written (agent authentication failures are audited
+    # before anything else needs the token)
+    return AuditLog(runtime.config, token=lambda: runtime.token,
                     clock=runtime.clock)
 
 
@@ -223,8 +226,19 @@ class Runtime:
         """Close audit log, token and LDAP pool; idempotent.
 
         In a process other than the creating one nothing is closed: the
-        parent owns sockets and PKCS#11 sessions.
+        parent owns sockets and PKCS#11 sessions. The audit log is closed
+        first, while the token is still available for its final signing
+        record.
         """
+        with self._lock:
+            if self._closed:
+                return
+            audit = self._components.get('audit')
+        if audit is not None and os.getpid() == self.pid:
+            try:
+                audit.close()
+            except Exception as e:
+                logger.error("runtime: closing audit failed: %s", e)
         with self._lock:
             if self._closed:
                 return
@@ -233,7 +247,7 @@ class Runtime:
             self._components = {}
         if os.getpid() != self.pid:
             return
-        for name in ('audit', 'token', 'ldap_pool'):
+        for name in ('token', 'ldap_pool'):
             component = components.get(name)
             if component is None:
                 continue
