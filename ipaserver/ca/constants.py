@@ -304,9 +304,9 @@ CA_DEFAULT_GROUPS = (
      'People who are the administrators for the security domain for TPS'),
     (GROUP_ENTERPRISE_EST_ADMINS,
      'People who are the administrators for the security domain for EST'),
-    (GROUP_ACME_ADMINS,
-     'People who are the administrators for the security domain for '
-     'ACME'),
+    # not in Dogtag's create.ldif: IPA creates the group with this
+    # description (cainstance.setup_acme, oracle)
+    (GROUP_ACME_ADMINS, 'ACME RA accounts'),
 )
 
 #: (cn, description) of the groups created in o=kra,o=ipaca
