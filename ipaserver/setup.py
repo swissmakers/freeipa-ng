@@ -75,7 +75,7 @@ if __name__ == '__main__':
                 ('SimpleCredsAuth = '
                  'ipaserver.custodia.httpd.authenticators:SimpleCredsAuth'),
                 ('SimpleHeaderAuth = '
-                 'custodia.httpd.authenticators:SimpleHeaderAuth'),
+                 'ipaserver.custodia.httpd.authenticators:SimpleHeaderAuth'),
             ],
             'ipaserver.custodia.authorizers': [
                 'IPAKEMKeys = ipaserver.secrets.kem:IPAKEMKeys',
