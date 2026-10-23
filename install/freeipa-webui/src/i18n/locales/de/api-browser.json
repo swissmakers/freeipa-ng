@@ -1,1 +1,163 @@
-{}
+{
+  "browse": {
+    "label": "Durchsuchen",
+    "commands": "Befehle",
+    "objects": "Objekte",
+    "topics": "Themen",
+    "filterPlaceholder": "Filtern…",
+    "filterHelp": "Gross-/Kleinschreibung egal, reguläre Ausdrücke erlaubt",
+    "filterLabel": {
+      "command": "Befehle filtern",
+      "object": "Objekte filtern",
+      "param": "Parameter filtern",
+      "topic": "Themen filtern"
+    },
+    "listLabel": {
+      "command": "Befehle",
+      "object": "Objekte",
+      "param": "Parameter von {{name}}",
+      "topic": "Themen"
+    },
+    "matchCount": "{{count}} von {{total}}",
+    "matchCountContext": "passende Einträge",
+    "matches_one": "{{count}} passender Eintrag",
+    "matches_other": "{{count}} passende Einträge",
+    "noMatches": "Keine passenden Einträge",
+    "backToObject": "Objekt {{name}}"
+  },
+  "overview": {
+    "title": "IPA-JSON-RPC-API",
+    "intro": "Durchsuchen Sie die Befehle, Objekte und Parameter der API dieses Servers. Alle Angaben stammen aus den Metadaten des Servers selbst und passen daher immer zur installierten Version.",
+    "usage": "Clients senden jeden Befehl als JSON-RPC-Anfrage (POST) an den unten stehenden Endpunkt: den Methodennamen, eine Liste der Positionsargumente und eine Zuordnung der Optionen.",
+    "serverVersion": "Serverversion",
+    "apiVersion": "API-Version",
+    "endpoint": "JSON-RPC-Endpunkt",
+    "browseCommands": "Befehle durchsuchen",
+    "browseObjects": "Objekte durchsuchen",
+    "browseTopics": "Themen durchsuchen",
+    "commandCount_one": "{{count}} Befehl",
+    "commandCount_other": "{{count}} Befehle",
+    "objectCount_one": "{{count}} Objekt",
+    "objectCount_other": "{{count}} Objekte",
+    "topicCount_one": "{{count}} Thema",
+    "topicCount_other": "{{count}} Themen"
+  },
+  "types": {
+    "command": "Befehl",
+    "object": "Objekt",
+    "param": "Parameter",
+    "topic": "Thema"
+  },
+  "command": {
+    "object": "Objekt",
+    "method": "Methode",
+    "topic": "Thema",
+    "cli": "Befehlszeile",
+    "notInCli": "In der Befehlszeile nicht verfügbar",
+    "notAvailableIn": "Nicht verfügbar in",
+    "jsonRequest": "Beispiel einer JSON-RPC-Anfrage",
+    "arguments": "Argumente",
+    "options": "Optionen",
+    "commonOptions": "Allgemeine Optionen",
+    "output": "Ausgabe",
+    "noParams": "Dieser Befehl hat weder Argumente noch Optionen."
+  },
+  "object": {
+    "properties": "Eigenschaften",
+    "methods": "Methoden",
+    "params": "Parameter",
+    "noParams": "Dieses Objekt hat keine Parameter.",
+    "outputParams": "Reine Ausgabeattribute",
+    "outputParamsHelp": "Werden von den Befehlen dieses Objekts zurückgegeben, aber nicht als Optionen angenommen, zum Beispiel Mitgliedschaften.",
+    "fields": {
+      "parent_object": "Übergeordnetes Objekt",
+      "primary_key": "Primärschlüssel",
+      "full_name": "Schemaname",
+      "label": "Bezeichnung",
+      "label_singular": "Bezeichnung (Einzahl)",
+      "container_dn": "Container-DN",
+      "object_class": "Objektklassen",
+      "object_class_config": "Konfiguration der Objektklassen",
+      "object_name": "Objektname",
+      "object_name_plural": "Objektname (Mehrzahl)",
+      "uuid_attribute": "UUID-Attribut",
+      "rdn_attribute": "RDN-Attribut",
+      "bindable": "Bindefähig",
+      "can_have_permissions": "Kann Berechtigungen haben",
+      "aciattrs": "ACI-Attribute",
+      "default_attributes": "Standardattribute",
+      "hidden_attributes": "Verborgene Attribute",
+      "attribute_members": "Mitgliedsattribute",
+      "relationships": "Beziehungen"
+    }
+  },
+  "param": {
+    "object": "Objekt",
+    "usedBy": "Verwendet von Befehlen",
+    "notUsed": "Kein Befehl dieses Objekts verwendet diesen Parameter.",
+    "outputOnly": "Die Befehle dieses Objekts geben dieses Attribut zurück; keiner nimmt es als Option an.",
+    "flags": {
+      "required": "erforderlich",
+      "multivalued": "mehrwertig",
+      "primaryKey": "Primärschlüssel",
+      "sensitive": "vertraulich",
+      "deprecated": "veraltet",
+      "outputOnly": "nur Ausgabe"
+    },
+    "fields": {
+      "label": "Bezeichnung",
+      "type": "Typ",
+      "class": "Parameterklasse",
+      "default": "Standardwert",
+      "defaultFrom": "Standardwert gebildet aus",
+      "values": "Mögliche Werte",
+      "minLength": "Minimale Länge",
+      "maxLength": "Maximale Länge",
+      "pattern": "Muster",
+      "patternError": "Fehlermeldung zum Muster",
+      "minValue": "Minimalwert",
+      "maxValue": "Maximalwert",
+      "precision": "Genauigkeit",
+      "cliOption": "Name der CLI-Option",
+      "cliAliases": "Veraltete CLI-Optionen",
+      "optionGroup": "Optionsgruppe",
+      "flags": "Flags",
+      "excludedFrom": "Nicht verfügbar in",
+      "includedIn": "Nur verfügbar in"
+    }
+  },
+  "topic": {
+    "parent": "Übergeordnetes Thema",
+    "subtopics": "Unterthemen",
+    "commands": "Befehle",
+    "noCommands": "Dieses Thema hat keine eigenen Befehle."
+  },
+  "contexts": {
+    "cli": "Befehlszeile",
+    "webui": "Web-UI",
+    "server": "Server",
+    "installer": "Installationsprogramm",
+    "updates": "Aktualisierungen"
+  },
+  "states": {
+    "notFoundTitle": "Nicht gefunden",
+    "notFound": {
+      "command": "Der Server kennt keinen Befehl «{{name}}».",
+      "object": "Der Server kennt kein Objekt «{{name}}».",
+      "param": "Das Objekt «{{object}}» hat keinen Parameter «{{name}}».",
+      "topic": "Der Server kennt kein Hilfethema «{{name}}»."
+    },
+    "backToOverview": "Übersicht des API-Browsers",
+    "loadFailed": {
+      "commands": "Die Befehle können nicht geladen werden",
+      "objects": "Die Objekte können nicht geladen werden",
+      "topics": "Die Themen können nicht geladen werden",
+      "command": "Der Befehl {{name}} kann nicht geladen werden",
+      "class": "Das Schema von {{name}} kann nicht geladen werden"
+    }
+  },
+  "actions": {
+    "copy": "In die Zwischenablage kopieren",
+    "copied": "Kopiert"
+  }
+}

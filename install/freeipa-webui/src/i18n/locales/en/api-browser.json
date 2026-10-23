@@ -1,1 +1,163 @@
-{}
+{
+  "browse": {
+    "label": "Browse",
+    "commands": "Commands",
+    "objects": "Objects",
+    "topics": "Topics",
+    "filterPlaceholder": "Type to filter…",
+    "filterHelp": "Not case-sensitive, regular expressions allowed",
+    "filterLabel": {
+      "command": "Filter commands",
+      "object": "Filter objects",
+      "param": "Filter parameters",
+      "topic": "Filter topics"
+    },
+    "listLabel": {
+      "command": "Commands",
+      "object": "Objects",
+      "param": "Parameters of {{name}}",
+      "topic": "Topics"
+    },
+    "matchCount": "{{count}} of {{total}}",
+    "matchCountContext": "matching entries",
+    "matches_one": "{{count}} matching entry",
+    "matches_other": "{{count}} matching entries",
+    "noMatches": "No matching entries",
+    "backToObject": "Object {{name}}"
+  },
+  "overview": {
+    "title": "IPA JSON-RPC API",
+    "intro": "Browse the commands, objects and parameters of the API of this server. Everything shown here comes from the server's own metadata, so it always matches the installed version.",
+    "usage": "Clients send each command as a JSON-RPC request (POST) to the endpoint below: the method name, a list of positional arguments and a map of options.",
+    "serverVersion": "Server version",
+    "apiVersion": "API version",
+    "endpoint": "JSON-RPC endpoint",
+    "browseCommands": "Browse commands",
+    "browseObjects": "Browse objects",
+    "browseTopics": "Browse topics",
+    "commandCount_one": "{{count}} command",
+    "commandCount_other": "{{count}} commands",
+    "objectCount_one": "{{count}} object",
+    "objectCount_other": "{{count}} objects",
+    "topicCount_one": "{{count}} topic",
+    "topicCount_other": "{{count}} topics"
+  },
+  "types": {
+    "command": "Command",
+    "object": "Object",
+    "param": "Parameter",
+    "topic": "Topic"
+  },
+  "command": {
+    "object": "Object",
+    "method": "Method",
+    "topic": "Topic",
+    "cli": "Command line",
+    "notInCli": "Not available on the command line",
+    "notAvailableIn": "Not available in",
+    "jsonRequest": "Example JSON-RPC request",
+    "arguments": "Arguments",
+    "options": "Options",
+    "commonOptions": "Common options",
+    "output": "Output",
+    "noParams": "This command takes no arguments or options."
+  },
+  "object": {
+    "properties": "Properties",
+    "methods": "Methods",
+    "params": "Parameters",
+    "noParams": "This object has no parameters.",
+    "outputParams": "Output-only attributes",
+    "outputParamsHelp": "Returned by the commands of this object but not accepted as options, for example memberships.",
+    "fields": {
+      "parent_object": "Parent object",
+      "primary_key": "Primary key",
+      "full_name": "Schema name",
+      "label": "Label",
+      "label_singular": "Singular label",
+      "container_dn": "Container DN",
+      "object_class": "Object classes",
+      "object_class_config": "Object class configuration",
+      "object_name": "Object name",
+      "object_name_plural": "Plural object name",
+      "uuid_attribute": "UUID attribute",
+      "rdn_attribute": "RDN attribute",
+      "bindable": "Bindable",
+      "can_have_permissions": "Can have permissions",
+      "aciattrs": "ACI attributes",
+      "default_attributes": "Default attributes",
+      "hidden_attributes": "Hidden attributes",
+      "attribute_members": "Attribute members",
+      "relationships": "Relationships"
+    }
+  },
+  "param": {
+    "object": "Object",
+    "usedBy": "Used by commands",
+    "notUsed": "No command of this object takes this parameter.",
+    "outputOnly": "The commands of this object return this attribute; none of them takes it as an option.",
+    "flags": {
+      "required": "required",
+      "multivalued": "multivalued",
+      "primaryKey": "primary key",
+      "sensitive": "sensitive",
+      "deprecated": "deprecated",
+      "outputOnly": "output only"
+    },
+    "fields": {
+      "label": "Label",
+      "type": "Type",
+      "class": "Parameter class",
+      "default": "Default value",
+      "defaultFrom": "Default value created from",
+      "values": "Possible values",
+      "minLength": "Minimum length",
+      "maxLength": "Maximum length",
+      "pattern": "Pattern",
+      "patternError": "Pattern error message",
+      "minValue": "Minimum value",
+      "maxValue": "Maximum value",
+      "precision": "Precision",
+      "cliOption": "CLI option name",
+      "cliAliases": "Deprecated CLI options",
+      "optionGroup": "Option group",
+      "flags": "Flags",
+      "excludedFrom": "Not available in",
+      "includedIn": "Only available in"
+    }
+  },
+  "topic": {
+    "parent": "Parent topic",
+    "subtopics": "Subtopics",
+    "commands": "Commands",
+    "noCommands": "This topic has no commands of its own."
+  },
+  "contexts": {
+    "cli": "command line",
+    "webui": "web UI",
+    "server": "server",
+    "installer": "installer",
+    "updates": "updates"
+  },
+  "states": {
+    "notFoundTitle": "Not found",
+    "notFound": {
+      "command": "The server has no command \"{{name}}\".",
+      "object": "The server has no object \"{{name}}\".",
+      "param": "The object \"{{object}}\" has no parameter \"{{name}}\".",
+      "topic": "The server has no help topic \"{{name}}\"."
+    },
+    "backToOverview": "API browser overview",
+    "loadFailed": {
+      "commands": "Cannot load the commands",
+      "objects": "Cannot load the objects",
+      "topics": "Cannot load the topics",
+      "command": "Cannot load the command {{name}}",
+      "class": "Cannot load the schema of {{name}}"
+    }
+  },
+  "actions": {
+    "copy": "Copy to clipboard",
+    "copied": "Copied"
+  }
+}

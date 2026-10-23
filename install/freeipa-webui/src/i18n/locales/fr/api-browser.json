@@ -1,1 +1,163 @@
-{}
+{
+  "browse": {
+    "label": "Parcourir",
+    "commands": "Commandes",
+    "objects": "Objets",
+    "topics": "Rubriques",
+    "filterPlaceholder": "Filtrer…",
+    "filterHelp": "Insensible à la casse, expressions régulières autorisées",
+    "filterLabel": {
+      "command": "Filtrer les commandes",
+      "object": "Filtrer les objets",
+      "param": "Filtrer les paramètres",
+      "topic": "Filtrer les rubriques"
+    },
+    "listLabel": {
+      "command": "Commandes",
+      "object": "Objets",
+      "param": "Paramètres de {{name}}",
+      "topic": "Rubriques"
+    },
+    "matchCount": "{{count}} sur {{total}}",
+    "matchCountContext": "entrées correspondantes",
+    "matches_one": "{{count}} entrée correspondante",
+    "matches_other": "{{count}} entrées correspondantes",
+    "noMatches": "Aucune entrée correspondante",
+    "backToObject": "Objet {{name}}"
+  },
+  "overview": {
+    "title": "API JSON-RPC d'IPA",
+    "intro": "Parcourez les commandes, objets et paramètres de l'API de ce serveur. Toutes les informations proviennent des métadonnées du serveur lui-même et correspondent donc toujours à la version installée.",
+    "usage": "Les clients envoient chaque commande sous forme de requête JSON-RPC (POST) au point d'accès ci-dessous : le nom de la méthode, une liste d'arguments positionnels et un dictionnaire d'options.",
+    "serverVersion": "Version du serveur",
+    "apiVersion": "Version de l'API",
+    "endpoint": "Point d'accès JSON-RPC",
+    "browseCommands": "Parcourir les commandes",
+    "browseObjects": "Parcourir les objets",
+    "browseTopics": "Parcourir les rubriques",
+    "commandCount_one": "{{count}} commande",
+    "commandCount_other": "{{count}} commandes",
+    "objectCount_one": "{{count}} objet",
+    "objectCount_other": "{{count}} objets",
+    "topicCount_one": "{{count}} rubrique",
+    "topicCount_other": "{{count}} rubriques"
+  },
+  "types": {
+    "command": "Commande",
+    "object": "Objet",
+    "param": "Paramètre",
+    "topic": "Rubrique"
+  },
+  "command": {
+    "object": "Objet",
+    "method": "Méthode",
+    "topic": "Rubrique",
+    "cli": "Ligne de commande",
+    "notInCli": "Non disponible en ligne de commande",
+    "notAvailableIn": "Non disponible dans",
+    "jsonRequest": "Exemple de requête JSON-RPC",
+    "arguments": "Arguments",
+    "options": "Options",
+    "commonOptions": "Options communes",
+    "output": "Sortie",
+    "noParams": "Cette commande ne prend ni arguments ni options."
+  },
+  "object": {
+    "properties": "Propriétés",
+    "methods": "Méthodes",
+    "params": "Paramètres",
+    "noParams": "Cet objet n'a pas de paramètres.",
+    "outputParams": "Attributs en sortie uniquement",
+    "outputParamsHelp": "Renvoyés par les commandes de cet objet mais non acceptés comme options, par exemple les appartenances.",
+    "fields": {
+      "parent_object": "Objet parent",
+      "primary_key": "Clé primaire",
+      "full_name": "Nom dans le schéma",
+      "label": "Libellé",
+      "label_singular": "Libellé (singulier)",
+      "container_dn": "DN du conteneur",
+      "object_class": "Classes d'objets",
+      "object_class_config": "Configuration des classes d'objets",
+      "object_name": "Nom de l'objet",
+      "object_name_plural": "Nom de l'objet (pluriel)",
+      "uuid_attribute": "Attribut UUID",
+      "rdn_attribute": "Attribut RDN",
+      "bindable": "Peut s'authentifier (bind)",
+      "can_have_permissions": "Peut avoir des permissions",
+      "aciattrs": "Attributs ACI",
+      "default_attributes": "Attributs par défaut",
+      "hidden_attributes": "Attributs masqués",
+      "attribute_members": "Attributs de membres",
+      "relationships": "Relations"
+    }
+  },
+  "param": {
+    "object": "Objet",
+    "usedBy": "Utilisé par les commandes",
+    "notUsed": "Aucune commande de cet objet n'utilise ce paramètre.",
+    "outputOnly": "Les commandes de cet objet renvoient cet attribut ; aucune ne l'accepte comme option.",
+    "flags": {
+      "required": "obligatoire",
+      "multivalued": "multivalué",
+      "primaryKey": "clé primaire",
+      "sensitive": "confidentiel",
+      "deprecated": "obsolète",
+      "outputOnly": "sortie uniquement"
+    },
+    "fields": {
+      "label": "Libellé",
+      "type": "Type",
+      "class": "Classe du paramètre",
+      "default": "Valeur par défaut",
+      "defaultFrom": "Valeur par défaut construite à partir de",
+      "values": "Valeurs possibles",
+      "minLength": "Longueur minimale",
+      "maxLength": "Longueur maximale",
+      "pattern": "Motif",
+      "patternError": "Message d'erreur du motif",
+      "minValue": "Valeur minimale",
+      "maxValue": "Valeur maximale",
+      "precision": "Précision",
+      "cliOption": "Nom de l'option CLI",
+      "cliAliases": "Options CLI obsolètes",
+      "optionGroup": "Groupe d'options",
+      "flags": "Indicateurs",
+      "excludedFrom": "Non disponible dans",
+      "includedIn": "Disponible uniquement dans"
+    }
+  },
+  "topic": {
+    "parent": "Rubrique parente",
+    "subtopics": "Sous-rubriques",
+    "commands": "Commandes",
+    "noCommands": "Cette rubrique n'a pas de commandes propres."
+  },
+  "contexts": {
+    "cli": "ligne de commande",
+    "webui": "interface web",
+    "server": "serveur",
+    "installer": "programme d'installation",
+    "updates": "mises à jour"
+  },
+  "states": {
+    "notFoundTitle": "Introuvable",
+    "notFound": {
+      "command": "Le serveur n'a pas de commande « {{name}} ».",
+      "object": "Le serveur n'a pas d'objet « {{name}} ».",
+      "param": "L'objet « {{object}} » n'a pas de paramètre « {{name}} ».",
+      "topic": "Le serveur n'a pas de rubrique d'aide « {{name}} »."
+    },
+    "backToOverview": "Vue d'ensemble du navigateur d'API",
+    "loadFailed": {
+      "commands": "Impossible de charger les commandes",
+      "objects": "Impossible de charger les objets",
+      "topics": "Impossible de charger les rubriques",
+      "command": "Impossible de charger la commande {{name}}",
+      "class": "Impossible de charger le schéma de {{name}}"
+    }
+  },
+  "actions": {
+    "copy": "Copier dans le presse-papiers",
+    "copied": "Copié"
+  }
+}
