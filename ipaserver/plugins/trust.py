@@ -22,8 +22,6 @@ import dbus
 import dbus.mainloop.glib
 import logging
 
-import six
-
 from ipalib.messages import (
     add_message,
     BrokenTrust)
@@ -58,9 +56,6 @@ from ipaserver.dcerpc_common import (TRUST_ONEWAY,
                                      trust_direction_string,
                                      trust_status_string)
 from ipaserver.plugins.privilege import principal_has_privilege
-
-if six.PY3:
-    unicode = str
 
 try:
     import pysss_murmur
@@ -679,9 +674,9 @@ ipa idrange-del before retrying the command with the desired range type.
     ''')
 
     range_types = {
-        u'ipa-ad-trust': unicode(_('Active Directory domain range')),
-        u'ipa-ad-trust-posix': unicode(_('Active Directory trust range with '
-                                         'POSIX attributes')),
+        u'ipa-ad-trust': str(_('Active Directory domain range')),
+        u'ipa-ad-trust-posix': str(_('Active Directory trust range with '
+                                     'POSIX attributes')),
                   }
 
     takes_options = LDAPCreate.takes_options + (
@@ -1419,7 +1414,7 @@ if _nss_idmap_installed:
 
     def idmap_type_string(level):
         string = _idmap_type_dict.get(int(level), 'unknown')
-        return unicode(string)
+        return str(string)
 
 
 @register()
@@ -1454,8 +1449,8 @@ class trust_resolve(Command):
             xlate = pysss_nss_idmap.getnamebysid(sids)
             for sid in xlate:
                 entry = dict()
-                entry['sid'] = [unicode(sid)]
-                entry['name'] = [unicode(xlate[sid][NAME_KEY])]
+                entry['sid'] = [str(sid)]
+                entry['name'] = [str(xlate[sid][NAME_KEY])]
                 entry['type'] = [idmap_type_string(xlate[sid][TYPE_KEY])]
                 result.append(entry)
         except ValueError:
@@ -1754,7 +1749,7 @@ def add_new_domains_from_trust(myapi, trustinstance, trust_entry,
 
     suffixes = list()
     suffixes.extend(y['cn']
-                    for x, y in six.iteritems(domains['suffixes'])
+                    for x, y in domains['suffixes'].items()
                     if x not in domains['domains'])
 
     try:
@@ -1777,7 +1772,7 @@ def add_new_domains_from_trust(myapi, trustinstance, trust_entry,
     if is_nontransitive:
         return result
 
-    for dom in six.itervalues(domains['domains']):
+    for dom in domains['domains'].values():
         dom['trust_type'] = u'ad'
         try:
             name = dom['cn']
@@ -1865,9 +1860,9 @@ class trust_fetch_domains(LDAPRetrieve):
         # HTTP/ principal because we have no access to its key material.
         # Thus, we'll use DBus call out to oddjobd helper in all cases
         fetch_trusted_domains_over_dbus(self.api, *keys, **options)
-        result['summary'] = unicode(_('List of trust domains successfully '
-                                      'refreshed. Use trustdomain-find '
-                                      'command to list them.'))
+        result['summary'] = str(_('List of trust domains successfully '
+                                  'refreshed. Use trustdomain-find '
+                                  'command to list them.'))
         return result
 
 

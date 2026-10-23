@@ -2,8 +2,6 @@
 # Copyright (C) 2018 FreeIPA Contributors see COPYING for license
 #
 
-from __future__ import absolute_import
-
 from ipalib.plugable import Registry
 from ipaserver.advise.base import Advice
 

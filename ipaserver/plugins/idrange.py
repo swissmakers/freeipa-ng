@@ -17,8 +17,6 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-import six
-
 from ipalib.plugable import Registry
 from .baseldap import (LDAPObject, LDAPCreate, LDAPDelete,
                                      LDAPRetrieve, LDAPSearch, LDAPUpdate)
@@ -26,9 +24,6 @@ from ipalib import api, Int, Str, StrEnum, _, ngettext, messages
 from ipalib import errors
 from ipaplatform import services
 from ipapython.dn import DN
-
-if six.PY3:
-    unicode = str
 
 if api.env.in_server:
     try:
@@ -209,11 +204,11 @@ class idrange(LDAPObject):
 
     # The commented range types are planned but not yet supported
     range_types = {
-        u'ipa-local': unicode(_('local domain range')),
+        u'ipa-local': str(_('local domain range')),
         # u'ipa-local-subid': unicode(_('local domain subid range')),
         # u'ipa-ad-winsync': unicode(_('Active Directory winsync range')),
-        u'ipa-ad-trust': unicode(_('Active Directory domain range')),
-        u'ipa-ad-trust-posix': unicode(_('Active Directory trust range with '
+        u'ipa-ad-trust': str(_('Active Directory domain range')),
+        u'ipa-ad-trust-posix': str(_('Active Directory trust range with '
                                         'POSIX attributes')),
         # u'ipa-ipa-trust': unicode(_('IPA trust range')),
                   }
@@ -380,7 +375,7 @@ class idrange(LDAPObject):
         sid = domain_validator.get_sid_from_domain_name(name)
 
         if sid is not None:
-            sid = unicode(sid)
+            sid = str(sid)
 
         return sid
 

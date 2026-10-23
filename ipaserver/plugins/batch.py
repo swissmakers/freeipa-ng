@@ -20,8 +20,6 @@
 
 import logging
 
-import six
-
 from ipalib import api, errors
 from ipalib import Command
 from ipalib.frontend import Local
@@ -57,9 +55,6 @@ The format of the response is nested the same way.  At the top you will see
 And then a nested response for each IPA command method sent in the request
 
 """)
-
-if six.PY3:
-    unicode = str
 
 logger = logging.getLogger(__name__)
 
@@ -204,7 +199,7 @@ class batch(Command):
                 result = dict(
                     error=reported_error.strerror,
                     error_code=reported_error.errno,
-                    error_name=unicode(type(reported_error).__name__),
+                    error_name=str(type(reported_error).__name__),
                     error_kw=reported_error.kw,
                 )
             results.append(result)

@@ -21,7 +21,6 @@ import base64
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives.serialization import load_pem_public_key
 import re
-import six
 
 from ipalib import api, errors, constants, messages
 from ipalib import (
@@ -54,9 +53,6 @@ from ipalib.util import (
     ensure_krbcanonicalname_set
 )
 
-
-if six.PY3:
-    unicode = str
 
 __doc__ = _("""
 Baseuser
@@ -119,7 +115,7 @@ def normalize_user_principal(value):
     lowercase_components = ((principal.username.lower(),) +
                             principal.components[1:])
 
-    return unicode(
+    return str(
         kerberos.Principal(lowercase_components, realm=principal.realm))
 
 
@@ -831,7 +827,7 @@ class baseuser_mod(LDAPUpdate):
         self.preserve_krbprincipalname_post(ldap, entry_attrs, **options)
         if options.get('random', False):
             try:
-                entry_attrs['randompassword'] = unicode(getattr(context, 'randompassword'))
+                entry_attrs['randompassword'] = str(getattr(context, 'randompassword'))
             except AttributeError:
                 # if both randompassword and userpassword options were used
                 pass

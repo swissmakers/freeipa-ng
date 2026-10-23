@@ -33,16 +33,11 @@ if api.env.in_server:
     except ImportError:
         _dcerpc_bindings_installed = False
 
-import six
-
 try:
     import pyhbac
 except ImportError:
     raise errors.SkipPluginModule(reason=_('pyhbac is not installed.'))
 
-
-if six.PY3:
-    unicode = str
 
 __doc__ = _(r"""
 Simulate use of Host-based access controls
@@ -390,7 +385,7 @@ class hbactest(Command):
         # Check if there are unresolved rules left
         if len(testrules) > 0:
             # Error, unresolved rules are left in --rules
-            return {'summary' : unicode(_(u'Unresolved rules in --rules')),
+            return {'summary' : str(_(u'Unresolved rules in --rules')),
                     'error': testrules, 'matched': None, 'notmatched': None,
                     'warning' : None, 'value' : False}
 

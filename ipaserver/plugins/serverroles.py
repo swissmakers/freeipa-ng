@@ -40,8 +40,6 @@ in the calling code
 """
 
 
-import six
-
 from ipalib import errors, _
 from ipalib.backend import Backend
 from ipalib.plugable import Registry
@@ -50,9 +48,6 @@ from ipaserver.servroles import (
 )
 from ipaserver.servroles import SingleValuedServerAttribute
 
-
-if six.PY3:
-    unicode = str
 
 
 register = Registry()

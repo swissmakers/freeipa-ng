@@ -18,8 +18,6 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-import six
-
 from ipalib.plugable import Registry
 from .baseldap import (LDAPObject, LDAPCreate, LDAPRetrieve,
                                      LDAPDelete, LDAPUpdate, LDAPSearch,
@@ -28,9 +26,6 @@ from .baseldap import (LDAPObject, LDAPCreate, LDAPRetrieve,
 from ipalib import Str, api, _, ngettext, errors
 from .netgroup import NETGROUP_PATTERN, NETGROUP_PATTERN_ERRMSG
 from ipapython.dn import DN
-
-if six.PY3:
-    unicode = str
 
 __doc__ = _("""
 Groups of hosts.
@@ -235,7 +230,7 @@ class hostgroup_add(LDAPCreate):
             # when enabled, a managed netgroup is created for every hostgroup
             # make sure that the netgroup can be created
             api.Object['netgroup'].get_dn_if_exists(keys[-1])
-            raise errors.DuplicateEntry(message=unicode(_(
+            raise errors.DuplicateEntry(message=str(_(
                     u'netgroup with name "%s" already exists. '
                     u'Hostgroups and netgroups share a common namespace'
                     ) % keys[-1]))
