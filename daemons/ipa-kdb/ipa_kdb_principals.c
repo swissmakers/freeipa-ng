@@ -766,6 +766,76 @@ static void ipadb_parse_authind_policies(krb5_context kcontext,
 }
 
 
+/* freeipa-ng Windows hosts only use aes-sha1 keys (DW-9, windows-design.md
+ * sec. 11.8).  The filtered keys are only dropped from the in-memory entry; the
+ * key mask is not touched, so nothing is written back to LDAP. */
+static int ipadb_filter_windows_host_keys(krb5_context kcontext,
+                                          krb5_const_principal princ,
+                                          krb5_key_data *keys, int n_keys)
+{
+    krb5_enctype dropped[8];
+    char names[256] = "";
+    char ename[64];
+    char *pname = NULL;
+    size_t used = 0;
+    int n_dropped = 0;
+    int kept;
+    int i;
+
+    kept = ipadb_windows_filter_keys(keys, n_keys, dropped,
+                                     sizeof(dropped) / sizeof(dropped[0]),
+                                     &n_dropped);
+    if (kept == n_keys) {
+        return kept;
+    }
+
+    for (i = 0; i < n_dropped; i++) {
+        if (krb5_enctype_to_name(dropped[i], false, ename, sizeof(ename))) {
+            snprintf(ename, sizeof(ename), "%d", (int)dropped[i]);
+        }
+        used += snprintf(names + used, sizeof(names) - used, "%s%s",
+                         i ? " " : "", ename);
+        if (used >= sizeof(names)) {
+            break;
+        }
+    }
+
+    if (krb5_unparse_name(kcontext, princ, &pname) != 0) {
+        pname = NULL;
+    }
+    krb5_klog_syslog(LOG_WARNING, "IPA winhbac: ignoring %d key(s) of "
+                     "Windows host %s with enctypes other than "
+                     "aes256/aes128-cts-hmac-sha1-96: %s",
+                     n_keys - kept, pname ? pname : "-", names);
+    if (kept == 0) {
+        krb5_klog_syslog(LOG_ERR, "IPA winhbac: Windows host %s has no "
+                         "aes-sha1 key; it must be re-keyed",
+                         pname ? pname : "-");
+    }
+    krb5_free_unparsed_name(kcontext, pname);
+    return kept;
+}
+
+/* MIT KDC session key selection for a Windows target: aes-sha1 only, unless
+ * the entry carries its own session_enctypes string attribute. */
+static krb5_error_code ipadb_set_windows_session_enctypes(krb5_context kcontext,
+                                                          krb5_db_entry *entry)
+{
+    krb5_error_code kerr;
+    char *value = NULL;
+
+    kerr = krb5_dbe_get_string(kcontext, entry, "session_enctypes", &value);
+    if (kerr) {
+        return kerr;
+    }
+    if (value != NULL) {
+        krb5_dbe_free_string(kcontext, value);
+        return 0;
+    }
+    return krb5_dbe_set_string(kcontext, entry, "session_enctypes",
+                               IPADB_WINDOWS_SESSION_ENCTYPES);
+}
+
 static krb5_error_code ipadb_parse_ldap_entry(krb5_context kcontext,
                                               char *principal,
                                               LDAPMessage *lentry,
@@ -794,6 +864,7 @@ static krb5_error_code ipadb_parse_ldap_entry(krb5_context kcontext,
     krb5_timestamp restime;
     krb5_timestamp pw_exp_from_ldap = 0;
     bool resbool;
+    bool is_windows_host = false;
     int result;
     int ret;
 
@@ -992,6 +1063,15 @@ static krb5_error_code ipadb_parse_ldap_entry(krb5_context kcontext,
     if (ret)
         goto done;
 
+    /* freeipa-ng Windows host (windows-design.md sec. 11.2) */
+    ret = ipadb_ldap_attr_has_value(lcontext, lentry,
+                                    "objectClass", IPA_WINDOWS_HOST_OC);
+    if (ret != 0 && ret != ENOENT) {
+        kerr = ret;
+        goto done;
+    }
+    is_windows_host = (ret == 0);
+
     ret = ipadb_ldap_attr_to_key_data(lcontext, lentry,
                                       "krbPrincipalKey",
                                       &res_key_data, &result, &mkvno);
@@ -1012,6 +1092,15 @@ static krb5_error_code ipadb_parse_ldap_entry(krb5_context kcontext,
             /* This is the same behavior as ENOENT below. */
             ipa_krb5_free_key_data(res_key_data, result);
             break;
+        }
+
+        if (is_windows_host) {
+            result = ipadb_filter_windows_host_keys(kcontext, entry->princ,
+                                                    res_key_data, result);
+            if (result == 0) {
+                ipa_krb5_free_key_data(res_key_data, 0);
+                res_key_data = NULL;
+            }
         }
 
         entry->key_data = res_key_data;
@@ -1054,6 +1143,19 @@ static krb5_error_code ipadb_parse_ldap_entry(krb5_context kcontext,
         goto done;
     }
 
+    ied->is_windows_host = is_windows_host;
+
+    /* HBAC subject for the Windows host check (windows-design.md sec. 11.4) */
+    ret = ipadb_ldap_attr_has_value(lcontext, lentry,
+                                    "objectClass", "ipaUser");
+    if (ret != 0 && ret != ENOENT) {
+        kerr = ret;
+        goto done;
+    }
+    if (ret == 0) {
+        ied->is_user_object = true;
+    }
+
     /* mark this as an ipa_user if it has the posixaccount objectclass */
     ret = ipadb_ldap_attr_has_value(lcontext, lentry,
                                     "objectClass", "posixAccount");
@@ -1062,6 +1164,7 @@ static krb5_error_code ipadb_parse_ldap_entry(krb5_context kcontext,
         goto done;
     }
     if (ret == 0) {
+        ied->is_user_object = true;
         if (1 == krb5_princ_size(kcontext, entry->princ)) {
             /* A principal must be a POSIX account AND have only one element to
              * be considered a user (this is to filter out CIFS principals). */
@@ -1190,6 +1293,14 @@ static krb5_error_code ipadb_parse_ldap_entry(krb5_context kcontext,
 
     if (ua & ~IPADB_USER_AUTH_NONE) {
         ipadb_parse_authind_policies(kcontext, lcontext, lentry, entry, ua);
+    }
+
+    /* Must follow the user auth strings above, which replace all string
+     * attributes. */
+    if (is_windows_host) {
+        kerr = ipadb_set_windows_session_enctypes(kcontext, entry);
+        if (kerr)
+            goto done;
     }
 
     /* Add SID if it is associated with the principal account */

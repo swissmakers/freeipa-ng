@@ -38,6 +38,7 @@ ipadb_la_SOURCES = 		\
 	ipa_kdb_mspac_trust.c	\
 	ipa_kdb_delegation.c	\
 	ipa_kdb_audit_as.c	\
+	ipa_kdb_winhbac.c	\
 	$(NULL)
 
 dist_noinst_DATA = ipa_kdb.exports
@@ -74,8 +75,8 @@ ipadb_la_LIBADD = 		\
 if HAVE_CMOCKA
 TESTS_ENVIRONMENT = . $(srcdir)/tests/test_setup.sh;
 dist_ipa_kdb_tests_SOURCES = tests/test_setup.sh
-TESTS = ipa_kdb_tests
-check_PROGRAMS = ipa_kdb_tests
+TESTS = ipa_kdb_tests ipa_kdb_winhbac_tests
+check_PROGRAMS = ipa_kdb_tests ipa_kdb_winhbac_tests
 endif
 
 ipa_kdb_tests_SOURCES =        \
@@ -90,6 +91,7 @@ ipa_kdb_tests_SOURCES =        \
        ipa_kdb_mspac_trust.c	\
        ipa_kdb_delegation.c    \
        ipa_kdb_audit_as.c      \
+       ipa_kdb_winhbac.c       \
        $(NULL)
 
 if BUILD_IPA_ISSUE_PAC
@@ -107,7 +109,9 @@ ipa_kdb_tests_SOURCES += ipa_kdb_kdcpolicy.c
 endif
 
 ipa_kdb_tests_CFLAGS = $(CMOCKA_CFLAGS)
-ipa_kdb_tests_LDFLAGS = -L$(libdir)/samba -Wl,-rpath=$(libdir)/samba
+# samba private libraries: the directory found by configure (pkg-config
+# samba-util), not $(libdir)/samba, so that the default prefix works too
+ipa_kdb_tests_LDFLAGS = $(SAMBA40EXTRA_LIBPATH)
 ipa_kdb_tests_LDADD =          \
        $(CMOCKA_LIBS)          \
        $(KRB5_LIBS)            \
@@ -121,6 +125,42 @@ ipa_kdb_tests_LDADD =          \
        -l$(SAMBA_SECURITY_LIBS)\
        -lsamba-errors          \
        $(NULL)
+
+# freeipa-ng Windows HBAC and key hygiene (doc/ng/windows-design.md sec. 11)
+ipa_kdb_winhbac_tests_SOURCES =		\
+       tests/ipa_kdb_winhbac_tests.c	\
+       ipa_kdb.c			\
+       ipa_kdb_common.c			\
+       ipa_kdb_mkey.c			\
+       ipa_kdb_passwords.c		\
+       ipa_kdb_principals.c		\
+       ipa_kdb_pwdpolicy.c		\
+       ipa_kdb_mspac.c			\
+       ipa_kdb_mspac_trust.c		\
+       ipa_kdb_delegation.c		\
+       ipa_kdb_audit_as.c		\
+       ipa_kdb_winhbac.c		\
+       $(NULL)
+
+ipa_kdb_winhbac_tests_CFLAGS = $(CMOCKA_CFLAGS)
+
+if BUILD_IPA_ISSUE_PAC
+ipa_kdb_winhbac_tests_SOURCES += ipa_kdb_mspac_v9.c
+else
+ipa_kdb_winhbac_tests_SOURCES += ipa_kdb_mspac_v6.c
+endif
+
+if BUILD_IPA_CERTAUTH_PLUGIN
+ipa_kdb_winhbac_tests_SOURCES += ipa_kdb_certauth.c
+endif
+
+if BUILD_IPA_KDCPOLICY_PLUGIN
+ipa_kdb_winhbac_tests_SOURCES += ipa_kdb_kdcpolicy.c
+ipa_kdb_winhbac_tests_CFLAGS += -DIPA_KDB_TEST_KDCPOLICY
+endif
+
+ipa_kdb_winhbac_tests_LDFLAGS = $(ipa_kdb_tests_LDFLAGS)
+ipa_kdb_winhbac_tests_LDADD = $(ipa_kdb_tests_LDADD)
 
 appdir = $(libexecdir)/ipa
 app_PROGRAMS = ipa-print-pac

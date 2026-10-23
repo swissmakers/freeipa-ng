@@ -68,6 +68,8 @@ static void ipadb_context_free(krb5_context kcontext,
         free((*ctx)->supp_encs);
         free((*ctx)->def_encs);
         ipadb_mspac_struct_free(&(*ctx)->mspac);
+        ipadb_winhbac_cache_free((*ctx)->winhbac);
+        (*ctx)->winhbac = NULL;
         krb5_free_principal(kcontext, (*ctx)->local_tgs);
         krb5_free_default_realm(kcontext, (*ctx)->realm);
 
@@ -356,6 +358,17 @@ static int ipadb_load_global_config(struct ipadb_context *ipactx)
         ipactx->config.authz_data = authz_data_list;
     } else if (ret != ENOENT)
         goto done;
+
+    /* freeipa-ng Windows HBAC mode (fngWinHbacEnforce).  Failures are not
+     * fatal for the KDC; they select enforce mode for Windows hosts. */
+    if (ipadb_load_winhbac_mode(ipactx, &ipactx->config.winhbac_mode) != 0) {
+        ipactx->config.winhbac_mode = IPADB_WINHBAC_ENFORCE;
+    }
+    if (!ipactx->lcontext) {
+        /* the connection was lost while reading cn=windows */
+        ret = LDAP_SERVER_DOWN;
+        goto done;
+    }
 
     /* Success! */
     ipactx->config.last_update = time(NULL);
