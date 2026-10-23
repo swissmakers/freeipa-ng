@@ -1,0 +1,150 @@
+#!/bin/bash
+#
+# Copyright (C) 2026  FreeIPA Contributors see COPYING for license
+#
+# Probes of the freeipa-ng server container
+# (/usr/libexec/ipa-ng/container/healthcheck):
+#
+#   startup  the server is configured and the install, upgrade or Dogtag
+#            conversion of this start has finished
+#   ready    startup, systemd "running", ipactl status, LDAP (LDAPI root
+#            DSE), Kerberos (host keytab), HTTPS (/ipa/session/json), the
+#            CA (getStatus over HTTP and ipa-ca status) when this server has
+#            the CA role, DNS (_ldap._tcp SRV) when it runs named
+#   live     systemd runs and is not stopping; never fails on "degraded",
+#            so a transient failure does not restart a directory server
+#   deep     ipa-healthcheck --failures-only --output-type json
+#
+# Exit codes: 0 healthy, 1 not healthy (one line per failed check on
+# stderr), 2 usage.
+
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+CHECK_TIMEOUT=${IPA_NG_HEALTHCHECK_TIMEOUT:-10}
+DATA=/data
+DATA_TEMPLATE=/data-template
+
+failed=0
+
+fail() {
+	echo "$1: $2" >&2
+	failed=1
+}
+
+# ipa_conf KEY: value of KEY in the [global] section of /etc/ipa/default.conf
+ipa_conf() {
+	awk -F '=' -v key="$1" '
+		/^\[/ { global = ($0 == "[global]") }
+		global && $1 ~ "^[ \t]*" key "[ \t]*$" {
+			sub(/^[ \t]+/, "", $2); sub(/[ \t]+$/, "", $2); print $2; exit
+		}' /etc/ipa/default.conf 2> /dev/null
+}
+
+unit_state() {
+	systemctl show -p ActiveState --value "$1" 2> /dev/null
+}
+
+check_startup() {
+	if ! [ -f /etc/ipa/ca.crt ] ; then
+		fail startup "the server is not configured yet"
+		return
+	fi
+	if [ -f "$DATA_TEMPLATE/build-id" ] && ! cmp -s "$DATA/build-id" "$DATA_TEMPLATE/build-id" ; then
+		fail startup "the upgrade to this image has not finished"
+	fi
+	local unit state
+	for unit in ipa-server-configure-first.service ipa-server-upgrade.service ; do
+		state=$( unit_state "$unit" )
+		case "$state" in
+			activating|deactivating|reloading)
+				fail startup "$unit is $state"
+				;;
+		esac
+	done
+	if ! systemctl -q is-active ipa.service ; then
+		fail startup "ipa.service is $( unit_state ipa.service )"
+	fi
+}
+
+check_ready() {
+	check_startup
+	[ "$failed" = 0 ] || return
+
+	local state realm fqdn domain code
+	state=$( systemctl is-system-running 2> /dev/null )
+	if [ "$state" != running ] ; then
+		fail systemd "the system is $state ($( systemctl list-units --state=failed --no-legend --plain 2> /dev/null | awk '{ print $1 }' | tr '\n' ' '))"
+	fi
+	if ! timeout "$CHECK_TIMEOUT" ipactl status > /dev/null 2>&1 ; then
+		fail ipactl "ipactl status reports a stopped service"
+	fi
+
+	realm=$( ipa_conf realm )
+	fqdn=$( ipa_conf host )
+	domain=$( ipa_conf domain )
+	[ -n "$fqdn" ] || fqdn=$( hostname -f )
+
+	if ! timeout "$CHECK_TIMEOUT" ldapsearch -LLL -Q -Y EXTERNAL \
+		-H "ldapi://%2Frun%2Fslapd-${realm//./-}.socket" -s base -b '' 1.1 > /dev/null 2>&1 ; then
+		fail ldap "no answer on the LDAPI socket of slapd-${realm//./-}"
+	fi
+	if ! KRB5CCNAME=MEMORY:ipa-ng-healthcheck timeout "$CHECK_TIMEOUT" kinit -k > /dev/null 2>&1 ; then
+		fail kerberos "kinit with the host keytab failed"
+	fi
+	code=$( timeout "$CHECK_TIMEOUT" curl -s -o /dev/null -w '%{http_code}' \
+		--cacert /etc/ipa/ca.crt "https://$fqdn/ipa/session/json" 2> /dev/null )
+	case "$code" in
+		200|401) ;;
+		*) fail http "https://$fqdn/ipa/session/json answered ${code:-nothing}" ;;
+	esac
+	# the CA role: the native CA is configured on this server
+	if [ -f /etc/ipa/ca/ipa-ca.conf ] ; then
+		if ! timeout "$CHECK_TIMEOUT" curl -sf "http://$fqdn/ca/admin/ca/getStatus" 2> /dev/null | grep -q running ; then
+			fail ca "http://$fqdn/ca/admin/ca/getStatus does not report running"
+		elif ! timeout "$CHECK_TIMEOUT" ipa-ca status --json > /dev/null 2>&1 ; then
+			fail ca "ipa-ca status reports a problem"
+		fi
+	fi
+	if systemctl -q is-enabled named.service 2> /dev/null && [ -n "$domain" ] ; then
+		if [ -z "$( timeout "$CHECK_TIMEOUT" dig +time=2 +tries=1 +short @127.0.0.1 -t SRV "_ldap._tcp.$domain" 2> /dev/null )" ] ; then
+			fail dns "no _ldap._tcp.$domain SRV record from 127.0.0.1"
+		fi
+	fi
+}
+
+check_live() {
+	local state
+	if [ "$( cat /proc/1/comm 2> /dev/null )" != systemd ] ; then
+		fail live "PID 1 is not systemd"
+		return
+	fi
+	state=$( timeout "$CHECK_TIMEOUT" systemctl is-system-running 2> /dev/null )
+	case "$state" in
+		initializing|starting|running|degraded) ;;
+		*) fail live "the system is ${state:-not answering}" ;;
+	esac
+}
+
+case "$1" in
+	startup)
+		check_startup
+		;;
+	ready)
+		check_ready
+		;;
+	live)
+		check_live
+		;;
+	deep)
+		if ! [ -f /etc/ipa/ca.crt ] ; then
+			fail deep "the server is not configured yet"
+		else
+			exec ipa-healthcheck --failures-only --output-type json
+		fi
+		;;
+	*)
+		echo "Usage: $0 startup|ready|live|deep" >&2
+		exit 2
+		;;
+esac
+
+exit $failed

@@ -1,0 +1,52 @@
+# freeipa-ng: replica with CA (and KRA) of ipa1, as a podman quadlet.
+# Replace the names and addresses, then (see container/README-ng.md):
+#
+#   mkdir -p /srv/ipa2/data
+#   printf '%s' 'the admin password' | podman secret create ipa-admin-password -
+#   systemctl daemon-reload && systemctl start freeipa-ng-ipa2
+#
+# DNS= points at ipa1 for the installation; switch it to 127.0.0.1 and
+# remove the Secret= and PASSWORD_FILE lines afterwards. Add --setup-kra
+# on at least two servers.
+
+[Unit]
+Description=freeipa-ng server ipa2.ipa.example.com
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image=localhost/freeipa-ng-server:wave4
+ContainerName=ipa2
+HostName=ipa2.ipa.example.com
+Volume=/srv/ipa2/data:/data:Z
+ReadOnly=true
+DNS=192.0.2.11
+AddHost=ipa2.ipa.example.com:192.0.2.12
+PublishPort=192.0.2.12:53:53/udp
+PublishPort=192.0.2.12:53:53/tcp
+PublishPort=192.0.2.12:80:80/tcp
+PublishPort=192.0.2.12:443:443/tcp
+PublishPort=192.0.2.12:389:389/tcp
+PublishPort=192.0.2.12:636:636/tcp
+PublishPort=192.0.2.12:88:88/tcp
+PublishPort=192.0.2.12:88:88/udp
+PublishPort=192.0.2.12:464:464/tcp
+PublishPort=192.0.2.12:464:464/udp
+Environment=IPA_SERVER_IP=no-update
+Environment=PASSWORD_FILE=/run/secrets/ipa-password
+Secret=ipa-admin-password,target=ipa-password,mode=0400
+Exec=ipa-replica-install -U --principal admin --server ipa1.ipa.example.com --domain ipa.example.com --setup-ca --setup-dns --forwarder=192.0.2.1 --ip-address=192.0.2.12 --no-ntp
+HealthCmd=/usr/libexec/ipa-ng/container/healthcheck ready
+HealthStartPeriod=60m
+HealthInterval=30s
+HealthTimeout=60s
+HealthRetries=5
+StopTimeout=300
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=3600
+TimeoutStopSec=330
+
+[Install]
+WantedBy=multi-user.target default.target

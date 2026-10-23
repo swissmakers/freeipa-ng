@@ -1,9 +1,14 @@
 #!/bin/bash
 
+# Writes /usr/sbin/ipa-upgrade-rpm-scriptlets-N-<package> with the %post
+# scriptlet of the packages whose upgrade scriptlet must run again when
+# an existing /data volume meets a new image (ipa-server-configure-first
+# upgrade runs them with "2", the RPM upgrade argument).
+
 set -e
 
 j=1
-for i in 389-ds-base dogtag-pki-base bind-dyndb-ldap certmonger ; do
+for i in 389-ds-base bind-dyndb-ldap certmonger ; do
 	rpm -q $i || continue
 	s=/usr/sbin/ipa-upgrade-rpm-scriptlets-$j-$i
 	rpm -q --qf '#!%{POSTINPROG}\n%{POSTIN}\n' $i | sed 's%#!/bin/sh%#!/bin/sh -x%' > $s

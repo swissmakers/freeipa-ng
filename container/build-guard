@@ -1,0 +1,41 @@
+#!/bin/bash
+#
+# Copyright (C) 2026  FreeIPA Contributors see COPYING for license
+#
+# Build guard of the freeipa-ng server image
+# (/usr/libexec/ipa-ng/container/build-guard): the image must contain no
+# Java, Tomcat or Dogtag PKI package and no Java archive or JVM library
+# (doc/ng/integration-plan.md D-INT-13). The Containerfile runs it after
+# the package installation; a finding fails the build.
+#
+#   build-guard [ROOT]      ROOT defaults to /
+
+set -o pipefail
+
+root=${1:-/}
+status=0
+
+if ! installed=$( rpm --root "$root" -qa --qf '%{NAME}\n' ) || [ -z "$installed" ] ; then
+	echo "build guard: cannot read the RPM database of $root" >&2
+	exit 1
+fi
+mapfile -t packages < <( printf '%s\n' "$installed" \
+	| grep -Ei '^(java-|tomcat|idm-pki|pki-|python3-idm-pki|python3-pki|idm-jss|jss|idm-ldapjdk|ldapjdk|resteasy|javapackages)' \
+	| sort -u )
+if [ ${#packages[@]} -gt 0 ] ; then
+	echo "build guard: Java/PKI packages in the image:" >&2
+	printf '  %s\n' "${packages[@]}" >&2
+	status=1
+fi
+
+mapfile -t files < <( find "$root" -xdev \( -name '*.jar' -o -name 'libjvm.so' \) -print 2> /dev/null | head -n 20 )
+if [ ${#files[@]} -gt 0 ] ; then
+	echo "build guard: Java archives or JVM libraries in the image:" >&2
+	printf '  %s\n' "${files[@]}" >&2
+	status=1
+fi
+
+if [ "$status" = 0 ] ; then
+	echo "build guard: no Java, Tomcat or Dogtag PKI in $root"
+fi
+exit $status

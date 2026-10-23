@@ -1,0 +1,20 @@
+# Logs of the freeipa-ng server container (/etc/logrotate.d/ipa-container).
+#
+# The logs below are single files on the /data volume whose /var/log names
+# are symbolic links, which logrotate refuses to rotate: name the files on
+# the volume. Their writers keep the file open in append mode (the
+# entrypoint follows them with tail -f for the container log, ipa-custodia
+# logs through an open handler), hence copytruncate.
+/data/var/log/ipa-server-configure-first.log
+/data/var/log/ipa-server-run.log
+/data/var/log/ipa-custodia.audit.log
+{
+    monthly
+    maxsize 50M
+    rotate 12
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}

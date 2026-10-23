@@ -1,12 +1,15 @@
 #!/bin/bash
 
+# Installed as /usr/bin/nisdomainname: ipa-client-install sets the NIS
+# domain name, which needs CAP_SYS_ADMIN; without it the call is skipped.
+
 if setpriv --dump | grep -q sys_admin ; then
-	if [[ "$( basename $0 )" =~ "domainname" ]] ; then
+	if [[ "$( basename "$0" )" == *domainname* ]] ; then
 		/usr/bin/hostname -y "$@"
 	else
-		$0.orig "$@"
+		"$0.orig" "$@"
 	fi
 else
-	echo "Skipping invocation of $0 $@ in unprivileged container." >&2
+	echo "Skipping invocation of $0 $* in unprivileged container." >&2
 	exit
 fi

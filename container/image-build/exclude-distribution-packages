@@ -1,0 +1,38 @@
+#!/bin/bash
+#
+# Copyright (C) 2026  FreeIPA Contributors see COPYING for license
+#
+# Runtime stage of container/Containerfile: the repositories of the
+# distribution (every repository file in /etc/yum.repos.d of the base
+# image: BaseOS, AppStream, CRB, ...) never offer FreeIPA 4.x, its
+# healthcheck or Dogtag PKI and Java, so neither the image build nor a
+# later "dnf upgrade" in a container can replace the freeipa-ng packages
+# or bring Dogtag back. The freeipa-ng repository is passed to dnf with
+# --repofrompath only and is not affected.
+
+set -euo pipefail
+
+EXCLUDE='ipa-*,python3-ipa*,ipa-healthcheck*,idm-pki-*,python3-idm-pki,idm-jss*,idm-ldapjdk,java-*-openjdk*,tomcat*'
+
+shopt -s nullglob
+repos=(/etc/yum.repos.d/*.repo)
+if [ ${#repos[@]} -eq 0 ] ; then
+	echo "No repository files in /etc/yum.repos.d" >&2
+	exit 1
+fi
+for repo in "${repos[@]}" ; do
+	if grep -q '^excludepkgs=' "$repo" ; then
+		echo "$repo already has excludepkgs lines" >&2
+		exit 1
+	fi
+	sed -i "/^\[[^]]*\]\$/a excludepkgs=$EXCLUDE" "$repo"
+done
+
+offered=$(dnf -q repoquery --available --qf '%{name} %{repoid}\n' \
+	ipa-server python3-ipaserver ipa-healthcheck idm-pki-ca python3-idm-pki java-21-openjdk-headless tomcat9)
+if [ -n "$offered" ] ; then
+	echo "The distribution repositories still offer:" >&2
+	echo "$offered" >&2
+	exit 1
+fi
+echo "Distribution repositories exclude $EXCLUDE"

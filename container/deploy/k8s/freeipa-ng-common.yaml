@@ -1,0 +1,49 @@
+# freeipa-ng on Kubernetes: namespace, headless service (pod DNS names),
+# disruption budget and the installation secret. One StatefulSet per IPA
+# server follows (freeipa-ng-ipa1.yaml, freeipa-ng-ipa2.yaml); see
+# container/README-ng.md for the cluster requirements (user namespaces,
+# writable cgroups) and the bootstrap order.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: freeipa-ng
+---
+# <server>.ipa.freeipa-ng.svc.cluster.local for every IPA pod, also
+# before it is ready (replicas contact the first server during their
+# installation)
+apiVersion: v1
+kind: Service
+metadata:
+  name: ipa
+  namespace: freeipa-ng
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/part-of: freeipa-ng
+  ports:
+  - name: https
+    port: 443
+---
+# at most one IPA server down at a time (node drains, rolling updates)
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: freeipa-ng
+  namespace: freeipa-ng
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: freeipa-ng
+---
+# Used only for the installation of each server (PASSWORD_FILE); delete
+# it, or at least the key, once the servers are installed.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: freeipa-ng-install
+  namespace: freeipa-ng
+type: Opaque
+stringData:
+  admin-password: CHANGE-ME

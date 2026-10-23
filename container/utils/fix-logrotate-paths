@@ -1,0 +1,80 @@
+#!/bin/bash
+#
+# Copyright (C) 2026  FreeIPA Contributors see COPYING for license
+#
+# fix-logrotate-paths VOLUME-LIST /volume-path [LOGROTATE-DIR]
+#
+# Build time, after prepare-volume-template: the log files of VOLUME-LIST
+# that are single files (krb5kdc.log, kadmind.log, wtmp, btmp, ...) are
+# symbolic links into /volume-path in the image, and logrotate refuses to
+# rotate a symbolic link ("Rotation of symbolic links is not allowed"),
+# so they would grow without limit. Point the logrotate configuration at
+# the files on the volume instead, then fail when any log path of the
+# configuration still is a symbolic link.
+
+set -e
+
+LIST="$1"
+VOLUME="$2"
+CONFDIR="${3:-/etc/logrotate.d}"
+
+if [ -z "$LIST" ] || [ -z "$VOLUME" ] ; then
+	echo "Usage: $0 volume-list-file /volume-path [logrotate-dir]" >&2
+	exit 1
+fi
+
+# log_paths FILE: the log file patterns of FILE (the words before "{"
+# outside of any stanza; scripts between postrotate and endscript are
+# skipped)
+log_paths () {
+	awk '
+		/^[ \t]*#/ { next }
+		script {
+			if ($0 ~ /^[ \t]*endscript/) script = 0
+			next
+		}
+		/^[ \t]*(postrotate|prerotate|firstaction|lastaction|preremove)([ \t]|$)/ {
+			script = 1
+			next
+		}
+		{
+			line = $0
+			if (depth == 0) {
+				head = line
+				sub(/\{.*/, "", head)
+				n = split(head, parts, /[ \t]+/)
+				for (i = 1; i <= n; i++) if (parts[i] ~ /^\//) print parts[i]
+			}
+			depth += gsub(/\{/, "{", line) - gsub(/\}/, "}", line)
+		}' "$1"
+}
+
+while IFS= read -r entry ; do
+	case "$entry" in
+		/var/log/*/|*/) continue ;;
+		/var/log/*) ;;
+		*) continue ;;
+	esac
+	for conf in "$CONFDIR"/* ; do
+		[ -f "$conf" ] || continue
+		if log_paths "$conf" | grep -qxF "$entry" ; then
+			sed -i -E "s#(^|[ \\t])${entry//./\\.}([ \\t{]|\$)#\\1$VOLUME$entry\\2#" "$conf"
+			echo "$conf: $entry -> $VOLUME$entry"
+		fi
+	done
+done < "$LIST"
+
+status=0
+for conf in "$CONFDIR"/* ; do
+	[ -f "$conf" ] || continue
+	while IFS= read -r path ; do
+		case "$path" in
+			*[*?[]*) continue ;;
+		esac
+		if [ -L "$path" ] ; then
+			echo "$conf: log $path is a symbolic link, logrotate would skip it." >&2
+			status=1
+		fi
+	done < <(log_paths "$conf")
+done
+exit $status

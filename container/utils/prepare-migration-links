@@ -1,0 +1,37 @@
+#!/bin/bash
+#
+# Copyright (C) 2026  FreeIPA Contributors see COPYING for license
+#
+# prepare-migration-links LIST /volume-path
+#
+# Build time: makes every path of LIST (one per line, a trailing / marks
+# a directory) a symbolic link into /volume-path, without a template
+# entry. On volumes of FreeIPA 4.x images the links reach the files of
+# the Dogtag CA (input of the conversion in ipa-server-upgrade); on other
+# volumes they dangle, as if the path did not exist. The links are made
+# in the image because a --read-only root file system cannot get them
+# when the container starts.
+
+set -e
+
+LIST="$1"
+VOLUME="$2"
+
+if [ -z "$LIST" ] || [ -z "$VOLUME" ] ; then
+	echo "Usage: $0 list-file /volume-path" >&2
+	exit 1
+fi
+
+while IFS= read -r entry ; do
+	case "$entry" in
+		/*) ;;
+		*) continue ;;
+	esac
+	path=${entry%/}
+	if [ -e "$path" ] || [ -L "$path" ] ; then
+		echo "$path exists in the image: a package ships it." >&2
+		exit 1
+	fi
+	mkdir -p "$(dirname "$path")"
+	ln -sv "$VOLUME$path" "$path"
+done < "$LIST"

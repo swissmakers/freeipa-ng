@@ -1,0 +1,72 @@
+#
+# freeipa-ng server image, Rocky Linux 10 / EL10 (applied with
+# patch -p0 --fuzz=0 at build time, so a changed distribution file fails
+# the build instead of being patched wrongly). The ipaplatform hunk of the
+# old ipa-data-fedora-39.patch is gone: the rhel_container platform keeps
+# IPABACKUP_LOG and IPARESTORE_LOG on /data itself.
+#
+# wtmp, btmp and lastlog live on the /data volume.
+#
+--- /usr/lib/tmpfiles.d/var.conf
++++ /usr/lib/tmpfiles.d/var.conf
+@@ -12,9 +12,9 @@
+ L /var/run - - - - ../run
+ 
+ d /var/log 0755 - - -
+-f /var/log/wtmp 0664 root utmp -
+-f /var/log/btmp 0660 root utmp -
+-f /var/log/lastlog 0664 root utmp -
++L /var/log/wtmp - - - - /data/var/log/wtmp
++L /var/log/btmp - - - - /data/var/log/btmp
++L /var/log/lastlog - - - - /data/var/log/lastlog
+ 
+ d /var/cache 0755 - - -
+ 
+#
+# Workaround https://github.com/freeipa/freeipa-container/issues/313:
+# copying the security.selinux extended attribute fails in containers.
+#
+--- /usr/lib64/python3.12/shutil.py
++++ /usr/lib64/python3.12/shutil.py
+@@ -333,6 +333,8 @@
+                 raise
+             return
+         for name in names:
++            if name == 'security.selinux':
++                continue
+             try:
+                 value = os.getxattr(src, name, follow_symlinks=follow_symlinks)
+                 os.setxattr(dst, name, value, follow_symlinks=follow_symlinks)
+#
+# rndc-confgen does not write through the /etc/rndc.key -> /data/etc/rndc.key
+# symlink.
+#
+--- /usr/libexec/generate-rndc-key.sh
++++ /usr/libexec/generate-rndc-key.sh
+@@ -15,18 +15,18 @@
+ 
+ # This script generates /etc/rndc.key if doesn't exist AND if there is no rndc.conf
+ 
+-if [ ! -s /etc/rndc.key ] && [ ! -s /etc/rndc.conf ]; then
+-  echo -n $"Generating /etc/rndc.key:"
+-  if /usr/sbin/rndc-confgen -a -A hmac-sha256 > /dev/null 2>&1
++if [ ! -s /data/etc/rndc.key ] && [ ! -s /etc/rndc.conf ]; then
++  echo -n $"Generating /data/etc/rndc.key:"
++  if /usr/sbin/rndc-confgen -c /data/etc/rndc.key -a -A hmac-sha256 > /dev/null 2>&1
+   then
+-    chmod 640 /etc/rndc.key
+-    chown root:named /etc/rndc.key
+-    [ -x /sbin/restorecon ] && /sbin/restorecon /etc/rndc.key
+-    success $"/etc/rndc.key generation"
++    chmod 640 /data/etc/rndc.key
++    chown root:named /data/etc/rndc.key
++    [ -x /sbin/restorecon ] && /sbin/restorecon /data/etc/rndc.key
++    success $"/data/etc/rndc.key generation"
+     echo
+   else
+     rc=$?
+-    failure $"/etc/rndc.key generation"
++    failure $"/data/etc/rndc.key generation"
+     echo
+     exit $rc
+   fi
