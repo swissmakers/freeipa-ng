@@ -1,0 +1,83 @@
+/*
+ * Topology graph (TopologyVisualization). Only PatternFly design tokens:
+ * the suffix colours follow the light/dark theme.
+ */
+.ipa-topology {
+  --ipa-topology-suffix-0: var(--pf-t--color--blue--50);
+  --ipa-topology-suffix-1: var(--pf-t--color--orange--50);
+  --ipa-topology-suffix-2: var(--pf-t--color--green--50);
+  --ipa-topology-suffix-3: var(--pf-t--color--purple--50);
+  --ipa-topology-suffix-4: var(--pf-t--color--teal--50);
+  --ipa-topology-suffix-5: var(--pf-t--color--red--50);
+  position: relative;
+  height: 60vh;
+  min-height: 360px;
+  border: var(--pf-t--global--border--width--regular) solid
+    var(--pf-t--global--border--color--default);
+  border-radius: var(--pf-t--global--border--radius--small);
+  background-color: var(--pf-t--global--background--color--primary--default);
+}
+
+.pf-v6-theme-dark .ipa-topology {
+  --ipa-topology-suffix-0: var(--pf-t--color--blue--30);
+  --ipa-topology-suffix-1: var(--pf-t--color--orange--30);
+  --ipa-topology-suffix-2: var(--pf-t--color--green--30);
+  --ipa-topology-suffix-3: var(--pf-t--color--purple--30);
+  --ipa-topology-suffix-4: var(--pf-t--color--teal--30);
+  --ipa-topology-suffix-5: var(--pf-t--color--red--30);
+}
+
+.ipa-topology-suffix-0 {
+  --ipa-topology-suffix-color: var(--ipa-topology-suffix-0);
+}
+.ipa-topology-suffix-1 {
+  --ipa-topology-suffix-color: var(--ipa-topology-suffix-1);
+}
+.ipa-topology-suffix-2 {
+  --ipa-topology-suffix-color: var(--ipa-topology-suffix-2);
+}
+.ipa-topology-suffix-3 {
+  --ipa-topology-suffix-color: var(--ipa-topology-suffix-3);
+}
+.ipa-topology-suffix-4 {
+  --ipa-topology-suffix-color: var(--ipa-topology-suffix-4);
+}
+.ipa-topology-suffix-5 {
+  --ipa-topology-suffix-color: var(--ipa-topology-suffix-5);
+}
+
+/* Segment edges in the colour of their suffix */
+.pf-topology__edge.ipa-topology-edge {
+  --edge--stroke: var(--ipa-topology-suffix-color);
+  --edge--hover--stroke: var(--ipa-topology-suffix-color);
+  --edge--stroke-width: 2px;
+}
+.ipa-topology-edge .pf-topology-connector-arrow {
+  fill: var(--edge--stroke);
+}
+
+.ipa-topology-node {
+  --pf-topology__node--Color: var(--pf-t--global--icon--color--regular);
+}
+
+/* Legend (suffix colours), top left like the legacy suffix hints */
+.ipa-topology-legend {
+  position: absolute;
+  top: var(--pf-t--global--spacer--sm);
+  left: var(--pf-t--global--spacer--sm);
+  z-index: 1;
+  padding: var(--pf-t--global--spacer--xs) var(--pf-t--global--spacer--sm);
+  background-color: var(--pf-t--global--background--color--primary--default);
+  border-radius: var(--pf-t--global--border--radius--small);
+}
+.ipa-topology-legend__item {
+  display: flex;
+  align-items: center;
+  gap: var(--pf-t--global--spacer--sm);
+}
+.ipa-topology-legend__swatch {
+  display: inline-block;
+  width: 24px;
+  height: 0;
+  border-top: 3px solid var(--ipa-topology-suffix-color);
+}
