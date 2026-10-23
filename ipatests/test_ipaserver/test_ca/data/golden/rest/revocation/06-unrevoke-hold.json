@@ -1,0 +1,88 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/agent/certs/0x53e278110677828ae0498cdf85b8827c/unrevoke",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ],
+      [
+        "Content-Length",
+        "0"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:46 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "162"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=100"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "requestID": "0xc50d4c9dcff65bff6f51adab63508fbb",
+      "requestType": "unrevocation",
+      "requestStatus": "complete",
+      "creationTime": 1792718206000,
+      "modificationTime": 1792718206000,
+      "operationResult": "success"
+    }
+  }
+}

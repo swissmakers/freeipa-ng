@@ -1,0 +1,91 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/authorities/fab6a189-8820-4668-b56b-d80fd5cfe3e2/enable",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ],
+      [
+        "Content-Length",
+        "0"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:48 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "247"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=92"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "isHostAuthority": false,
+      "id": "fab6a189-8820-4668-b56b-d80fd5cfe3e2",
+      "parentID": "8f3d9fa3-6364-40ba-bc42-d0e7e5aef3a5",
+      "issuerDN": "CN=Certificate Authority,O=IPA.TEST",
+      "serial": 56190482756151644811528158185569668013,
+      "dn": "CN=Sub Rest,O=IPA.TEST",
+      "enabled": true,
+      "description": "CN=Sub Rest,O=IPA.TEST",
+      "ready": true
+    }
+  }
+}

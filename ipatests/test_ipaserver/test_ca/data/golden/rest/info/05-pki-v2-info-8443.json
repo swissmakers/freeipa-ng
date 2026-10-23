@@ -1,0 +1,70 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 8443,
+    "path": "/pki/v2/info",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=F1DA8C8AD88E4F0486F8354F41AC052C"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "",
+    "headers": [
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Content-Length",
+        "73"
+      ],
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:42 GMT"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=300"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Version": "11.9.0",
+      "Attributes": {
+        "Attribute": []
+      }
+    }
+  }
+}

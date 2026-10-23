@@ -1,0 +1,92 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/agent/certs/64352464495141271646158460703190101219/revoke",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ],
+      [
+        "Content-Length",
+        "24"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Reason": "Superseded"
+    }
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:42 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "189"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=99"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "requestID": "0x74a3d6dd2e0aff781a6ad9eb440eaf22",
+      "requestType": "revocation",
+      "requestStatus": "complete",
+      "creationTime": 1792718202000,
+      "modificationTime": 1792718202000,
+      "certId": "0x3069d5765143ec02dd81f3f4db392ce3",
+      "operationResult": "success"
+    }
+  },
+  "note": "target is the (disabled) sub3 signing certificate"
+}

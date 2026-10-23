@@ -1,0 +1,7 @@
+  dn: cn=vshared,cn=shared,cn=vaults,cn=kra,dc=ipa,dc=test
+  cn: vshared
+  description: golden shared
+  ipavaulttype: standard
+  owner: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+  objectClass: ipaVault
+  objectClass: top

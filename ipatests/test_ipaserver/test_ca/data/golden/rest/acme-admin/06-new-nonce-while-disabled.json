@@ -1,0 +1,49 @@
+{
+  "request": {
+    "method": "HEAD",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/acme/new-nonce",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "*/*"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 503,
+    "reason": "503",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:52 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Connection",
+        "close"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  }
+}

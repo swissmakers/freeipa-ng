@@ -1,0 +1,108 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/kra/rest/agent/keys/retrieve",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=414FC304F54EB2F18EBE31156B8DB16F"
+      ],
+      [
+        "Content-Length",
+        "687"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Attributes": {
+        "Attribute": [
+          {
+            "name": "transWrappedSessionKey",
+            "value": "lWTMgfdKRijQS+OJqC0gHa506ZKcG9qqgnmrB87SJiaGl+m+cyPoOwpa/iT0uBKJaz2O2I4NhsGNL7yvClK5XFOWg5DNAb1k3cFY1lX6TN/TdUuIz6aFKJ0z0miF/N6GfCxGHutzljdmKZY7C4gHXWiSiniS2h9mszDqEpUl/OIxXlbozcBLVnRVwIUqD4ZjjTOEnuqXR/dM0qG2cXMg8nkB7MK5OMHnBbgjcj4tRQ0ZCLpSQWZS/YfF2i0/S+kD2Vht4UyZ6kQ7TEtjAYwk0Z9+oo9zF/8ZmXXovcsaqCq0nDysDhA4z2bIQr47jZpUeb06VSOYU8TOErZnd2Uvrg=="
+          },
+          {
+            "name": "keyId",
+            "value": "0x7618c1a5ca0c4d2f625803ddb01dc0ad"
+          },
+          {
+            "name": "payloadWrappingName",
+            "value": "AES/CBC/PKCS5Padding"
+          },
+          {
+            "name": "payloadEncryptionOID",
+            "value": "{2 16 840 1 101 3 4 1 2}"
+          }
+        ]
+      },
+      "ClassName": "com.netscape.certsrv.key.KeyRecoveryRequest"
+    }
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:50 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "217"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=98"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "wrappedPrivateData": "UquqSinktreheFFWXIlx3C8LxdbnHypmW1+ToEKep+acUeZZW4QacrZwbWO9HLBCuLsBd8dvCN8VxiwgvIy6IA==",
+      "nonceData": "Gz0e6+pL4/fzmUuRGrNqFg==",
+      "encryptAlgorithmOID": "AES/CBC/PKCS5Padding/128",
+      "type": "passPhrase"
+    }
+  }
+}

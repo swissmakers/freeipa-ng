@@ -1,0 +1,61 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "http",
+    "host": "ipa-ca.ipa.test",
+    "port": 80,
+    "path": "/acme/directory",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "*/*"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 403,
+    "reason": "Forbidden",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:52 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Length",
+        "199"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=96"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ],
+      [
+        "Content-Type",
+        "text/html; charset=iso-8859-1"
+      ]
+    ],
+    "body_encoding": "text",
+    "body": "<!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n<html><head>\n<title>403 Forbidden</title>\n</head><body>\n<h1>Forbidden</h1>\n<p>You don't have permission to access this resource.</p>\n</body></html>\n"
+  }
+}

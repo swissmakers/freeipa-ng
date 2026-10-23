@@ -1,0 +1,174 @@
+{
+  "operation": "cert_remove_hold-unknown",
+  "call": "cert_remove_hold(0x1f)",
+  "error": {
+    "class": "NotFound",
+    "errno": 4001,
+    "message": "Certificate ID 0x1f not found"
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/pki/v2/info",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:04 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=B09A8A9BC2F6F786890157CE28FB9E00; Path=/pki; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "76"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Version": "11.9.0",
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/certs/31",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 404,
+        "reason": "404",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:04 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=A969F143A6248E51ED10F2EBD03842A5; Path=/ca; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ],
+          [
+            "Transfer-Encoding",
+            "chunked"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Attributes": {
+            "Attribute": [
+              {
+                "name": "certId",
+                "value": "31"
+              }
+            ]
+          },
+          "ClassName": "com.netscape.certsrv.cert.CertNotFoundException",
+          "Code": 404,
+          "Message": "Certificate ID 0x1f not found"
+        }
+      }
+    }
+  ]
+}

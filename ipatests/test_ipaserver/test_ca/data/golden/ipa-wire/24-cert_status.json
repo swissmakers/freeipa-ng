@@ -1,0 +1,578 @@
+{
+  "operation": "cert_status",
+  "call": "cert_status('0x77b12aeaf770d56f88fc0bac682c7480')",
+  "error": {
+    "class": "ValueError",
+    "message": "invalid literal for int() with base 10: '0x77b12aeaf770d56f88fc0bac682c7480'",
+    "traceback": "Traceback (most recent call last):\n  File \"/root/golden/bin/ipa_wire.py\", line 62, in run\n    data['result'] = jsonable(func())\n                              ^^^^^^\n  File \"/root/golden/bin/ipa_wire.py\", line 251, in <lambda>\n    lambda: cmd.cert_status(rid))\n            ^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/site-packages/ipalib/frontend.py\", line 477, in __call__\n    return self.__do_call(*args, **options)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/site-packages/ipalib/frontend.py\", line 544, in __do_call\n    ret = self.run(*args, **options)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/site-packages/ipalib/frontend.py\", line 885, in run\n    return self.execute(*args, **options)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/site-packages/ipaserver/plugins/cert.py\", line 1373, in execute\n    result=self.Backend.ra.check_request_status(str(request_id)),\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/site-packages/ipaserver/plugins/dogtag.py\", line 746, in check_request_status\n    cmd_result['request_id'] = int(request.request_id)\n                               ^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid literal for int() with base 10: '0x77b12aeaf770d56f88fc0bac682c7480'\n"
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/pki/v2/info",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:02 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=E7E383F54A065A5A5D365E99399592B5; Path=/pki; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "76"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Version": "11.9.0",
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/account/login",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:02 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=F5E693373AD5B09DA51BB77596188D8D; Path=/ca; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "162"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "id": "ipara",
+          "FullName": "ipara",
+          "Roles": [
+            "Certificate Manager Agents",
+            "Enterprise ACME Administrators",
+            "Registration Manager Agents",
+            "Security Domain Administrators"
+          ],
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/authorities/8f3d9fa3-6364-40ba-bc42-d0e7e5aef3a5",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=F5E693373AD5B09DA51BB77596188D8D"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:02 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "208"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=99"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "isHostAuthority": true,
+          "id": "8f3d9fa3-6364-40ba-bc42-d0e7e5aef3a5",
+          "issuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "serial": 61210959956540075252893414637051284788,
+          "dn": "CN=Certificate Authority,O=IPA.TEST",
+          "enabled": true,
+          "description": "Host authority",
+          "ready": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/authorities/8f3d9fa3-6364-40ba-bc42-d0e7e5aef3a5/cert",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/x-pem-file"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=F5E693373AD5B09DA51BB77596188D8D"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:02 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/x-pem-file;charset=ISO-8859-1"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=98"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ],
+          [
+            "Transfer-Encoding",
+            "chunked"
+          ]
+        ],
+        "body_encoding": "text",
+        "body": "-----BEGIN CERTIFICATE-----\nMIIEUzCCArugAwIBAgIQLgzNVH4Bqu8mL8vtueONNDANBgkqhkiG9w0BAQsFADAzMREwDwYDVQQK\r\nDAhJUEEuVEVTVDEeMBwGA1UEAwwVQ2VydGlmaWNhdGUgQXV0aG9yaXR5MB4XDTI2MTAyMzAwMzU0\r\nMVoXDTQ2MTAyMzAwMzU0MVowMzERMA8GA1UECgwISVBBLlRFU1QxHjAcBgNVBAMMFUNlcnRpZmlj\r\nYXRlIEF1dGhvcml0eTCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAMr+M8iDuHFmf+/m\r\ntSBjZsD3yV3tBQCe8gmm5LhkaKA+YUUOX8V3KVD31KqSb3otUwwSd1u2f12qE2yA7PqjtmvSzoMT\r\nXaLwnyLQdBTPwT0Pj+MFbRbprCGtpi/ev1ZfW8+yjw9p+DIhEqScdgyIdHcCyV/bPKMszhWiqHKj\r\nyrUswhyu0M9g8Qcidw3jxfcbU7uotZMsPSwMo+uc7nnoHzcGoOPSago+RRCL4XcmMCukWbImEwgB\r\nxk4YzPZoZ68B6TW4DTsj+UZCF4+/B4MnPNWEyBPjJ2/ijVQms2zu8OhCvQbo2D4VVbR6jxhvCAbn\r\n1zoqrO5FEH6/D0lWGHdj8rZB0uavgkezej+1f7Qw9M7dysGac+Tz+mAxGZFNfpRTC4Ko6TlN5zLm\r\njXbGBXEmcLUn31Zi9pcB39kPyT1rqGCFyEYrdaVQSuvhypPFPf5KNp0EeFvKawkS6TntIcNgHUBG\r\nbsXTOaQSpoK1quBP8qbn/dFEaS7HcMnQ1zfny+I8iwIDAQABo2MwYTAdBgNVHQ4EFgQUOCSneD+f\r\nu1bK3ug60A0h/qe6vvEwHwYDVR0jBBgwFoAUOCSneD+fu1bK3ug60A0h/qe6vvEwDwYDVR0TAQH/\r\nBAUwAwEB/zAOBgNVHQ8BAf8EBAMCAcYwDQYJKoZIhvcNAQELBQADggGBADRvDKO1ieCkxfJJbh2S\r\nOiCYx1giV9nFc44rdqTznUC2X3JbPXWMZu/ZaavQDz0w6wVCWbk/VArCHGQZ0VHfOxnbTOLvBlLV\r\nQhs659tyltEzc3zEZ28JkJYJ/sOvACtP2ulo6LeZNALbEf1/TzJ7/X1xNtljcHAZYx+OfUMklKqV\r\nTeIXYDlvmtI2PyLlNMsSjHyTeQU4/N/Mu3u9spMwQ2ZZF36JnTSVI14nSYE4r7UpFGFQ+zaxj2Kr\r\nC/SlREwnveGoEQp40D8Uk5ti9DmIBEcpYHKejlJZjG2+Hb+LaxZ4+7T1bLpWPvntH4GAjTopoiVn\r\n2AiqVwD0j5urxzJOf/KU4Hi0Yv11Ru1intv1UqnyTidXklyGQM4cCGiu8N1TzTdR/YV9kQLeZSpo\r\njm1FkHRScKXQK/idVUr+48Imm+L3Q7Frm0i6zvWkdxygkqIj6eiw03iyHnXgBRIxKW0Z39UtzzM1\r\nxmUJUOT3X8/5bYEn5S1PHigYv7z2YCeiT8Z0wA==\r\n-----END CERTIFICATE-----\n\n"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/account/logout",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=F5E693373AD5B09DA51BB77596188D8D"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 204,
+        "reason": "204",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:02 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=97"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/pki/v2/info",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:02 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=66517DE3F122B34B2C500C7D3807A5C0; Path=/pki; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "76"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Version": "11.9.0",
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/certrequests/159098038519538240113005031874649420928",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:02 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=677099C43686C4C1E85924050A59A517; Path=/ca; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "204"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "requestID": "0x77b12aeaf770d56f88fc0bac682c7480",
+          "requestType": "enrollment",
+          "requestStatus": "complete",
+          "creationTime": 1792717981000,
+          "modificationTime": 1792717981000,
+          "certId": "0x9dfd0bc5e6213e136f99e4646c99a895",
+          "certRequestType": "pkcs10",
+          "operationResult": "success"
+        }
+      }
+    }
+  ]
+}

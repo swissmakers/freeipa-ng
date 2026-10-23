@@ -1,0 +1,412 @@
+{
+  "operation": "certprofile_import-xml-rejected",
+  "call": "certprofile_import('goldenXml', file=<xml>)",
+  "error": {
+    "class": "NotFound",
+    "errno": 4001,
+    "message": "Unable to create profile: Missing class ID"
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/pki/v2/info",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:09 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=E8153667BB412862B8A8A8EA769ABDAC; Path=/pki; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "76"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Version": "11.9.0",
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/account/login",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:09 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=2623770CF38B4495FCE52698A3597143; Path=/ca; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "162"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "id": "ipara",
+          "FullName": "ipara",
+          "Roles": [
+            "Certificate Manager Agents",
+            "Enterprise ACME Administrators",
+            "Registration Manager Agents",
+            "Security Domain Administrators"
+          ],
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/account/login",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=2623770CF38B4495FCE52698A3597143"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:09 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "162"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=99"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "id": "ipara",
+          "FullName": "ipara",
+          "Roles": [
+            "Certificate Manager Agents",
+            "Enterprise ACME Administrators",
+            "Registration Manager Agents",
+            "Security Domain Administrators"
+          ],
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/profiles/raw",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=2623770CF38B4495FCE52698A3597143"
+          ],
+          [
+            "Content-Length",
+            "58"
+          ]
+        ],
+        "body_encoding": "text",
+        "body": "profileId=goldenXml\n<?xml version=\"1.0\"?><Profile id=\"x\"/>"
+      },
+      "response": {
+        "status": 400,
+        "reason": "400",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:09 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Connection",
+            "close"
+          ],
+          [
+            "Transfer-Encoding",
+            "chunked"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Attributes": {
+            "Attribute": []
+          },
+          "ClassName": "com.netscape.certsrv.base.BadRequestException",
+          "Code": 400,
+          "Message": "Unable to create profile: Missing class ID"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/account/logout",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=2623770CF38B4495FCE52698A3597143"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 204,
+        "reason": "204",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:09 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      }
+    }
+  ]
+}

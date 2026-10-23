@@ -1,0 +1,77 @@
+ipa: INFO: Request: {
+    "id": 0,
+    "method": "vault_show/1",
+    "params": [
+        [
+            "vasym"
+        ],
+        {
+            "version": "2.257"
+        }
+    ]
+}
+ipa: INFO: Response: {
+    "error": null,
+    "id": 0,
+    "principal": "admin@IPA.TEST",
+    "result": {
+        "result": {
+            "cn": [
+                "vasym"
+            ],
+            "description": [
+                "golden asymmetric"
+            ],
+            "dn": "cn=vasym,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test",
+            "ipavaultpublickey": [
+                {
+                    "__base64__": "LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQklqQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FROEFNSUlCQ2dLQ0FRRUFzdWZsN0ExNDBZQnZGNDdjWTVwRwo4Q0QzSXp4M0NXbnVPeVJ4bVU4T3RPZFJYbXFzMGtLeWQvbUhOb1NMbkFmdWpkaVliWkZYRDhHZ1BYd2M2WTJUCjZrYk5OTEc3bnA1YWRMTGwwejhPTHhLd29uSFB1cEhkV2owL3M0M1YvVUtPWVJJa0hLRFAvMXZzTGVJM0E4azcKTmNEclQwVEwzM1d5a3BkdjQvdUFNOGovUElpSHd2TENLRVRaTHA3YlNIUlRLa2pjdTQ3bENISTdXUHFWOVMyeApObjcvWFFYblNBUGJlV3VqQVVhSmdYZ1NkZGlFSWhKdWJ4NHFaSTdUZnpPeWhXK3RBMWZ4MEZjZFl6T3dDOE4vCkR0Ym5WMEgxYit4bFJ4SkNrTXh3cndRN280ejhHZ0lLOW0yYTA3cGRWc0FKU1Rvd1VuMU50eC92azFSRHRyZXMKQXdJREFRQUIKLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg=="
+                }
+            ],
+            "ipavaulttype": [
+                "asymmetric"
+            ],
+            "owner_user": [
+                "admin"
+            ],
+            "username": "admin"
+        },
+        "summary": null,
+        "value": "vasym"
+    },
+    "version": "4.13.4"
+}
+ipa: INFO: Request: {
+    "id": 0,
+    "method": "vault_retrieve_internal/1",
+    "params": [
+        [
+            "vasym"
+        ],
+        {
+            "session_key": {
+                "__base64__": "EsIe/0ebIjfj6RRkgv547z0Colj93CqMcOPJbIvA7/qhdgQUrSF+jggx4DJzLqG7OeFRKp+U6wjbr9fDrwGWhEoZbpYa0V3W/FrxPc4uKNDfbhjmc1uxxFC3gMdThP9SS7tQ6eBmZgjdtQyXUgWiaGwcFt2CyHyCwgNeRo8x3mBOkioj1krDQwcEidx4lSgYpE4I5WZMstMSoK4LIRamz/Vy2U/GI0J9Y1tHpfZKfT7xEXjGbuCs7S2yHhwuAMooPQGExJlawKAEqRSfOfsRJQBUk7KpYb+d3ETIvDWGIyaTTT92pD+M4GUfNmjeNVqwbX20TcHvQc75hdvojQEKag=="
+            },
+            "version": "2.257",
+            "wrapping_algo": "aes-128-cbc"
+        }
+    ]
+}
+ipa: INFO: Response: {
+    "error": null,
+    "id": 0,
+    "principal": "admin@IPA.TEST",
+    "result": {
+        "result": {
+            "nonce": {
+                "__base64__": "Q/VMkZDY55dFFCA5NgsI5Q=="
+            },
+            "vault_data": {
+                "__base64__": "m6Iagzt1knI8lPbVap3PQiECrTnT0ZMB9GeTJ6TFqadLSdgq+JXP1hnyQ8A7Eon1f7z7ZyCngw9Ra2mmhM5+jOrvxqmJLlrAVMlkPNWK0fZaaQBKiSjN5qZCwjxUUWfEpt5ivVJeZIJ243thh5QHDQLgBvr+tgiwORL4L49IlULsaPiZJt9R323tsRsuBfcug7Ld8nsJSAsGmplCSWq9cSHpIli2NH6dO1MOmYCyz1j3MowI1eEu8vHv8D9LFc+XbnK+QfVyEgGJ1YJzLCnVeN975lBBGObk2enWRpk09W11eiTuhvrZt2l0noU0424U0CnEsYBc7nI6N00RVU2gSViUaakpV5qQmEwGKIpSRrlfTZCgFUZPtQ0sY7c+/x0YidJycyV03gXiGOezWP+Qxt433NBS2rFymeIXUl6UEVhWJYVdDL6ENIiImQDV+Sv63ht+fp/74WQlRVNXDP+8AfuI7V7DLbfJ5HSYojw4T4Q+NElNN7o54U9fDYc/rNu9hXIUseYb1vkQuIUcBtq65KZsjjoU1e+JUT6dMxUgV/e9copj2ks3WU3MsztQbEsUz4ZbftJF7E+g5dhrdlIf9tq+d4B7lvlJoXD1HcxCv5fMH5yWQZXa6H/E1Ujf2WHkUpEECM7oaLvwmUnkKCwkq90lm9TaGxOYPCxN3gcusE/Br8wb5Np575wQ8Oj0VrsFCyxC5UiZDrff8wGBIU6slLs1AdZch/RMWrcJnenjw54UxqJ+16xBBiJJU0Y8vlL5"
+            }
+        },
+        "summary": "Retrieved data from vault \"vasym\"",
+        "value": "vasym"
+    },
+    "version": "4.13.4"
+}

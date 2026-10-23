@@ -1,0 +1,511 @@
+dn: cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: index
+objectClass: top
+objectClass: extensibleObject
+
+dn: cn=aci,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: aci
+nsIndexType: pres
+nsSystemIndex: true
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=acmeAccountId,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: acmeAccountId
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=acmeAuthorizationId,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: acmeAuthorizationId
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=acmeAuthorizationWildcard,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: acmeAuthorizationWildcard
+nsIndexType: pres
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=acmeCertificateId,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: acmeCertificateId
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=acmeExpires,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: acmeExpires
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=acmeIdentifier,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: acmeIdentifier
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=acmeStatus,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: acmeStatus
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=archivedBy,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: archivedBy
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=certstatus,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: certstatus
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=clientId,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: clientId
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=cn,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: cn
+nsIndexType: pres
+nsIndexType: eq
+nsIndexType: sub
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=dataType,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: dataType
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=dateOfCreate,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: dateOfCreate
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=description,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: description
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=duration,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: duration
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=entryrdn,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: entryrdn
+nsIndexType: subtree
+nsSystemIndex: true
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=entryusn,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: entryusn
+nsIndexType: eq
+nsMatchingRule: integerOrderingMatch
+nsSystemIndex: true
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=entryUUID,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: entryUUID
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=extension,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: extension
+nsIndexType: eq
+nsIndexType: pres
+nsIndexType: sub
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=gidnumber,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: gidnumber
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=givenName,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: givenName
+nsIndexType: pres
+nsIndexType: eq
+nsIndexType: sub
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=issuedby,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: issuedby
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=issuername,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: issuername
+nsIndexType: eq
+nsIndexType: pres
+nsIndexType: sub
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=mail,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: mail
+nsIndexType: pres
+nsIndexType: eq
+nsIndexType: sub
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=mailAlternateAddress,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: mailAlternateAddress
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=mailHost,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: mailHost
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=member,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: member
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=memberOf,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: memberOf
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=memberuid,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: memberuid
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=metaInfo,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: metaInfo
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=notafter,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: notafter
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=notbefore,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: notbefore
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=nsCertSubjectDN,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: nsCertSubjectDN
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=nscpEntryDN,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: nscpEntryDN
+nsIndexType: eq
+nsSystemIndex: true
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=nsds5ReplConflict,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: nsds5ReplConflict
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: true
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=nsTombstoneCSN,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: nsTombstoneCSN
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=nsuniqueid,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: nsuniqueid
+nsIndexType: eq
+nsSystemIndex: true
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=ntUniqueId,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: ntUniqueId
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=ntUserDomainId,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: ntUserDomainId
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=numsubordinates,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: numsubordinates
+nsIndexType: pres
+nsSystemIndex: true
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=objectclass,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: objectclass
+nsIndexType: eq
+nsSystemIndex: true
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=owner,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: owner
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=ownername,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: ownername
+nsIndexType: eq
+nsIndexType: pres
+nsIndexType: sub
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=parentid,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: parentid
+nsIndexType: eq
+nsMatchingRule: integerOrderingMatch
+nsSystemIndex: true
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=publicKeyData,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: publicKeyData
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=realm,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+cn: realm
+
+dn: cn=requestid,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: requestid
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=requestowner,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: requestowner
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=requestsourceid,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: requestsourceid
+nsIndexType: eq
+nsIndexType: pres
+nsIndexType: sub
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=requeststate,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: requeststate
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=requesttype,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: requesttype
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=revInfo,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: revInfo
+nsIndexType: eq
+nsIndexType: pres
+nsIndexType: sub
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=revokedby,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: revokedby
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=revokedOn,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: revokedOn
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=seeAlso,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: seeAlso
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=serialno,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: serialno
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=sn,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: sn
+nsIndexType: pres
+nsIndexType: eq
+nsIndexType: sub
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=status,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: status
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=subjectname,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: subjectname
+nsIndexType: eq
+nsIndexType: pres
+nsIndexType: sub
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=sudoHost,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: sudoHost
+nsIndexType: eq
+nsIndexType: pres
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=targetuniqueid,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: targetuniqueid
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=telephoneNumber,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: telephoneNumber
+nsIndexType: pres
+nsIndexType: eq
+nsIndexType: sub
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=uid,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: uid
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=uidnumber,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: uidnumber
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=uniquemember,cn=index,cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: uniquemember
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+

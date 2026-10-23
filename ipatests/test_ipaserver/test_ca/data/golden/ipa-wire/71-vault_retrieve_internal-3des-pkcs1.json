@@ -1,0 +1,554 @@
+{
+  "operation": "vault_retrieve_internal-3des-pkcs1",
+  "call": "vault_retrieve_internal('vwire', <3des-pkcs1>)",
+  "result": {
+    "value": "vwire",
+    "result": {
+      "vault_data": {
+        "__base64__": "c6m+NL7bCY8c/y5LU8RNQ6gkzELyry+q+xXGoVXXqEWfAPHUTHhqJJvD2+h6cwxGSOP9mDYQC+g="
+      },
+      "nonce": {
+        "__base64__": "BYmhdhGQk24="
+      }
+    },
+    "summary": "Retrieved data from vault \"vwire\"",
+    "messages": [
+      {
+        "type": "warning",
+        "name": "VersionMissing",
+        "message": "API Version number was not sent, forward compatibility not guaranteed. Assuming server's API version, 2.257",
+        "code": 13001,
+        "data": {
+          "server_version": "2.257"
+        }
+      }
+    ]
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/pki/v2/info",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:11 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=EAE33A973F8B9312F3D6ECFA3F074A76; Path=/pki; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "76"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Version": "11.9.0",
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/pki/v2/info",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=EAE33A973F8B9312F3D6ECFA3F074A76"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:11 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "76"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Version": "11.9.0",
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/kra/rest/account/login",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:11 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=03238815A7984332788E791BBB1F7E97; Path=/kra; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "120"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=99"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "id": "ipakra",
+          "FullName": "IPA KRA User",
+          "Roles": [
+            "Data Recovery Manager Agents"
+          ],
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/kra/rest/agent/keys?clientKeyID=ipa%3A%2Fusers%2Fadmin%2Fvwire&status=active",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=03238815A7984332788E791BBB1F7E97"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:11 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "188"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=98"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "total": 1,
+          "entries": [
+            {
+              "keyId": "0x3374b4bf465b78585b5a78220d9a97cc",
+              "keyURL": "https://dogtag1.ipa.test/kra/v1/agent/keys/0x3374b4bf465b78585b5a78220d9a97cc",
+              "clientKeyID": "ipa:/users/admin/vwire",
+              "status": "active",
+              "ownerName": "ipakra"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/kra/rest/agent/keys/retrieve",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=03238815A7984332788E791BBB1F7E97"
+          ],
+          [
+            "Content-Length",
+            "683"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Attributes": {
+            "Attribute": [
+              {
+                "name": "transWrappedSessionKey",
+                "value": "MGlk1ZDX4qGZIyByWhcd6wVzVqCcWPBIhnQfs3r63Nlxdvdiz7VMHJH8Ok777Kyerad2Xj/AaxHvZjsCkdliloAiA71oGdyeV6CnvUL7dhhZK7BT5jeW/eAqSznaY493BaYvIz4efWWhvCW3wHC27rfzqZp5syYUPy0o0i2VEXZmtiWZvktMBD0A4crRmexKLKHsKnT9DFvVAeoTGsQcqt7xFopVHiXbVZZJ1frv2GGVapUfHV4x7/qJBQ/rT3/CsxnVy8hCTveeEyaeTJaqWeyQeHT7yJ0LXgO4WVBzekefwgK1XTBlV00iU2BQmXNaJfKy8OyFCSrXmBIxm/CGYA=="
+              },
+              {
+                "name": "keyId",
+                "value": "0x3374b4bf465b78585b5a78220d9a97cc"
+              },
+              {
+                "name": "payloadWrappingName",
+                "value": "AES/CBC/PKCS5Padding"
+              },
+              {
+                "name": "payloadEncryptionOID",
+                "value": "{1 2 840 113549 3 7}"
+              }
+            ]
+          },
+          "ClassName": "com.netscape.certsrv.key.KeyRecoveryRequest"
+        }
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:11 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "201"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=97"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "wrappedPrivateData": "c6m+NL7bCY8c/y5LU8RNQ6gkzELyry+q+xXGoVXXqEWfAPHUTHhqJJvD2+h6cwxGSOP9mDYQC+g=",
+          "nonceData": "BYmhdhGQk24=",
+          "encryptAlgorithmOID": "DESede/CBC/PKCS5Padding/168",
+          "type": "passPhrase"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/kra/rest/account/logout",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=03238815A7984332788E791BBB1F7E97"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 204,
+        "reason": "204",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:11 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=96"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      }
+    }
+  ],
+  "secrets_TEST_ONLY": {
+    "session_key": {
+      "__base64__": "vDJM1cneenS30Z1wyhzc8LnFR4leuvsZ"
+    },
+    "wrapped_session_key": {
+      "__base64__": "MGlk1ZDX4qGZIyByWhcd6wVzVqCcWPBIhnQfs3r63Nlxdvdiz7VMHJH8Ok777Kyerad2Xj/AaxHvZjsCkdliloAiA71oGdyeV6CnvUL7dhhZK7BT5jeW/eAqSznaY493BaYvIz4efWWhvCW3wHC27rfzqZp5syYUPy0o0i2VEXZmtiWZvktMBD0A4crRmexKLKHsKnT9DFvVAeoTGsQcqt7xFopVHiXbVZZJ1frv2GGVapUfHV4x7/qJBQ/rT3/CsxnVy8hCTveeEyaeTJaqWeyQeHT7yJ0LXgO4WVBzekefwgK1XTBlV00iU2BQmXNaJfKy8OyFCSrXmBIxm/CGYA=="
+    },
+    "algorithm": "des-ede3-cbc",
+    "session_key_padding": "PKCS1v15"
+  }
+}

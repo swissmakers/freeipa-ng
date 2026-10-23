@@ -1,0 +1,69 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 8443,
+    "path": "/ca/agent/ca/updateCRL",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "*/*"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/x-www-form-urlencoded"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=B6428A468FDBC0C1A4490DF91221EE6F"
+      ],
+      [
+        "Content-Length",
+        "53"
+      ]
+    ],
+    "body_encoding": "text",
+    "body": "crlIssuingPoint=MasterCRL&waitForUpdate=true&xml=true"
+  },
+  "response": {
+    "status": 200,
+    "reason": "",
+    "headers": [
+      [
+        "Content-Type",
+        "application/xml"
+      ],
+      [
+        "Content-Length",
+        "274"
+      ],
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:51 GMT"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=300"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ]
+    ],
+    "body_encoding": "text",
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><xml><header/><fixed><authorityName>Certificate Manager</authorityName><unexpectedError>You did not provide a valid certificate for this operation</unexpectedError><requestStatus>7</requestStatus></fixed><records/></xml>"
+  }
+}

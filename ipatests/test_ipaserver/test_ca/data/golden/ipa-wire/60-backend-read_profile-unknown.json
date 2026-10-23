@@ -1,0 +1,185 @@
+{
+  "operation": "backend-read_profile-unknown",
+  "call": "read_profile('noSuchProfile')",
+  "error": {
+    "class": "NotFound",
+    "errno": 4001,
+    "message": "Profile ID noSuchProfile not found"
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/account/login",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=E97D0D46107101B098F0D05D611F0583"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:10 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "162"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=89"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "id": "ipara",
+          "FullName": "ipara",
+          "Roles": [
+            "Certificate Manager Agents",
+            "Enterprise ACME Administrators",
+            "Registration Manager Agents",
+            "Security Domain Administrators"
+          ],
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/profiles/noSuchProfile/raw",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=E97D0D46107101B098F0D05D611F0583"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 404,
+        "reason": "404",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:10 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=88"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ],
+          [
+            "Transfer-Encoding",
+            "chunked"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Attributes": {
+            "Attribute": [
+              {
+                "name": "profileId",
+                "value": "noSuchProfile"
+              }
+            ]
+          },
+          "ClassName": "com.netscape.certsrv.profile.ProfileNotFoundException",
+          "Code": 404,
+          "Message": "Profile ID noSuchProfile not found"
+        }
+      }
+    }
+  ]
+}

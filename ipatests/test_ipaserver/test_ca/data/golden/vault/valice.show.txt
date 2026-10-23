@@ -1,0 +1,7 @@
+  dn: cn=valice,cn=alice,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+  cn: valice
+  description: golden alice vault
+  ipavaulttype: standard
+  owner: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+  objectClass: ipaVault
+  objectClass: top

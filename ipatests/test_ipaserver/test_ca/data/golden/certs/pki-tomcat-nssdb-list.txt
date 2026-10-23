@@ -1,0 +1,15 @@
+
+Certificate Nickname                                         Trust Attributes
+                                                             SSL,S/MIME,JAR/XPI
+
+caSigningCert cert-pki-ca                                    CTu,Cu,Cu
+ocspSigningCert cert-pki-ca                                  u,u,u
+Server-Cert cert-pki-ca                                      u,u,u
+subsystemCert cert-pki-ca                                    u,u,u
+auditSigningCert cert-pki-ca                                 u,u,Pu
+transportCert cert-pki-kra                                   u,u,u
+storageCert cert-pki-kra                                     u,u,u
+auditSigningCert cert-pki-kra                                u,u,Pu
+caSigningCert cert-pki-ca 6aff87d0-0743-4dce-8e34-a0985fe8b468 u,u,u
+caSigningCert cert-pki-ca 59c87fd5-a119-4cf7-bbba-6bda611c9f59 u,u,u
+caSigningCert cert-pki-ca e31c12f7-b3ec-42fb-9db0-1467151aef1b u,u,u

@@ -1,0 +1,81 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/certs/31",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=D5A115BE33FF46A3972A47EEB75E096C"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 404,
+    "reason": "404",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:42 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=82"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ],
+      [
+        "Transfer-Encoding",
+        "chunked"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Attributes": {
+        "Attribute": [
+          {
+            "name": "certId",
+            "value": "31"
+          }
+        ]
+      },
+      "ClassName": "com.netscape.certsrv.cert.CertNotFoundException",
+      "Code": 404,
+      "Message": "Certificate ID 0x1f not found"
+    }
+  }
+}

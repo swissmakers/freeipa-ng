@@ -1,0 +1,218 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/kra/v2/agent/keys",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=414FC304F54EB2F18EBE31156B8DB16F"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:49 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Cache-Control",
+        "private"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "791"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=84"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "total": 19,
+      "entries": [
+        {
+          "keyId": "0x00967ceed7b447e57a4d9a029efa231a44",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x00967ceed7b447e57a4d9a029efa231a44",
+          "clientKeyID": "ipa:/users/admin/vstd",
+          "status": "inactive",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x00f4a8aed0a1e260804367e8a812b188f3",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x00f4a8aed0a1e260804367e8a812b188f3",
+          "clientKeyID": "ipa:/users/admin/vstd",
+          "status": "inactive",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x009eceb574abc833be24ebd321e0c8e3d2",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x009eceb574abc833be24ebd321e0c8e3d2",
+          "clientKeyID": "ipa:/users/admin/vstd",
+          "status": "active",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x0080b89e0db754694e278f2dd94f2dc0c1",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x0080b89e0db754694e278f2dd94f2dc0c1",
+          "clientKeyID": "ipa:/users/admin/vsym",
+          "status": "inactive",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x45f794243f47963579bf37773d7e0960",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x45f794243f47963579bf37773d7e0960",
+          "clientKeyID": "ipa:/users/admin/vsym",
+          "status": "active",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x00d314794dd3a18f293c452b7c20c317fa",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x00d314794dd3a18f293c452b7c20c317fa",
+          "clientKeyID": "ipa:/users/admin/vasym",
+          "status": "inactive",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x7e002d0080304b56945d2246d6ed0096",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x7e002d0080304b56945d2246d6ed0096",
+          "clientKeyID": "ipa:/users/admin/vasym",
+          "status": "active",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x00d35cdcf21df8af2bd892ce40769fda74",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x00d35cdcf21df8af2bd892ce40769fda74",
+          "clientKeyID": "ipa:/shared/vshared",
+          "status": "inactive",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x00b3fe3cc211f21d4e47645fe09b1aa46e",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x00b3fe3cc211f21d4e47645fe09b1aa46e",
+          "clientKeyID": "ipa:/shared/vshared",
+          "status": "active",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x01e7ae952de0fe03abfc78b0c0a17257",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x01e7ae952de0fe03abfc78b0c0a17257",
+          "clientKeyID": "ipa:/services/HTTP/web1.ipa.test@IPA.TEST/vsvc",
+          "status": "inactive",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x00f049f13c2148d25bae9ccc9e99046d51",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x00f049f13c2148d25bae9ccc9e99046d51",
+          "clientKeyID": "ipa:/services/HTTP/web1.ipa.test@IPA.TEST/vsvc",
+          "status": "active",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x00f2cd5ab3ace6865c1a30443c4609ee8a",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x00f2cd5ab3ace6865c1a30443c4609ee8a",
+          "clientKeyID": "ipa:/users/alice/valice",
+          "status": "inactive",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x6882ff8e55f49125facf14c4e4e0f484",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x6882ff8e55f49125facf14c4e4e0f484",
+          "clientKeyID": "ipa:/users/alice/valice",
+          "status": "active",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x00e172612487e1684615eb2f483973f183",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x00e172612487e1684615eb2f483973f183",
+          "clientKeyID": "ipa:/users/admin/vdel",
+          "status": "inactive",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x4e570a7998cc439ebd6a40f69be02b26",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x4e570a7998cc439ebd6a40f69be02b26",
+          "clientKeyID": "ipa:/users/admin/vdel",
+          "status": "inactive",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x160c63886f20c0542d928baf03714203",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x160c63886f20c0542d928baf03714203",
+          "clientKeyID": "ipa:/users/admin/vwire",
+          "status": "inactive",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x00b37a8b536bbbffd0b09cbf8d99994f80",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x00b37a8b536bbbffd0b09cbf8d99994f80",
+          "clientKeyID": "ipa:/users/admin/vwire",
+          "status": "inactive",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x00c43f87bb597be90451a768170bd8be8b",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x00c43f87bb597be90451a768170bd8be8b",
+          "clientKeyID": "ipa:/users/admin/vwire",
+          "status": "inactive",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x3374b4bf465b78585b5a78220d9a97cc",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x3374b4bf465b78585b5a78220d9a97cc",
+          "clientKeyID": "ipa:/users/admin/vwire",
+          "status": "inactive",
+          "ownerName": "ipakra"
+        }
+      ]
+    }
+  }
+}

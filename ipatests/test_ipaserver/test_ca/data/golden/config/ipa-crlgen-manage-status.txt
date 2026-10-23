@@ -1,0 +1,6 @@
+/usr/lib/python3.12/site-packages/ipaserver/install/ipa_crlgen_manage.py:110: CryptographyDeprecationWarning: Properties that return a naïve datetime object have been deprecated. Please switch to last_update_utc.
+  print("Last CRL update: {}".format(crl.last_update))
+The ipa-crlgen-manage command was successful
+CRL generation: enabled
+Last CRL update: 2026-10-23 01:26:49
+Last CRL Number: 8

@@ -1,0 +1,186 @@
+{
+  "operation": "backend-delete_ca-enabled",
+  "call": "delete_ca('6aff87d0-0743-4dce-8e34-a0985fe8b468')",
+  "error": {
+    "class": "CertificateOperationError",
+    "errno": 4301,
+    "message": "Certificate operation cannot be completed: Must disable CA before deletion"
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/authorities/6aff87d0-0743-4dce-8e34-a0985fe8b468",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=F5132D9BAABB81936163964A8CA0F210"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:08 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "246"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=98"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "isHostAuthority": false,
+          "id": "6aff87d0-0743-4dce-8e34-a0985fe8b468",
+          "parentID": "8f3d9fa3-6364-40ba-bc42-d0e7e5aef3a5",
+          "issuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "serial": 268701171564532630988547461939851184077,
+          "dn": "CN=Sub One,O=IPA.TEST",
+          "enabled": true,
+          "description": "CN=Sub One,O=IPA.TEST",
+          "ready": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "DELETE",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/authorities/6aff87d0-0743-4dce-8e34-a0985fe8b468",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=F5132D9BAABB81936163964A8CA0F210"
+          ],
+          [
+            "Content-Length",
+            "0"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 409,
+        "reason": "409",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:08 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=97"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ],
+          [
+            "Transfer-Encoding",
+            "chunked"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Attributes": {
+            "Attribute": []
+          },
+          "ClassName": "com.netscape.certsrv.base.ConflictingOperationException",
+          "Code": 409,
+          "Message": "Must disable CA before deletion"
+        }
+      }
+    }
+  ]
+}

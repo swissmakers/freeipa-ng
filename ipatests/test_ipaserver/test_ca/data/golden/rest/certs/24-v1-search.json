@@ -1,0 +1,127 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/rest/certs/search?size=3",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=D5A115BE33FF46A3972A47EEB75E096C"
+      ],
+      [
+        "Content-Length",
+        "2"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {}
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:42 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "373"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=86"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "total": 43,
+      "entries": [
+        {
+          "id": "0x7bb7e561d352852eb0916fbe2907c7e",
+          "SubjectDN": "CN=dogtag1.ipa.test,O=IPA.TEST",
+          "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "Status": "VALID",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 2048,
+          "NotValidBefore": 1792715959000,
+          "NotValidAfter": 1855874359000,
+          "IssuedOn": 1792715959000,
+          "IssuedBy": "ipara"
+        },
+        {
+          "id": "0xc45b24d44eb9016e869bf4bbdacafd7",
+          "SubjectDN": "CN=alice,O=IPA.TEST",
+          "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "Status": "VALID",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 2048,
+          "NotValidBefore": 1792717263000,
+          "NotValidAfter": 1824253263000,
+          "IssuedOn": 1792717263000,
+          "IssuedBy": "ipara"
+        },
+        {
+          "id": "0xf207066b1fb0afe70e87de4e5ef0c23",
+          "SubjectDN": "CN=bob,O=IPA.TEST",
+          "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "Status": "VALID",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 2048,
+          "NotValidBefore": 1792717264000,
+          "NotValidAfter": 1824253264000,
+          "IssuedOn": 1792717264000,
+          "IssuedBy": "ipara"
+        }
+      ]
+    }
+  }
+}

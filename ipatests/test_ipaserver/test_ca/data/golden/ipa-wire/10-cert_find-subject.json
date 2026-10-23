@@ -1,0 +1,243 @@
+{
+  "operation": "cert_find-subject",
+  "call": "cert_find(**{'subject': 'web1.ipa.test'})",
+  "result": {
+    "result": [
+      {
+        "serial_number": 178176232527011324646062943920681584691,
+        "serial_number_hex": "0x860b7e814833ebf0d2c22ed13cd70833",
+        "subject": "CN=web1.ipa.test,O=IPA.TEST",
+        "issuer": "CN=Certificate Authority,O=IPA.TEST",
+        "valid_not_before": "Fri Oct 23 01:01:00 2026 UTC",
+        "valid_not_after": "Mon Oct 23 01:01:00 2028 UTC",
+        "status": "VALID",
+        "revoked": false,
+        "cacn": "ipa"
+      },
+      {
+        "serial_number": 39911451292027536901986223250299879011,
+        "serial_number_hex": "0x1e06aa7984c3aa72250fdba5c44efe63",
+        "subject": "CN=web1.ipa.test,O=IPA.TEST",
+        "issuer": "CN=Certificate Authority,O=IPA.TEST",
+        "valid_not_before": "Fri Oct 23 01:01:01 2026 UTC",
+        "valid_not_after": "Mon Oct 23 01:01:01 2028 UTC",
+        "status": "VALID",
+        "revoked": false,
+        "cacn": "ipa"
+      }
+    ],
+    "count": 2,
+    "truncated": false,
+    "messages": [
+      {
+        "type": "warning",
+        "name": "VersionMissing",
+        "message": "API Version number was not sent, forward compatibility not guaranteed. Assuming server's API version, 2.257",
+        "code": 13001,
+        "data": {
+          "server_version": "2.257"
+        }
+      }
+    ],
+    "summary": "2 certificates matched"
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/pki/v2/info",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:00 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=3597C07E35D24AE965A6DEFC2AFFDB25; Path=/pki; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "76"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Version": "11.9.0",
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/certs/search?size=2147483647",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Content-Length",
+            "53"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "commonName": "web1.ipa.test",
+          "subjectInUse": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:00 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=C6F8E9255E894FAF25F67FD0DDB5E8AC; Path=/ca; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "336"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "entries": [
+            {
+              "id": "0x860b7e814833ebf0d2c22ed13cd70833",
+              "SubjectDN": "CN=web1.ipa.test,O=IPA.TEST",
+              "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+              "Status": "VALID",
+              "Type": "X.509",
+              "Version": 2,
+              "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+              "KeyLength": 2048,
+              "NotValidBefore": 1792717260000,
+              "NotValidAfter": 1855875660000,
+              "IssuedOn": 1792717260000,
+              "IssuedBy": "ipara"
+            },
+            {
+              "id": "0x1e06aa7984c3aa72250fdba5c44efe63",
+              "SubjectDN": "CN=web1.ipa.test,O=IPA.TEST",
+              "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+              "Status": "VALID",
+              "Type": "X.509",
+              "Version": 2,
+              "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+              "KeyLength": 2048,
+              "NotValidBefore": 1792717261000,
+              "NotValidAfter": 1855875661000,
+              "IssuedOn": 1792717261000,
+              "IssuedBy": "ipara"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/authorities/6aff87d0-0743-4dce-8e34-a0985fe8b468/chain",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/pkcs7-mime"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:47 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Cache-Control",
+        "private"
+      ],
+      [
+        "Content-Type",
+        "application/pkcs7-mime"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=97"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ],
+      [
+        "Transfer-Encoding",
+        "chunked"
+      ]
+    ],
+    "body_encoding": "base64",
+    "body": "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",
+    "body_file": "12-chain-der-sub1.p7b"
+  }
+}

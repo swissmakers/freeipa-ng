@@ -1,0 +1,327 @@
+dn: cn=kra,dc=ipa,dc=test
+objectClass: top
+objectClass: nsContainer
+cn: kra
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023005449Z
+modifyTimestamp: 20261023005449Z
+nsUniqueId: 35dae304-ce7c11f1-8024ee2f-97e73dde
+parentid: 1
+entryid: 531
+entryUUID: abb08e91-e824-4ba4-be02-bd0f12b30e18
+entryusn: 1900
+numSubordinates: 1
+dsEntryDN: cn=kra,dc=ipa,dc=test
+entrydn: cn=kra,dc=ipa,dc=test
+
+dn: cn=vaults,cn=kra,dc=ipa,dc=test
+objectClass: top
+objectClass: ipaVaultContainer
+cn: vaults
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023005449Z
+modifyTimestamp: 20261023005450Z
+nsUniqueId: 35dae305-ce7c11f1-8024ee2f-97e73dde
+parentid: 531
+entryid: 532
+entryUUID: eedd202e-5bcc-4a4c-b7aa-47357b174410
+entryusn: 1905
+numSubordinates: 3
+dsEntryDN: cn=vaults,cn=kra,dc=ipa,dc=test
+entrydn: cn=vaults,cn=kra,dc=ipa,dc=test
+aci: (target="ldap:///cn=*,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test")(targetfilter="(objectClass=ipaVaultContainer)")(version 3.0; acl "Allow users to create private container"; allow(add) userdn="ldap:///uid=($attr.cn),cn=users,cn=accounts,dc=ipa,dc=test" and userattr="owner#SELFDN";)
+aci: (target="ldap:///cn=*,cn=services,cn=vaults,cn=kra,dc=ipa,dc=test")(targetfilter="(objectClass=ipaVaultContainer)")(version 3.0; acl "Allow services to create private container"; allow(add) userdn="ldap:///krbprincipalname=($attr.cn),cn=services,cn=accounts,dc=ipa,dc=test" and userattr="owner#SELFDN";)
+aci: (targetfilter="(objectClass=ipaVaultContainer)")(targetattr="objectClass || cn || description || owner")(version 3.0; acl "Container owners can access the container"; allow(read, search, compare) userattr="owner#USERDN";)
+aci: (targetfilter="(objectClass=ipaVaultContainer)")(targetattr="objectClass || cn || description || owner")(version 3.0; acl "Indirect container owners can access the container"; allow(read, search, compare) userattr="owner#GROUPDN";)
+aci: (targetfilter="(objectClass=ipaVaultContainer)")(targetattr="objectClass || cn || description")(version 3.0; acl "Container owners can manage the container"; allow(write, delete) userattr="owner#USERDN";)
+aci: (targetfilter="(objectClass=ipaVaultContainer)")(targetattr="objectClass || cn || description")(version 3.0; acl "Indirect container owners can manage the container"; allow(write, delete) userattr="owner#GROUPDN";)
+aci: (targetfilter="(objectClass=ipaVault)")(version 3.0; acl "Container owners can add vaults in the container"; allow(add) userattr="parent[1].owner#USERDN" and userattr="owner#SELFDN";)
+aci: (targetfilter="(objectClass=ipaVault)")(version 3.0; acl "Indirect container owners can add vaults in the container"; allow(add) userattr="parent[1].owner#GROUPDN" and userattr="owner#SELFDN";)
+aci: (targetfilter="(objectClass=ipaVault)")(targetattr="objectClass || cn || description || ipaVaultType || ipaVaultSalt || ipaVaultPublicKey || owner || member")(version 3.0; acl "Vault owners can access the vault"; allow(read, search, compare) userattr="owner#USERDN";)
+aci: (targetfilter="(objectClass=ipaVault)")(targetattr="objectClass || cn || description || ipaVaultType || ipaVaultSalt || ipaVaultPublicKey || owner || member")(version 3.0; acl "Indirect vault owners can access the vault"; allow(read, search, compare) userattr="owner#GROUPDN";)
+aci: (targetfilter="(objectClass=ipaVault)")(targetattr="objectClass || cn || description || ipaVaultType || ipaVaultSalt || ipaVaultPublicKey || owner || member")(version 3.0; acl "Vault members can access the vault"; allow(read, search, compare) userattr="member#USERDN";)
+aci: (targetfilter="(objectClass=ipaVault)")(targetattr="objectClass || cn || description || ipaVaultType || ipaVaultSalt || ipaVaultPublicKey || owner || member")(version 3.0; acl "Indirect vault members can access the vault"; allow(read, search, compare) userattr="member#GROUPDN";)
+aci: (targetfilter="(objectClass=ipaVault)")(targetattr="objectClass || cn || description || ipaVaultType || ipaVaultSalt || ipaVaultPublicKey || member")(version 3.0; acl "Vault owners can manage the vault"; allow(write, delete) userattr="owner#USERDN";)
+aci: (targetfilter="(objectClass=ipaVault)")(targetattr="objectClass || cn || description || ipaVaultType || ipaVaultSalt || ipaVaultPublicKey || member")(version 3.0; acl "Indirect vault owners can manage the vault"; allow(write, delete) userattr="owner#GROUPDN";)
+
+dn: cn=services,cn=vaults,cn=kra,dc=ipa,dc=test
+objectClass: top
+objectClass: ipaVaultContainer
+cn: services
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023005449Z
+modifyTimestamp: 20261023005449Z
+nsUniqueId: 35dae306-ce7c11f1-8024ee2f-97e73dde
+parentid: 532
+entryid: 533
+entryUUID: be2ad280-d75f-474d-9df6-14c69adbf62d
+entryusn: 1902
+numSubordinates: 1
+dsEntryDN: cn=services,cn=vaults,cn=kra,dc=ipa,dc=test
+entrydn: cn=services,cn=vaults,cn=kra,dc=ipa,dc=test
+
+dn: cn=shared,cn=vaults,cn=kra,dc=ipa,dc=test
+objectClass: top
+objectClass: ipaVaultContainer
+cn: shared
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023005449Z
+modifyTimestamp: 20261023005449Z
+nsUniqueId: 35dae307-ce7c11f1-8024ee2f-97e73dde
+parentid: 532
+entryid: 534
+entryUUID: 8d40c18c-293f-4da6-a37c-e37d37ce3e46
+entryusn: 1903
+numSubordinates: 2
+dsEntryDN: cn=shared,cn=vaults,cn=kra,dc=ipa,dc=test
+entrydn: cn=shared,cn=vaults,cn=kra,dc=ipa,dc=test
+
+dn: cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+objectClass: top
+objectClass: ipaVaultContainer
+cn: users
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023005449Z
+modifyTimestamp: 20261023005449Z
+nsUniqueId: 35dae308-ce7c11f1-8024ee2f-97e73dde
+parentid: 532
+entryid: 535
+entryUUID: dcc64a37-1f4e-4fa6-8d69-e2bb600b0fde
+entryusn: 1904
+numSubordinates: 2
+dsEntryDN: cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+entrydn: cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+
+dn: cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+objectClass: ipaVaultContainer
+objectClass: top
+cn: admin
+owner: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023010223Z
+modifyTimestamp: 20261023010223Z
+nsUniqueId: 55bed683-ce7d11f1-8024ee2f-97e73dde
+parentid: 535
+entryid: 560
+entryUUID: bb29386e-bb0e-414d-ba00-16d2053f3979
+entryusn: 2097
+numSubordinates: 5
+tombstoneNumSubordinates: 5
+dsEntryDN: cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+entrydn: cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+
+dn: cn=vstd,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+cn: vstd
+description: golden standard
+ipaVaultType: standard
+objectClass: ipaVault
+objectClass: top
+owner: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023010223Z
+modifyTimestamp: 20261023010223Z
+nsUniqueId: 55bed684-ce7d11f1-8024ee2f-97e73dde
+parentid: 560
+entryid: 561
+entryUUID: 67fe0bf9-5ef2-440f-b51b-a81a029203fa
+entryusn: 2098
+dsEntryDN: cn=vstd,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+entrydn: cn=vstd,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+
+dn: cn=vsym,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+cn: vsym
+description: golden symmetric
+ipaVaultType: symmetric
+ipaVaultSalt:: 5lREivsltZ2FysOBAOts7A==
+objectClass: ipaVault
+objectClass: top
+owner: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023010242Z
+modifyTimestamp: 20261023010242Z
+nsUniqueId: 55bed689-ce7d11f1-8024ee2f-97e73dde
+parentid: 560
+entryid: 562
+entryUUID: 4a436dd1-55bd-487a-90b0-f9c0156131ca
+entryusn: 2103
+dsEntryDN: cn=vsym,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+entrydn: cn=vsym,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+
+dn: cn=vasym,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+cn: vasym
+description: golden asymmetric
+ipaVaultType: asymmetric
+ipaVaultPublicKey:: LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQklqQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FROEFNSUlCQ2dLQ0FRRUFzdWZsN0ExNDBZQnZGNDdjWTVwRwo4Q0QzSXp4M0NXbnVPeVJ4bVU4T3RPZFJYbXFzMGtLeWQvbUhOb1NMbkFmdWpkaVliWkZYRDhHZ1BYd2M2WTJUCjZrYk5OTEc3bnA1YWRMTGwwejhPTHhLd29uSFB1cEhkV2owL3M0M1YvVUtPWVJJa0hLRFAvMXZzTGVJM0E4azcKTmNEclQwVEwzM1d5a3BkdjQvdUFNOGovUElpSHd2TENLRVRaTHA3YlNIUlRLa2pjdTQ3bENISTdXUHFWOVMyeApObjcvWFFYblNBUGJlV3VqQVVhSmdYZ1NkZGlFSWhKdWJ4NHFaSTdUZnpPeWhXK3RBMWZ4MEZjZFl6T3dDOE4vCkR0Ym5WMEgxYit4bFJ4SkNrTXh3cndRN280ejhHZ0lLOW0yYTA3cGRWc0FKU1Rvd1VuMU50eC92azFSRHRyZXMKQXdJREFRQUIKLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==
+objectClass: ipaVault
+objectClass: top
+owner: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023010302Z
+modifyTimestamp: 20261023010302Z
+nsUniqueId: 79821c83-ce7d11f1-8024ee2f-97e73dde
+parentid: 560
+entryid: 563
+entryUUID: f85219f7-c58f-47d5-b0ff-a11b57dd454f
+entryusn: 2106
+dsEntryDN: cn=vasym,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+entrydn: cn=vasym,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+
+dn: cn=vshared,cn=shared,cn=vaults,cn=kra,dc=ipa,dc=test
+cn: vshared
+description: golden shared
+ipaVaultType: standard
+objectClass: ipaVault
+objectClass: top
+owner: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023010306Z
+modifyTimestamp: 20261023010306Z
+nsUniqueId: 79821c87-ce7d11f1-8024ee2f-97e73dde
+parentid: 534
+entryid: 564
+entryUUID: 1c5cf609-be0e-456f-9bfd-d20c8e0538a7
+entryusn: 2109
+dsEntryDN: cn=vshared,cn=shared,cn=vaults,cn=kra,dc=ipa,dc=test
+entrydn: cn=vshared,cn=shared,cn=vaults,cn=kra,dc=ipa,dc=test
+
+dn: cn=HTTP/web1.ipa.test@IPA.TEST,cn=services,cn=vaults,cn=kra,dc=ipa,dc=test
+objectClass: ipaVaultContainer
+objectClass: top
+cn: HTTP/web1.ipa.test@IPA.TEST
+owner: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023010310Z
+modifyTimestamp: 20261023010310Z
+nsUniqueId: 79821c8a-ce7d11f1-8024ee2f-97e73dde
+parentid: 533
+entryid: 565
+entryUUID: 4a3f7462-8ce3-4b96-80bc-f834fcfec281
+entryusn: 2113
+numSubordinates: 1
+dsEntryDN: cn=HTTP/web1.ipa.test@IPA.TEST,cn=services,cn=vaults,cn=kra,dc=ipa,dc=test
+entrydn: cn=http/web1.ipa.test@ipa.test,cn=services,cn=vaults,cn=kra,dc=ipa,dc=test
+
+dn: cn=vsvc,cn=HTTP/web1.ipa.test@IPA.TEST,cn=services,cn=vaults,cn=kra,dc=ipa,dc=test
+cn: vsvc
+description: golden service vault
+ipaVaultType: standard
+objectClass: ipaVault
+objectClass: top
+owner: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023010310Z
+modifyTimestamp: 20261023010310Z
+nsUniqueId: 79821c8b-ce7d11f1-8024ee2f-97e73dde
+parentid: 565
+entryid: 566
+entryUUID: 391a6810-e66d-46aa-93aa-4b19c23bcdce
+entryusn: 2114
+dsEntryDN: cn=vsvc,cn=HTTP/web1.ipa.test@IPA.TEST,cn=services,cn=vaults,cn=kra,dc=ipa,dc=test
+entrydn: cn=vsvc,cn=http/web1.ipa.test@ipa.test,cn=services,cn=vaults,cn=kra,dc=ipa,dc=test
+
+dn: cn=alice,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+objectClass: ipaVaultContainer
+objectClass: top
+cn: alice
+owner: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023010313Z
+modifyTimestamp: 20261023010313Z
+nsUniqueId: 79821c8e-ce7d11f1-8024ee2f-97e73dde
+parentid: 535
+entryid: 567
+entryUUID: 58bd0bf3-63cd-4486-bc3a-c77f1a1a4428
+entryusn: 2118
+numSubordinates: 1
+dsEntryDN: cn=alice,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+entrydn: cn=alice,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+
+dn: cn=valice,cn=alice,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+cn: valice
+description: golden alice vault
+ipaVaultType: standard
+objectClass: ipaVault
+objectClass: top
+owner: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023010313Z
+modifyTimestamp: 20261023010313Z
+nsUniqueId: 79821c8f-ce7d11f1-8024ee2f-97e73dde
+parentid: 567
+entryid: 568
+entryUUID: ac555eb2-63c8-4756-9e58-4b2bd07df755
+entryusn: 2119
+dsEntryDN: cn=valice,cn=alice,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+entrydn: cn=valice,cn=alice,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+
+dn: cn=vrest,cn=shared,cn=vaults,cn=kra,dc=ipa,dc=test
+cn: vrest
+description: golden REST vault
+ipaVaultType: standard
+objectClass: ipaVault
+objectClass: top
+owner: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023011649Z
+modifyTimestamp: 20261023011649Z
+nsUniqueId: 4a6caaa6-ce7f11f1-8024ee2f-97e73dde
+parentid: 534
+entryid: 582
+entryUUID: 7fe839ba-2b1a-43d1-bb09-d59e367ba209
+entryusn: 2515
+dsEntryDN: cn=vrest,cn=shared,cn=vaults,cn=kra,dc=ipa,dc=test
+entrydn: cn=vrest,cn=shared,cn=vaults,cn=kra,dc=ipa,dc=test
+
+dn: cn=vtz-utc,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+cn: vtz-utc
+description: TZ probe utc
+ipaVaultType: standard
+objectClass: ipaVault
+objectClass: top
+owner: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023012016Z
+modifyTimestamp: 20261023012016Z
+nsUniqueId: d979c288-ce7f11f1-8024ee2f-97e73dde
+parentid: 560
+entryid: 584
+entryUUID: 5cc22192-a7cf-495f-afe2-2472fabdfaf4
+entryusn: 2546
+dsEntryDN: cn=vtz-utc,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+entrydn: cn=vtz-utc,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+
+dn: cn=vtz-zurich,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+cn: vtz-zurich
+description: TZ probe zurich
+ipaVaultType: standard
+objectClass: ipaVault
+objectClass: top
+owner: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023012047Z
+modifyTimestamp: 20261023012047Z
+nsUniqueId: d979c292-ce7f11f1-8024ee2f-97e73dde
+parentid: 560
+entryid: 585
+entryUUID: 9d679473-b556-4b30-8d0c-944bce0aec29
+entryusn: 2563
+dsEntryDN: cn=vtz-zurich,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+entrydn: cn=vtz-zurich,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+

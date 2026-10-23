@@ -1,0 +1,503 @@
+{
+  "operation": "certprofile_show-out",
+  "call": "certprofile_show('goldenWire', out=...)",
+  "result": {
+    "result": {
+      "ipacertprofilestoreissued": [
+        false
+      ],
+      "description": [
+        "golden wire profile"
+      ],
+      "cn": [
+        "goldenWire"
+      ],
+      "dn": "cn=goldenWire,cn=certprofiles,cn=ca,dc=ipa,dc=test",
+      "config": {
+        "__base64__": "YXV0aC5pbnN0YW5jZV9pZD1yYUNlcnRBdXRoCmNsYXNzSWQ9Y2FFbnJvbGxJbXBsCmRlc2M9Q3VzdG9tIHVzZXIgcHJvZmlsZSB3aXRoIHBvbGljaWVzIGFuZCBhIGdlbmVyaWMgZXh0ZW5zaW9uCmVuYWJsZT10cnVlCmVuYWJsZUJ5PWlwYXJhCmlucHV0LmkxLmNsYXNzX2lkPWNlcnRSZXFJbnB1dEltcGwKaW5wdXQuaTIuY2xhc3NfaWQ9c3VibWl0dGVySW5mb0lucHV0SW1wbAppbnB1dC5saXN0PWkxLGkyCm5hbWU9R29sZGVuIHVzZXIgY2VydGlmaWNhdGUgcHJvZmlsZQpvdXRwdXQubGlzdD1vMQpvdXRwdXQubzEuY2xhc3NfaWQ9Y2VydE91dHB1dEltcGwKcG9saWN5c2V0Lmxpc3Q9c2VydmVyQ2VydFNldApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4xLmNvbnN0cmFpbnQuY2xhc3NfaWQ9c3ViamVjdE5hbWVDb25zdHJhaW50SW1wbApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4xLmNvbnN0cmFpbnQubmFtZT1TdWJqZWN0IE5hbWUgQ29uc3RyYWludApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4xLmNvbnN0cmFpbnQucGFyYW1zLmFjY2VwdD10cnVlCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjEuY29uc3RyYWludC5wYXJhbXMucGF0dGVybj1DTj1bXixdKywuKwpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4xLmRlZmF1bHQuY2xhc3NfaWQ9c3ViamVjdE5hbWVEZWZhdWx0SW1wbApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4xLmRlZmF1bHQubmFtZT1TdWJqZWN0IE5hbWUgRGVmYXVsdApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4xLmRlZmF1bHQucGFyYW1zLm5hbWU9Q049JHJlcXVlc3QucmVxX3N1YmplY3RfbmFtZS5jbiQsIE89SVBBLlRFU1QKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuMTAuY29uc3RyYWludC5jbGFzc19pZD1ub0NvbnN0cmFpbnRJbXBsCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjEwLmNvbnN0cmFpbnQubmFtZT1ObyBDb25zdHJhaW50CnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjEwLmRlZmF1bHQuY2xhc3NfaWQ9c3ViamVjdEtleUlkZW50aWZpZXJFeHREZWZhdWx0SW1wbApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4xMC5kZWZhdWx0Lm5hbWU9U3ViamVjdCBLZXkgSWRlbnRpZmllciBFeHRlbnNpb24gRGVmYXVsdApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4xMC5kZWZhdWx0LnBhcmFtcy5jcml0aWNhbD1mYWxzZQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4xMS5jb25zdHJhaW50LmNsYXNzX2lkPW5vQ29uc3RyYWludEltcGwKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuMTEuY29uc3RyYWludC5uYW1lPU5vIENvbnN0cmFpbnQKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuMTEuZGVmYXVsdC5jbGFzc19pZD11c2VyRXh0ZW5zaW9uRGVmYXVsdEltcGwKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuMTEuZGVmYXVsdC5uYW1lPVVzZXIgU3VwcGxpZWQgRXh0ZW5zaW9uIERlZmF1bHQKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuMTEuZGVmYXVsdC5wYXJhbXMudXNlckV4dE9JRD0yLjUuMjkuMTcKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuMTMuY29uc3RyYWludC5jbGFzc19pZD1ub0NvbnN0cmFpbnRJbXBsCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjEzLmNvbnN0cmFpbnQubmFtZT1ObyBDb25zdHJhaW50CnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjEzLmRlZmF1bHQuY2xhc3NfaWQ9Y2VydGlmaWNhdGVQb2xpY2llc0V4dERlZmF1bHRJbXBsCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjEzLmRlZmF1bHQubmFtZT1DZXJ0aWZpY2F0ZSBQb2xpY2llcyBFeHRlbnNpb24gRGVmYXVsdApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4xMy5kZWZhdWx0LnBhcmFtcy5Qb2xpY2llc0V4dC5jZXJ0UG9saWN5MC5Qb2xpY3lRdWFsaWZpZXJzMC5DUFNVUkkuZW5hYmxlPXRydWUKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuMTMuZGVmYXVsdC5wYXJhbXMuUG9saWNpZXNFeHQuY2VydFBvbGljeTAuUG9saWN5UXVhbGlmaWVyczAuQ1BTVVJJLnZhbHVlPWh0dHA6Ly9pcGEtY2EuaXBhLnRlc3QvY3BzLmh0bWwKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuMTMuZGVmYXVsdC5wYXJhbXMuUG9saWNpZXNFeHQuY2VydFBvbGljeTAuUG9saWN5UXVhbGlmaWVyczAudXNlcm5vdGljZS5lbmFibGU9ZmFsc2UKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuMTMuZGVmYXVsdC5wYXJhbXMuUG9saWNpZXNFeHQuY2VydFBvbGljeTAuUG9saWN5UXVhbGlmaWVyczAudXNlcm5vdGljZS5leHBsaWNpdFRleHQudmFsdWU9CnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjEzLmRlZmF1bHQucGFyYW1zLlBvbGljaWVzRXh0LmNlcnRQb2xpY3kwLlBvbGljeVF1YWxpZmllcnMwLnVzZXJub3RpY2Uubm90aWNlUmVmZXJlbmNlLm5vdGljZU51bWJlcnM9CnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjEzLmRlZmF1bHQucGFyYW1zLlBvbGljaWVzRXh0LmNlcnRQb2xpY3kwLlBvbGljeVF1YWxpZmllcnMwLnVzZXJub3RpY2Uubm90aWNlUmVmZXJlbmNlLm9yZ2FuaXphdGlvbj0KcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuMTMuZGVmYXVsdC5wYXJhbXMuUG9saWNpZXNFeHQuY2VydFBvbGljeTAuZW5hYmxlPXRydWUKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuMTMuZGVmYXVsdC5wYXJhbXMuUG9saWNpZXNFeHQuY2VydFBvbGljeTAucG9saWN5SWQ9MS4zLjYuMS40LjEuMzI0NzMuMS4xCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjEzLmRlZmF1bHQucGFyYW1zLlBvbGljaWVzRXh0Lm51bT0xCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjE0LmNvbnN0cmFpbnQuY2xhc3NfaWQ9bm9Db25zdHJhaW50SW1wbApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4xNC5jb25zdHJhaW50Lm5hbWU9Tm8gQ29uc3RyYWludApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4xNC5kZWZhdWx0LmNsYXNzX2lkPWdlbmVyaWNFeHREZWZhdWx0SW1wbApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4xNC5kZWZhdWx0Lm5hbWU9R2VuZXJpYyBFeHRlbnNpb24gKE1TIHRlbXBsYXRlIG5hbWUpCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjE0LmRlZmF1bHQucGFyYW1zLmdlbmVyaWNFeHRDcml0aWNhbD1mYWxzZQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4xNC5kZWZhdWx0LnBhcmFtcy5nZW5lcmljRXh0RGF0YT0xZTA4MDA1NTAwNzMwMDY1MDA3Mgpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4xNC5kZWZhdWx0LnBhcmFtcy5nZW5lcmljRXh0T0lEPTEuMy42LjEuNC4xLjMxMS4yMC4yCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjIuY29uc3RyYWludC5jbGFzc19pZD12YWxpZGl0eUNvbnN0cmFpbnRJbXBsCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjIuY29uc3RyYWludC5uYW1lPVZhbGlkaXR5IENvbnN0cmFpbnQKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuMi5jb25zdHJhaW50LnBhcmFtcy5ub3RBZnRlckNoZWNrPWZhbHNlCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjIuY29uc3RyYWludC5wYXJhbXMubm90QmVmb3JlQ2hlY2s9ZmFsc2UKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuMi5jb25zdHJhaW50LnBhcmFtcy5yYW5nZT03NDAKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuMi5kZWZhdWx0LmNsYXNzX2lkPXZhbGlkaXR5RGVmYXVsdEltcGwKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuMi5kZWZhdWx0Lm5hbWU9VmFsaWRpdHkgRGVmYXVsdApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4yLmRlZmF1bHQucGFyYW1zLnJhbmdlPTM2NQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4yLmRlZmF1bHQucGFyYW1zLnN0YXJ0VGltZT0wCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjMuY29uc3RyYWludC5jbGFzc19pZD1rZXlDb25zdHJhaW50SW1wbApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4zLmNvbnN0cmFpbnQubmFtZT1LZXkgQ29uc3RyYWludApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4zLmNvbnN0cmFpbnQucGFyYW1zLmtleVBhcmFtZXRlcnM9MTAyNCwyMDQ4LDMwNzIsNDA5Niw4MTkyCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjMuY29uc3RyYWludC5wYXJhbXMua2V5VHlwZT1SU0EKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuMy5kZWZhdWx0LmNsYXNzX2lkPXVzZXJLZXlEZWZhdWx0SW1wbApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC4zLmRlZmF1bHQubmFtZT1LZXkgRGVmYXVsdApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC40LmNvbnN0cmFpbnQuY2xhc3NfaWQ9bm9Db25zdHJhaW50SW1wbApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC40LmNvbnN0cmFpbnQubmFtZT1ObyBDb25zdHJhaW50CnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjQuZGVmYXVsdC5jbGFzc19pZD1hdXRob3JpdHlLZXlJZGVudGlmaWVyRXh0RGVmYXVsdEltcGwKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuNC5kZWZhdWx0Lm5hbWU9QXV0aG9yaXR5IEtleSBJZGVudGlmaWVyIERlZmF1bHQKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuNS5jb25zdHJhaW50LmNsYXNzX2lkPW5vQ29uc3RyYWludEltcGwKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuNS5jb25zdHJhaW50Lm5hbWU9Tm8gQ29uc3RyYWludApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC41LmRlZmF1bHQuY2xhc3NfaWQ9YXV0aEluZm9BY2Nlc3NFeHREZWZhdWx0SW1wbApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC41LmRlZmF1bHQubmFtZT1BSUEgRXh0ZW5zaW9uIERlZmF1bHQKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuNS5kZWZhdWx0LnBhcmFtcy5hdXRoSW5mb0FjY2Vzc0FERW5hYmxlXzA9dHJ1ZQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC41LmRlZmF1bHQucGFyYW1zLmF1dGhJbmZvQWNjZXNzQURMb2NhdGlvblR5cGVfMD1VUklOYW1lCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjUuZGVmYXVsdC5wYXJhbXMuYXV0aEluZm9BY2Nlc3NBRExvY2F0aW9uXzA9aHR0cDovL2lwYS1jYS5pcGEudGVzdC9jYS9vY3NwCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjUuZGVmYXVsdC5wYXJhbXMuYXV0aEluZm9BY2Nlc3NBRE1ldGhvZF8wPTEuMy42LjEuNS41LjcuNDguMQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC41LmRlZmF1bHQucGFyYW1zLmF1dGhJbmZvQWNjZXNzQ3JpdGljYWw9ZmFsc2UKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuNS5kZWZhdWx0LnBhcmFtcy5hdXRoSW5mb0FjY2Vzc051bUFEcz0xCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjYuY29uc3RyYWludC5jbGFzc19pZD1rZXlVc2FnZUV4dENvbnN0cmFpbnRJbXBsCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjYuY29uc3RyYWludC5uYW1lPUtleSBVc2FnZSBFeHRlbnNpb24gQ29uc3RyYWludApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC42LmNvbnN0cmFpbnQucGFyYW1zLmtleVVzYWdlQ3JpdGljYWw9dHJ1ZQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC42LmNvbnN0cmFpbnQucGFyYW1zLmtleVVzYWdlQ3JsU2lnbj1mYWxzZQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC42LmNvbnN0cmFpbnQucGFyYW1zLmtleVVzYWdlRGF0YUVuY2lwaGVybWVudD10cnVlCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjYuY29uc3RyYWludC5wYXJhbXMua2V5VXNhZ2VEZWNpcGhlck9ubHk9ZmFsc2UKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuNi5jb25zdHJhaW50LnBhcmFtcy5rZXlVc2FnZURpZ2l0YWxTaWduYXR1cmU9dHJ1ZQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC42LmNvbnN0cmFpbnQucGFyYW1zLmtleVVzYWdlRW5jaXBoZXJPbmx5PWZhbHNlCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjYuY29uc3RyYWludC5wYXJhbXMua2V5VXNhZ2VLZXlBZ3JlZW1lbnQ9ZmFsc2UKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuNi5jb25zdHJhaW50LnBhcmFtcy5rZXlVc2FnZUtleUNlcnRTaWduPWZhbHNlCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjYuY29uc3RyYWludC5wYXJhbXMua2V5VXNhZ2VLZXlFbmNpcGhlcm1lbnQ9dHJ1ZQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC42LmNvbnN0cmFpbnQucGFyYW1zLmtleVVzYWdlTm9uUmVwdWRpYXRpb249dHJ1ZQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC42LmRlZmF1bHQuY2xhc3NfaWQ9a2V5VXNhZ2VFeHREZWZhdWx0SW1wbApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC42LmRlZmF1bHQubmFtZT1LZXkgVXNhZ2UgRGVmYXVsdApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC42LmRlZmF1bHQucGFyYW1zLmtleVVzYWdlQ3JpdGljYWw9dHJ1ZQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC42LmRlZmF1bHQucGFyYW1zLmtleVVzYWdlQ3JsU2lnbj1mYWxzZQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC42LmRlZmF1bHQucGFyYW1zLmtleVVzYWdlRGF0YUVuY2lwaGVybWVudD10cnVlCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjYuZGVmYXVsdC5wYXJhbXMua2V5VXNhZ2VEZWNpcGhlck9ubHk9ZmFsc2UKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuNi5kZWZhdWx0LnBhcmFtcy5rZXlVc2FnZURpZ2l0YWxTaWduYXR1cmU9dHJ1ZQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC42LmRlZmF1bHQucGFyYW1zLmtleVVzYWdlRW5jaXBoZXJPbmx5PWZhbHNlCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjYuZGVmYXVsdC5wYXJhbXMua2V5VXNhZ2VLZXlBZ3JlZW1lbnQ9ZmFsc2UKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuNi5kZWZhdWx0LnBhcmFtcy5rZXlVc2FnZUtleUNlcnRTaWduPWZhbHNlCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjYuZGVmYXVsdC5wYXJhbXMua2V5VXNhZ2VLZXlFbmNpcGhlcm1lbnQ9dHJ1ZQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC42LmRlZmF1bHQucGFyYW1zLmtleVVzYWdlTm9uUmVwdWRpYXRpb249dHJ1ZQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC43LmNvbnN0cmFpbnQuY2xhc3NfaWQ9bm9Db25zdHJhaW50SW1wbApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC43LmNvbnN0cmFpbnQubmFtZT1ObyBDb25zdHJhaW50CnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjcuZGVmYXVsdC5jbGFzc19pZD1leHRlbmRlZEtleVVzYWdlRXh0RGVmYXVsdEltcGwKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuNy5kZWZhdWx0Lm5hbWU9RXh0ZW5kZWQgS2V5IFVzYWdlIEV4dGVuc2lvbiBEZWZhdWx0CnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjcuZGVmYXVsdC5wYXJhbXMuZXhLZXlVc2FnZUNyaXRpY2FsPWZhbHNlCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjcuZGVmYXVsdC5wYXJhbXMuZXhLZXlVc2FnZU9JRHM9MS4zLjYuMS41LjUuNy4zLjIsMS4zLjYuMS41LjUuNy4zLjQsMS4zLjYuMS40LjEuMzExLjIwLjIuMgpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC44LmNvbnN0cmFpbnQuY2xhc3NfaWQ9c2lnbmluZ0FsZ0NvbnN0cmFpbnRJbXBsCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjguY29uc3RyYWludC5uYW1lPU5vIENvbnN0cmFpbnQKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuOC5jb25zdHJhaW50LnBhcmFtcy5zaWduaW5nQWxnc0FsbG93ZWQ9U0hBMXdpdGhSU0EsU0hBMjU2d2l0aFJTQSxTSEEzODR3aXRoUlNBLFNIQTUxMndpdGhSU0EsTUQ1d2l0aFJTQSxNRDJ3aXRoUlNBLFNIQTF3aXRoRFNBLFNIQTF3aXRoRUMsU0hBMjU2d2l0aEVDLFNIQTM4NHdpdGhFQyxTSEE1MTJ3aXRoRUMKcG9saWN5c2V0LnNlcnZlckNlcnRTZXQuOC5kZWZhdWx0LmNsYXNzX2lkPXNpZ25pbmdBbGdEZWZhdWx0SW1wbApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC44LmRlZmF1bHQubmFtZT1TaWduaW5nIEFsZwpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC44LmRlZmF1bHQucGFyYW1zLnNpZ25pbmdBbGc9LQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC45LmNvbnN0cmFpbnQuY2xhc3NfaWQ9bm9Db25zdHJhaW50SW1wbApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC45LmNvbnN0cmFpbnQubmFtZT1ObyBDb25zdHJhaW50CnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjkuZGVmYXVsdC5jbGFzc19pZD1jcmxEaXN0cmlidXRpb25Qb2ludHNFeHREZWZhdWx0SW1wbApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC45LmRlZmF1bHQubmFtZT1DUkwgRGlzdHJpYnV0aW9uIFBvaW50cyBFeHRlbnNpb24gRGVmYXVsdApwb2xpY3lzZXQuc2VydmVyQ2VydFNldC45LmRlZmF1bHQucGFyYW1zLmNybERpc3RQb2ludHNDcml0aWNhbD1mYWxzZQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC45LmRlZmF1bHQucGFyYW1zLmNybERpc3RQb2ludHNFbmFibGVfMD10cnVlCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjkuZGVmYXVsdC5wYXJhbXMuY3JsRGlzdFBvaW50c0lzc3Vlck5hbWVfMD1DTj1DZXJ0aWZpY2F0ZSBBdXRob3JpdHksbz1pcGFjYQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC45LmRlZmF1bHQucGFyYW1zLmNybERpc3RQb2ludHNJc3N1ZXJUeXBlXzA9RGlyZWN0b3J5TmFtZQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC45LmRlZmF1bHQucGFyYW1zLmNybERpc3RQb2ludHNOdW09MQpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC45LmRlZmF1bHQucGFyYW1zLmNybERpc3RQb2ludHNQb2ludE5hbWVfMD1odHRwOi8vaXBhLWNhLmlwYS50ZXN0L2lwYS9jcmwvTWFzdGVyQ1JMLmJpbgpwb2xpY3lzZXQuc2VydmVyQ2VydFNldC45LmRlZmF1bHQucGFyYW1zLmNybERpc3RQb2ludHNQb2ludFR5cGVfMD1VUklOYW1lCnBvbGljeXNldC5zZXJ2ZXJDZXJ0U2V0LjkuZGVmYXVsdC5wYXJhbXMuY3JsRGlzdFBvaW50c1JlYXNvbnNfMD0KcG9saWN5c2V0LnNlcnZlckNlcnRTZXQubGlzdD0xLDIsMyw0LDUsNiw3LDgsOSwxMCwxMSwxMywxNApwcm9maWxlSWQ9Z29sZGVuV2lyZQp2aXNpYmxlPWZhbHNlCg=="
+      }
+    },
+    "value": "goldenWire",
+    "messages": [
+      {
+        "type": "warning",
+        "name": "VersionMissing",
+        "message": "API Version number was not sent, forward compatibility not guaranteed. Assuming server's API version, 2.257",
+        "code": 13001,
+        "data": {
+          "server_version": "2.257"
+        }
+      }
+    ],
+    "summary": null
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/pki/v2/info",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:09 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=F2FE3AF60BD61D36900315F71E1568BE; Path=/pki; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "76"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Version": "11.9.0",
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/account/login",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:09 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=F043F4DD82CBED4A52495C0D04E0B8D7; Path=/ca; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "162"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "id": "ipara",
+          "FullName": "ipara",
+          "Roles": [
+            "Certificate Manager Agents",
+            "Enterprise ACME Administrators",
+            "Registration Manager Agents",
+            "Security Domain Administrators"
+          ],
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/account/login",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=F043F4DD82CBED4A52495C0D04E0B8D7"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:09 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "162"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=99"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "id": "ipara",
+          "FullName": "ipara",
+          "Roles": [
+            "Certificate Manager Agents",
+            "Enterprise ACME Administrators",
+            "Registration Manager Agents",
+            "Security Domain Administrators"
+          ],
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/profiles/goldenWire/raw",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=F043F4DD82CBED4A52495C0D04E0B8D7"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:09 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/octet-stream"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=98"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ],
+          [
+            "Transfer-Encoding",
+            "chunked"
+          ]
+        ],
+        "body_encoding": "text",
+        "body": "auth.instance_id=raCertAuth\nclassId=caEnrollImpl\ndesc=Custom user profile with policies and a generic extension\nenable=true\nenableBy=ipara\ninput.i1.class_id=certReqInputImpl\ninput.i2.class_id=submitterInfoInputImpl\ninput.list=i1,i2\nname=Golden user certificate profile\noutput.list=o1\noutput.o1.class_id=certOutputImpl\npolicyset.list=serverCertSet\npolicyset.serverCertSet.1.constraint.class_id=subjectNameConstraintImpl\npolicyset.serverCertSet.1.constraint.name=Subject Name Constraint\npolicyset.serverCertSet.1.constraint.params.accept=true\npolicyset.serverCertSet.1.constraint.params.pattern=CN=[^,]+,.+\npolicyset.serverCertSet.1.default.class_id=subjectNameDefaultImpl\npolicyset.serverCertSet.1.default.name=Subject Name Default\npolicyset.serverCertSet.1.default.params.name=CN=$request.req_subject_name.cn$, O=IPA.TEST\npolicyset.serverCertSet.10.constraint.class_id=noConstraintImpl\npolicyset.serverCertSet.10.constraint.name=No Constraint\npolicyset.serverCertSet.10.default.class_id=subjectKeyIdentifierExtDefaultImpl\npolicyset.serverCertSet.10.default.name=Subject Key Identifier Extension Default\npolicyset.serverCertSet.10.default.params.critical=false\npolicyset.serverCertSet.11.constraint.class_id=noConstraintImpl\npolicyset.serverCertSet.11.constraint.name=No Constraint\npolicyset.serverCertSet.11.default.class_id=userExtensionDefaultImpl\npolicyset.serverCertSet.11.default.name=User Supplied Extension Default\npolicyset.serverCertSet.11.default.params.userExtOID=2.5.29.17\npolicyset.serverCertSet.13.constraint.class_id=noConstraintImpl\npolicyset.serverCertSet.13.constraint.name=No Constraint\npolicyset.serverCertSet.13.default.class_id=certificatePoliciesExtDefaultImpl\npolicyset.serverCertSet.13.default.name=Certificate Policies Extension Default\npolicyset.serverCertSet.13.default.params.PoliciesExt.certPolicy0.PolicyQualifiers0.CPSURI.enable=true\npolicyset.serverCertSet.13.default.params.PoliciesExt.certPolicy0.PolicyQualifiers0.CPSURI.value=http://ipa-ca.ipa.test/cps.html\npolicyset.serverCertSet.13.default.params.PoliciesExt.certPolicy0.PolicyQualifiers0.usernotice.enable=false\npolicyset.serverCertSet.13.default.params.PoliciesExt.certPolicy0.PolicyQualifiers0.usernotice.explicitText.value=\npolicyset.serverCertSet.13.default.params.PoliciesExt.certPolicy0.PolicyQualifiers0.usernotice.noticeReference.noticeNumbers=\npolicyset.serverCertSet.13.default.params.PoliciesExt.certPolicy0.PolicyQualifiers0.usernotice.noticeReference.organization=\npolicyset.serverCertSet.13.default.params.PoliciesExt.certPolicy0.enable=true\npolicyset.serverCertSet.13.default.params.PoliciesExt.certPolicy0.policyId=1.3.6.1.4.1.32473.1.1\npolicyset.serverCertSet.13.default.params.PoliciesExt.num=1\npolicyset.serverCertSet.14.constraint.class_id=noConstraintImpl\npolicyset.serverCertSet.14.constraint.name=No Constraint\npolicyset.serverCertSet.14.default.class_id=genericExtDefaultImpl\npolicyset.serverCertSet.14.default.name=Generic Extension (MS template name)\npolicyset.serverCertSet.14.default.params.genericExtCritical=false\npolicyset.serverCertSet.14.default.params.genericExtData=1e080055007300650072\npolicyset.serverCertSet.14.default.params.genericExtOID=1.3.6.1.4.1.311.20.2\npolicyset.serverCertSet.2.constraint.class_id=validityConstraintImpl\npolicyset.serverCertSet.2.constraint.name=Validity Constraint\npolicyset.serverCertSet.2.constraint.params.notAfterCheck=false\npolicyset.serverCertSet.2.constraint.params.notBeforeCheck=false\npolicyset.serverCertSet.2.constraint.params.range=740\npolicyset.serverCertSet.2.default.class_id=validityDefaultImpl\npolicyset.serverCertSet.2.default.name=Validity Default\npolicyset.serverCertSet.2.default.params.range=365\npolicyset.serverCertSet.2.default.params.startTime=0\npolicyset.serverCertSet.3.constraint.class_id=keyConstraintImpl\npolicyset.serverCertSet.3.constraint.name=Key Constraint\npolicyset.serverCertSet.3.constraint.params.keyParameters=1024,2048,3072,4096,8192\npolicyset.serverCertSet.3.constraint.params.keyType=RSA\npolicyset.serverCertSet.3.default.class_id=userKeyDefaultImpl\npolicyset.serverCertSet.3.default.name=Key Default\npolicyset.serverCertSet.4.constraint.class_id=noConstraintImpl\npolicyset.serverCertSet.4.constraint.name=No Constraint\npolicyset.serverCertSet.4.default.class_id=authorityKeyIdentifierExtDefaultImpl\npolicyset.serverCertSet.4.default.name=Authority Key Identifier Default\npolicyset.serverCertSet.5.constraint.class_id=noConstraintImpl\npolicyset.serverCertSet.5.constraint.name=No Constraint\npolicyset.serverCertSet.5.default.class_id=authInfoAccessExtDefaultImpl\npolicyset.serverCertSet.5.default.name=AIA Extension Default\npolicyset.serverCertSet.5.default.params.authInfoAccessADEnable_0=true\npolicyset.serverCertSet.5.default.params.authInfoAccessADLocationType_0=URIName\npolicyset.serverCertSet.5.default.params.authInfoAccessADLocation_0=http://ipa-ca.ipa.test/ca/ocsp\npolicyset.serverCertSet.5.default.params.authInfoAccessADMethod_0=1.3.6.1.5.5.7.48.1\npolicyset.serverCertSet.5.default.params.authInfoAccessCritical=false\npolicyset.serverCertSet.5.default.params.authInfoAccessNumADs=1\npolicyset.serverCertSet.6.constraint.class_id=keyUsageExtConstraintImpl\npolicyset.serverCertSet.6.constraint.name=Key Usage Extension Constraint\npolicyset.serverCertSet.6.constraint.params.keyUsageCritical=true\npolicyset.serverCertSet.6.constraint.params.keyUsageCrlSign=false\npolicyset.serverCertSet.6.constraint.params.keyUsageDataEncipherment=true\npolicyset.serverCertSet.6.constraint.params.keyUsageDecipherOnly=false\npolicyset.serverCertSet.6.constraint.params.keyUsageDigitalSignature=true\npolicyset.serverCertSet.6.constraint.params.keyUsageEncipherOnly=false\npolicyset.serverCertSet.6.constraint.params.keyUsageKeyAgreement=false\npolicyset.serverCertSet.6.constraint.params.keyUsageKeyCertSign=false\npolicyset.serverCertSet.6.constraint.params.keyUsageKeyEncipherment=true\npolicyset.serverCertSet.6.constraint.params.keyUsageNonRepudiation=true\npolicyset.serverCertSet.6.default.class_id=keyUsageExtDefaultImpl\npolicyset.serverCertSet.6.default.name=Key Usage Default\npolicyset.serverCertSet.6.default.params.keyUsageCritical=true\npolicyset.serverCertSet.6.default.params.keyUsageCrlSign=false\npolicyset.serverCertSet.6.default.params.keyUsageDataEncipherment=true\npolicyset.serverCertSet.6.default.params.keyUsageDecipherOnly=false\npolicyset.serverCertSet.6.default.params.keyUsageDigitalSignature=true\npolicyset.serverCertSet.6.default.params.keyUsageEncipherOnly=false\npolicyset.serverCertSet.6.default.params.keyUsageKeyAgreement=false\npolicyset.serverCertSet.6.default.params.keyUsageKeyCertSign=false\npolicyset.serverCertSet.6.default.params.keyUsageKeyEncipherment=true\npolicyset.serverCertSet.6.default.params.keyUsageNonRepudiation=true\npolicyset.serverCertSet.7.constraint.class_id=noConstraintImpl\npolicyset.serverCertSet.7.constraint.name=No Constraint\npolicyset.serverCertSet.7.default.class_id=extendedKeyUsageExtDefaultImpl\npolicyset.serverCertSet.7.default.name=Extended Key Usage Extension Default\npolicyset.serverCertSet.7.default.params.exKeyUsageCritical=false\npolicyset.serverCertSet.7.default.params.exKeyUsageOIDs=1.3.6.1.5.5.7.3.2,1.3.6.1.5.5.7.3.4,1.3.6.1.4.1.311.20.2.2\npolicyset.serverCertSet.8.constraint.class_id=signingAlgConstraintImpl\npolicyset.serverCertSet.8.constraint.name=No Constraint\npolicyset.serverCertSet.8.constraint.params.signingAlgsAllowed=SHA1withRSA,SHA256withRSA,SHA384withRSA,SHA512withRSA,MD5withRSA,MD2withRSA,SHA1withDSA,SHA1withEC,SHA256withEC,SHA384withEC,SHA512withEC\npolicyset.serverCertSet.8.default.class_id=signingAlgDefaultImpl\npolicyset.serverCertSet.8.default.name=Signing Alg\npolicyset.serverCertSet.8.default.params.signingAlg=-\npolicyset.serverCertSet.9.constraint.class_id=noConstraintImpl\npolicyset.serverCertSet.9.constraint.name=No Constraint\npolicyset.serverCertSet.9.default.class_id=crlDistributionPointsExtDefaultImpl\npolicyset.serverCertSet.9.default.name=CRL Distribution Points Extension Default\npolicyset.serverCertSet.9.default.params.crlDistPointsCritical=false\npolicyset.serverCertSet.9.default.params.crlDistPointsEnable_0=true\npolicyset.serverCertSet.9.default.params.crlDistPointsIssuerName_0=CN=Certificate Authority,o=ipaca\npolicyset.serverCertSet.9.default.params.crlDistPointsIssuerType_0=DirectoryName\npolicyset.serverCertSet.9.default.params.crlDistPointsNum=1\npolicyset.serverCertSet.9.default.params.crlDistPointsPointName_0=http://ipa-ca.ipa.test/ipa/crl/MasterCRL.bin\npolicyset.serverCertSet.9.default.params.crlDistPointsPointType_0=URIName\npolicyset.serverCertSet.9.default.params.crlDistPointsReasons_0=\npolicyset.serverCertSet.list=1,2,3,4,5,6,7,8,9,10,11,13,14\nprofileId=goldenWire\nvisible=false\n"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/account/logout",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=F043F4DD82CBED4A52495C0D04E0B8D7"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 204,
+        "reason": "204",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:09 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=97"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/account/logout",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=F043F4DD82CBED4A52495C0D04E0B8D7"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 204,
+        "reason": "204",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:09 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=8EDAFD481BB122402D0B1449DFE88CFA; Path=/ca; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=96"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      }
+    }
+  ]
+}

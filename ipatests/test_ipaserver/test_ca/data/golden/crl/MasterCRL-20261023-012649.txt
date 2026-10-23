@@ -1,0 +1,115 @@
+Certificate Revocation List (CRL):
+        Version 2 (0x1)
+        Signature Algorithm: sha256WithRSAEncryption
+        Issuer: O=IPA.TEST, CN=Certificate Authority
+        Last Update: Oct 23 01:26:49 2026 GMT
+        Next Update: Oct 23 05:00:00 2026 GMT
+        CRL extensions:
+            X509v3 Authority Key Identifier: 
+                38:24:A7:78:3F:9F:BB:56:CA:DE:E8:3A:D0:0D:21:FE:A7:BA:BE:F1
+            X509v3 CRL Number: 
+                8
+Revoked Certificates:
+    Serial Number: 9DFD0BC5E6213E136F99E4646C99A895
+        Revocation Date: Oct 23 01:13:02 2026 GMT
+        CRL entry extensions:
+            X509v3 CRL Reason Code: 
+                Superseded
+    Serial Number: 2541021FF77EC8DC9265976255DA6A25
+        Revocation Date: Oct 23 01:01:22 2026 GMT
+    Serial Number: F98CB9C7B71589F0DF22D8C0D79C143E
+        Revocation Date: Oct 23 01:16:46 2026 GMT
+    Serial Number: DB08BB794C127079EBB5B1658CADE0AF
+        Revocation Date: Oct 23 01:01:27 2026 GMT
+        CRL entry extensions:
+            X509v3 CRL Reason Code: 
+                Certificate Hold
+    Serial Number: A798F900145F6F7A9B358CA02C8B94B0
+        Revocation Date: Oct 23 01:20:14 2026 GMT
+        CRL entry extensions:
+            X509v3 CRL Reason Code: 
+                Key Compromise
+    Serial Number: E77A44ED014144BDCBF32A1BCD2E8B6B
+        Revocation Date: Oct 23 01:01:25 2026 GMT
+        CRL entry extensions:
+            X509v3 CRL Reason Code: 
+                Affiliation Changed
+    Serial Number: 3069D5765143EC02DD81F3F4DB392CE3
+        Revocation Date: Oct 23 01:16:42 2026 GMT
+        CRL entry extensions:
+            X509v3 CRL Reason Code: 
+                Superseded
+    Serial Number: AD341C77F1E45E6C59B5869017D18A58
+        Revocation Date: Oct 23 01:01:26 2026 GMT
+        CRL entry extensions:
+            X509v3 CRL Reason Code: 
+                Superseded
+    Serial Number: 8F60502AE5830BB3AD0F1EF5A1F7C8F7
+        Revocation Date: Oct 23 01:13:08 2026 GMT
+    Serial Number: ED84A1706CE99008C5BD5F4582F1F7D9
+        Revocation Date: Oct 23 01:11:46 2026 GMT
+        CRL entry extensions:
+            X509v3 CRL Reason Code: 
+                Superseded
+    Serial Number: D59551ABE101CA80DC2A93DC1A140ACB
+        Revocation Date: Oct 23 01:12:59 2026 GMT
+    Serial Number: 179901573D475112B19386B1A1A961D5
+        Revocation Date: Oct 23 01:16:46 2026 GMT
+        CRL entry extensions:
+            X509v3 CRL Reason Code: 
+                Superseded
+    Serial Number: 2A45E4B1781BDB39A87A39F937644BAD
+        Revocation Date: Oct 23 01:16:48 2026 GMT
+    Serial Number: 33696CF311C52600427B5507502FCA89
+        Revocation Date: Oct 23 01:00:39 2026 GMT
+    Serial Number: 6F6A34EE00A85F838DDD1483A48B4133
+        Revocation Date: Oct 23 01:01:24 2026 GMT
+        CRL entry extensions:
+            X509v3 CRL Reason Code: 
+                Key Compromise
+    Serial Number: 847D7750391ADB53DFA198E89F70D096
+        Revocation Date: Oct 23 01:16:46 2026 GMT
+        CRL entry extensions:
+            X509v3 CRL Reason Code: 
+                Affiliation Changed
+            Invalidity Date: 
+                Oct 23 00:00:00 2026 GMT
+    Serial Number: 2BAA48F5DD218DBC5EEF27DA56349F0E
+        Revocation Date: Oct 23 01:01:30 2026 GMT
+        CRL entry extensions:
+            X509v3 CRL Reason Code: 
+                Privilege Withdrawn
+    Serial Number: F3A48E9461D0A517F9089F87B12B6F0D
+        Revocation Date: Oct 23 01:20:45 2026 GMT
+        CRL entry extensions:
+            X509v3 CRL Reason Code: 
+                Key Compromise
+    Serial Number: F5F8055B3391B1435517F8BCBCFCE08A
+        Revocation Date: Oct 23 01:09:23 2026 GMT
+        CRL entry extensions:
+            X509v3 CRL Reason Code: 
+                Superseded
+    Signature Algorithm: sha256WithRSAEncryption
+    Signature Value:
+        5f:aa:42:d1:47:31:b4:e1:06:4b:7e:43:ac:8a:ca:c1:b6:9e:
+        0b:83:3c:32:c8:c8:1c:62:0c:8c:fa:29:57:5d:78:3f:a1:93:
+        81:5a:ec:4b:b0:ef:ed:d2:22:4a:51:33:97:79:73:82:e1:d2:
+        46:d3:ff:89:08:34:9a:a8:83:f9:88:f9:fb:d9:35:e4:41:eb:
+        da:5c:c8:32:d5:32:87:74:07:e7:c9:66:8d:f7:9a:13:67:ad:
+        77:bd:f8:fb:82:e1:0f:0e:12:44:86:13:6c:78:99:c5:7b:da:
+        82:bb:c7:27:70:70:8e:81:2b:2e:0c:bf:ce:30:88:e6:e5:96:
+        1a:a4:e4:64:8d:a9:4f:9d:ee:03:b5:0e:9b:17:63:62:e1:f5:
+        c3:f7:9c:c4:c4:a1:ff:77:51:b8:c2:6c:dc:83:12:53:46:9e:
+        81:88:a1:fc:1b:89:01:6d:83:dd:15:be:68:21:17:f0:49:7e:
+        31:18:f6:ce:4b:0a:87:f9:33:bd:2b:cd:48:11:82:fb:4b:d3:
+        52:dd:41:b3:aa:ef:92:29:f7:69:fd:bc:1b:02:47:bf:7a:55:
+        ad:d9:2f:2a:5f:0f:8b:be:a1:a0:67:08:28:23:fb:db:7c:02:
+        99:17:df:f4:b7:2d:5c:53:65:f0:1e:e0:cb:77:76:2b:c7:f9:
+        6c:da:85:a7:54:db:63:74:2e:13:1d:a8:f9:90:bb:4e:03:db:
+        b8:8e:b8:1c:99:ae:74:2c:d6:6b:80:65:1b:98:fa:56:1e:a2:
+        3f:50:28:2c:82:f3:f4:c3:83:a4:53:52:0d:1e:30:8c:a8:ac:
+        4d:48:ef:af:6f:4e:98:42:54:53:37:65:bc:cd:86:e7:a1:74:
+        11:49:cf:5b:ec:ef:95:3c:14:3b:a0:00:4b:8f:18:a3:35:71:
+        f4:eb:e6:02:4b:f3:7c:5e:4a:48:f2:32:16:f7:f5:8f:a3:be:
+        9b:1d:14:33:47:a2:cb:0d:44:9e:5b:35:5d:90:2c:5b:96:d4:
+        88:73:44:c0:2d:c0

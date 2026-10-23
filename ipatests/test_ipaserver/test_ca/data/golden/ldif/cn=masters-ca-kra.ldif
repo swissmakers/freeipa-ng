@@ -1,0 +1,226 @@
+dn: cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: top
+cn: masters
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003429Z
+modifyTimestamp: 20261023004020Z
+nsUniqueId: 813fc226-ce7911f1-8024ee2f-97e73dde
+parentid: 26
+entryid: 27
+entryUUID: 3cee88d2-cf51-4f28-9117-b28e5600ce7d
+entryusn: 1585
+numSubordinates: 1
+dsEntryDN: cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+aci: (targetfilter="(objectclass=nsContainer)")(targetattr="objectclass || cn")(version 3.0; acl "Read access to masters"; allow(read, search, compare) userdn = "ldap:///all";)
+aci: (targetfilter = "(ipaConfigString=enabledService)")(targetattrs = "ipaConfigString")(version 3.0; acl "Find enabled services"; allow(read, search, compare) userdn = "ldap:///all";)
+aci: (targetfilter = "(objectclass=nsContainer)")(targetattr = "ipaConfigString")(version 3.0; acl "Allow hosts to read masters service configuration"; allow(read, search, compare) userdn = "ldap:///fqdn=*,cn=computers,cn=accounts,dc=ipa,dc=test";)
+aci: (targetfilter = "(objectClass=nsContainer)")(targetattr = "cn || objectClass || ipaConfigString")(version 3.0; acl "Read IPA Masters"; allow (read, search, compare) groupdn = "ldap:///cn=ipaservers,cn=hostgroups,cn=accounts,dc=ipa,dc=test";)
+aci: (targetfilter = "(objectClass=nsContainer)")(targetattr = "ipaConfigString")(version 3.0; acl "Modify IPA Masters"; allow (write) groupdn = "ldap:///cn=ipaservers,cn=hostgroups,cn=accounts,dc=ipa,dc=test";)
+aci: (targetattr = "ipamaxdomainlevel || ipamindomainlevel")(version 3.0;acl "permission:Read domain level";allow (read, search, compare) groupdn = "ldap:///cn=Read domain level,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+aci: (targetattr = "cn || createtimestamp || entryusn || ipalocation || ipaserviceweight || modifytimestamp || objectclass")(targetfilter = "(objectclass=ipaConfigObject)")(version 3.0;acl "permission:System: Read Locations of IPA Servers";allow (compare,read,search) groupdn = "ldap:///cn=System: Read Locations of IPA Servers,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+aci: (targetattr = "cn || createtimestamp || entryusn || ipaconfigstring || modifytimestamp || objectclass")(targetfilter = "(objectclass=ipaConfigObject)")(version 3.0;acl "permission:System: Read Status of Services on IPA Servers";allow (compare,read,search) groupdn = "ldap:///cn=System: Read Status of Services on IPA Servers,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+aci: (targetattr = "cn || createtimestamp || entryusn || ipaconfigstring || modifytimestamp || objectclass")(targetfilter = "(objectclass=nscontainer)")(version 3.0;acl "permission:System: Read IPA Masters";allow (compare,read,search) groupdn = "ldap:///cn=System: Read IPA Masters,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+
+dn: cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: top
+objectClass: nsContainer
+objectClass: ipaReplTopoManagedServer
+objectClass: ipaConfigObject
+objectClass: ipaSupportedDomainLevelConfig
+cn: dogtag1.ipa.test
+ipaReplTopoManagedSuffix: dc=ipa,dc=test
+ipaReplTopoManagedSuffix: o=ipaca
+ipaMinDomainLevel: 1
+ipaMaxDomainLevel: 1
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003435Z
+modifyTimestamp: 20261023004004Z
+nsUniqueId: 813fc283-ce7911f1-8024ee2f-97e73dde
+parentid: 27
+entryid: 118
+entryUUID: f6c6f724-7437-47c0-9c99-aa4119564dcd
+entryusn: 704
+numSubordinates: 9
+dsEntryDN: cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+
+dn: cn=KDC,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: ipaConfigObject
+objectClass: top
+cn: KDC
+ipaConfigString: startOrder 10
+ipaConfigString: pacTktSignSupported
+ipaConfigString: kdcProxyEnabled
+ipaConfigString: pkinitEnabled
+ipaConfigString: enabledService
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003443Z
+modifyTimestamp: 20261023004102Z
+nsUniqueId: 8735a318-ce7911f1-8024ee2f-97e73dde
+parentid: 118
+entryid: 132
+entryUUID: 834fedf4-ccb3-4f16-8288-5bbd1f5e9836
+entryusn: 1788
+dsEntryDN: cn=KDC,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=kdc,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+
+dn: cn=KPASSWD,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: ipaConfigObject
+objectClass: top
+cn: KPASSWD
+ipaConfigString: startOrder 20
+ipaConfigString: enabledService
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003444Z
+modifyTimestamp: 20261023004102Z
+nsUniqueId: 8735a319-ce7911f1-8024ee2f-97e73dde
+parentid: 118
+entryid: 133
+entryUUID: 41b761b3-9271-447e-8d82-6018e27ac805
+entryusn: 1789
+dsEntryDN: cn=KPASSWD,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=kpasswd,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+
+dn: cn=KEYS,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: ipaConfigObject
+objectClass: top
+cn: KEYS
+ipaConfigString: startOrder 41
+ipaConfigString: enabledService
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003446Z
+modifyTimestamp: 20261023004102Z
+nsUniqueId: 8735a31c-ce7911f1-8024ee2f-97e73dde
+parentid: 118
+entryid: 136
+entryUUID: d1d7da52-1f4b-4577-83f0-c556d99812eb
+entryusn: 1790
+dsEntryDN: cn=KEYS,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=keys,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+
+dn: cn=CA,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: ipaConfigObject
+objectClass: top
+cn: CA
+ipaConfigString: startOrder 50
+ipaConfigString: caRenewalMaster
+ipaConfigString: enabledService
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003916Z
+modifyTimestamp: 20261023004102Z
+nsUniqueId: 15aa2486-ce7a11f1-8024ee2f-97e73dde
+parentid: 118
+entryid: 139
+entryUUID: f21eb69a-d94b-41c9-8a7a-d3d654fee8a9
+entryusn: 1791
+dsEntryDN: cn=CA,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=ca,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+
+dn: cn=OTPD,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: ipaConfigObject
+objectClass: top
+cn: OTPD
+ipaConfigString: startOrder 80
+ipaConfigString: enabledService
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003947Z
+modifyTimestamp: 20261023004102Z
+nsUniqueId: 3410200c-ce7a11f1-8024ee2f-97e73dde
+parentid: 118
+entryid: 152
+entryUUID: 575d66fe-ab27-4da1-b503-c386bd0c1583
+entryusn: 1792
+dsEntryDN: cn=OTPD,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=otpd,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+
+dn: cn=HTTP,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: ipaConfigObject
+objectClass: top
+cn: HTTP
+ipaConfigString: startOrder 40
+ipaConfigString: enabledService
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003951Z
+modifyTimestamp: 20261023004102Z
+nsUniqueId: 34102010-ce7a11f1-8024ee2f-97e73dde
+parentid: 118
+entryid: 154
+entryUUID: dfaf3942-a4c5-4873-a6ce-9e0af6d290da
+entryusn: 1793
+dsEntryDN: cn=HTTP,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=http,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+
+dn: cn=DNS,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: ipaConfigObject
+objectClass: top
+cn: DNS
+ipaConfigString: startOrder 30
+ipaConfigString: enabledService
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023004044Z
+modifyTimestamp: 20261023004102Z
+nsUniqueId: 573acfa6-ce7a11f1-8024ee2f-97e73dde
+parentid: 118
+entryid: 509
+entryUUID: 7a202f21-e4c9-4b04-b487-3bd29d95c067
+entryusn: 1794
+dsEntryDN: cn=DNS,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=dns,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+
+dn: cn=DNSKeySync,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: ipaConfigObject
+objectClass: top
+cn: DNSKeySync
+ipaConfigString: startOrder 110
+ipaConfigString: dnssecVersion 1
+ipaConfigString: enabledService
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023004048Z
+modifyTimestamp: 20261023004102Z
+nsUniqueId: 573acfaf-ce7a11f1-8024ee2f-97e73dde
+parentid: 118
+entryid: 515
+entryUUID: d18fba22-5ef7-44a3-814c-2dbb6545d260
+entryusn: 1795
+dsEntryDN: cn=DNSKeySync,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=dnskeysync,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+
+dn: cn=KRA,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: ipaConfigObject
+objectClass: top
+cn: KRA
+ipaConfigString: startOrder 51
+ipaConfigString: enabledService
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023005451Z
+modifyTimestamp: 20261023005522Z
+nsUniqueId: 599e2901-ce7c11f1-8024ee2f-97e73dde
+parentid: 118
+entryid: 536
+entryUUID: bf79e97f-ecee-45f2-9a8f-e4a313efa50c
+entryusn: 1907
+dsEntryDN: cn=KRA,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=kra,cn=dogtag1.ipa.test,cn=masters,cn=ipa,cn=etc,dc=ipa,dc=test
+

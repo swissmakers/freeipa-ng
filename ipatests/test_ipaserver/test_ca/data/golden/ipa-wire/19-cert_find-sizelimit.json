@@ -1,0 +1,242 @@
+{
+  "operation": "cert_find-sizelimit",
+  "call": "cert_find(**{'sizelimit': 2})",
+  "result": {
+    "result": [
+      {
+        "serial_number": 61210959956540075252893414637051284788,
+        "serial_number_hex": "0x2e0ccd547e01aaef262fcbedb9e38d34",
+        "subject": "CN=Certificate Authority,O=IPA.TEST",
+        "issuer": "CN=Certificate Authority,O=IPA.TEST",
+        "valid_not_before": "Fri Oct 23 00:35:41 2026 UTC",
+        "valid_not_after": "Tue Oct 23 00:35:41 2046 UTC",
+        "status": "VALID",
+        "revoked": false,
+        "cacn": "ipa"
+      },
+      {
+        "serial_number": 329956426981746089589109614553168004486,
+        "serial_number_hex": "0xf83b4bdac1c9142eb2171590307ec586",
+        "subject": "CN=OCSP Subsystem,O=IPA.TEST",
+        "issuer": "CN=Certificate Authority,O=IPA.TEST",
+        "valid_not_before": "Fri Oct 23 00:35:55 2026 UTC",
+        "valid_not_after": "Thu Oct 12 00:35:55 2028 UTC",
+        "status": "VALID",
+        "revoked": false,
+        "cacn": "ipa"
+      }
+    ],
+    "count": 2,
+    "truncated": false,
+    "messages": [
+      {
+        "type": "warning",
+        "name": "VersionMissing",
+        "message": "API Version number was not sent, forward compatibility not guaranteed. Assuming server's API version, 2.257",
+        "code": 13001,
+        "data": {
+          "server_version": "2.257"
+        }
+      }
+    ],
+    "summary": "2 certificates matched"
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/pki/v2/info",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:01 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=A4D21644CFC83436A0D401CAB5929278; Path=/pki; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "76"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Version": "11.9.0",
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/certs/search?size=2",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Content-Length",
+            "32"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "serialNumberRangeInUse": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:01 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=CBECEFD5D52D5750ED9302E9D82B1985; Path=/ca; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "347"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "entries": [
+            {
+              "id": "0x2e0ccd547e01aaef262fcbedb9e38d34",
+              "SubjectDN": "CN=Certificate Authority,O=IPA.TEST",
+              "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+              "Status": "VALID",
+              "Type": "X.509",
+              "Version": 2,
+              "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+              "KeyLength": 3072,
+              "NotValidBefore": 1792715741000,
+              "NotValidAfter": 2423867741000,
+              "IssuedOn": 1792715745000,
+              "IssuedBy": "system"
+            },
+            {
+              "id": "0xf83b4bdac1c9142eb2171590307ec586",
+              "SubjectDN": "CN=OCSP Subsystem,O=IPA.TEST",
+              "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+              "Status": "VALID",
+              "Type": "X.509",
+              "Version": 2,
+              "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+              "KeyLength": 2048,
+              "NotValidBefore": 1792715755000,
+              "NotValidAfter": 1854923755000,
+              "IssuedOn": 1792715758000,
+              "IssuedBy": "system"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

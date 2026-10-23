@@ -1,0 +1,63 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "http",
+    "host": "dogtag1.ipa.test",
+    "port": 8080,
+    "path": "/ca/ee/ca/getCertChain",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "*/*"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "",
+    "headers": [
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Content-Length",
+        "1611"
+      ],
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:51 GMT"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=80"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Response": {
+        "Status": "0",
+        "ChainBase64": "MIIEggYJKoZIhvcNAQcCoIIEczCCBG8CAQExADALBgkqhkiG9w0BBwGgggRXMIIEUzCCArugAwIBAgIQLgzNVH4Bqu8mL8vtueONNDANBgkqhkiG9w0BAQsFADAzMREwDwYDVQQKDAhJUEEuVEVTVDEeMBwGA1UEAwwVQ2VydGlmaWNhdGUgQXV0aG9yaXR5MB4XDTI2MTAyMzAwMzU0MVoXDTQ2MTAyMzAwMzU0MVowMzERMA8GA1UECgwISVBBLlRFU1QxHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eTCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAMr+M8iDuHFmf+/mtSBjZsD3yV3tBQCe8gmm5LhkaKA+YUUOX8V3KVD31KqSb3otUwwSd1u2f12qE2yA7PqjtmvSzoMTXaLwnyLQdBTPwT0Pj+MFbRbprCGtpi/ev1ZfW8+yjw9p+DIhEqScdgyIdHcCyV/bPKMszhWiqHKjyrUswhyu0M9g8Qcidw3jxfcbU7uotZMsPSwMo+uc7nnoHzcGoOPSago+RRCL4XcmMCukWbImEwgBxk4YzPZoZ68B6TW4DTsj+UZCF4+/B4MnPNWEyBPjJ2/ijVQms2zu8OhCvQbo2D4VVbR6jxhvCAbn1zoqrO5FEH6/D0lWGHdj8rZB0uavgkezej+1f7Qw9M7dysGac+Tz+mAxGZFNfpRTC4Ko6TlN5zLmjXbGBXEmcLUn31Zi9pcB39kPyT1rqGCFyEYrdaVQSuvhypPFPf5KNp0EeFvKawkS6TntIcNgHUBGbsXTOaQSpoK1quBP8qbn/dFEaS7HcMnQ1zfny+I8iwIDAQABo2MwYTAdBgNVHQ4EFgQUOCSneD+fu1bK3ug60A0h/qe6vvEwHwYDVR0jBBgwFoAUOCSneD+fu1bK3ug60A0h/qe6vvEwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAcYwDQYJKoZIhvcNAQELBQADggGBADRvDKO1ieCkxfJJbh2SOiCYx1giV9nFc44rdqTznUC2X3JbPXWMZu/ZaavQDz0w6wVCWbk/VArCHGQZ0VHfOxnbTOLvBlLVQhs659tyltEzc3zEZ28JkJYJ/sOvACtP2ulo6LeZNALbEf1/TzJ7/X1xNtljcHAZYx+OfUMklKqVTeIXYDlvmtI2PyLlNMsSjHyTeQU4/N/Mu3u9spMwQ2ZZF36JnTSVI14nSYE4r7UpFGFQ+zaxj2KrC/SlREwnveGoEQp40D8Uk5ti9DmIBEcpYHKejlJZjG2+Hb+LaxZ4+7T1bLpWPvntH4GAjTopoiVn2AiqVwD0j5urxzJOf/KU4Hi0Yv11Ru1intv1UqnyTidXklyGQM4cCGiu8N1TzTdR/YV9kQLeZSpojm1FkHRScKXQK/idVUr+48Imm+L3Q7Frm0i6zvWkdxygkqIj6eiw03iyHnXgBRIxKW0Z39UtzzM1xmUJUOT3X8/5bYEn5S1PHigYv7z2YCeiT8Z0wDEA"
+      }
+    }
+  },
+  "note": "exactly what ipapython.dogtag.get_ca_certchain() sends"
+}

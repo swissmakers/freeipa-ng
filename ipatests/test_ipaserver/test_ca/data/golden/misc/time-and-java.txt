@@ -1,0 +1,13 @@
+Fri Oct 23 01:27:30 UTC 2026
+Fri Oct 23 01:27:30 UTC 2026
+lrwxrwxrwx. 1 root root 25 Oct  2 09:05 /etc/localtime -> ../usr/share/zoneinfo/UTC
+               Local time: Fri 2026-10-23 01:27:30 UTC
+           Universal time: Fri 2026-10-23 01:27:30 UTC
+                 RTC time: n/a
+                Time zone: UTC (UTC, +0000)
+System clock synchronized: yes
+              NTP service: inactive
+          RTC in local TZ: no
+openjdk version "21.0.12.1" 2026-08-18 LTS
+OpenJDK Runtime Environment (Red_Hat-21.0.12.1.1-1) (build 21.0.12.1+1-LTS)
+OpenJDK 64-Bit Server VM (Red_Hat-21.0.12.1.1-1) (build 21.0.12.1+1-LTS, mixed mode, sharing)

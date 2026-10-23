@@ -1,0 +1,207 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/rest/securityDomain/domainInfo",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:48 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "270"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=93"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "subsystemArray": [
+        {
+          "hosts": {
+            "CA dogtag1.ipa.test 443": {
+              "id": "CA dogtag1.ipa.test 443",
+              "Hostname": "dogtag1.ipa.test",
+              "Port": "80",
+              "SecurePort": "443",
+              "SecureEEClientAuthPort": "443",
+              "SecureAgentPort": "443",
+              "SecureAdminPort": "443",
+              "Clone": "FALSE",
+              "SubsystemName": "CA dogtag1.ipa.test 8443",
+              "DomainManager": "TRUE"
+            }
+          },
+          "hostArray": [
+            {
+              "id": "CA dogtag1.ipa.test 443",
+              "Hostname": "dogtag1.ipa.test",
+              "Port": "80",
+              "SecurePort": "443",
+              "SecureEEClientAuthPort": "443",
+              "SecureAgentPort": "443",
+              "SecureAdminPort": "443",
+              "Clone": "FALSE",
+              "SubsystemName": "CA dogtag1.ipa.test 8443",
+              "DomainManager": "TRUE"
+            }
+          ],
+          "id": "CA"
+        },
+        {
+          "hosts": {
+            "KRA dogtag1.ipa.test 443": {
+              "id": "KRA dogtag1.ipa.test 443",
+              "Hostname": "dogtag1.ipa.test",
+              "Port": "80",
+              "SecurePort": "443",
+              "SecureEEClientAuthPort": "443",
+              "SecureAgentPort": "443",
+              "SecureAdminPort": "443",
+              "Clone": "FALSE",
+              "SubsystemName": "KRA dogtag1.ipa.test 8443",
+              "DomainManager": "FALSE"
+            }
+          },
+          "hostArray": [
+            {
+              "id": "KRA dogtag1.ipa.test 443",
+              "Hostname": "dogtag1.ipa.test",
+              "Port": "80",
+              "SecurePort": "443",
+              "SecureEEClientAuthPort": "443",
+              "SecureAgentPort": "443",
+              "SecureAdminPort": "443",
+              "Clone": "FALSE",
+              "SubsystemName": "KRA dogtag1.ipa.test 8443",
+              "DomainManager": "FALSE"
+            }
+          ],
+          "id": "KRA"
+        }
+      ],
+      "id": "IPA",
+      "subsystems": {
+        "CA": {
+          "hosts": {
+            "CA dogtag1.ipa.test 443": {
+              "id": "CA dogtag1.ipa.test 443",
+              "Hostname": "dogtag1.ipa.test",
+              "Port": "80",
+              "SecurePort": "443",
+              "SecureEEClientAuthPort": "443",
+              "SecureAgentPort": "443",
+              "SecureAdminPort": "443",
+              "Clone": "FALSE",
+              "SubsystemName": "CA dogtag1.ipa.test 8443",
+              "DomainManager": "TRUE"
+            }
+          },
+          "hostArray": [
+            {
+              "id": "CA dogtag1.ipa.test 443",
+              "Hostname": "dogtag1.ipa.test",
+              "Port": "80",
+              "SecurePort": "443",
+              "SecureEEClientAuthPort": "443",
+              "SecureAgentPort": "443",
+              "SecureAdminPort": "443",
+              "Clone": "FALSE",
+              "SubsystemName": "CA dogtag1.ipa.test 8443",
+              "DomainManager": "TRUE"
+            }
+          ],
+          "id": "CA"
+        },
+        "KRA": {
+          "hosts": {
+            "KRA dogtag1.ipa.test 443": {
+              "id": "KRA dogtag1.ipa.test 443",
+              "Hostname": "dogtag1.ipa.test",
+              "Port": "80",
+              "SecurePort": "443",
+              "SecureEEClientAuthPort": "443",
+              "SecureAgentPort": "443",
+              "SecureAdminPort": "443",
+              "Clone": "FALSE",
+              "SubsystemName": "KRA dogtag1.ipa.test 8443",
+              "DomainManager": "FALSE"
+            }
+          },
+          "hostArray": [
+            {
+              "id": "KRA dogtag1.ipa.test 443",
+              "Hostname": "dogtag1.ipa.test",
+              "Port": "80",
+              "SecurePort": "443",
+              "SecureEEClientAuthPort": "443",
+              "SecureAgentPort": "443",
+              "SecureAdminPort": "443",
+              "Clone": "FALSE",
+              "SubsystemName": "KRA dogtag1.ipa.test 8443",
+              "DomainManager": "FALSE"
+            }
+          ],
+          "id": "KRA"
+        }
+      }
+    }
+  }
+}

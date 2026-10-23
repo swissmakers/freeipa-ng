@@ -1,0 +1,208 @@
+Number of certificates and requests being tracked: 12.
+Request ID '20261023003910':
+	status: MONITORING
+	stuck: no
+	key pair storage: type=FILE,location='/var/lib/ipa/ra-agent.key'
+	certificate: type=FILE,location='/var/lib/ipa/ra-agent.pem'
+	CA: dogtag-ipa-ca-renew-agent
+	issuer: CN=Certificate Authority,O=IPA.TEST
+	subject: CN=IPA RA,O=IPA.TEST
+	issued: 2026-10-23 00:39:06 UTC
+	expires: 2028-10-12 00:39:06 UTC
+	key usage: digitalSignature,keyEncipherment,dataEncipherment
+	eku: id-kp-clientAuth
+	profile: caSubsystemCert
+	pre-save command: /usr/libexec/ipa/certmonger/renew_ra_cert_pre
+	post-save command: /usr/libexec/ipa/certmonger/renew_ra_cert
+	track: yes
+	auto-renew: yes
+Request ID '20261023003911':
+	status: MONITORING
+	stuck: no
+	key pair storage: type=NSSDB,location='/etc/pki/pki-tomcat/alias',nickname='auditSigningCert cert-pki-ca',token='NSS Certificate DB',pin set
+	certificate: type=NSSDB,location='/etc/pki/pki-tomcat/alias',nickname='auditSigningCert cert-pki-ca',token='NSS Certificate DB'
+	CA: dogtag-ipa-ca-renew-agent
+	issuer: CN=Certificate Authority,O=IPA.TEST
+	subject: CN=CA Audit,O=IPA.TEST
+	issued: 2026-10-23 00:36:36 UTC
+	expires: 2028-10-12 00:36:36 UTC
+	key usage: digitalSignature,nonRepudiation
+	profile: caSignedLogCert
+	pre-save command: /usr/libexec/ipa/certmonger/stop_pkicad
+	post-save command: /usr/libexec/ipa/certmonger/renew_ca_cert "auditSigningCert cert-pki-ca"
+	track: yes
+	auto-renew: yes
+Request ID '20261023003912':
+	status: MONITORING
+	stuck: no
+	key pair storage: type=NSSDB,location='/etc/pki/pki-tomcat/alias',nickname='ocspSigningCert cert-pki-ca',token='NSS Certificate DB',pin set
+	certificate: type=NSSDB,location='/etc/pki/pki-tomcat/alias',nickname='ocspSigningCert cert-pki-ca',token='NSS Certificate DB'
+	CA: dogtag-ipa-ca-renew-agent
+	issuer: CN=Certificate Authority,O=IPA.TEST
+	subject: CN=OCSP Subsystem,O=IPA.TEST
+	issued: 2026-10-23 00:35:55 UTC
+	expires: 2028-10-12 00:35:55 UTC
+	eku: id-kp-OCSPSigning
+	profile: caOCSPCert
+	pre-save command: /usr/libexec/ipa/certmonger/stop_pkicad
+	post-save command: /usr/libexec/ipa/certmonger/renew_ca_cert "ocspSigningCert cert-pki-ca"
+	track: yes
+	auto-renew: yes
+Request ID '20261023003913':
+	status: MONITORING
+	stuck: no
+	key pair storage: type=NSSDB,location='/etc/pki/pki-tomcat/alias',nickname='subsystemCert cert-pki-ca',token='NSS Certificate DB',pin set
+	certificate: type=NSSDB,location='/etc/pki/pki-tomcat/alias',nickname='subsystemCert cert-pki-ca',token='NSS Certificate DB'
+	CA: dogtag-ipa-ca-renew-agent
+	issuer: CN=Certificate Authority,O=IPA.TEST
+	subject: CN=CA Subsystem,O=IPA.TEST
+	issued: 2026-10-23 00:36:23 UTC
+	expires: 2028-10-12 00:36:23 UTC
+	key usage: digitalSignature,nonRepudiation,keyEncipherment,dataEncipherment
+	eku: id-kp-clientAuth
+	profile: caSubsystemCert
+	pre-save command: /usr/libexec/ipa/certmonger/stop_pkicad
+	post-save command: /usr/libexec/ipa/certmonger/renew_ca_cert "subsystemCert cert-pki-ca"
+	track: yes
+	auto-renew: yes
+Request ID '20261023003914':
+	status: MONITORING
+	stuck: no
+	key pair storage: type=NSSDB,location='/etc/pki/pki-tomcat/alias',nickname='caSigningCert cert-pki-ca',token='NSS Certificate DB',pin set
+	certificate: type=NSSDB,location='/etc/pki/pki-tomcat/alias',nickname='caSigningCert cert-pki-ca',token='NSS Certificate DB'
+	CA: dogtag-ipa-ca-renew-agent
+	issuer: CN=Certificate Authority,O=IPA.TEST
+	subject: CN=Certificate Authority,O=IPA.TEST
+	issued: 2026-10-23 00:35:41 UTC
+	expires: 2046-10-23 00:35:41 UTC
+	key usage: digitalSignature,nonRepudiation,keyCertSign,cRLSign
+	profile: caCACert
+	pre-save command: /usr/libexec/ipa/certmonger/stop_pkicad
+	post-save command: /usr/libexec/ipa/certmonger/renew_ca_cert "caSigningCert cert-pki-ca"
+	track: yes
+	auto-renew: yes
+Request ID '20261023003915':
+	status: MONITORING
+	stuck: no
+	key pair storage: type=NSSDB,location='/etc/pki/pki-tomcat/alias',nickname='Server-Cert cert-pki-ca',token='NSS Certificate DB',pin set
+	certificate: type=NSSDB,location='/etc/pki/pki-tomcat/alias',nickname='Server-Cert cert-pki-ca',token='NSS Certificate DB'
+	CA: dogtag-ipa-ca-renew-agent
+	issuer: CN=Certificate Authority,O=IPA.TEST
+	subject: CN=dogtag1.ipa.test,O=IPA.TEST
+	issued: 2026-10-23 00:36:09 UTC
+	expires: 2028-10-12 00:36:09 UTC
+	dns: dogtag1.ipa.test
+	key usage: digitalSignature,keyEncipherment,dataEncipherment
+	eku: id-kp-serverAuth
+	profile: caServerCert
+	pre-save command: /usr/libexec/ipa/certmonger/stop_pkicad
+	post-save command: /usr/libexec/ipa/certmonger/renew_ca_cert "Server-Cert cert-pki-ca"
+	track: yes
+	auto-renew: yes
+Request ID '20261023003920':
+	status: MONITORING
+	stuck: no
+	key pair storage: type=NSSDB,location='/etc/dirsrv/slapd-IPA-TEST',nickname='Server-Cert',token='NSS Certificate DB',pinfile='/etc/dirsrv/slapd-IPA-TEST/pwdfile.txt'
+	certificate: type=NSSDB,location='/etc/dirsrv/slapd-IPA-TEST',nickname='Server-Cert',token='NSS Certificate DB'
+	CA: IPA
+	issuer: CN=Certificate Authority,O=IPA.TEST
+	subject: CN=dogtag1.ipa.test,O=IPA.TEST
+	issued: 2026-10-23 00:39:19 UTC
+	expires: 2028-10-23 00:39:19 UTC
+	dns: dogtag1.ipa.test
+	principal name: ldap/dogtag1.ipa.test@IPA.TEST
+	key usage: digitalSignature,nonRepudiation,keyEncipherment,dataEncipherment
+	eku: id-kp-serverAuth,id-kp-clientAuth
+	profile: caIPAserviceCert
+	pre-save command: 
+	post-save command: /usr/libexec/ipa/certmonger/restart_dirsrv IPA-TEST
+	track: yes
+	auto-renew: yes
+Request ID '20261023003949':
+	status: MONITORING
+	stuck: no
+	key pair storage: type=FILE,location='/var/lib/ipa/private/httpd.key',pinfile='/data/var/lib/ipa/passwds/dogtag1.ipa.test-443-RSA'
+	certificate: type=FILE,location='/var/lib/ipa/certs/httpd.crt'
+	CA: IPA
+	issuer: CN=Certificate Authority,O=IPA.TEST
+	subject: CN=dogtag1.ipa.test,O=IPA.TEST
+	issued: 2026-10-23 00:39:49 UTC
+	expires: 2028-10-23 00:39:49 UTC
+	dns: dogtag1.ipa.test,ipa-ca.ipa.test
+	principal name: HTTP/dogtag1.ipa.test@IPA.TEST
+	key usage: digitalSignature,nonRepudiation,keyEncipherment,dataEncipherment
+	eku: id-kp-serverAuth,id-kp-clientAuth
+	profile: caIPAserviceCert
+	pre-save command: 
+	post-save command: /usr/libexec/ipa/certmonger/restart_httpd
+	track: yes
+	auto-renew: yes
+Request ID '20261023003952':
+	status: MONITORING
+	stuck: no
+	key pair storage: type=FILE,location='/var/kerberos/krb5kdc/kdc.key',perms=0600
+	certificate: type=FILE,location='/var/kerberos/krb5kdc/kdc.crt',perms=0644
+	CA: IPA
+	issuer: CN=Certificate Authority,O=IPA.TEST
+	subject: CN=dogtag1.ipa.test,O=IPA.TEST
+	issued: 2026-10-23 00:39:52 UTC
+	expires: 2028-10-23 00:39:52 UTC
+	dns: dogtag1.ipa.test
+	principal name: krbtgt/IPA.TEST@IPA.TEST
+	key usage: digitalSignature,nonRepudiation,keyEncipherment,dataEncipherment
+	eku: id-kp-serverAuth,id-pkinit-KPKdc
+	profile: KDCs_PKINIT_Certs
+	pre-save command: 
+	post-save command: /usr/libexec/ipa/certmonger/renew_kdc_cert
+	track: yes
+	auto-renew: yes
+Request ID '20261023005446':
+	status: MONITORING
+	stuck: no
+	key pair storage: type=NSSDB,location='/etc/pki/pki-tomcat/alias',nickname='auditSigningCert cert-pki-kra',token='NSS Certificate DB',pin set
+	certificate: type=NSSDB,location='/etc/pki/pki-tomcat/alias',nickname='auditSigningCert cert-pki-kra',token='NSS Certificate DB'
+	CA: dogtag-ipa-ca-renew-agent
+	issuer: CN=Certificate Authority,O=IPA.TEST
+	subject: CN=KRA Audit,O=IPA.TEST
+	issued: 2026-10-23 00:51:16 UTC
+	expires: 2028-10-12 00:51:16 UTC
+	key usage: digitalSignature,nonRepudiation
+	profile: caAuditSigningCert
+	pre-save command: /usr/libexec/ipa/certmonger/stop_pkicad
+	post-save command: /usr/libexec/ipa/certmonger/renew_ca_cert "auditSigningCert cert-pki-kra"
+	track: yes
+	auto-renew: yes
+Request ID '20261023005447':
+	status: MONITORING
+	stuck: no
+	key pair storage: type=NSSDB,location='/etc/pki/pki-tomcat/alias',nickname='transportCert cert-pki-kra',token='NSS Certificate DB',pin set
+	certificate: type=NSSDB,location='/etc/pki/pki-tomcat/alias',nickname='transportCert cert-pki-kra',token='NSS Certificate DB'
+	CA: dogtag-ipa-ca-renew-agent
+	issuer: CN=Certificate Authority,O=IPA.TEST
+	subject: CN=KRA Transport Certificate,O=IPA.TEST
+	issued: 2026-10-23 00:48:53 UTC
+	expires: 2028-10-12 00:48:53 UTC
+	key usage: digitalSignature,nonRepudiation,keyEncipherment,dataEncipherment
+	eku: id-kp-clientAuth
+	profile: caTransportCert
+	pre-save command: /usr/libexec/ipa/certmonger/stop_pkicad
+	post-save command: /usr/libexec/ipa/certmonger/renew_ca_cert "transportCert cert-pki-kra"
+	track: yes
+	auto-renew: yes
+Request ID '20261023005448':
+	status: MONITORING
+	stuck: no
+	key pair storage: type=NSSDB,location='/etc/pki/pki-tomcat/alias',nickname='storageCert cert-pki-kra',token='NSS Certificate DB',pin set
+	certificate: type=NSSDB,location='/etc/pki/pki-tomcat/alias',nickname='storageCert cert-pki-kra',token='NSS Certificate DB'
+	CA: dogtag-ipa-ca-renew-agent
+	issuer: CN=Certificate Authority,O=IPA.TEST
+	subject: CN=KRA Storage Certificate,O=IPA.TEST
+	issued: 2026-10-23 00:50:02 UTC
+	expires: 2028-10-12 00:50:02 UTC
+	key usage: digitalSignature,nonRepudiation,keyEncipherment,dataEncipherment
+	eku: id-kp-clientAuth
+	profile: caStorageCert
+	pre-save command: /usr/libexec/ipa/certmonger/stop_pkicad
+	post-save command: /usr/libexec/ipa/certmonger/renew_ca_cert "storageCert cert-pki-kra"
+	track: yes
+	auto-renew: yes

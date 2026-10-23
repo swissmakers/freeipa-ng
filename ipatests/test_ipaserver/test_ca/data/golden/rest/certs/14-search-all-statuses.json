@@ -1,0 +1,156 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/certs/search?size=5",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=D5A115BE33FF46A3972A47EEB75E096C"
+      ],
+      [
+        "Content-Length",
+        "32"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "serialNumberRangeInUse": true
+    }
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:42 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "486"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=96"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "entries": [
+        {
+          "id": "0x2e0ccd547e01aaef262fcbedb9e38d34",
+          "SubjectDN": "CN=Certificate Authority,O=IPA.TEST",
+          "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "Status": "VALID",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 3072,
+          "NotValidBefore": 1792715741000,
+          "NotValidAfter": 2423867741000,
+          "IssuedOn": 1792715745000,
+          "IssuedBy": "system"
+        },
+        {
+          "id": "0xf83b4bdac1c9142eb2171590307ec586",
+          "SubjectDN": "CN=OCSP Subsystem,O=IPA.TEST",
+          "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "Status": "VALID",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 2048,
+          "NotValidBefore": 1792715755000,
+          "NotValidAfter": 1854923755000,
+          "IssuedOn": 1792715758000,
+          "IssuedBy": "system"
+        },
+        {
+          "id": "0x644bb71ef0fa42a305e15479a5520efa",
+          "SubjectDN": "CN=dogtag1.ipa.test,O=IPA.TEST",
+          "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "Status": "VALID",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 2048,
+          "NotValidBefore": 1792715769000,
+          "NotValidAfter": 1854923769000,
+          "IssuedOn": 1792715772000,
+          "IssuedBy": "system"
+        },
+        {
+          "id": "0x52a84d0f972da4cdc91983f8930b2ce5",
+          "SubjectDN": "CN=CA Subsystem,O=IPA.TEST",
+          "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "Status": "VALID",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 2048,
+          "NotValidBefore": 1792715783000,
+          "NotValidAfter": 1854923783000,
+          "IssuedOn": 1792715786000,
+          "IssuedBy": "system"
+        },
+        {
+          "id": "0x8964b2ba39cb4ad43b69a5bd300945a4",
+          "SubjectDN": "CN=CA Audit,O=IPA.TEST",
+          "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "Status": "VALID",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 2048,
+          "NotValidBefore": 1792715796000,
+          "NotValidAfter": 1854923796000,
+          "IssuedOn": 1792715799000,
+          "IssuedBy": "system"
+        }
+      ]
+    }
+  }
+}

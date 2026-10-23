@@ -1,0 +1,147 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/certrequests?issuer-id=fab6a189-8820-4668-b56b-d80fd5cfe3e2",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ],
+      [
+        "Content-Length",
+        "1979"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Attributes": {
+        "Attribute": []
+      },
+      "Input": [
+        {
+          "Attribute": [
+            {
+              "Descriptor": {
+                "Description": "Certificate Request Type",
+                "Syntax": "cert_request_type"
+              },
+              "Value": "pkcs10",
+              "name": "cert_request_type"
+            },
+            {
+              "Descriptor": {
+                "Description": "Certificate Request",
+                "Syntax": "cert_request"
+              },
+              "Value": "-----BEGIN CERTIFICATE REQUEST-----\nMIICmzCCAYMCAQAwKzERMA8GA1UECgwISVBBLlRFU1QxFjAUBgNVBAMMDXdlYjMu\naXBhLnRlc3QwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQC1e0M0+q/H\nkvaJajn5Wq9aET6B98qBfrS8YGtMIlb9QTtfZzgyKKyIePftA2ZwB5TGTpzLwabb\nwFAdPAlVHCVqEYfK9Dvw/YeChyXrgTEsS1B6LOD6PgjWzoySjJWVTcYd3S3UL40b\nss38nFNg8W3knETAcXK0NQ6bqG6jLNuw8xE/bH+NTlFZRF48x+CIPse0Sn4YnSLv\n0jy3y3nutzDb06SihOwOjmbaBchsy5wywx9GpYQZa0svIwTiNVDR/Raml3GePS6n\nT20Qmbkr3DriKqlXcf8WhkpWIPDN48NMbNVHvxIDXLzsh76KriT8IkdYo1xYyIDs\naqEVXSFA15mbAgMBAAGgKzApBgkqhkiG9w0BCQ4xHDAaMBgGA1UdEQQRMA+CDXdl\nYjMuaXBhLnRlc3QwDQYJKoZIhvcNAQELBQADggEBAJiB69rSKTQqFz01gFhwWW7l\nZWu7FZdI6/d6i0CvnG/Fw9mInq6hyI73+q3uki6f0gIPVQaIc4DMOf0IrwIJAkFn\nd8yBhiMVzb8u/KMLf2+NzVz2jYdDpalC0Xc7jIbichQVFtewN8nvI81xchjjDH2o\nkX+4HL3o+pLGo7LfP9r2Q/4kF1AzqpX4U2UucVzLvazGgTqH7sTaMMUr/RltFEMl\nspSdbEWqK60cN40wvmOG1om2Jtl//wrXwY/oPPF1UZmPAHmKGK0fI8hY4EbMWcyB\n4iDpl0zpywvPamqUiMxL4Px1Phc2jQ6PaTiZhaQB5ViwZnG9f1qSZh27X+9/144=\n-----END CERTIFICATE REQUEST-----\n",
+              "name": "cert_request"
+            }
+          ],
+          "ClassID": "certReqInputImpl",
+          "ConfigAttribute": [],
+          "Name": "Certificate Request Input",
+          "id": "i1"
+        },
+        {
+          "Attribute": [
+            {
+              "Descriptor": {
+                "Description": "Requestor Name",
+                "Syntax": "string"
+              },
+              "Value": "",
+              "name": "requestor_name"
+            },
+            {
+              "Descriptor": {
+                "Description": "Requestor Email",
+                "Syntax": "string"
+              },
+              "Value": "",
+              "name": "requestor_email"
+            },
+            {
+              "Descriptor": {
+                "Description": "Requestor Phone",
+                "Syntax": "string"
+              },
+              "Value": "",
+              "name": "requestor_phone"
+            }
+          ],
+          "ClassID": "submitterInfoInputImpl",
+          "ConfigAttribute": [],
+          "Name": "Requestor Information",
+          "id": "i2"
+        }
+      ],
+      "Output": [],
+      "ProfileID": "caIPAserviceCert",
+      "RemoteAddress": "",
+      "RemoteHost": "",
+      "Renewal": false
+    }
+  },
+  "response": {
+    "status": 409,
+    "reason": "409",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:48 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=93"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ],
+      [
+        "Transfer-Encoding",
+        "chunked"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Attributes": {
+        "Attribute": []
+      },
+      "ClassName": "com.netscape.certsrv.base.ConflictingOperationException",
+      "Code": 409,
+      "Message": "CA not enabled: fab6a189-8820-4668-b56b-d80fd5cfe3e2"
+    }
+  }
+}

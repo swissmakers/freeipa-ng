@@ -1,0 +1,162 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/certrequests?issuer-id=8f3d9fa3-6364-40ba-bc42-d0e7e5aef3a5",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ],
+      [
+        "Content-Length",
+        "1439"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Attributes": {
+        "Attribute": []
+      },
+      "Input": [
+        {
+          "Attribute": [
+            {
+              "Descriptor": {
+                "Description": "Certificate Request Type",
+                "Syntax": "cert_request_type"
+              },
+              "Value": "pkcs10",
+              "name": "cert_request_type"
+            },
+            {
+              "Descriptor": {
+                "Description": "Certificate Request",
+                "Syntax": "cert_request"
+              },
+              "Value": "-----BEGIN CERTIFICATE REQUEST-----\nMIIBETCBuAIBADArMREwDwYDVQQKDAhJUEEuVEVTVDEWMBQGA1UEAwwNd2ViMy5p\ncGEudGVzdDBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABFkd0eL+xHrNih5Uo9iA\nUDqh0EpzlFCo7fhcTxEl23cYm0dWDEoKMRG0EPANMURjePj4tPAgs1tJcEV/+uZm\n/F+gKzApBgkqhkiG9w0BCQ4xHDAaMBgGA1UdEQQRMA+CDXdlYjMuaXBhLnRlc3Qw\nCgYIKoZIzj0EAwIDSAAwRQIgD20xDL6zXrWh/vffZffOw9D5e5j+zOPvBIaE5lfK\nSscCIQCIRIaIVT5htbDTGUOY5H+krPcEZdVI2AWCW4Pfdkt15A==\n-----END CERTIFICATE REQUEST-----\n",
+              "name": "cert_request"
+            }
+          ],
+          "ClassID": "certReqInputImpl",
+          "ConfigAttribute": [],
+          "Name": "Certificate Request Input",
+          "id": "i1"
+        },
+        {
+          "Attribute": [
+            {
+              "Descriptor": {
+                "Description": "Requestor Name",
+                "Syntax": "string"
+              },
+              "Value": "",
+              "name": "requestor_name"
+            },
+            {
+              "Descriptor": {
+                "Description": "Requestor Email",
+                "Syntax": "string"
+              },
+              "Value": "",
+              "name": "requestor_email"
+            },
+            {
+              "Descriptor": {
+                "Description": "Requestor Phone",
+                "Syntax": "string"
+              },
+              "Value": "",
+              "name": "requestor_phone"
+            }
+          ],
+          "ClassID": "submitterInfoInputImpl",
+          "ConfigAttribute": [],
+          "Name": "Requestor Information",
+          "id": "i2"
+        }
+      ],
+      "Output": [],
+      "ProfileID": "caIPAserviceCert",
+      "RemoteAddress": "",
+      "RemoteHost": "",
+      "Renewal": false
+    }
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:44 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "238"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=100"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "total": 1,
+      "entries": [
+        {
+          "requestID": "0x9f12f95e8e08144772ba150292433f40",
+          "requestType": "enrollment",
+          "requestStatus": "rejected",
+          "creationTime": 1792718204739,
+          "modificationTime": 1792718204808,
+          "certRequestType": "pkcs10",
+          "operationResult": "success",
+          "errorMessage": "Key Type RSA Not Matched"
+        }
+      ]
+    }
+  }
+}

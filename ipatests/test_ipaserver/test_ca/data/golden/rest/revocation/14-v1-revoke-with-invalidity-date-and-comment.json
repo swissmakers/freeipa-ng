@@ -1,0 +1,96 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/rest/agent/certs/0x847d7750391adb53dfa198e89f70d096/revoke",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ],
+      [
+        "Content-Length",
+        "88"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Comments": "golden",
+      "InvalidityDate": 1792713600000,
+      "Reason": "Affiliation_Changed"
+    }
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:46 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "276"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=92"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "requestID": "0xae85919245a3a778227cdccb3fdca1fc",
+      "requestType": "revocation",
+      "requestStatus": "complete",
+      "requestURL": "https://dogtag1.ipa.test/ca/v1/231979199287017061972228771742712898044",
+      "creationTime": 1792718206000,
+      "modificationTime": 1792718206000,
+      "certId": "0x847d7750391adb53dfa198e89f70d096",
+      "certURL": "https://dogtag1.ipa.test/ca/v1/176109552513594697743376786117209673878",
+      "operationResult": "success",
+      "requestId": "0xae85919245a3a778227cdccb3fdca1fc"
+    }
+  }
+}

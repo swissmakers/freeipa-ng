@@ -1,0 +1,162 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/certrequests",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ],
+      [
+        "Content-Length",
+        "1979"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Attributes": {
+        "Attribute": []
+      },
+      "Input": [
+        {
+          "Attribute": [
+            {
+              "Descriptor": {
+                "Description": "Certificate Request Type",
+                "Syntax": "cert_request_type"
+              },
+              "Value": "pkcs10",
+              "name": "cert_request_type"
+            },
+            {
+              "Descriptor": {
+                "Description": "Certificate Request",
+                "Syntax": "cert_request"
+              },
+              "Value": "-----BEGIN CERTIFICATE REQUEST-----\nMIICmzCCAYMCAQAwKzERMA8GA1UECgwISVBBLlRFU1QxFjAUBgNVBAMMDXdlYjMu\naXBhLnRlc3QwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDC9tRshTfL\nYuG218r4vbzX+MKg0w+ZSAH850TBh7+z1Bp83RmbE9Q+Y9ks84d8VtVfwrhBO90L\nalb9E0K7nKMuMttBsQ685uNbwn72mkfeCJNLTZCEFOzPHvaxbzGHaAH8KDMsEzvi\nQPq+hjyqV1wYfMHECbfw/t6p8koiE1zu0dgHrvoJLxuMxHvuXsjeBun729rvX5HV\nJ1TWlvyhqjxssGTyQnrnJwwZctR4T5pCg7xpoqnrXUM4zqnB1dw/yMEZ7Je8nWrY\n170wIBNysfhmM/tRNSapY1UMgnLbaJH2TotI29ZB7ZM1TvbMCGx67uuZ5Yio5O6B\nP3O4LluZgG19AgMBAAGgKzApBgkqhkiG9w0BCQ4xHDAaMBgGA1UdEQQRMA+CDXdl\nYjMuaXBhLnRlc3QwDQYJKoZIhvcNAQELBQADggEBALyj7n3U2H8PygcHlV4LgDZi\nru446glr0qzP0EckyXTcvQmPdomtF/8dWjtURHd/P/zAzhLLMg/q5dROAtax8H6I\nYnuGB37CGUbjzrg+NJ6uf/jvad1hvgQAgdN5AqBr6pKBQlIzD9xRlxsn/qzzfpG9\nxLMXoyRJ9Drkye4HyS6x/4YK/7y6arOh4vWCDBzN9/6dy1xnuoSgQrCsR6IUdQLw\nhCl8ccQ+F+FIJ98tRAJOe6Z33UEeuCMzcl7wdnHpw8i/YdJPZzHKRxmChrg2GrQm\niKJPZJ//kuDvGY4cQMP1ko9W/ex4pU9lFb4fFxlhYgBE+F37yQtSq0jIQ/B2tRk=\n-----END CERTIFICATE REQUEST-----\n",
+              "name": "cert_request"
+            }
+          ],
+          "ClassID": "certReqInputImpl",
+          "ConfigAttribute": [],
+          "Name": "Certificate Request Input",
+          "id": "i1"
+        },
+        {
+          "Attribute": [
+            {
+              "Descriptor": {
+                "Description": "Requestor Name",
+                "Syntax": "string"
+              },
+              "Value": "",
+              "name": "requestor_name"
+            },
+            {
+              "Descriptor": {
+                "Description": "Requestor Email",
+                "Syntax": "string"
+              },
+              "Value": "",
+              "name": "requestor_email"
+            },
+            {
+              "Descriptor": {
+                "Description": "Requestor Phone",
+                "Syntax": "string"
+              },
+              "Value": "",
+              "name": "requestor_phone"
+            }
+          ],
+          "ClassID": "submitterInfoInputImpl",
+          "ConfigAttribute": [],
+          "Name": "Requestor Information",
+          "id": "i2"
+        }
+      ],
+      "Output": [],
+      "ProfileID": "caIPAserviceCert",
+      "RemoteAddress": "",
+      "RemoteHost": "",
+      "Renewal": false
+    }
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:45 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "236"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=98"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "total": 1,
+      "entries": [
+        {
+          "requestID": "0xe7059e0acf7085edbe0c8254ff45d5be",
+          "requestType": "enrollment",
+          "requestStatus": "complete",
+          "creationTime": 1792718205167,
+          "modificationTime": 1792718205283,
+          "certId": "0x214ce45cb63d9c8b04b6068b19433909",
+          "certRequestType": "pkcs10",
+          "operationResult": "success"
+        }
+      ]
+    }
+  }
+}

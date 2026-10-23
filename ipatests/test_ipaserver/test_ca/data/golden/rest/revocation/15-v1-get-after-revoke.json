@@ -1,0 +1,91 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/rest/certs/0x847d7750391adb53dfa198e89f70d096",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:46 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "5000"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=91"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "id": "0x847d7750391adb53dfa198e89f70d096",
+      "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+      "SubjectDN": "CN=web3.ipa.test,O=IPA.TEST",
+      "PrettyPrint": "    Certificate: \n        Data: \n            Version:  v3\n            Serial Number: 0x847D7750391ADB53DFA198E89F70D096\n            Signature Algorithm: SHA256withRSA - 1.2.840.113549.1.1.11\n            Issuer: CN=Certificate Authority, O=IPA.TEST\n            Validity: \n                Not Before: Friday, October 23, 2026, 1:16:44\u202fAM Coordinated Universal Time\n                Not  After: Monday, October 23, 2028, 1:16:44\u202fAM Coordinated Universal Time\n            Subject: CN=web3.ipa.test, O=IPA.TEST\n            Subject Public Key Info: \n                Algorithm: RSA - 1.2.840.113549.1.1.1\n                Public Key: \n                    Exponent: 65537\n                    Public Key Modulus: (2048 bits) :\n                        CD:43:47:18:FF:AC:F4:58:52:22:E9:98:60:97:C4:01:\n                        32:88:49:A1:0E:2E:95:4B:60:1B:BE:C7:68:40:96:50:\n                        14:EC:F2:04:E2:12:15:FB:30:41:3E:4D:FA:60:AA:4F:\n                        CD:CB:AC:E1:1C:EA:B7:03:5B:70:ED:84:C0:E4:33:33:\n                        83:24:81:8A:42:8A:CD:7F:40:5D:CD:08:15:9E:07:E7:\n                        FA:B2:B5:1A:AB:13:F3:B7:30:4B:15:9E:30:FF:43:72:\n                        DC:D5:62:08:78:06:F9:56:93:5D:94:D0:45:B4:09:BC:\n                        B9:E9:97:C0:2C:E2:CE:DA:69:5A:84:76:25:46:76:93:\n                        1A:48:B2:A4:C3:58:F7:11:4E:1A:47:EE:57:E3:F9:4D:\n                        51:CE:2F:51:24:DF:BB:56:B9:00:8A:2E:59:0B:6A:D9:\n                        9C:B4:B3:99:6A:CF:67:D2:5A:C8:CD:EE:DA:06:86:EE:\n                        67:BB:8E:A9:DC:C8:4A:5F:BE:62:73:BE:B6:3E:D9:67:\n                        76:FB:D3:C5:01:53:0E:E4:79:20:EB:FB:26:69:4B:11:\n                        BE:62:0D:43:BF:52:7C:21:39:62:7E:39:79:F3:0E:1A:\n                        6F:F0:B1:DB:CC:08:5C:42:B0:3C:25:EE:D4:B7:EC:31:\n                        B0:98:5A:5E:47:C5:02:41:12:1B:8F:E1:89:C4:53:BF\n            Extensions: \n                Identifier: Authority Key Identifier - 2.5.29.35\n                    Critical: no \n                    Key Identifier: \n                        38:24:A7:78:3F:9F:BB:56:CA:DE:E8:3A:D0:0D:21:FE:\n                        A7:BA:BE:F1\n                Identifier: Authority Info Access: - 1.3.6.1.5.5.7.1.1\n                    Critical: no \n                    Access Description: \n                        Method #0: ocsp\n                        Location #0: URIName: http://ipa-ca.ipa.test/ca/ocsp\n                Identifier: Key Usage: - 2.5.29.15\n                    Critical: yes \n                    Key Usage: \n                        Digital Signature \n                        Non Repudiation \n                        Key Encipherment \n                        Data Encipherment \n                Identifier: Extended Key Usage: - 2.5.29.37\n                    Critical: no \n                    Extended Key Usage: \n                        serverAuth - 1.3.6.1.5.5.7.3.1\n                        clientAuth - 1.3.6.1.5.5.7.3.2\n                Identifier: CRL Distribution Points - 2.5.29.31\n                    Critical: no \n                    Number of Points: 1\n                    Point 0\n                        Distribution Point: [URIName: http://ipa-ca.ipa.test/ipa/crl/MasterCRL.bin]\n                        CRL Issuer: [CN=Certificate Authority,O=ipaca]\n                Identifier: Subject Key Identifier - 2.5.29.14\n                    Critical: no \n                    Key Identifier: \n                        81:2A:38:C5:7C:36:5A:56:6A:06:AF:89:C8:C5:DB:93:\n                        70:86:F0:8C\n                Identifier: Subject Alternative Name - 2.5.29.17\n                    Critical: no \n                    Value: \n                        DNSName: web3.ipa.test\n        Signature: \n            Algorithm: SHA256withRSA - 1.2.840.113549.1.1.11\n            Signature: \n                11:08:89:95:A2:B1:77:72:97:CE:C4:79:49:E4:4F:E8:\n                FF:A6:7D:E3:FB:1C:01:76:2A:D8:A8:D6:BA:61:42:0A:\n                74:9E:1D:FE:CE:3C:9D:6A:95:5C:43:56:B7:31:94:E8:\n                1E:D7:6A:5C:BF:E1:C2:4A:95:5A:D3:5D:83:AB:84:C9:\n                60:D5:F0:35:AA:55:B9:A9:92:3B:D3:53:E2:8F:14:29:\n                E3:FB:24:FD:9A:C1:83:0B:D8:D1:8B:B8:0E:63:DB:B1:\n                CC:09:2C:99:87:1A:34:EC:1A:D3:75:48:1E:53:D7:4D:\n                9E:2C:18:AC:CD:52:B5:5E:86:97:1A:12:BB:A1:D4:00:\n                65:45:2F:67:BF:A1:EA:2A:2C:8F:20:E9:83:ED:FD:9A:\n                FF:D8:2F:8D:80:C2:66:A6:69:9D:E5:93:E7:5D:4B:F1:\n                B8:FB:A5:AC:58:CA:F2:79:D8:8A:94:23:25:C9:59:76:\n                23:1D:50:E8:B6:0C:7D:AE:4C:DE:52:5F:AB:C7:50:0D:\n                12:C2:F9:13:A7:EA:A6:8C:3A:A2:E0:ED:A5:06:E7:6B:\n                9D:E3:D7:4D:D4:C0:C1:61:49:09:5D:66:4E:5D:23:03:\n                F3:91:50:86:AD:C4:08:CD:BF:6D:72:6D:1C:1E:2D:6C:\n                13:F8:40:71:7E:C4:42:BD:A1:D3:1E:AE:E9:A9:16:F6:\n                CA:CC:61:DF:33:DF:50:2D:F5:B3:79:A3:A9:1A:9C:B9:\n                ED:82:13:E8:0C:FB:58:6A:B0:CF:47:C0:E0:E8:B0:23:\n                23:5B:B2:35:BA:5F:06:5F:DB:BF:29:99:FE:B0:42:FD:\n                C7:6F:4B:D5:D0:D8:C4:40:A8:97:A9:2A:97:7E:CE:24:\n                BD:53:FC:32:36:4F:3B:5B:2F:87:A8:C6:6F:17:E1:43:\n                C6:96:72:45:3A:83:41:FF:C8:EF:84:43:73:3D:F7:1C:\n                8A:B9:71:0A:15:6D:99:3E:03:AF:EF:E1:5D:2E:31:59:\n                8D:18:A7:C0:BF:54:C7:91:31:2F:C6:33:B1:37:07:E8\n        FingerPrint\n            MD2:\n                5C:87:42:6B:0B:53:38:A4:01:05:59:E8:DC:58:86:F2\n            MD5:\n                E3:9E:58:0E:1C:AA:31:BF:35:98:53:2F:E6:5E:BA:EE\n            SHA-1:\n                90:E2:4F:E6:C6:9B:BC:76:66:6F:AD:17:77:EE:FE:73:\n                66:5A:11:0B\n            SHA-256:\n                28:C7:97:BB:88:81:97:30:2C:1C:69:E0:F4:DD:77:9C:\n                79:24:4F:F4:03:A2:85:DA:C7:88:E9:07:48:36:CD:E5\n            SHA-512:\n                1A:EC:48:5B:47:42:5B:90:47:9B:81:B0:13:27:13:07:\n                1C:00:F4:DB:A1:94:C8:97:76:B5:66:7C:12:AF:00:57:\n                C7:B5:2E:57:BD:3F:5D:61:DB:8C:9C:CE:BD:66:42:50:\n                F0:D1:FC:F0:17:2C:0F:EB:F9:FE:BD:EC:84:CB:A4:07\n",
+      "Encoded": "-----BEGIN CERTIFICATE-----\nMIIEqTCCAxGgAwIBAgIRAIR9d1A5GttT36GY6J9w0JYwDQYJKoZIhvcNAQELBQAwMzERMA8GA1UE\r\nCgwISVBBLlRFU1QxHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eTAeFw0yNjEwMjMwMTE2\r\nNDRaFw0yODEwMjMwMTE2NDRaMCsxETAPBgNVBAoMCElQQS5URVNUMRYwFAYDVQQDDA13ZWIzLmlw\r\nYS50ZXN0MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzUNHGP+s9FhSIumYYJfEATKI\r\nSaEOLpVLYBu+x2hAllAU7PIE4hIV+zBBPk36YKpPzcus4RzqtwNbcO2EwOQzM4MkgYpCis1/QF3N\r\nCBWeB+f6srUaqxPztzBLFZ4w/0Ny3NViCHgG+VaTXZTQRbQJvLnpl8As4s7aaVqEdiVGdpMaSLKk\r\nw1j3EU4aR+5X4/lNUc4vUSTfu1a5AIouWQtq2Zy0s5lqz2fSWsjN7toGhu5nu46p3MhKX75ic762\r\nPtlndvvTxQFTDuR5IOv7JmlLEb5iDUO/UnwhOWJ+OXnzDhpv8LHbzAhcQrA8Je7Ut+wxsJhaXkfF\r\nAkESG4/hicRTvwIDAQABo4IBPjCCATowHwYDVR0jBBgwFoAUOCSneD+fu1bK3ug60A0h/qe6vvEw\r\nOgYIKwYBBQUHAQEELjAsMCoGCCsGAQUFBzABhh5odHRwOi8vaXBhLWNhLmlwYS50ZXN0L2NhL29j\r\nc3AwDgYDVR0PAQH/BAQDAgTwMB0GA1UdJQQWMBQGCCsGAQUFBwMBBggrBgEFBQcDAjBzBgNVHR8E\r\nbDBqMGigMKAuhixodHRwOi8vaXBhLWNhLmlwYS50ZXN0L2lwYS9jcmwvTWFzdGVyQ1JMLmJpbqI0\r\npDIwMDEOMAwGA1UECgwFaXBhY2ExHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eTAdBgNV\r\nHQ4EFgQUgSo4xXw2WlZqBq+JyMXbk3CG8IwwGAYDVR0RBBEwD4INd2ViMy5pcGEudGVzdDANBgkq\r\nhkiG9w0BAQsFAAOCAYEAEQiJlaKxd3KXzsR5SeRP6P+mfeP7HAF2Ktio1rphQgp0nh3+zjydapVc\r\nQ1a3MZToHtdqXL/hwkqVWtNdg6uEyWDV8DWqVbmpkjvTU+KPFCnj+yT9msGDC9jRi7gOY9uxzAks\r\nmYcaNOwa03VIHlPXTZ4sGKzNUrVehpcaEruh1ABlRS9nv6HqKiyPIOmD7f2a/9gvjYDCZqZpneWT\r\n511L8bj7paxYyvJ52IqUIyXJWXYjHVDotgx9rkzeUl+rx1ANEsL5E6fqpow6ouDtpQbna53j103U\r\nwMFhSQldZk5dIwPzkVCGrcQIzb9tcm0cHi1sE/hAcX7EQr2h0x6u6akW9srMYd8z31At9bN5o6ka\r\nnLntghPoDPtYarDPR8Dg6LAjI1uyNbpfBl/bvymZ/rBC/cdvS9XQ2MRAqJepKpd+ziS9U/wyNk87\r\nWy+HqMZvF+FDxpZyRTqDQf/I74RDcz33HIq5cQoVbZk+A6/v4V0uMVmNGKfAv1THkTEvxjOxNwfo\r\n-----END CERTIFICATE-----\n",
+      "PKCS7CertChain": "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\r\n5S1PHigYv7z2YCeiT8Z0wDEA\r\n",
+      "NotBefore": "Fri Oct 23 01:16:44 UTC 2026",
+      "NotAfter": "Mon Oct 23 01:16:44 UTC 2028",
+      "Status": "REVOKED",
+      "RevokedOn": 1792718206000,
+      "RevokedBy": "ipara",
+      "RevocationReason": 3
+    },
+    "body_file": "15-v1-get-after-revoke.bin"
+  }
+}

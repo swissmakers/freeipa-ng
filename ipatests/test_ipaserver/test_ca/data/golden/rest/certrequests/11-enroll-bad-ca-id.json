@@ -1,0 +1,143 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/certrequests?issuer-id=not-a-uuid",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ],
+      [
+        "Content-Length",
+        "1979"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Attributes": {
+        "Attribute": []
+      },
+      "Input": [
+        {
+          "Attribute": [
+            {
+              "Descriptor": {
+                "Description": "Certificate Request Type",
+                "Syntax": "cert_request_type"
+              },
+              "Value": "pkcs10",
+              "name": "cert_request_type"
+            },
+            {
+              "Descriptor": {
+                "Description": "Certificate Request",
+                "Syntax": "cert_request"
+              },
+              "Value": "-----BEGIN CERTIFICATE REQUEST-----\nMIICmzCCAYMCAQAwKzERMA8GA1UECgwISVBBLlRFU1QxFjAUBgNVBAMMDXdlYjMu\naXBhLnRlc3QwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQC1JiKGOtto\nRgAyf5NUyF0mm5g5EZQoLV0GEmi5TJKwU2373c87JZ9Y1V/kVlIccLQ79GK46x7e\n8CYTGh/Rv6JNQnSpV9BPRFqyJDfP8/ek3mnFt5Fz3wDCC1XfB5KqU8E9M646aQtS\nYoaTxgdZouxgfcZZcJ4G4qtPFh5Trr7eT+1Ysl/P9wzWsW30KRVgJKZ6Ueas9IXu\nnj6mJVKbuJZm+/k+u/+8QrtdWYXBw9RemhQOVK+nNSeXnCnkzIOGw9rOpXo/WR2x\noocGc0iGnPb1Uzvf3r/7pkvaZbko0NKYslQ34vPL/dxfCP7qwZnJNbu0cgVqs2jR\nIzqaz9be/IkzAgMBAAGgKzApBgkqhkiG9w0BCQ4xHDAaMBgGA1UdEQQRMA+CDXdl\nYjMuaXBhLnRlc3QwDQYJKoZIhvcNAQELBQADggEBAKHAAAdwp0DY9qDZBjMYZy1a\nvI+nl9zApe+w76m60pSqHxbef7sEWWixBNL4F1+JBmfjNEwuCM5IReExbOASzIzn\nAQ1lOgMbGdl4DjtN5eS47RRq5f+lX42o/MsAutj79c5ia/Aib+HFEZ/JaaQkWeXN\nvARAwTiWA/i3rh/9UoMluBmoUevOGKVnKlhmWWNPrCS0W4WDYW/vhE4JKCVzRtrb\nNSlP/pmiU6Nn4Nogk6RyhuXkDmkfJuOCOgFM684PMeKMyxuxHKla9b+H1kTRnZuS\njEmlDrTqrNLlww+7B3q4CLdpAtnzG/xZ8MRfQgdPU/FUWzz1c2FbRH4cJQnJ2oY=\n-----END CERTIFICATE REQUEST-----\n",
+              "name": "cert_request"
+            }
+          ],
+          "ClassID": "certReqInputImpl",
+          "ConfigAttribute": [],
+          "Name": "Certificate Request Input",
+          "id": "i1"
+        },
+        {
+          "Attribute": [
+            {
+              "Descriptor": {
+                "Description": "Requestor Name",
+                "Syntax": "string"
+              },
+              "Value": "",
+              "name": "requestor_name"
+            },
+            {
+              "Descriptor": {
+                "Description": "Requestor Email",
+                "Syntax": "string"
+              },
+              "Value": "",
+              "name": "requestor_email"
+            },
+            {
+              "Descriptor": {
+                "Description": "Requestor Phone",
+                "Syntax": "string"
+              },
+              "Value": "",
+              "name": "requestor_phone"
+            }
+          ],
+          "ClassID": "submitterInfoInputImpl",
+          "ConfigAttribute": [],
+          "Name": "Requestor Information",
+          "id": "i2"
+        }
+      ],
+      "Output": [],
+      "ProfileID": "caIPAserviceCert",
+      "RemoteAddress": "",
+      "RemoteHost": "",
+      "Renewal": false
+    }
+  },
+  "response": {
+    "status": 400,
+    "reason": "400",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:44 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Connection",
+        "close"
+      ],
+      [
+        "Transfer-Encoding",
+        "chunked"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Attributes": {
+        "Attribute": []
+      },
+      "ClassName": "com.netscape.certsrv.base.BadRequestException",
+      "Code": 400,
+      "Message": "Invalid authority ID: not-a-uuid"
+    }
+  }
+}

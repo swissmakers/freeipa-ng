@@ -1,0 +1,87 @@
+{
+  "operation": "backend-read_ca-bad-id",
+  "call": "read_ca('not-a-uuid')",
+  "error": {
+    "class": "NotFound",
+    "errno": 4001,
+    "message": "Bad AuthorityID: not-a-uuid"
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/authorities/not-a-uuid",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=F5132D9BAABB81936163964A8CA0F210"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 400,
+        "reason": "400",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:08 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Connection",
+            "close"
+          ],
+          [
+            "Transfer-Encoding",
+            "chunked"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Attributes": {
+            "Attribute": []
+          },
+          "ClassName": "com.netscape.certsrv.base.BadRequestException",
+          "Code": 400,
+          "Message": "Bad AuthorityID: not-a-uuid"
+        }
+      }
+    }
+  ]
+}

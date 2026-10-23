@@ -1,0 +1,71 @@
+ipa: INFO: Request: {
+    "id": 0,
+    "method": "vault_show/1",
+    "params": [
+        [
+            "vstd"
+        ],
+        {
+            "version": "2.257"
+        }
+    ]
+}
+ipa: INFO: Response: {
+    "error": null,
+    "id": 0,
+    "principal": "admin@IPA.TEST",
+    "result": {
+        "result": {
+            "cn": [
+                "vstd"
+            ],
+            "description": [
+                "golden standard"
+            ],
+            "dn": "cn=vstd,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test",
+            "ipavaulttype": [
+                "standard"
+            ],
+            "owner_user": [
+                "admin"
+            ],
+            "username": "admin"
+        },
+        "summary": null,
+        "value": "vstd"
+    },
+    "version": "4.13.4"
+}
+ipa: INFO: Request: {
+    "id": 0,
+    "method": "vault_archive_internal/1",
+    "params": [
+        [
+            "vstd"
+        ],
+        {
+            "nonce": {
+                "__base64__": "8TuXRoECmVVhyBTwmwLy+Q=="
+            },
+            "session_key": {
+                "__base64__": "bAskMraYr7uH8R2VKhB3ZsysTQXGRLgZBXqVO0rjUrqr4l9EFzOx9DMr9R+9kYSRXa1E0JxfysoyR3NP/Pxsb8rCQMFQPA+pA/ECsbnX2Pxq4VSdLqQvCVgqWeeGmkKTwYXF+how35qV5eKhFNnnhG1DmCSHXGl2QWpt19oIt6YeXRejtI3hXqwBtoe1HBBl4wTf4n0uyJ3pS3zEQmeWOWCLkMs/DcacPv4qJ2vX8vDUA3N9U8f7CERQUs9bupEnNQs8afn9mdq6UNArM7c0N3syrs9fGoMLAVhx6v+CadYzeeuyaqfJ0H2npx39fsB0Vn2p8z+nS4ReEFSjmS9J+Q=="
+            },
+            "vault_data": {
+                "__base64__": "C3beP8mRa3+n47J/rwlgiLvkY93D7OD6YRxGJCoDSCrWKur9EOKH8eM24ziKN0wqw9FdMj0iKVzBHp0+l6Cy/g=="
+            },
+            "version": "2.257",
+            "wrapping_algo": "aes-128-cbc"
+        }
+    ]
+}
+ipa: INFO: Response: {
+    "error": null,
+    "id": 0,
+    "principal": "admin@IPA.TEST",
+    "result": {
+        "result": {},
+        "summary": "Archived data into vault \"vstd\"",
+        "value": "vstd"
+    },
+    "version": "4.13.4"
+}

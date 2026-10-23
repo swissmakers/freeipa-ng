@@ -1,0 +1,91 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/agent/certs/0xf98cb9c7b71589f0df22d8c0d79c143e/revoke",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ],
+      [
+        "Content-Length",
+        "19"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Reason": "Bogus"
+    }
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:46 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "187"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=97"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "requestID": "0x1e3d10cee3e8d9f10e94eaa4e3608f13",
+      "requestType": "revocation",
+      "requestStatus": "complete",
+      "creationTime": 1792718206000,
+      "modificationTime": 1792718206000,
+      "certId": "0xf98cb9c7b71589f0df22d8c0d79c143e",
+      "operationResult": "success"
+    }
+  }
+}

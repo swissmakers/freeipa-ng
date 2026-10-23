@@ -1,0 +1,527 @@
+{
+  "operation": "backend-list_profiles",
+  "call": "list_profiles()",
+  "result": [
+    {
+      "profile_id": "acmeServerCert",
+      "profile_name": "ACME Server Certificate Enrollment",
+      "profile_enabled": "True"
+    },
+    {
+      "profile_id": "caCMCserverCert",
+      "profile_name": "Server Certificate Enrollment using CMC",
+      "profile_enabled": "True"
+    },
+    {
+      "profile_id": "caCMCECserverCert",
+      "profile_name": "Server Certificate wth ECC keys Enrollment using CMC",
+      "profile_enabled": "True"
+    },
+    {
+      "profile_id": "caCMCECsubsystemCert",
+      "profile_name": "Subsystem Certificate Enrollment with ECC keys using CMC",
+      "profile_enabled": "True"
+    },
+    {
+      "profile_id": "caCMCsubsystemCert",
+      "profile_name": "Subsystem Certificate Enrollment using CMC",
+      "profile_enabled": "True"
+    },
+    {
+      "profile_id": "caCMCauditSigningCert",
+      "profile_name": "Audit Signing Certificate Enrollment using CMC",
+      "profile_enabled": "True"
+    },
+    {
+      "profile_id": "caCMCcaCert",
+      "profile_name": "Certificate Manager Signing Certificate Enrollment using CMC",
+      "profile_enabled": "True"
+    },
+    {
+      "profile_id": "caCMCocspCert",
+      "profile_name": "OCSP Responder Signing Certificate Enrollment using CMC",
+      "profile_enabled": "True"
+    },
+    {
+      "profile_id": "caCMCkraTransportCert",
+      "profile_name": "Key Archival Authority Transport Certificate Enrollment using CMC",
+      "profile_enabled": "True"
+    },
+    {
+      "profile_id": "caCMCkraStorageCert",
+      "profile_name": "KRA storage Certificate Enrollment using CMC",
+      "profile_enabled": "True"
+    },
+    {
+      "profile_id": "caServerKeygen_UserCert",
+      "profile_name": "Manual User Dual-Use Certificate Enrollment using server-side Key generation",
+      "profile_enabled": "True"
+    },
+    {
+      "profile_id": "caServerKeygen_DirUserCert",
+      "profile_name": "Directory-authenticated User Dual-Use Certificate Enrollment using server-side Key generation",
+      "profile_enabled": "True"
+    },
+    {
+      "profile_id": "caUserCert",
+      "profile_name": "Manual User Dual-Use Certificate Enrollment",
+      "profile_enabled": "True"
+    },
+    {
+      "profile_id": "caECUserCert",
+      "profile_name": "Manual User Dual-Use ECC Certificate Enrollment",
+      "profile_enabled": "False"
+    },
+    {
+      "profile_id": "caMLDSAUserCert",
+      "profile_name": "Manual User Dual-Use ML-DSA Certificate Enrollment",
+      "profile_enabled": "False"
+    },
+    {
+      "profile_id": "caUserSMIMEcapCert",
+      "profile_name": "Manual User Dual-Use S/MIME capabilities Certificate Enrollment",
+      "profile_enabled": "False"
+    },
+    {
+      "profile_id": "caDualCert",
+      "profile_name": "Manual User Signing & Encryption Certificates Enrollment",
+      "profile_enabled": "True"
+    },
+    {
+      "profile_id": "caDirBasedDualCert",
+      "profile_name": "Directory-authenticated User Signing & Encryption Certificates Enrollment",
+      "profile_enabled": "False"
+    },
+    {
+      "profile_id": "AdminCert",
+      "profile_name": "Manual Administrator Certificate Enrollment",
+      "profile_enabled": "True"
+    },
+    {
+      "profile_id": "ECAdminCert",
+      "profile_name": "Manual Administrator Certificate Enrollment with ECC keys",
+      "profile_enabled": "True"
+    }
+  ],
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/account/login",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=839C05A565EF1C04853E2D62C5A6C2EF"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:10 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "162"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=99"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "id": "ipara",
+          "FullName": "ipara",
+          "Roles": [
+            "Certificate Manager Agents",
+            "Enterprise ACME Administrators",
+            "Registration Manager Agents",
+            "Security Domain Administrators"
+          ],
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/profiles",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=839C05A565EF1C04853E2D62C5A6C2EF"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:10 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "879"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=98"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "total": 102,
+          "entries": [
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/acmeServerCert",
+              "profileId": "acmeServerCert",
+              "profileName": "ACME Server Certificate Enrollment",
+              "profileDescription": "This certificate profile is for enrolling server certificates via ACME protocol.",
+              "profileVisible": true,
+              "profileEnable": true,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caCMCserverCert",
+              "profileId": "caCMCserverCert",
+              "profileName": "Server Certificate Enrollment using CMC",
+              "profileDescription": "This certificate profile is for enrolling server certificates using CMC.",
+              "profileVisible": false,
+              "profileEnable": true,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caCMCECserverCert",
+              "profileId": "caCMCECserverCert",
+              "profileName": "Server Certificate wth ECC keys Enrollment using CMC",
+              "profileDescription": "This certificate profile is for enrolling server certificates with ECC keys using CMC.",
+              "profileVisible": false,
+              "profileEnable": true,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caCMCECsubsystemCert",
+              "profileId": "caCMCECsubsystemCert",
+              "profileName": "Subsystem Certificate Enrollment with ECC keys using CMC",
+              "profileDescription": "This certificate profile is for enrolling subsystem certificates with ECC keys using CMC.",
+              "profileVisible": false,
+              "profileEnable": true,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caCMCsubsystemCert",
+              "profileId": "caCMCsubsystemCert",
+              "profileName": "Subsystem Certificate Enrollment using CMC",
+              "profileDescription": "This certificate profile is for enrolling subsystem certificates using CMC.",
+              "profileVisible": false,
+              "profileEnable": true,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caCMCauditSigningCert",
+              "profileId": "caCMCauditSigningCert",
+              "profileName": "Audit Signing Certificate Enrollment using CMC",
+              "profileDescription": "This certificate profile is for enrolling audit signing certificates using CMC.",
+              "profileVisible": false,
+              "profileEnable": true,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caCMCcaCert",
+              "profileId": "caCMCcaCert",
+              "profileName": "Certificate Manager Signing Certificate Enrollment using CMC",
+              "profileDescription": "This certificate profile is for enrolling Certificate Authority certificates using CMC.",
+              "profileVisible": false,
+              "profileEnable": true,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caCMCocspCert",
+              "profileId": "caCMCocspCert",
+              "profileName": "OCSP Responder Signing Certificate Enrollment using CMC",
+              "profileDescription": "This certificate profile is for enrolling OCSP Responder signing certificates using CMC.",
+              "profileVisible": false,
+              "profileEnable": true,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caCMCkraTransportCert",
+              "profileId": "caCMCkraTransportCert",
+              "profileName": "Key Archival Authority Transport Certificate Enrollment using CMC",
+              "profileDescription": "This certificate profile is for enrolling Key Archival Authority transport certificates using CMC.",
+              "profileVisible": false,
+              "profileEnable": true,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caCMCkraStorageCert",
+              "profileId": "caCMCkraStorageCert",
+              "profileName": "KRA storage Certificate Enrollment using CMC",
+              "profileDescription": "This certificate profile is for enrolling KRA storage certificates using CMC",
+              "profileVisible": false,
+              "profileEnable": true,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caServerKeygen_UserCert",
+              "profileId": "caServerKeygen_UserCert",
+              "profileName": "Manual User Dual-Use Certificate Enrollment using server-side Key generation",
+              "profileDescription": "This certificate profile is for enrolling user certificates using server-side Key generation.",
+              "profileVisible": true,
+              "profileEnable": true,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caServerKeygen_DirUserCert",
+              "profileId": "caServerKeygen_DirUserCert",
+              "profileName": "Directory-authenticated User Dual-Use Certificate Enrollment using server-side Key generation",
+              "profileDescription": "This certificate profile is for enrolling user certificates using server-side Key generation with Directory-based authentication.",
+              "profileVisible": true,
+              "profileEnable": true,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caUserCert",
+              "profileId": "caUserCert",
+              "profileName": "Manual User Dual-Use Certificate Enrollment",
+              "profileDescription": "This certificate profile is for enrolling user certificates.",
+              "profileVisible": false,
+              "profileEnable": true,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caECUserCert",
+              "profileId": "caECUserCert",
+              "profileName": "Manual User Dual-Use ECC Certificate Enrollment",
+              "profileDescription": "This certificate profile is for enrolling user ECC certificates.",
+              "profileVisible": false,
+              "profileEnable": false,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caMLDSAUserCert",
+              "profileId": "caMLDSAUserCert",
+              "profileName": "Manual User Dual-Use ML-DSA Certificate Enrollment",
+              "profileDescription": "This certificate profile is for enrolling user ML-DSA certificates.",
+              "profileVisible": false,
+              "profileEnable": false,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caUserSMIMEcapCert",
+              "profileId": "caUserSMIMEcapCert",
+              "profileName": "Manual User Dual-Use S/MIME capabilities Certificate Enrollment",
+              "profileDescription": "This certificate profile is for enrolling user certificates with S/MIME capabilities extension - OID: 1.2.840.113549.1.9.15",
+              "profileVisible": false,
+              "profileEnable": false,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caDualCert",
+              "profileId": "caDualCert",
+              "profileName": "Manual User Signing & Encryption Certificates Enrollment",
+              "profileDescription": "This certificate profile is for enrolling dual user certificates. It works only with Netscape 7.0 or later.",
+              "profileVisible": false,
+              "profileEnable": true,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caDirBasedDualCert",
+              "profileId": "caDirBasedDualCert",
+              "profileName": "Directory-authenticated User Signing & Encryption Certificates Enrollment",
+              "profileDescription": "This certificate profile is for enrolling dual user certificates. It works only with Netscape 7.0 or later.",
+              "profileVisible": true,
+              "profileEnable": false,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/AdminCert",
+              "profileId": "AdminCert",
+              "profileName": "Manual Administrator Certificate Enrollment",
+              "profileDescription": "This certificate profile is for enrolling Administrator's certificates suitable for use by clients such as browsers.",
+              "profileVisible": true,
+              "profileEnable": true,
+              "profileEnableBy": "admin"
+            },
+            {
+              "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/ECAdminCert",
+              "profileId": "ECAdminCert",
+              "profileName": "Manual Administrator Certificate Enrollment with ECC keys",
+              "profileDescription": "This certificate profile is for enrolling Administrator's certificates with ECC keys suitable for use by clients such as browsers.",
+              "profileVisible": true,
+              "profileEnable": true,
+              "profileEnableBy": "admin"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/account/logout",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=839C05A565EF1C04853E2D62C5A6C2EF"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 204,
+        "reason": "204",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:10 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=97"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      }
+    }
+  ]
+}

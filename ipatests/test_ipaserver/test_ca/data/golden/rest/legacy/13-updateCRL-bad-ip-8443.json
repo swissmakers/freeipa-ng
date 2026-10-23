@@ -1,0 +1,69 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 8443,
+    "path": "/ca/agent/ca/updateCRL",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "*/*"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/x-www-form-urlencoded"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ],
+      [
+        "Content-Length",
+        "53"
+      ]
+    ],
+    "body_encoding": "text",
+    "body": "crlIssuingPoint=NoSuchCRL&waitForUpdate=true&xml=true"
+  },
+  "response": {
+    "status": 200,
+    "reason": "",
+    "headers": [
+      [
+        "Content-Type",
+        "application/xml"
+      ],
+      [
+        "Content-Length",
+        "195"
+      ],
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:51 GMT"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=300"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ]
+    ],
+    "body_encoding": "text",
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><xml><header><crlIssuingPoint>MasterCRL</crlIssuingPoint><crlPublished>Success</crlPublished><time>25</time></header><fixed/><records/></xml>"
+  }
+}

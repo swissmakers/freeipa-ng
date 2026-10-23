@@ -1,0 +1,19 @@
+dn: cn=ca_renewal,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: top
+cn: ca_renewal
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003429Z
+modifyTimestamp: 20261023004020Z
+nsUniqueId: 813fc22b-ce7911f1-8024ee2f-97e73dde
+parentid: 26
+entryid: 32
+entryUUID: ac759800-5b6f-4715-9c46-88de2a74bbc4
+entryusn: 1574
+dsEntryDN: cn=ca_renewal,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=ca_renewal,cn=ipa,cn=etc,dc=ipa,dc=test
+aci: (target = "ldap:///cn=caSigningCert cert-pki-ca,cn=ca_renewal,cn=ipa,cn=etc,dc=ipa,dc=test")(targetfilter = "(objectclass=pkiuser)")(version 3.0;acl "permission:System: Add CA Certificate For Renewal";allow (add) groupdn = "ldap:///cn=System: Add CA Certificate For Renewal,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+aci: (targetattr = "usercertificate")(target = "ldap:///cn=caSigningCert cert-pki-ca,cn=ca_renewal,cn=ipa,cn=etc,dc=ipa,dc=test")(targetfilter = "(objectclass=pkiuser)")(version 3.0;acl "permission:System: Modify CA Certificate For Renewal";allow (write) groupdn = "ldap:///cn=System: Modify CA Certificate For Renewal,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+aci: (targetattr = "cn || createtimestamp || entryusn || modifytimestamp || objectclass || usercertificate")(targetfilter = "(objectclass=pkiuser)")(version 3.0;acl "permission:System: Read CA Renewal Information";allow (compare,read,search) userdn = "ldap:///all";)
+

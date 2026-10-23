@@ -1,0 +1,92 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/kra/rest/agent/keys?clientKeyID=ipa%3A%2Fshared%2Fvrest&status=active",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=414FC304F54EB2F18EBE31156B8DB16F"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:50 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Cache-Control",
+        "private"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "185"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=89"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "total": 1,
+      "entries": [
+        {
+          "keyId": "0x00953fa973d462aa5e8b31793d4d890f33",
+          "keyURL": "https://dogtag1.ipa.test/kra/v1/agent/keys/0x00953fa973d462aa5e8b31793d4d890f33",
+          "clientKeyID": "ipa:/shared/vrest",
+          "status": "active",
+          "ownerName": "ipakra"
+        }
+      ]
+    }
+  }
+}

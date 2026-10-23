@@ -1,0 +1,77 @@
+ipa: INFO: Request: {
+    "id": 0,
+    "method": "vault_show/1",
+    "params": [
+        [
+            "vsym"
+        ],
+        {
+            "version": "2.257"
+        }
+    ]
+}
+ipa: INFO: Response: {
+    "error": null,
+    "id": 0,
+    "principal": "admin@IPA.TEST",
+    "result": {
+        "result": {
+            "cn": [
+                "vsym"
+            ],
+            "description": [
+                "golden symmetric"
+            ],
+            "dn": "cn=vsym,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test",
+            "ipavaultsalt": [
+                {
+                    "__base64__": "5lREivsltZ2FysOBAOts7A=="
+                }
+            ],
+            "ipavaulttype": [
+                "symmetric"
+            ],
+            "owner_user": [
+                "admin"
+            ],
+            "username": "admin"
+        },
+        "summary": null,
+        "value": "vsym"
+    },
+    "version": "4.13.4"
+}
+ipa: INFO: Request: {
+    "id": 0,
+    "method": "vault_retrieve_internal/1",
+    "params": [
+        [
+            "vsym"
+        ],
+        {
+            "session_key": {
+                "__base64__": "g8u6xKjTU5fM+Da/vccb1FFcCVwmoIJJzNN8dkf90bDPP1n5TJ95ee4NIXiwr8Zhwhv3uEobWtI5QjL5cE1sOw0kdw94Es/Wsb75S8e8IAE1+da4d0B0GOhUxvToCdfdweQy+s+SHSoDFpMHzckD9XDob7mVDIDx4HoTFAP6MD+yKVXXjBAKwCsx8UTZWQVxoKIJTZJqXB3dJp/HAaYHM90aYTPaDjlyg2UijnYamLiHepMtSumXFOHX0qSwWx2VZXQa7zwUo3rO78ccku+S71nW8nGUVRaafu9X4Hq0U2ZccqesCRuSwA6S7jsctZOV6h2nnc0Zd2vDzT2sk9cFRA=="
+            },
+            "version": "2.257",
+            "wrapping_algo": "aes-128-cbc"
+        }
+    ]
+}
+ipa: INFO: Response: {
+    "error": null,
+    "id": 0,
+    "principal": "admin@IPA.TEST",
+    "result": {
+        "result": {
+            "nonce": {
+                "__base64__": "JF7e4HwuT+6s7sZzFR1cLA=="
+            },
+            "vault_data": {
+                "__base64__": "ER9ckADojmKaOoj9UFD6KrXZHj1caU5FOJl4aH4PgRQs+422JJ6L3m61ks+7JqL3FubX7gYdV1JpqmqneYMj8kpJdhVtvf+ddDXe+bbSqg54cov8sLzIL5xlxKpxH8ILTPwZ1ULzzbh1aeOELKNLA75hNyZKD7j1Rc3o6s7OSNpwp+UNIImnUXHbQCy62x6SKjN+YoudmPD6oCz4RFQrCdRfwxqVP6Vy5BxMqbFSTQY="
+            }
+        },
+        "summary": "Retrieved data from vault \"vsym\"",
+        "value": "vsym"
+    },
+    "version": "4.13.4"
+}

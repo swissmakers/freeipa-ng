@@ -1,0 +1,73 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/authorities/6aff87d0-0743-4dce-8e34-a0985fe8b468/cert",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/x-pem-file"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:47 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Cache-Control",
+        "private"
+      ],
+      [
+        "Content-Type",
+        "application/x-pem-file;charset=ISO-8859-1"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=100"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ],
+      [
+        "Transfer-Encoding",
+        "chunked"
+      ]
+    ],
+    "body_encoding": "text",
+    "body": "-----BEGIN CERTIFICATE-----\nMIIEhDCCAuygAwIBAgIRAMol9pbzEkiJAwPapCyQR80wDQYJKoZIhvcNAQELBQAwMzERMA8GA1UE\r\nCgwISVBBLlRFU1QxHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eTAeFw0yNjEwMjMwMTAw\r\nMjdaFw00NjEwMjMwMDM1NDFaMCUxETAPBgNVBAoMCElQQS5URVNUMRAwDgYDVQQDDAdTdWIgT25l\r\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA5OP7H/fvTOPQfKm89dJBcYSTAIIFhOCN\r\npwoMGklu/oX+NwgCmVMuCDSaH5VcRXfmwqiyTeLpWEfcuDMTRxxdqOE9l4u3rsGXi+ObGaICkG2u\r\no56JNGI/GKXT5JhEqmMYaNqHdbla5Od9TE+ov+JuQRg3VqnZK3u+75OjTEX45aJy0qJmSC7xl8QW\r\nqEV8OlMrv8l9/zsYWApN3EG68Zcnxw+2dMKPbEFBrGCP8gdE+3WgWpMyOgd8561U71GEZUDZIi58\r\nInU1VKvf9c2Omj/vPzlfvdMCS/N59VKKLUmxN65ZA8tUbwZnpjTHN7zLf706fkcSov9xa0V2Owsk\r\nYnZyahZphpO5oiKIKybaFTule9hXbetmyZdkqHGkZfeXRxt54d4j5rj2L26SLeOlYjNtKaT3EYI4\r\nfwZZgu+M6Ce+R511uMwgrZTf6zpzVzeJeumcMfB2tRrSi1+kqoy/Wp01wnvOfsSZ7U6B1Tbc1ZFg\r\nLlGjpivHltPOAd/9AzB/AnexAgMBAAGjgaAwgZ0wHQYDVR0OBBYEFMgB43FZUMcaYWqZi0NFrC+L\r\nC2ZRMB8GA1UdIwQYMBaAFDgkp3g/n7tWyt7oOtANIf6nur7xMA8GA1UdEwEB/wQFMAMBAf8wDgYD\r\nVR0PAQH/BAQDAgHGMDoGCCsGAQUFBwEBBC4wLDAqBggrBgEFBQcwAYYeaHR0cDovL2lwYS1jYS5p\r\ncGEudGVzdC9jYS9vY3NwMA0GCSqGSIb3DQEBCwUAA4IBgQBTcIRue9Sia/9i1zdGTPzdxfBr5eqo\r\nbHTeLlNJPQI492Qx/qiiPc1eujLE9tVVSCiXuH5tL+CwMXBOwSuM0cKVxmZC5sEx/epFiZokNxbv\r\n7kvO2H6Ip2Zj7tp8NEfZ4eFqJfsNSsfzSq16qIdPFkfD6pnID9n8HpjtfTxYF9RsB9s2fH5wkFeR\r\n5ujzHb7Nk6gMMAOvVbYgcoTZyJPD8jWjn1KoWupSf3Pss3d8ihWEEzyX7ieDvxLk4BpSmlajN6Ls\r\nspyQY4Ax2QKTICQJETqxWPX+DZH9Z5d6JNeNu07UawgdQKnhiJlN5i1GB+61KnoAMWXvne/pCeAv\r\ngkoAdkW+LuVC8v6rnYshyEtWEfuKc9NEnCdxgOsdkHbkUU/HhAmnNh/orRRx4MHKOjKsdrnvohfa\r\n1pQ34GFt/kWNH4xLJthiDw3dlEG1Nnv5TZcEWXV+emIbmTBc6hX/zdk/fZzTLoJRCYY5LYx9/yjI\r\nRqZocywm1ZvCfFLXVVDxOSZ7aEQ=\r\n-----END CERTIFICATE-----\n\n"
+  }
+}

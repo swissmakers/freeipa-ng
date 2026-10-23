@@ -1,0 +1,103 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/certs/search?size=5",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=D5A115BE33FF46A3972A47EEB75E096C"
+      ],
+      [
+        "Content-Length",
+        "56"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "revocationReason": "1",
+      "revocationReasonInUse": true
+    }
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:42 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "311"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=95"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "entries": [
+        {
+          "id": "0x6f6a34ee00a85f838ddd1483a48b4133",
+          "SubjectDN": "CN=web2.ipa.test,O=IPA.TEST",
+          "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "Status": "REVOKED",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 2048,
+          "NotValidBefore": 1792717268000,
+          "NotValidAfter": 1855875668000,
+          "IssuedOn": 1792717269000,
+          "IssuedBy": "ipara",
+          "RevokedOn": 1792717284000,
+          "RevokedBy": "ipara"
+        }
+      ]
+    }
+  }
+}

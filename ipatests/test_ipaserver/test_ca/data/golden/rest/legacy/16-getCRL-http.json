@@ -1,0 +1,66 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "http",
+    "host": "ipa-ca.ipa.test",
+    "port": 80,
+    "path": "/ca/ee/ca/getCRL?op=getCRL&crlIssuingPoint=MasterCRL",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "*/*"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:52 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-disposition",
+        "attachment; filename=MasterCRL.crl"
+      ],
+      [
+        "Content-Type",
+        "application/octet-stream"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=100"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ],
+      [
+        "Transfer-Encoding",
+        "chunked"
+      ]
+    ],
+    "body_encoding": "base64",
+    "body": "MIIFQzCCA6sCAQEwDQYJKoZIhvcNAQELBQAwMzERMA8GA1UECgwISVBBLlRFU1QxHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eRcNMjYxMDIzMDExNjUxWhcNMjYxMDIzMDUwMDAwWjCCAxEwIQIQJUECH/d+yNySZZdiVdpqJRcNMjYxMDIzMDEwMTIyWjAwAhEA53pE7QFBRL3L8yobzS6LaxcNMjYxMDIzMDEwMTI1WjAMMAoGA1UdFQQDCgEDMCECEDNpbPMRxSYAQntVB1AvyokXDTI2MTAyMzAxMDAzOVowMAIRAPX4BVszkbFDVRf4vLz84IoXDTI2MTAyMzAxMDkyM1owDDAKBgNVHRUEAwoBBDAvAhAXmQFXPUdRErGThrGhqWHVFw0yNjEwMjMwMTE2NDZaMAwwCgYDVR0VBAMKAQQwMAIRAK00HHfx5F5sWbWGkBfRilgXDTI2MTAyMzAxMDEyNlowDDAKBgNVHRUEAwoBBDAiAhEA1ZVRq+EByoDcKpPcGhQKyxcNMjYxMDIzMDExMjU5WjAwAhEAnf0LxeYhPhNvmeRkbJmolRcNMjYxMDIzMDExMzAyWjAMMAoGA1UdFQQDCgEEMC8CECuqSPXdIY28Xu8n2lY0nw4XDTI2MTAyMzAxMDEzMFowDDAKBgNVHRUEAwoBCTAiAhEA+Yy5x7cVifDfItjA15wUPhcNMjYxMDIzMDExNjQ2WjAiAhEAj2BQKuWDC7OtDx71offI9xcNMjYxMDIzMDExMzA4WjAwAhEA7YShcGzpkAjFvV9FgvH32RcNMjYxMDIzMDExMTQ2WjAMMAoGA1UdFQQDCgEEMCECECpF5LF4G9s5qHo5+TdkS60XDTI2MTAyMzAxMTY0OFowLwIQb2o07gCoX4ON3RSDpItBMxcNMjYxMDIzMDEwMTI0WjAMMAoGA1UdFQQDCgEBMEoCEQCEfXdQORrbU9+hmOifcNCWFw0yNjEwMjMwMTE2NDZaMCYwCgYDVR0VBAMKAQMwGAYDVR0YBBEYDzIwMjYxMDIzMDAwMDAwWjAwAhEA2wi7eUwScHnrtbFljK3grxcNMjYxMDIzMDEwMTI3WjAMMAoGA1UdFQQDCgEGMC8CEDBp1XZRQ+wC3YHz9Ns5LOMXDTI2MTAyMzAxMTY0MlowDDAKBgNVHRUEAwoBBKAvMC0wHwYDVR0jBBgwFoAUOCSneD+fu1bK3ug60A0h/qe6vvEwCgYDVR0UBAMCAQUwDQYJKoZIhvcNAQELBQADggGBAMqnHJNerUakvSojCNzrvzHViitQFDKNb5tyfopnhgSemMFlkg38/hjNVPr4fxPOI+rzMD+JfG/7yuxzemXaJgrwayhjYHwEWwd3PbtMICVL7UhadwXv/3oR+4EiXbCDZGen2u4W+CZoCU/9fEuWtCo/5VRupCMpj4GxGef0u+EoAF2DPz2U661NO+/+9WQnV8CQkWhw0/IaknKsRlkY1OCg7gfQeX/Qs8jSjplMaNyKXlfNf1SpDDiH4S0v/wx4isKdovH7oammFmmdUmAs4eoLrHG8xXdwQV3XS7c1/5+Tzd89XlUdevUh3EZH75d9BrNPZfbferFAVZeBWZYPg+KQlXZu9uV41IP74EKirkmxvfOT2UPOkG0b+K0miE8x44C9GZ5o39cqlP26ineh5hsoQWvw7GbYNRSs6tnvvSeVHdKNAENpwWu1Vrg8IZGO3YHs6SZmRE8aUQ/oF1eM0+n2S7R176MPj3k9DyBFPkb6kwf0dhoJAxKkyXIbDjGrtg==",
+    "body_file": "16-getCRL-http.bin"
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/rest/authorities",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:48 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Cache-Control",
+        "private"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "353"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=98"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": [
+      {
+        "isHostAuthority": true,
+        "id": "8f3d9fa3-6364-40ba-bc42-d0e7e5aef3a5",
+        "issuerDN": "CN=Certificate Authority,O=IPA.TEST",
+        "serial": 61210959956540075252893414637051284788,
+        "dn": "CN=Certificate Authority,O=IPA.TEST",
+        "enabled": true,
+        "description": "Host authority",
+        "ready": true
+      },
+      {
+        "isHostAuthority": false,
+        "id": "6aff87d0-0743-4dce-8e34-a0985fe8b468",
+        "parentID": "8f3d9fa3-6364-40ba-bc42-d0e7e5aef3a5",
+        "issuerDN": "CN=Certificate Authority,O=IPA.TEST",
+        "serial": 268701171564532630988547461939851184077,
+        "dn": "CN=Sub One,O=IPA.TEST",
+        "enabled": true,
+        "description": "CN=Sub One,O=IPA.TEST",
+        "ready": true
+      },
+      {
+        "isHostAuthority": false,
+        "id": "59c87fd5-a119-4cf7-bbba-6bda611c9f59",
+        "parentID": "8f3d9fa3-6364-40ba-bc42-d0e7e5aef3a5",
+        "issuerDN": "CN=Certificate Authority,O=IPA.TEST",
+        "serial": 64352464495141271646158460703190101219,
+        "dn": "CN=Sub Three,O=IPA.TEST",
+        "enabled": false,
+        "description": "CN=Sub Three,O=IPA.TEST",
+        "ready": true
+      }
+    ]
+  }
+}

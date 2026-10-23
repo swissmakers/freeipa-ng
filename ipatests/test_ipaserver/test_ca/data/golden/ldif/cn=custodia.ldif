@@ -1,0 +1,122 @@
+dn: cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: top
+cn: custodia
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003429Z
+modifyTimestamp: 20261023003429Z
+nsUniqueId: 813fc22d-ce7911f1-8024ee2f-97e73dde
+parentid: 26
+entryid: 34
+entryUUID: 639a57c7-afe2-40df-8811-b6ac11cc6040
+entryusn: 32
+numSubordinates: 3
+dsEntryDN: cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+
+dn: cn=dogtag,cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: top
+cn: dogtag
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003429Z
+modifyTimestamp: 20261023003429Z
+nsUniqueId: 813fc22e-ce7911f1-8024ee2f-97e73dde
+parentid: 34
+entryid: 35
+entryUUID: b150d525-4084-4350-83d1-f9c110785bf6
+entryusn: 33
+numSubordinates: 2
+dsEntryDN: cn=dogtag,cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=dogtag,cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+
+dn: cn=sig/dogtag1.ipa.test,cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: ipaKeyPolicy
+objectClass: ipaPublicKeyObject
+objectClass: groupOfPrincipals
+objectClass: top
+cn: sig/dogtag1.ipa.test
+ipaKeyUsage: digitalSignature
+memberPrincipal: host/dogtag1.ipa.test@IPA.TEST
+ipaPublicKey:: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1s2HQhAqSm4H3hHqYpdbfune1n85E7Ib3JyHls9gx965a7FBG6eDqeZVQr/jzx4ZkkUx9spCuf5h5jy1lCyBmea1rS4R/04v181cC4LMX0Hm8PSO7CHPb1MoZhbyqWqWk9WZRLVCf3krlhoH5kzs35x3fKSDImCzYO3Wpt0gg/IeIqzOgXswU2JCilRLf09ev4Fg6G5GNTZPBJ2aWIiTZqSJVVoiiNCwrvfXsi0kFwUjUO7pE3NihVVJo+dtENhkRL0uXsZd6M8ezMzPOIOIMybMGTBsAdPX04+qX9JZYiDwfF3Q9OES2uh4lj76aI7cJM8rygnYHIGAnUPV/zZCbQIDAQAB
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003445Z
+modifyTimestamp: 20261023003445Z
+nsUniqueId: 8735a31a-ce7911f1-8024ee2f-97e73dde
+parentid: 34
+entryid: 134
+entryUUID: eaf44676-3d8a-4a4f-ac2c-d5ca1196367b
+entryusn: 198
+dsEntryDN: cn=sig/dogtag1.ipa.test,cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=sig/dogtag1.ipa.test,cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+
+dn: cn=enc/dogtag1.ipa.test,cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: ipaKeyPolicy
+objectClass: ipaPublicKeyObject
+objectClass: groupOfPrincipals
+objectClass: top
+cn: enc/dogtag1.ipa.test
+ipaKeyUsage: dataEncipherment
+memberPrincipal: host/dogtag1.ipa.test@IPA.TEST
+ipaPublicKey:: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAq9RQ2E93xjWJibmBE0iXiWCm2Q/uD86uKPF1SY1P7hjbZFyn+0HAEJDuptcSRGvceSfAVm5yC1MJasZTZrT/6u8n0Iv5Ku5Sf60kw3S6t1AOHP7uG44PHSjw2Grbt7mt/6cLJ5t/H1JIE79D71g4L71JEOZoSC36HU2vazPdmvKZmeGlO22vjymXvLY9HtyaiGfcyyw5lBfsA4txKZX/CA9gNRa8AsyNOfaAfULgM8ywGeH3BBuw9Xgxho7lV+VPyYqfTsveLiqxJGj7Lah2/FmjwMyVLoh8CmukST3LbO3GmKfuMc04asLwwSm8ED/hkKCfa5XUDudAu4YXKfH8TQIDAQAB
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003446Z
+modifyTimestamp: 20261023003446Z
+nsUniqueId: 8735a31b-ce7911f1-8024ee2f-97e73dde
+parentid: 34
+entryid: 135
+entryUUID: c46d5db4-2281-47c6-9235-2f490543b2c3
+entryusn: 199
+dsEntryDN: cn=enc/dogtag1.ipa.test,cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=enc/dogtag1.ipa.test,cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+
+dn: cn=sig/dogtag1.ipa.test,cn=dogtag,cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: ipaKeyPolicy
+objectClass: ipaPublicKeyObject
+objectClass: groupOfPrincipals
+objectClass: top
+cn: sig/dogtag1.ipa.test
+ipaKeyUsage: digitalSignature
+memberPrincipal: dogtag/dogtag1.ipa.test@IPA.TEST
+ipaPublicKey:: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA08A5NtIhhec2jTQiyZjEgs4I7iH3jvVonRFHn0I9zL2j3rnpADTMjDMZHk0xJjT64y6Q8a1D2WBdRI6ZpP9wHc6nmRrqVxtpPLi0J3E+4vAPS8tcPL5Ri65Y+URxb3zNUo2XIngKZaYf8oOIKyGXZnT5GdsFsC8Hh23YFz7IXXiUPpOff93ayohTlz0qKVj/r3F7FytN+v/CB9kUdhba/HSaVOzaFzumcwuqnvHaOTXiLnBq/qWw/vdKnBBGTEK0C7MXQRlvxPAzbqZWBVjtgxiT0rrRv0eijn2IJ76ZFx0fCBEE4hmwlVoCNmToHIhUKi1cI7PPV2m9fSv2gTLU8QIDAQAB
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003926Z
+modifyTimestamp: 20261023003926Z
+nsUniqueId: 31adc60d-ce7a11f1-8024ee2f-97e73dde
+parentid: 35
+entryid: 150
+entryUUID: 2a93f99f-20d5-46c9-b253-7bda47c05117
+entryusn: 443
+dsEntryDN: cn=sig/dogtag1.ipa.test,cn=dogtag,cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=sig/dogtag1.ipa.test,cn=dogtag,cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+
+dn: cn=enc/dogtag1.ipa.test,cn=dogtag,cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: ipaKeyPolicy
+objectClass: ipaPublicKeyObject
+objectClass: groupOfPrincipals
+objectClass: top
+cn: enc/dogtag1.ipa.test
+ipaKeyUsage: dataEncipherment
+memberPrincipal: dogtag/dogtag1.ipa.test@IPA.TEST
+ipaPublicKey:: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAt82bphHQhteePoeBULsywH9zoUAygCs+NBqh1N75SSDNEa0NTMRQxHtQFf2H9Xaqv0byOk8lazQ2B5klGYR8i3ODjYx5A+mVRFsEbDCEKUNtJ3P7YrMkcx0uYPhwlbdFZOE2iBZOPKxn3tZQwTMbx0XZfD3m0TMRkuwZX/DMH2hYV8yRtmH3j+BvwVzId5njQqGc6VjMc2FP98xtoiv7mwk46Hpo88DzHm/Sr8p0a58WSEh5cOTofJLHq0qjcBOHk7JEAKnVIaN71S8Ra0vFTM03AWB/zPOIyKwCgMn5V1y19bQEvQUhdHoicTXz2/8R2vrJV6WKI5EoDBSutD7KNQIDAQAB
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003926Z
+modifyTimestamp: 20261023003926Z
+nsUniqueId: 31adc60e-ce7a11f1-8024ee2f-97e73dde
+parentid: 35
+entryid: 151
+entryUUID: d912b22f-9298-443e-b66b-e81fc9feedb6
+entryusn: 444
+dsEntryDN: cn=enc/dogtag1.ipa.test,cn=dogtag,cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=enc/dogtag1.ipa.test,cn=dogtag,cn=custodia,cn=ipa,cn=etc,dc=ipa,dc=test
+

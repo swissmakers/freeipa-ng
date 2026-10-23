@@ -1,0 +1,97 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/account/login",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=79BD3F4A9A904CC7F4EF25939105F2C8"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:42 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Cache-Control",
+        "private"
+      ],
+      [
+        "Set-Cookie",
+        "JSESSIONID=296EB3E152E619E05355C4D8A5872AEC; Path=/ca; Secure; HttpOnly"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "162"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=96"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "id": "ipara",
+      "FullName": "ipara",
+      "Roles": [
+        "Certificate Manager Agents",
+        "Enterprise ACME Administrators",
+        "Registration Manager Agents",
+        "Security Domain Administrators"
+      ],
+      "Attributes": {
+        "Attribute": []
+      }
+    }
+  }
+}

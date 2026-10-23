@@ -1,0 +1,6362 @@
+[
+  {
+    "request": {
+      "method": "GET",
+      "scheme": "https",
+      "host": "ipa-ca.ipa.test",
+      "port": 443,
+      "path": "/acme/directory",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:48 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "203"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=100"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "newNonce": "https://dogtag1.ipa.test/acme/new-nonce",
+        "newAccount": "https://dogtag1.ipa.test/acme/new-account",
+        "newOrder": "https://dogtag1.ipa.test/acme/new-order",
+        "revokeCert": "https://dogtag1.ipa.test/acme/revoke-cert",
+        "meta": {
+          "termsOfService": "https://www.example.com/acme/tos.pdf",
+          "website": "https://www.example.com",
+          "caaIdentities": [
+            "example.com"
+          ],
+          "externalAccountRequired": false
+        }
+      }
+    },
+    "note": "directory"
+  },
+  {
+    "request": {
+      "method": "HEAD",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-nonce",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:48 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "EPgtvUrcdCAwzn_VHLLXYw"
+        ],
+        [
+          "Cache-Control",
+          "no-store"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=100"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "note": "new-nonce (HEAD)"
+  },
+  {
+    "request": {
+      "method": "GET",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-nonce",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "response": {
+      "status": 204,
+      "reason": "204",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:48 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "GovKVmJRWIp4Y_90CF6YSw"
+        ],
+        [
+          "Cache-Control",
+          "no-store"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=99"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "note": "new-nonce (GET)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-account",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "469"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJ0ZXJtc09mU2VydmljZUFncmVlZCI6dHJ1ZX0",
+        "protected": "eyJhbGciOiJFUzI1NiIsImp3ayI6eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6ImNOX0oyUDF0czFxVUYxMi11T1pJbm84QzBwNjZEMFNCRDZ5T1hjNnBrYTAiLCJ5IjoiUkIwak9HU21SNVZqRFlGd18tMFlRbWFvbDFUTjRVUHAzZjZmNWd1NDNndyJ9LCJub25jZSI6IkFBQUFiYWRub25jZUFBQUEiLCJ1cmwiOiJodHRwczovL2RvZ3RhZzEuaXBhLnRlc3QvYWNtZS9uZXctYWNjb3VudCJ9",
+        "signature": "kv1gWcajJN7ZbhsQ_En0LQHTWUn1Ndo1xkdVJ0fdqVefn5Ll5uWJupzTDOsJ5Ri-HNMOxTGGyXDRsDH8pEmshw"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "AAAAbadnonceAAAA",
+          "url": "https://dogtag1.ipa.test/acme/new-account",
+          "jwk": {
+            "crv": "P-256",
+            "kty": "EC",
+            "x": "cN_J2P1ts1qUF12-uOZIno8C0p66D0SBD6yOXc6pka0",
+            "y": "RB0jOGSmR5VjDYFw_-0YQmaol1TN4UPp3f6f5gu43gw"
+          }
+        },
+        "payload": {
+          "termsOfServiceAgreed": true
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 500,
+      "reason": "500",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:48 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Content-Type",
+          "text/html;charset=utf-8"
+        ],
+        [
+          "Content-Language",
+          "en"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ]
+      ],
+      "body_encoding": "text",
+      "body": "<!doctype html><html lang=\"en\"><head><title>HTTP Status 500 \u2013 Internal Server Error</title><style type=\"text/css\">body {font-family:Tahoma,Arial,sans-serif;} h1, h2, h3, b {color:white;background-color:#525D76;} h1 {font-size:22px;} h2 {font-size:16px;} h3 {font-size:14px;} p {font-size:12px;} a {color:black;} .line {height:1px;background-color:#525D76;border:none;}</style></head><body><h1>HTTP Status 500 \u2013 Internal Server Error</h1><hr class=\"line\" /><p><b>Type</b> Status Report</p><p><b>Message</b> Invalid nonce: AAAAbadnonceAAAA</p><p><b>Description</b> The server encountered an unexpected condition that prevented it from fulfilling the request.</p><hr class=\"line\" /><h3>Apache Tomcat/9.0.120</h3></body></html>"
+    },
+    "note": "new-account bad nonce"
+  },
+  {
+    "request": {
+      "method": "HEAD",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-nonce",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:48 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "B-Dp1PsuFNtL-CGK0bsSAA"
+        ],
+        [
+          "Cache-Control",
+          "no-store"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=100"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "note": "new-nonce (HEAD)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-account",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "524"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJjb250YWN0IjpbIm1haWx0bzphY21lQGlwYS50ZXN0Il0sInRlcm1zT2ZTZXJ2aWNlQWdyZWVkIjp0cnVlfQ",
+        "protected": "eyJhbGciOiJFUzI1NiIsImp3ayI6eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6ImNOX0oyUDF0czFxVUYxMi11T1pJbm84QzBwNjZEMFNCRDZ5T1hjNnBrYTAiLCJ5IjoiUkIwak9HU21SNVZqRFlGd18tMFlRbWFvbDFUTjRVUHAzZjZmNWd1NDNndyJ9LCJub25jZSI6IkItRHAxUHN1Rk50TC1DR0swYnNTQUEiLCJ1cmwiOiJodHRwczovL2RvZ3RhZzEuaXBhLnRlc3QvYWNtZS9uZXctYWNjb3VudCJ9",
+        "signature": "BI6Xf4hfYkY6nAhkcuikXEGMJTYdObzIT6l3u8blCzoAU6DgE6GTXjo5PDBpls5BhFX4BJ4Vahi5q9VXp5qUGw"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "B-Dp1PsuFNtL-CGK0bsSAA",
+          "url": "https://dogtag1.ipa.test/acme/new-account",
+          "jwk": {
+            "crv": "P-256",
+            "kty": "EC",
+            "x": "cN_J2P1ts1qUF12-uOZIno8C0p66D0SBD6yOXc6pka0",
+            "y": "RB0jOGSmR5VjDYFw_-0YQmaol1TN4UPp3f6f5gu43gw"
+          }
+        },
+        "payload": {
+          "termsOfServiceAgreed": true,
+          "contact": [
+            "mailto:acme@ipa.test"
+          ]
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 201,
+      "reason": "201",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:48 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Location",
+          "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        ],
+        [
+          "Replay-Nonce",
+          "rHYyAn5t_F_YiSXS5z6T2A"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=99"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "valid",
+        "contact": [
+          "mailto:acme@ipa.test"
+        ],
+        "termsOfServiceAgreed": true,
+        "orders": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag/orders"
+      }
+    },
+    "note": "new-account"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-account",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "474"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJvbmx5UmV0dXJuRXhpc3RpbmciOnRydWV9",
+        "protected": "eyJhbGciOiJFUzI1NiIsImp3ayI6eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6ImNOX0oyUDF0czFxVUYxMi11T1pJbm84QzBwNjZEMFNCRDZ5T1hjNnBrYTAiLCJ5IjoiUkIwak9HU21SNVZqRFlGd18tMFlRbWFvbDFUTjRVUHAzZjZmNWd1NDNndyJ9LCJub25jZSI6InJIWXlBbjV0X0ZfWWlTWFM1ejZUMkEiLCJ1cmwiOiJodHRwczovL2RvZ3RhZzEuaXBhLnRlc3QvYWNtZS9uZXctYWNjb3VudCJ9",
+        "signature": "-fy808O6yTu6OXhCapXiZj22XRN67qobmxIcw8HOr7gYR8TdqXfNUpA1a97hZGHOfPc8XTmoPRtET_eYEI0KTA"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "rHYyAn5t_F_YiSXS5z6T2A",
+          "url": "https://dogtag1.ipa.test/acme/new-account",
+          "jwk": {
+            "crv": "P-256",
+            "kty": "EC",
+            "x": "cN_J2P1ts1qUF12-uOZIno8C0p66D0SBD6yOXc6pka0",
+            "y": "RB0jOGSmR5VjDYFw_-0YQmaol1TN4UPp3f6f5gu43gw"
+          }
+        },
+        "payload": {
+          "onlyReturnExisting": true
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:48 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Location",
+          "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        ],
+        [
+          "Replay-Nonce",
+          "5wDq1k9jZy7AYLPY7-1cow"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "171"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=98"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "valid",
+        "contact": [
+          "mailto:acme@ipa.test"
+        ],
+        "termsOfServiceAgreed": true,
+        "orders": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag/orders"
+      }
+    },
+    "note": "new-account onlyReturnExisting (existing)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "426"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiNXdEcTFrOWpaeTdBWUxQWTctMWNvdyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyJ9",
+        "signature": "CLw0L-I71OFpLCZyZmEHKzMZvwg2AzfN32UTtbe54V59R6MYOzyw-8FAXmO7qcB1OQDU4AShuaxoLCrRstamDg"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "5wDq1k9jZy7AYLPY7-1cow",
+          "url": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:48 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "mbjq0aboVE-YnQnHK5vRsQ"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "171"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=97"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "valid",
+        "contact": [
+          "mailto:acme@ipa.test"
+        ],
+        "termsOfServiceAgreed": true,
+        "orders": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag/orders"
+      }
+    },
+    "note": "account (POST-as-GET)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "476"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJjb250YWN0IjpbIm1haWx0bzphY21lMkBpcGEudGVzdCJdfQ",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoibWJqcTBhYm9WRS1ZblFuSEs1dlJzUSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyJ9",
+        "signature": "Y7n_ppAJdluL4X21CkUbKSmxke6QtHOmvW4-fu58IyN8QQs2k63QIlyk-ewudDLV0aB113RSazJGpiO01wM1pw"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "mbjq0aboVE-YnQnHK5vRsQ",
+          "url": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": {
+          "contact": [
+            "mailto:acme2@ipa.test"
+          ]
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:48 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "sIo-N_VTlCs-bQL2wUdVLA"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "172"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=96"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "valid",
+        "contact": [
+          "mailto:acme2@ipa.test"
+        ],
+        "termsOfServiceAgreed": true,
+        "orders": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag/orders"
+      }
+    },
+    "note": "account update contact"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-order",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "450"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJpZGVudGlmaWVycyI6W3sidHlwZSI6ImRucyIsInZhbHVlIjoiYWNtZTEuaXBhLnRlc3QifV19",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoic0lvLU5fVlRsQ3MtYlFMMndVZFZMQSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL25ldy1vcmRlciJ9",
+        "signature": "ltp0C_nBlagRWkdC34TOdoLJd27UWjCoNIvuGbOVOVlMaeycgn6VzUvL2l6m36HzllQ4WNg4IRb3V7B3m23JFg"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "sIo-N_VTlCs-bQL2wUdVLA",
+          "url": "https://dogtag1.ipa.test/acme/new-order",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": {
+          "identifiers": [
+            {
+              "type": "dns",
+              "value": "acme1.ipa.test"
+            }
+          ]
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 201,
+      "reason": "201",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:48 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Location",
+          "https://dogtag1.ipa.test/acme/order/fLcr6zXb1l"
+        ],
+        [
+          "Replay-Nonce",
+          "zQPOytt9fv_41Gw4NtPopA"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=95"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "pending",
+        "expires": "2026-10-23T01:38:48Z",
+        "identifiers": [
+          {
+            "type": "dns",
+            "value": "acme1.ipa.test"
+          }
+        ],
+        "authorizations": [
+          "https://dogtag1.ipa.test/acme/authz/8zhTI26klG"
+        ],
+        "finalize": "https://dogtag1.ipa.test/acme/order/fLcr6zXb1l/finalize"
+      }
+    },
+    "note": "dns01: new-order"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/authz/8zhTI26klG",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoielFQT3l0dDlmdl80MUd3NE50UG9wQSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2F1dGh6Lzh6aFRJMjZrbEcifQ",
+        "signature": "FSHNTaAZnBBgz21mDp7tvVMZi_rW26WqSviMQ60j6aMyJ4CErMGNpHtPtqITPJj2s5sQA3Jm2KCDQqvaJ_tlcw"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "zQPOytt9fv_41Gw4NtPopA",
+          "url": "https://dogtag1.ipa.test/acme/authz/8zhTI26klG",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:48 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "RtX8EmNVsBG-vi1qsNpS3w"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "222"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=94"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "pending",
+        "expires": "2026-10-23T01:38:48Z",
+        "identifier": {
+          "type": "dns",
+          "value": "acme1.ipa.test"
+        },
+        "challenges": [
+          {
+            "type": "dns-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/14Qss8EFPH",
+            "token": "L93HW1s8dn6u3ylhcq8QIw",
+            "status": "pending"
+          },
+          {
+            "type": "http-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/6IrDu2YsPZ",
+            "token": "L93HW1s8dn6u3ylhcq8QIw",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    "note": "dns01: authz (POST-as-GET)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/chall/14Qss8EFPH",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "387"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "e30",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiUnRYOEVtTlZzQkctdmkxcXNOcFMzdyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2NoYWxsLzE0UXNzOEVGUEgifQ",
+        "signature": "p8ilDxSrVO_uNjWPlpjlHH_YKk3wT1-HYmdrmva4QJc6i1-UiMhboEoZCwIIUbTdam8UNP2Mga9G6jNlYOxXEg"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "RtX8EmNVsBG-vi1qsNpS3w",
+          "url": "https://dogtag1.ipa.test/acme/chall/14Qss8EFPH",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": {},
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:52 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "Ue_HJ2BgApwsNuSjtEucbg"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/authz/8zhTI26klG>;rel=\"up\""
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "135"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=93"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "type": "dns-01",
+        "url": "https://dogtag1.ipa.test/acme/chall/14Qss8EFPH",
+        "token": "L93HW1s8dn6u3ylhcq8QIw",
+        "status": "processing"
+      }
+    },
+    "note": "dns01: respond to dns-01"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/authz/8zhTI26klG",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiVWVfSEoyQmdBcHdzTnVTanRFdWNiZyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2F1dGh6Lzh6aFRJMjZrbEcifQ",
+        "signature": "lxa7LKwPATN9WKsFQB2iTgsKABGwZoMlhnoPrO9jcu_uU_IHHz4Vr8Fa4fduvumCmooceeOp1UmCoDyhw7C8uA"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "Ue_HJ2BgApwsNuSjtEucbg",
+          "url": "https://dogtag1.ipa.test/acme/authz/8zhTI26klG",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:52 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "F9J1H8VA11EZlXRYJmk63w"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "232"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=92"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "pending",
+        "expires": "2026-10-23T01:38:48Z",
+        "identifier": {
+          "type": "dns",
+          "value": "acme1.ipa.test"
+        },
+        "challenges": [
+          {
+            "type": "dns-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/14Qss8EFPH",
+            "token": "L93HW1s8dn6u3ylhcq8QIw",
+            "status": "processing"
+          },
+          {
+            "type": "http-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/6IrDu2YsPZ",
+            "token": "L93HW1s8dn6u3ylhcq8QIw",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    "note": "dns01: poll authz"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/authz/8zhTI26klG",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiRjlKMUg4VkExMUVabFhSWUptazYzdyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2F1dGh6Lzh6aFRJMjZrbEcifQ",
+        "signature": "V0v3vb-aYwiYQhzgjaPOKQop4e8k-rOWfMTHmxtUBH0AWaHx3dhHUInCRnD84MDaUcy02YbYdisHakkWhq1BYg"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "F9J1H8VA11EZlXRYJmk63w",
+          "url": "https://dogtag1.ipa.test/acme/authz/8zhTI26klG",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:54 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "fRaFWkx3T3tmvOfx9fRZpA"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "201"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=91"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "valid",
+        "expires": "2026-10-23T01:38:52Z",
+        "identifier": {
+          "type": "dns",
+          "value": "acme1.ipa.test"
+        },
+        "challenges": [
+          {
+            "type": "dns-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/14Qss8EFPH",
+            "token": "L93HW1s8dn6u3ylhcq8QIw",
+            "status": "valid"
+          }
+        ]
+      }
+    },
+    "note": "dns01: poll authz"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/chall/14Qss8EFPH",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiZlJhRldreDNUM3Rtdk9meDlmUlpwQSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2NoYWxsLzE0UXNzOEVGUEgifQ",
+        "signature": "1ZanXy0PmQTgvnOy3g7EmaV6GIFBEATvKRuhQxdnyyTBeMqEOTDDkD0IP3tQqhDxspyuGYBv2dGqmcjgoUGNfw"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "fRaFWkx3T3tmvOfx9fRZpA",
+          "url": "https://dogtag1.ipa.test/acme/chall/14Qss8EFPH",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:54 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "fHnFS-96XMbpWMsybQe4mA"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/authz/8zhTI26klG>;rel=\"up\""
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "133"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=90"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "type": "dns-01",
+        "url": "https://dogtag1.ipa.test/acme/chall/14Qss8EFPH",
+        "token": "L93HW1s8dn6u3ylhcq8QIw",
+        "status": "valid"
+      }
+    },
+    "note": "dns01: challenge (POST-as-GET)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/order/fLcr6zXb1l",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiZkhuRlMtOTZYTWJwV01zeWJRZTRtQSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL29yZGVyL2ZMY3I2elhiMWwifQ",
+        "signature": "nzU3f217Sd0NuTdaaoKJLuUQdhEDXSSrpXDSJsqraUo0qjbCVm1FJ1yAte6Uu2wWlIYbL2tSV62aAfF3Bg7-Ng"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "fHnFS-96XMbpWMsybQe4mA",
+          "url": "https://dogtag1.ipa.test/acme/order/fLcr6zXb1l",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:54 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "_8iqEnpXPG31apf6pzN0wg"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "191"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=89"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "ready",
+        "expires": "2026-10-23T01:38:52Z",
+        "identifiers": [
+          {
+            "type": "dns",
+            "value": "acme1.ipa.test"
+          }
+        ],
+        "authorizations": [
+          "https://dogtag1.ipa.test/acme/authz/8zhTI26klG"
+        ],
+        "finalize": "https://dogtag1.ipa.test/acme/order/fLcr6zXb1l/finalize"
+      }
+    },
+    "note": "dns01: poll order (ready)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/order/fLcr6zXb1l/finalize",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "1572"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJjc3IiOiJNSUlDaWpDQ0FYSUNBUUF3R1RFWE1CVUdBMVVFQXd3T1lXTnRaVEV1YVhCaExuUmxjM1F3Z2dFaU1BMEdDU3FHU0liM0RRRUJBUVVBQTRJQkR3QXdnZ0VLQW9JQkFRQ0VPb3Z4QkxySjBPNElYMWpVUExoSDB4M3M1V3ZsRFRNeTZKVUF6RHVCOUtRNWxuc2VXWjJ2WmM1R3llWDM2djlLc01fN3NGR3gyVENlcWZ2TDI5SEJ4V2o5U1BMb0xYODRZZW1HVW5MNXZGU2xRWGl2WFlVbmV0dWltdWJrSGtENHN6eDRIcnNDNUhISEF6Q1RpS3drZWIwdGZVTllORzhTVDMycHpIOWtOZVAyX3pCUjdJYmJTMVF3NWk1U2RUVmtZZHBnWmdpWFhtQTR2eGNmSGt5REk2REVBdkhGMnZJMFRyZlcwY2VFcDlDZjFjbll2d3FHR0xaQjZ6U1djbjVsN29fNnQzQTI2NXhpTzFBQ2tweHkyVmtrM2ZiUzNBUzdnOWZvRFpVOURSalltVEZYQTd6VVkwNWxudzZlSnZHcjUzY3RQUFpSQjZZbGtwMHE3N0NWQWdNQkFBR2dMREFxQmdrcWhraUc5dzBCQ1E0eEhUQWJNQmtHQTFVZEVRUVNNQkNDRG1GamJXVXhMbWx3WVM1MFpYTjBNQTBHQ1NxR1NJYjNEUUVCQ3dVQUE0SUJBUUNBVS1BTnFlNTgwcFlBTUU2czNsT1hLYWQ5S1V5S2xCZ3JycVNzQXFyQ1lhYlpfOEtfMXBDTVRZMF8tX0FlN0V5d0NpWnUzUlJfTFpxWml2eUt0Qmd5OF9ZWDRmLTREdVhEeGRvTWhZdTdNOVNjNmtHUE9YQmtWa3ZLLWZxRmN4dzlrU082YncxSG44ckluY3h1eFlCVXB0TjM0Vmg2blpOSWFGNllwYWlZSi1hOV9lQy1veXNqOWg2YzBjaUs4YXl1ci1BanQyejJkVW5qN21wVnBnb09qd0hLb0diRExnZUZqQ1JfcHFYVHVpcllLT2lWVjQxZG9jUXFBczRnMFk4ZExzOEg3Ty1faWRXek9hWUdpTXRjYk9STHR5b0dxbTItUGtDZTJsU0dobWtXYVYxa0E3dlU1Y3ljOGVwOFJILXk2OFI3d0dXX2ZGQktsVnVuNFY3TyJ9",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiXzhpcUVucFhQRzMxYXBmNnB6TjB3ZyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL29yZGVyL2ZMY3I2elhiMWwvZmluYWxpemUifQ",
+        "signature": "z0XpRJ_62Xsv63O1JKhrTleCiPMhHhBnCNIvcjug_wrMue7TSVcTBJukkLa5veQmXqjSMf-0NJSk2TydUTjIrA"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "_8iqEnpXPG31apf6pzN0wg",
+          "url": "https://dogtag1.ipa.test/acme/order/fLcr6zXb1l/finalize",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": {
+          "csr": "MIICijCCAXICAQAwGTEXMBUGA1UEAwwOYWNtZTEuaXBhLnRlc3QwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCEOovxBLrJ0O4IX1jUPLhH0x3s5WvlDTMy6JUAzDuB9KQ5lnseWZ2vZc5GyeX36v9KsM_7sFGx2TCeqfvL29HBxWj9SPLoLX84YemGUnL5vFSlQXivXYUnetuimubkHkD4szx4HrsC5HHHAzCTiKwkeb0tfUNYNG8ST32pzH9kNeP2_zBR7IbbS1Qw5i5SdTVkYdpgZgiXXmA4vxcfHkyDI6DEAvHF2vI0TrfW0ceEp9Cf1cnYvwqGGLZB6zSWcn5l7o_6t3A265xiO1ACkpxy2Vkk3fbS3AS7g9foDZU9DRjYmTFXA7zUY05lnw6eJvGr53ctPPZRB6Ylkp0q77CVAgMBAAGgLDAqBgkqhkiG9w0BCQ4xHTAbMBkGA1UdEQQSMBCCDmFjbWUxLmlwYS50ZXN0MA0GCSqGSIb3DQEBCwUAA4IBAQCAU-ANqe580pYAME6s3lOXKad9KUyKlBgrrqSsAqrCYabZ_8K_1pCMTY0_-_Ae7EywCiZu3RR_LZqZivyKtBgy8_YX4f-4DuXDxdoMhYu7M9Sc6kGPOXBkVkvK-fqFcxw9kSO6bw1Hn8rIncxuxYBUptN34Vh6nZNIaF6YpaiYJ-a9_eC-oysj9h6c0ciK8ayur-Ajt2z2dUnj7mpVpgoOjwHKoGbDLgeFjCR_pqXTuirYKOiVV41docQqAs4g0Y8dLs8H7O-_idWzOaYGiMtcbORLtyoGqm2-PkCe2lSGhmkWaV1kA7vU5cyc8ep8RH-y68R7wGW_fFBKlVun4V7O"
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:54 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "uO7XaIK9KbGQ-hozlHkzTQ"
+        ],
+        [
+          "Location",
+          "https://dogtag1.ipa.test/acme/order/fLcr6zXb1l"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "195"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=88"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "valid",
+        "expires": "2026-10-23T01:38:55Z",
+        "identifiers": [
+          {
+            "type": "dns",
+            "value": "acme1.ipa.test"
+          }
+        ],
+        "finalize": "https://dogtag1.ipa.test/acme/order/fLcr6zXb1l/finalize",
+        "certificate": "https://dogtag1.ipa.test/acme/cert/SBwF6hv9iAGoR0ewuV8K2Q"
+      }
+    },
+    "note": "dns01: finalize (rsa CSR)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/order/fLcr6zXb1l",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoidU83WGFJSzlLYkdRLWhvemxIa3pUUSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL29yZGVyL2ZMY3I2elhiMWwifQ",
+        "signature": "T4D7ZhWxUEMkCSIRtovg6nQyQc7v6J0DPlkb4lVZlJmtJ1BvSeQ35ta7gEfWmtq42Ef5GU1-FA0hsK8iZjXoYQ"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "uO7XaIK9KbGQ-hozlHkzTQ",
+          "url": "https://dogtag1.ipa.test/acme/order/fLcr6zXb1l",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:55 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "PKjpYzwil1WhoC-rbg-f_Q"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "225"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=87"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "valid",
+        "expires": "2026-10-23T01:38:55Z",
+        "identifiers": [
+          {
+            "type": "dns",
+            "value": "acme1.ipa.test"
+          }
+        ],
+        "authorizations": [
+          "https://dogtag1.ipa.test/acme/authz/8zhTI26klG"
+        ],
+        "finalize": "https://dogtag1.ipa.test/acme/order/fLcr6zXb1l/finalize",
+        "certificate": "https://dogtag1.ipa.test/acme/cert/SBwF6hv9iAGoR0ewuV8K2Q"
+      }
+    },
+    "note": "dns01: poll order"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/cert/SBwF6hv9iAGoR0ewuV8K2Q",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "398"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiUEtqcFl6d2lsMVdob0MtcmJnLWZfUSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2NlcnQvU0J3RjZodjlpQUdvUjBld3VWOEsyUSJ9",
+        "signature": "0ATUJ-_0_X7JP29B2ntk52UUReOBGKod57d_EMrp1gCQR0LCBloFVxs0UcHKMjAD7AUbhWrlaBcgMkCO3J0UBQ"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "PKjpYzwil1WhoC-rbg-f_Q",
+          "url": "https://dogtag1.ipa.test/acme/cert/SBwF6hv9iAGoR0ewuV8K2Q",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:55 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "SQ6Zpy2dmVKPL7QUAbDVEg"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/pem-certificate-chain;charset=ISO-8859-1"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=86"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ]
+      ],
+      "body_encoding": "text",
+      "body": "-----BEGIN CERTIFICATE-----\nMIIElzCCAv+gAwIBAgIQSBwF6hv9iAGoR0ewuV8K2TANBgkqhkiG9w0BAQsFADAzMREwDwYDVQQK\r\nDAhJUEEuVEVTVDEeMBwGA1UEAwwVQ2VydGlmaWNhdGUgQXV0aG9yaXR5MB4XDTI2MTAyMzAxMDg1\r\nNVoXDTI3MDEyMTAxMDg1NVowGTEXMBUGA1UEAwwOYWNtZTEuaXBhLnRlc3QwggEiMA0GCSqGSIb3\r\nDQEBAQUAA4IBDwAwggEKAoIBAQCEOovxBLrJ0O4IX1jUPLhH0x3s5WvlDTMy6JUAzDuB9KQ5lnse\r\nWZ2vZc5GyeX36v9KsM/7sFGx2TCeqfvL29HBxWj9SPLoLX84YemGUnL5vFSlQXivXYUnetuimubk\r\nHkD4szx4HrsC5HHHAzCTiKwkeb0tfUNYNG8ST32pzH9kNeP2/zBR7IbbS1Qw5i5SdTVkYdpgZgiX\r\nXmA4vxcfHkyDI6DEAvHF2vI0TrfW0ceEp9Cf1cnYvwqGGLZB6zSWcn5l7o/6t3A265xiO1ACkpxy\r\n2Vkk3fbS3AS7g9foDZU9DRjYmTFXA7zUY05lnw6eJvGr53ctPPZRB6Ylkp0q77CVAgMBAAGjggE/\r\nMIIBOzAOBgNVHQ8BAf8EBAMCBaAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMB0GA1Ud\r\nDgQWBBRkkm9zYWKP0ginOjmW4r/PLCICcDAfBgNVHSMEGDAWgBQ4JKd4P5+7Vsre6DrQDSH+p7q+\r\n8TA6BggrBgEFBQcBAQQuMCwwKgYIKwYBBQUHMAGGHmh0dHA6Ly9pcGEtY2EuaXBhLnRlc3QvY2Ev\r\nb2NzcDAZBgNVHREEEjAQgg5hY21lMS5pcGEudGVzdDBzBgNVHR8EbDBqMGigMKAuhixodHRwOi8v\r\naXBhLWNhLmlwYS50ZXN0L2lwYS9jcmwvTWFzdGVyQ1JMLmJpbqI0pDIwMDEOMAwGA1UECgwFaXBh\r\nY2ExHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eTANBgkqhkiG9w0BAQsFAAOCAYEAuFp2\r\nXEUld6KzwjCq7Rz8hfnlpSbcnBRINbWuwTr/FNrKpsXH9OwzXmyFO1iYFTCNmNW8N9t9d1lVjQTF\r\nT/kIpWFd9w17PZnfq8gH3ctEwMhmdNnaFwmRh8T15rFYpdFtfuWP2H2w4rGLoVpa6mh6vlkFpVAH\r\ntNsewUO+TqsBngOiHQGnP9D6BlsOvmum7b0097XXKEw0SGElUr6ThsXXC8MCO/Dzk9/crSCn0SgA\r\nrFznq6gRyVdJ1XWpvSve+6Wp5DIjNZOzNvFxPn573ky8eftRLswmnYnrbGvYoTw7REyWQXa4Y7q2\r\nq/Kvo3TaiWW3Ya4uIejJqJ1Kp0qMwpaYGRnzIc8FEZQd8tP/LyI7KGf+J6erCsZwZksdCkGUNag4\r\n6yMsqVmD69nfQVLN3y9lJcnQfTqvaHrFTygDgQz04JH5qV/sK1cdhtvbAL3U8vn1K6fBGOMM8GyA\r\nh6fdG7hRA2m2sM2HJv9utEpDagUL27nRkMGfbNBzV/wghcSFjeg2\r\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIEUzCCArugAwIBAgIQLgzNVH4Bqu8mL8vtueONNDANBgkqhkiG9w0BAQsFADAzMREwDwYDVQQK\r\nDAhJUEEuVEVTVDEeMBwGA1UEAwwVQ2VydGlmaWNhdGUgQXV0aG9yaXR5MB4XDTI2MTAyMzAwMzU0\r\nMVoXDTQ2MTAyMzAwMzU0MVowMzERMA8GA1UECgwISVBBLlRFU1QxHjAcBgNVBAMMFUNlcnRpZmlj\r\nYXRlIEF1dGhvcml0eTCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAMr+M8iDuHFmf+/m\r\ntSBjZsD3yV3tBQCe8gmm5LhkaKA+YUUOX8V3KVD31KqSb3otUwwSd1u2f12qE2yA7PqjtmvSzoMT\r\nXaLwnyLQdBTPwT0Pj+MFbRbprCGtpi/ev1ZfW8+yjw9p+DIhEqScdgyIdHcCyV/bPKMszhWiqHKj\r\nyrUswhyu0M9g8Qcidw3jxfcbU7uotZMsPSwMo+uc7nnoHzcGoOPSago+RRCL4XcmMCukWbImEwgB\r\nxk4YzPZoZ68B6TW4DTsj+UZCF4+/B4MnPNWEyBPjJ2/ijVQms2zu8OhCvQbo2D4VVbR6jxhvCAbn\r\n1zoqrO5FEH6/D0lWGHdj8rZB0uavgkezej+1f7Qw9M7dysGac+Tz+mAxGZFNfpRTC4Ko6TlN5zLm\r\njXbGBXEmcLUn31Zi9pcB39kPyT1rqGCFyEYrdaVQSuvhypPFPf5KNp0EeFvKawkS6TntIcNgHUBG\r\nbsXTOaQSpoK1quBP8qbn/dFEaS7HcMnQ1zfny+I8iwIDAQABo2MwYTAdBgNVHQ4EFgQUOCSneD+f\r\nu1bK3ug60A0h/qe6vvEwHwYDVR0jBBgwFoAUOCSneD+fu1bK3ug60A0h/qe6vvEwDwYDVR0TAQH/\r\nBAUwAwEB/zAOBgNVHQ8BAf8EBAMCAcYwDQYJKoZIhvcNAQELBQADggGBADRvDKO1ieCkxfJJbh2S\r\nOiCYx1giV9nFc44rdqTznUC2X3JbPXWMZu/ZaavQDz0w6wVCWbk/VArCHGQZ0VHfOxnbTOLvBlLV\r\nQhs659tyltEzc3zEZ28JkJYJ/sOvACtP2ulo6LeZNALbEf1/TzJ7/X1xNtljcHAZYx+OfUMklKqV\r\nTeIXYDlvmtI2PyLlNMsSjHyTeQU4/N/Mu3u9spMwQ2ZZF36JnTSVI14nSYE4r7UpFGFQ+zaxj2Kr\r\nC/SlREwnveGoEQp40D8Uk5ti9DmIBEcpYHKejlJZjG2+Hb+LaxZ4+7T1bLpWPvntH4GAjTopoiVn\r\n2AiqVwD0j5urxzJOf/KU4Hi0Yv11Ru1intv1UqnyTidXklyGQM4cCGiu8N1TzTdR/YV9kQLeZSpo\r\njm1FkHRScKXQK/idVUr+48Imm+L3Q7Frm0i6zvWkdxygkqIj6eiw03iyHnXgBRIxKW0Z39UtzzM1\r\nxmUJUOT3X8/5bYEn5S1PHigYv7z2YCeiT8Z0wA==\r\n-----END CERTIFICATE-----\n\n"
+    },
+    "note": "dns01: download certificate"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-order",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "453"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJpZGVudGlmaWVycyI6W3sidHlwZSI6ImRucyIsInZhbHVlIjoiZG9ndGFnMS5pcGEudGVzdCJ9XX0",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiU1E2WnB5MmRtVktQTDdRVUFiRFZFZyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL25ldy1vcmRlciJ9",
+        "signature": "HpQnrxxdUdUNqG-3qP0F0f43iAtq4i24YXKMmm6Wc7EBqEzOSowtZJmBcptE7Jpmj5GidTaiXQXqxgX9YbG_IQ"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "SQ6Zpy2dmVKPL7QUAbDVEg",
+          "url": "https://dogtag1.ipa.test/acme/new-order",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": {
+          "identifiers": [
+            {
+              "type": "dns",
+              "value": "dogtag1.ipa.test"
+            }
+          ]
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 201,
+      "reason": "201",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:56 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Location",
+          "https://dogtag1.ipa.test/acme/order/pu5y4X6yNu"
+        ],
+        [
+          "Replay-Nonce",
+          "0QSHTl2KgShPT3H1GLOhgA"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=85"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "pending",
+        "expires": "2026-10-23T01:38:56Z",
+        "identifiers": [
+          {
+            "type": "dns",
+            "value": "dogtag1.ipa.test"
+          }
+        ],
+        "authorizations": [
+          "https://dogtag1.ipa.test/acme/authz/b1S9SBq1zU"
+        ],
+        "finalize": "https://dogtag1.ipa.test/acme/order/pu5y4X6yNu/finalize"
+      }
+    },
+    "note": "http01: new-order"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/authz/b1S9SBq1zU",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiMFFTSFRsMktnU2hQVDNIMUdMT2hnQSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2F1dGh6L2IxUzlTQnExelUifQ",
+        "signature": "hpD4Lp-61BQGRiRg3K8jVj_JpEiq98dI3z-kP1cDEXembCJg10W5kN5YAXsPYLYo4siXM0UItSEWq3tFa3KZ4A"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "0QSHTl2KgShPT3H1GLOhgA",
+          "url": "https://dogtag1.ipa.test/acme/authz/b1S9SBq1zU",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:56 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "mzrZCWTXwBt6B0NgNY_xcg"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "223"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=84"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "pending",
+        "expires": "2026-10-23T01:38:56Z",
+        "identifier": {
+          "type": "dns",
+          "value": "dogtag1.ipa.test"
+        },
+        "challenges": [
+          {
+            "type": "dns-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/fExNt75TCG",
+            "token": "6ZFjhukeGDpnLX659SKd3A",
+            "status": "pending"
+          },
+          {
+            "type": "http-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/Nv5S8IyIDS",
+            "token": "6ZFjhukeGDpnLX659SKd3A",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    "note": "http01: authz (POST-as-GET)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/chall/Nv5S8IyIDS",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "387"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "e30",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoibXpyWkNXVFh3QnQ2QjBOZ05ZX3hjZyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2NoYWxsL052NVM4SXlJRFMifQ",
+        "signature": "QBITap5NSus9zWwynF2pVXUhJOV0YvyOyWRI8LvkCHnvF39vtTRfdZ7tjGhTe-ZN5O5aDVHRcEc2R8rEdH8TKw"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "mzrZCWTXwBt6B0NgNY_xcg",
+          "url": "https://dogtag1.ipa.test/acme/chall/Nv5S8IyIDS",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": {},
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:56 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "rNgXgyBDCM8uHtKt3GyYEw"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/authz/b1S9SBq1zU>;rel=\"up\""
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "139"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=83"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "type": "http-01",
+        "url": "https://dogtag1.ipa.test/acme/chall/Nv5S8IyIDS",
+        "token": "6ZFjhukeGDpnLX659SKd3A",
+        "status": "processing"
+      }
+    },
+    "note": "http01: respond to http-01"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/authz/b1S9SBq1zU",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoick5nWGd5QkRDTTh1SHRLdDNHeVlFdyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2F1dGh6L2IxUzlTQnExelUifQ",
+        "signature": "O_keATFoNqPbv4MhHs0TAAplsSsU30INxj5R4keL0hictqjeS67CsYaifsKaR3Ysx2Bqawf-ikxYuvAI1H0Heg"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "rNgXgyBDCM8uHtKt3GyYEw",
+          "url": "https://dogtag1.ipa.test/acme/authz/b1S9SBq1zU",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:56 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "j9d_ZnsPih0oskneMp3QdQ"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "230"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=82"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "pending",
+        "expires": "2026-10-23T01:38:56Z",
+        "identifier": {
+          "type": "dns",
+          "value": "dogtag1.ipa.test"
+        },
+        "challenges": [
+          {
+            "type": "dns-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/fExNt75TCG",
+            "token": "6ZFjhukeGDpnLX659SKd3A",
+            "status": "pending"
+          },
+          {
+            "type": "http-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/Nv5S8IyIDS",
+            "token": "6ZFjhukeGDpnLX659SKd3A",
+            "status": "processing"
+          }
+        ]
+      }
+    },
+    "note": "http01: poll authz"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/authz/b1S9SBq1zU",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiajlkX1puc1BpaDBvc2tuZU1wM1FkUSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2F1dGh6L2IxUzlTQnExelUifQ",
+        "signature": "AYBQ_8I1GaPwJmYp1_1GRMgDcE52NGwSByUWeSfgduo9KZNymbKAwzyGZxU73Pjly5KhJT9MFJSAtZGAY7KE2g"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "j9d_ZnsPih0oskneMp3QdQ",
+          "url": "https://dogtag1.ipa.test/acme/authz/b1S9SBq1zU",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:59 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "8fyAfSSTmGReIubYTjg3UA"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "197"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=81"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "valid",
+        "expires": "2026-10-23T01:38:56Z",
+        "identifier": {
+          "type": "dns",
+          "value": "dogtag1.ipa.test"
+        },
+        "challenges": [
+          {
+            "type": "http-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/Nv5S8IyIDS",
+            "token": "6ZFjhukeGDpnLX659SKd3A",
+            "status": "valid"
+          }
+        ]
+      }
+    },
+    "note": "http01: poll authz"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/chall/Nv5S8IyIDS",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiOGZ5QWZTU1RtR1JlSXViWVRqZzNVQSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2NoYWxsL052NVM4SXlJRFMifQ",
+        "signature": "rQRYW-VTpyMTczeBXdaU_nvaW_jCc-8FTbYVgyKeBWuthjC95QRk9yp10xE0k82m2yv8jjPYE6nt5W68JfVKxQ"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "8fyAfSSTmGReIubYTjg3UA",
+          "url": "https://dogtag1.ipa.test/acme/chall/Nv5S8IyIDS",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:59 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "IN09RgwcJlSWiSUfmI2xvw"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/authz/b1S9SBq1zU>;rel=\"up\""
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "136"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=80"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "type": "http-01",
+        "url": "https://dogtag1.ipa.test/acme/chall/Nv5S8IyIDS",
+        "token": "6ZFjhukeGDpnLX659SKd3A",
+        "status": "valid"
+      }
+    },
+    "note": "http01: challenge (POST-as-GET)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/order/pu5y4X6yNu",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiSU4wOVJnd2NKbFNXaVNVZm1JMnh2dyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL29yZGVyL3B1NXk0WDZ5TnUifQ",
+        "signature": "pU0hQVJecLmfeCb1oedtVK8f7FpWAke20UTfeiTPvqb5rXqdOAl9ayTTWq-MCkxyuxegWOR8hRi-ZW3zRcm9Qw"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "IN09RgwcJlSWiSUfmI2xvw",
+          "url": "https://dogtag1.ipa.test/acme/order/pu5y4X6yNu",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:59 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "nj5Ca2PJxLnwPs3vZyoANw"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "191"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=79"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "ready",
+        "expires": "2026-10-23T01:38:56Z",
+        "identifiers": [
+          {
+            "type": "dns",
+            "value": "dogtag1.ipa.test"
+          }
+        ],
+        "authorizations": [
+          "https://dogtag1.ipa.test/acme/authz/b1S9SBq1zU"
+        ],
+        "finalize": "https://dogtag1.ipa.test/acme/order/pu5y4X6yNu/finalize"
+      }
+    },
+    "note": "http01: poll order (ready)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/order/pu5y4X6yNu/finalize",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "1580"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJjc3IiOiJNSUlDampDQ0FYWUNBUUF3R3pFWk1CY0dBMVVFQXd3UVpHOW5kR0ZuTVM1cGNHRXVkR1Z6ZERDQ0FTSXdEUVlKS29aSWh2Y05BUUVCQlFBRGdnRVBBRENDQVFvQ2dnRUJBS3JwMUhsRmNBTlNDMVoyYVNZUXpZZU1ncF9hbTJ5VC03Q2FNOTQtbGxPMFE0TnRvLUVXREs3UUpDNGxJTU1VMFREMllydl9DT19YT0dnTTVBb25NSTlQUmJnSkZiazRyZTB2cURxOVdtLWFiM01qMXRMOEFMTVlMRHNHZnNDLXpuSW00eVB5N0dKMUxHRlRpa0tTSUZwZl9jYk9iZEtGWkgxVkFRTUt2M01SSTRxZDNndGZyRHhsc3gtN2xHUGlOS0xHUFpvQjR3SWNTY3hKMFdSdVZVWUJaLVhpN2NEeGthNVRzYlVXY2FOcWg5ZDI4UWNFXzQtaFpPdkpQR0JOMnVUcnZMZmJXSWcwREdOdkFWMmlOUlBVNVlwdGROcTczdnhLeUhCMHpuQkNYdHl1UWJWSENvZW9DRXVRUm0za1VmUnBvOGhxNTJFRE9DbVRRdFdTRldVQ0F3RUFBYUF1TUN3R0NTcUdTSWIzRFFFSkRqRWZNQjB3R3dZRFZSMFJCQlF3RW9JUVpHOW5kR0ZuTVM1cGNHRXVkR1Z6ZERBTkJna3Foa2lHOXcwQkFRc0ZBQU9DQVFFQUVVeUUwVjdqRUVEd0o5YTgwSDhSeG1xSkhrUlJ6S0kyeTZVMEp4WlRyVGRsT3NNbERYRWFzOERQcGkxY2JNUktWUjM4THJlbnRuZTZBc0NaT3owUndmR00wbmlIc0RtNTEyOU43azRORmVYLTJITFNwX3dfakctVUw3WmJHaTBkZWNncFVhRTZOTHJXQUpUOHBPNHIxU3VMbk9HYVZ6WHhuQ1J1cjBZQ2dZR3c2MlZGX080OE95dlNCSWxxOHZyakNEc0Y1Q1FPOEhxODVTZkVLVVVuVTVmSnRXNUEyRm55d0EwUDFIVnlOdkpfYm5zdGszZlBXZFJyaWJGbUdwUG9jZlVQbnIwNnBrd3lrRVN5MU1XWENvSG9fU282SFhKRmV1RVpfSHExQzdPOUw0eVhMTlpBM0w1NHdHSmtpbTdmWFh2OTk2emwyOV9rMkZ0TkhQR3lkdyJ9",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoibmo1Q2EyUEp4TG53UHMzdlp5b0FOdyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL29yZGVyL3B1NXk0WDZ5TnUvZmluYWxpemUifQ",
+        "signature": "ElGgLX_EXqiW526M3_KHKZz6QZe1HxKZouhvD6JUePHzPMDqMOxxAxytL1HYPrY-kwKPcEicRg8jLxXiPTCHaQ"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "nj5Ca2PJxLnwPs3vZyoANw",
+          "url": "https://dogtag1.ipa.test/acme/order/pu5y4X6yNu/finalize",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": {
+          "csr": "MIICjjCCAXYCAQAwGzEZMBcGA1UEAwwQZG9ndGFnMS5pcGEudGVzdDCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAKrp1HlFcANSC1Z2aSYQzYeMgp_am2yT-7CaM94-llO0Q4Nto-EWDK7QJC4lIMMU0TD2Yrv_CO_XOGgM5AonMI9PRbgJFbk4re0vqDq9Wm-ab3Mj1tL8ALMYLDsGfsC-znIm4yPy7GJ1LGFTikKSIFpf_cbObdKFZH1VAQMKv3MRI4qd3gtfrDxlsx-7lGPiNKLGPZoB4wIcScxJ0WRuVUYBZ-Xi7cDxka5TsbUWcaNqh9d28QcE_4-hZOvJPGBN2uTrvLfbWIg0DGNvAV2iNRPU5YptdNq73vxKyHB0znBCXtyuQbVHCoeoCEuQRm3kUfRpo8hq52EDOCmTQtWSFWUCAwEAAaAuMCwGCSqGSIb3DQEJDjEfMB0wGwYDVR0RBBQwEoIQZG9ndGFnMS5pcGEudGVzdDANBgkqhkiG9w0BAQsFAAOCAQEAEUyE0V7jEEDwJ9a80H8RxmqJHkRRzKI2y6U0JxZTrTdlOsMlDXEas8DPpi1cbMRKVR38Lrentne6AsCZOz0RwfGM0niHsDm5129N7k4NFeX-2HLSp_w_jG-UL7ZbGi0decgpUaE6NLrWAJT8pO4r1SuLnOGaVzXxnCRur0YCgYGw62VF_O48OyvSBIlq8vrjCDsF5CQO8Hq85SfEKUUnU5fJtW5A2FnywA0P1HVyNvJ_bnstk3fPWdRribFmGpPocfUPnr06pkwykESy1MWXCoHo_So6HXJFeuEZ_Hq1C7O9L4yXLNZA3L54wGJkim7fXXv996zl29_k2FtNHPGydw"
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:59 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "bY040sTh2QLqyTF3xoItjA"
+        ],
+        [
+          "Location",
+          "https://dogtag1.ipa.test/acme/order/pu5y4X6yNu"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "196"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=78"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "valid",
+        "expires": "2026-10-23T01:38:59Z",
+        "identifiers": [
+          {
+            "type": "dns",
+            "value": "dogtag1.ipa.test"
+          }
+        ],
+        "finalize": "https://dogtag1.ipa.test/acme/order/pu5y4X6yNu/finalize",
+        "certificate": "https://dogtag1.ipa.test/acme/cert/APX4BVszkbFDVRf4vLz84Io"
+      }
+    },
+    "note": "http01: finalize (rsa CSR)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/order/pu5y4X6yNu",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiYlkwNDBzVGgyUUxxeVRGM3hvSXRqQSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL29yZGVyL3B1NXk0WDZ5TnUifQ",
+        "signature": "Ijuax2bKpJIc1jjvUg1STZ9WrWJaVQUXl3uzUJ7Hl7Oz0OiPzFjPj_xEJvwRlaNXmT4-ZnHXgoWWRIGVgOcvwg"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "bY040sTh2QLqyTF3xoItjA",
+          "url": "https://dogtag1.ipa.test/acme/order/pu5y4X6yNu",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:59 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "dlR1KvFoqd9ox8PQcdIVEQ"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "228"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=77"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "valid",
+        "expires": "2026-10-23T01:38:59Z",
+        "identifiers": [
+          {
+            "type": "dns",
+            "value": "dogtag1.ipa.test"
+          }
+        ],
+        "authorizations": [
+          "https://dogtag1.ipa.test/acme/authz/b1S9SBq1zU"
+        ],
+        "finalize": "https://dogtag1.ipa.test/acme/order/pu5y4X6yNu/finalize",
+        "certificate": "https://dogtag1.ipa.test/acme/cert/APX4BVszkbFDVRf4vLz84Io"
+      }
+    },
+    "note": "http01: poll order"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/cert/APX4BVszkbFDVRf4vLz84Io",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "400"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiZGxSMUt2Rm9xZDlveDhQUWNkSVZFUSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2NlcnQvQVBYNEJWc3prYkZEVlJmNHZMejg0SW8ifQ",
+        "signature": "i6YUKI5iy8DXfZtkYNXO4l3UxOADWenJ_aIqtTRF_xCB1_Y3i9fAyaK-StQt-I1gkeFSm6GdDkw2g3QjgFp0fw"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "dlR1KvFoqd9ox8PQcdIVEQ",
+          "url": "https://dogtag1.ipa.test/acme/cert/APX4BVszkbFDVRf4vLz84Io",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:59 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "KAEYos-OMAmPrmscK9O7wQ"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/pem-certificate-chain;charset=ISO-8859-1"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=76"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ]
+      ],
+      "body_encoding": "text",
+      "body": "-----BEGIN CERTIFICATE-----\nMIIEnDCCAwSgAwIBAgIRAPX4BVszkbFDVRf4vLz84IowDQYJKoZIhvcNAQELBQAwMzERMA8GA1UE\r\nCgwISVBBLlRFU1QxHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eTAeFw0yNjEwMjMwMTA4\r\nNTlaFw0yNzAxMjEwMTA4NTlaMBsxGTAXBgNVBAMMEGRvZ3RhZzEuaXBhLnRlc3QwggEiMA0GCSqG\r\nSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCq6dR5RXADUgtWdmkmEM2HjIKf2ptsk/uwmjPePpZTtEOD\r\nbaPhFgyu0CQuJSDDFNEw9mK7/wjv1zhoDOQKJzCPT0W4CRW5OK3tL6g6vVpvmm9zI9bS/ACzGCw7\r\nBn7Avs5yJuMj8uxidSxhU4pCkiBaX/3Gzm3ShWR9VQEDCr9zESOKnd4LX6w8ZbMfu5Rj4jSixj2a\r\nAeMCHEnMSdFkblVGAWfl4u3A8ZGuU7G1FnGjaofXdvEHBP+PoWTryTxgTdrk67y321iINAxjbwFd\r\nojUT1OWKbXTau978SshwdM5wQl7crkG1RwqHqAhLkEZt5FH0aaPIaudhAzgpk0LVkhVlAgMBAAGj\r\nggFBMIIBPTAOBgNVHQ8BAf8EBAMCBaAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMB0G\r\nA1UdDgQWBBS8bu6eUAMi3kHrD963WKdAfWeZrzAfBgNVHSMEGDAWgBQ4JKd4P5+7Vsre6DrQDSH+\r\np7q+8TA6BggrBgEFBQcBAQQuMCwwKgYIKwYBBQUHMAGGHmh0dHA6Ly9pcGEtY2EuaXBhLnRlc3Qv\r\nY2Evb2NzcDAbBgNVHREEFDASghBkb2d0YWcxLmlwYS50ZXN0MHMGA1UdHwRsMGowaKAwoC6GLGh0\r\ndHA6Ly9pcGEtY2EuaXBhLnRlc3QvaXBhL2NybC9NYXN0ZXJDUkwuYmluojSkMjAwMQ4wDAYDVQQK\r\nDAVpcGFjYTEeMBwGA1UEAwwVQ2VydGlmaWNhdGUgQXV0aG9yaXR5MA0GCSqGSIb3DQEBCwUAA4IB\r\ngQA1+VaDUJ2Oz5bEcgn9NxR80JRXywnG5wmJbQI42su3mxOf5IMM06pzt3kRPpcilCCv3sC4/jY2\r\nF85pKCs6ae92OGiCxHx9nM4GEk33Pvixj7a8Mkgmw9RQQ7aX9FdAApdog91z2OGT7QFjNCFgzld3\r\nka5ngho2YWvXWvBzmJuZSKpV6INaCCQQRrZrnomBtqWp1mHa8wlk0pi7xS8y5g1UHjcXwhTjdzCH\r\nBbWrh/sxvpZ0zJs7AZg+hp8jnRZ4/L+zzvpfmWo5RrDyoUlXWR3bPIuYPnKPtuagSk2pvlQm1HQ2\r\ng46lzKHUslxeceXi5YMHimgegAwAThH5przgdALt9vR6K1ZttNkhTQYRF1pO9xzGuho3guugontq\r\nS0Xkv9/4W2FQT2Qk6aD8ueBslcnpvVkuzEXC40BZixkmuNfn+IiZqK1EIpI11hXcGqicZ2K0d8np\r\nwdOmfXaLUJfXcqUeHWz+QtfEDWntoOqlroM+SZBpaF2jR53GlA4YFpl7TzU=\r\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIEUzCCArugAwIBAgIQLgzNVH4Bqu8mL8vtueONNDANBgkqhkiG9w0BAQsFADAzMREwDwYDVQQK\r\nDAhJUEEuVEVTVDEeMBwGA1UEAwwVQ2VydGlmaWNhdGUgQXV0aG9yaXR5MB4XDTI2MTAyMzAwMzU0\r\nMVoXDTQ2MTAyMzAwMzU0MVowMzERMA8GA1UECgwISVBBLlRFU1QxHjAcBgNVBAMMFUNlcnRpZmlj\r\nYXRlIEF1dGhvcml0eTCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAMr+M8iDuHFmf+/m\r\ntSBjZsD3yV3tBQCe8gmm5LhkaKA+YUUOX8V3KVD31KqSb3otUwwSd1u2f12qE2yA7PqjtmvSzoMT\r\nXaLwnyLQdBTPwT0Pj+MFbRbprCGtpi/ev1ZfW8+yjw9p+DIhEqScdgyIdHcCyV/bPKMszhWiqHKj\r\nyrUswhyu0M9g8Qcidw3jxfcbU7uotZMsPSwMo+uc7nnoHzcGoOPSago+RRCL4XcmMCukWbImEwgB\r\nxk4YzPZoZ68B6TW4DTsj+UZCF4+/B4MnPNWEyBPjJ2/ijVQms2zu8OhCvQbo2D4VVbR6jxhvCAbn\r\n1zoqrO5FEH6/D0lWGHdj8rZB0uavgkezej+1f7Qw9M7dysGac+Tz+mAxGZFNfpRTC4Ko6TlN5zLm\r\njXbGBXEmcLUn31Zi9pcB39kPyT1rqGCFyEYrdaVQSuvhypPFPf5KNp0EeFvKawkS6TntIcNgHUBG\r\nbsXTOaQSpoK1quBP8qbn/dFEaS7HcMnQ1zfny+I8iwIDAQABo2MwYTAdBgNVHQ4EFgQUOCSneD+f\r\nu1bK3ug60A0h/qe6vvEwHwYDVR0jBBgwFoAUOCSneD+fu1bK3ug60A0h/qe6vvEwDwYDVR0TAQH/\r\nBAUwAwEB/zAOBgNVHQ8BAf8EBAMCAcYwDQYJKoZIhvcNAQELBQADggGBADRvDKO1ieCkxfJJbh2S\r\nOiCYx1giV9nFc44rdqTznUC2X3JbPXWMZu/ZaavQDz0w6wVCWbk/VArCHGQZ0VHfOxnbTOLvBlLV\r\nQhs659tyltEzc3zEZ28JkJYJ/sOvACtP2ulo6LeZNALbEf1/TzJ7/X1xNtljcHAZYx+OfUMklKqV\r\nTeIXYDlvmtI2PyLlNMsSjHyTeQU4/N/Mu3u9spMwQ2ZZF36JnTSVI14nSYE4r7UpFGFQ+zaxj2Kr\r\nC/SlREwnveGoEQp40D8Uk5ti9DmIBEcpYHKejlJZjG2+Hb+LaxZ4+7T1bLpWPvntH4GAjTopoiVn\r\n2AiqVwD0j5urxzJOf/KU4Hi0Yv11Ru1intv1UqnyTidXklyGQM4cCGiu8N1TzTdR/YV9kQLeZSpo\r\njm1FkHRScKXQK/idVUr+48Imm+L3Q7Frm0i6zvWkdxygkqIj6eiw03iyHnXgBRIxKW0Z39UtzzM1\r\nxmUJUOT3X8/5bYEn5S1PHigYv7z2YCeiT8Z0wA==\r\n-----END CERTIFICATE-----\n\n"
+    },
+    "note": "http01: download certificate"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-order",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "450"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJpZGVudGlmaWVycyI6W3sidHlwZSI6ImRucyIsInZhbHVlIjoiYWNtZTIuaXBhLnRlc3QifV19",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiS0FFWW9zLU9NQW1Qcm1zY0s5Tzd3USIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL25ldy1vcmRlciJ9",
+        "signature": "LoNQUkU2ULac2qzTqzUtJWrld_tpk_pYlNbeH6B4GEF13SdOwCNrNImSnAmFpBN8S-EMFAvrLyKGQEDsZV3EOQ"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "KAEYos-OMAmPrmscK9O7wQ",
+          "url": "https://dogtag1.ipa.test/acme/new-order",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": {
+          "identifiers": [
+            {
+              "type": "dns",
+              "value": "acme2.ipa.test"
+            }
+          ]
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 201,
+      "reason": "201",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:08:59 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Location",
+          "https://dogtag1.ipa.test/acme/order/7lxL9S2DNj"
+        ],
+        [
+          "Replay-Nonce",
+          "AJ4WsgRMslDLODafe6fTjw"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=75"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "pending",
+        "expires": "2026-10-23T01:38:59Z",
+        "identifiers": [
+          {
+            "type": "dns",
+            "value": "acme2.ipa.test"
+          }
+        ],
+        "authorizations": [
+          "https://dogtag1.ipa.test/acme/authz/G7qrCKP2Zr"
+        ],
+        "finalize": "https://dogtag1.ipa.test/acme/order/7lxL9S2DNj/finalize"
+      }
+    },
+    "note": "ec-csr: new-order"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/authz/G7qrCKP2Zr",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiQUo0V3NnUk1zbERMT0RhZmU2ZlRqdyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2F1dGh6L0c3cXJDS1AyWnIifQ",
+        "signature": "dwf82MZnybv82W7ZG5q4qy48lbcZ97OdcJbkak5vcaDFKq1d0ASY-SN7tL7pD7Yfit3F9T6Fsscxmr9UhBGUvQ"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "AJ4WsgRMslDLODafe6fTjw",
+          "url": "https://dogtag1.ipa.test/acme/authz/G7qrCKP2Zr",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:00 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "QamrzpDNlV2_r31FnIkv9Q"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "227"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=74"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "pending",
+        "expires": "2026-10-23T01:38:59Z",
+        "identifier": {
+          "type": "dns",
+          "value": "acme2.ipa.test"
+        },
+        "challenges": [
+          {
+            "type": "dns-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/BhWBBwL4vn",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "pending"
+          },
+          {
+            "type": "http-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/4mQgDBpIXz",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    "note": "ec-csr: authz (POST-as-GET)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/chall/BhWBBwL4vn",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "387"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "e30",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiUWFtcnpwRE5sVjJfcjMxRm5Ja3Y5USIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2NoYWxsL0JoV0JCd0w0dm4ifQ",
+        "signature": "2m5uVjq4Cu346ojb9f46PlU7h6qNeR_CYf-Sz6PH9Cr8-cj8CLmBAWv8TbS7tqpF8bncGY2tzvR8YuIK0vd9EA"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "QamrzpDNlV2_r31FnIkv9Q",
+          "url": "https://dogtag1.ipa.test/acme/chall/BhWBBwL4vn",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": {},
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:04 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "BLDwyupiXHuGYh7lz7NNeA"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/authz/G7qrCKP2Zr>;rel=\"up\""
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "139"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=73"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "type": "dns-01",
+        "url": "https://dogtag1.ipa.test/acme/chall/BhWBBwL4vn",
+        "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+        "status": "processing"
+      }
+    },
+    "note": "ec-csr: respond to dns-01"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/authz/G7qrCKP2Zr",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiQkxEd3l1cGlYSHVHWWg3bHo3Tk5lQSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2F1dGh6L0c3cXJDS1AyWnIifQ",
+        "signature": "B5Cx8LyKWWokKqYeSJoaeuTpUI3rFDg6QnWxAb96pPE55ldsF6nzrU9vEvZXfhmxhH_EJWrFArd0hBnmMRV_Uw"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "BLDwyupiXHuGYh7lz7NNeA",
+          "url": "https://dogtag1.ipa.test/acme/authz/G7qrCKP2Zr",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:04 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "fD8oo8k6DJefQ7tkWhrorg"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "236"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=72"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "pending",
+        "expires": "2026-10-23T01:38:59Z",
+        "identifier": {
+          "type": "dns",
+          "value": "acme2.ipa.test"
+        },
+        "challenges": [
+          {
+            "type": "dns-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/BhWBBwL4vn",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "processing"
+          },
+          {
+            "type": "http-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/4mQgDBpIXz",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    "note": "ec-csr: poll authz"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/authz/G7qrCKP2Zr",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiZkQ4b284azZESmVmUTd0a1docm9yZyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2F1dGh6L0c3cXJDS1AyWnIifQ",
+        "signature": "Pr6zES7A5G9ejpqxyLWIgjAdMB3lbB3McCO-TBe4qYkSIfppp6mIXKHYrTTKCh1tkoaoGrTMyDFS_PT_rhZYBA"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "fD8oo8k6DJefQ7tkWhrorg",
+          "url": "https://dogtag1.ipa.test/acme/authz/G7qrCKP2Zr",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:06 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "aNav47_fQpUC_Z-R7bzqFg"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "236"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=71"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "pending",
+        "expires": "2026-10-23T01:38:59Z",
+        "identifier": {
+          "type": "dns",
+          "value": "acme2.ipa.test"
+        },
+        "challenges": [
+          {
+            "type": "dns-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/BhWBBwL4vn",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "processing"
+          },
+          {
+            "type": "http-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/4mQgDBpIXz",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    "note": "ec-csr: poll authz"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/authz/G7qrCKP2Zr",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiYU5hdjQ3X2ZRcFVDX1otUjdienFGZyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2F1dGh6L0c3cXJDS1AyWnIifQ",
+        "signature": "wJR2tLmYlp6K3X4njotibkcTsY18fzE4t8zvmmW6fbAa7BJEk-HfNNIdx5RQdHRf1PQH9Wfh48Sqw3XEN0D6nA"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "aNav47_fQpUC_Z-R7bzqFg",
+          "url": "https://dogtag1.ipa.test/acme/authz/G7qrCKP2Zr",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:08 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "_djoCcDvScUPzTNLbtkypg"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "236"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=70"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "pending",
+        "expires": "2026-10-23T01:38:59Z",
+        "identifier": {
+          "type": "dns",
+          "value": "acme2.ipa.test"
+        },
+        "challenges": [
+          {
+            "type": "dns-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/BhWBBwL4vn",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "processing"
+          },
+          {
+            "type": "http-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/4mQgDBpIXz",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    "note": "ec-csr: poll authz"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/authz/G7qrCKP2Zr",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiX2Rqb0NjRHZTY1VQelROTGJ0a3lwZyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2F1dGh6L0c3cXJDS1AyWnIifQ",
+        "signature": "iZ3IELSc7QiWAWGi37idW7lXAFQkxDAqs3C4yknI2Q0vgCSw0UJI6WtPKBcM7SPYHxT66WYQ1kP_JhHGt7Fs0g"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "_djoCcDvScUPzTNLbtkypg",
+          "url": "https://dogtag1.ipa.test/acme/authz/G7qrCKP2Zr",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:10 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "6nP5hLpmuZNfSW2KxwvIJQ"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "236"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=69"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "pending",
+        "expires": "2026-10-23T01:38:59Z",
+        "identifier": {
+          "type": "dns",
+          "value": "acme2.ipa.test"
+        },
+        "challenges": [
+          {
+            "type": "dns-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/BhWBBwL4vn",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "processing"
+          },
+          {
+            "type": "http-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/4mQgDBpIXz",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    "note": "ec-csr: poll authz"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/authz/G7qrCKP2Zr",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiNm5QNWhMcG11Wk5mU1cyS3h3dklKUSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2F1dGh6L0c3cXJDS1AyWnIifQ",
+        "signature": "VDX2D_oUdOTY3Qz_FN7NkVOnXxhSCrQDBaPskmJNUm3S85I829Matllcgm-7dZWOD-koLj37OhjXhuDkuJin_w"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "6nP5hLpmuZNfSW2KxwvIJQ",
+          "url": "https://dogtag1.ipa.test/acme/authz/G7qrCKP2Zr",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:12 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "vzfyqN_FajjP1C_oOJPYTg"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "236"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=68"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "pending",
+        "expires": "2026-10-23T01:38:59Z",
+        "identifier": {
+          "type": "dns",
+          "value": "acme2.ipa.test"
+        },
+        "challenges": [
+          {
+            "type": "dns-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/BhWBBwL4vn",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "processing"
+          },
+          {
+            "type": "http-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/4mQgDBpIXz",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    "note": "ec-csr: poll authz"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/authz/G7qrCKP2Zr",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoidnpmeXFOX0ZhampQMUNfb09KUFlUZyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2F1dGh6L0c3cXJDS1AyWnIifQ",
+        "signature": "VG35FnaSzT-61LRny7MujrJlUBhzNm9_YNMCXtBwTnfLofG2rrArln5TRDbBChIWho-VNezxfHpamq4ES1LapA"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "vzfyqN_FajjP1C_oOJPYTg",
+          "url": "https://dogtag1.ipa.test/acme/authz/G7qrCKP2Zr",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:14 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "FdkClRVIA7O8uR8Rag9PHg"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "236"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=67"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "pending",
+        "expires": "2026-10-23T01:38:59Z",
+        "identifier": {
+          "type": "dns",
+          "value": "acme2.ipa.test"
+        },
+        "challenges": [
+          {
+            "type": "dns-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/BhWBBwL4vn",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "processing"
+          },
+          {
+            "type": "http-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/4mQgDBpIXz",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    "note": "ec-csr: poll authz"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/authz/G7qrCKP2Zr",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiRmRrQ2xSVklBN084dVI4UmFnOVBIZyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2F1dGh6L0c3cXJDS1AyWnIifQ",
+        "signature": "uPVdheqBfnn7WRbG5CTeCffXtyEYImx6HrpJf-B3EdPSk5ouQBRfLdnEntfaFs58HVPZMKB2G2SvE4iivSlnkA"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "FdkClRVIA7O8uR8Rag9PHg",
+          "url": "https://dogtag1.ipa.test/acme/authz/G7qrCKP2Zr",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:16 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "7_11juKJbXktmvFsg8-qyA"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "236"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=66"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "pending",
+        "expires": "2026-10-23T01:38:59Z",
+        "identifier": {
+          "type": "dns",
+          "value": "acme2.ipa.test"
+        },
+        "challenges": [
+          {
+            "type": "dns-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/BhWBBwL4vn",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "processing"
+          },
+          {
+            "type": "http-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/4mQgDBpIXz",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    "note": "ec-csr: poll authz"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/authz/G7qrCKP2Zr",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiN18xMWp1S0piWGt0bXZGc2c4LXF5QSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2F1dGh6L0c3cXJDS1AyWnIifQ",
+        "signature": "0LHH3Dew2VULwNM6ktl0WEJEEpkUrBVkrN-JG9Z7Fg9RFv7YDATpeCXUxVhTcH5iHu0m25dg5QraCQ_WaJYL2Q"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "7_11juKJbXktmvFsg8-qyA",
+          "url": "https://dogtag1.ipa.test/acme/authz/G7qrCKP2Zr",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:18 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "9S7LLB3kVPFRvIraYRQQTQ"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "236"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=65"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "pending",
+        "expires": "2026-10-23T01:38:59Z",
+        "identifier": {
+          "type": "dns",
+          "value": "acme2.ipa.test"
+        },
+        "challenges": [
+          {
+            "type": "dns-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/BhWBBwL4vn",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "processing"
+          },
+          {
+            "type": "http-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/4mQgDBpIXz",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    "note": "ec-csr: poll authz"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/authz/G7qrCKP2Zr",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiOVM3TExCM2tWUEZSdklyYVlSUVFUUSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2F1dGh6L0c3cXJDS1AyWnIifQ",
+        "signature": "vxUdjRqTLyOcDpQzJo0MDyqFKu2DmcwQu_GlSwDhorcJDBXw1BYX85UI3Ijr_CqOb7ERiZO0iBdjvirPMyNJdg"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "9S7LLB3kVPFRvIraYRQQTQ",
+          "url": "https://dogtag1.ipa.test/acme/authz/G7qrCKP2Zr",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:20 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "u6PKR7mMmJoMnw-k4j8XFg"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "204"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=64"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "valid",
+        "expires": "2026-10-23T01:39:19Z",
+        "identifier": {
+          "type": "dns",
+          "value": "acme2.ipa.test"
+        },
+        "challenges": [
+          {
+            "type": "dns-01",
+            "url": "https://dogtag1.ipa.test/acme/chall/BhWBBwL4vn",
+            "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+            "status": "valid"
+          }
+        ]
+      }
+    },
+    "note": "ec-csr: poll authz"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/chall/BhWBBwL4vn",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoidTZQS1I3bU1tSm9NbnctazRqOFhGZyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2NoYWxsL0JoV0JCd0w0dm4ifQ",
+        "signature": "jqrxItW6TiNcNnRYEF-PXUL6kzTwDqZxLE_hSX1MW5l749ol9D2AK4kjcligwRM2kzWxywvyQJ0hfkwRpVmZ0w"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "u6PKR7mMmJoMnw-k4j8XFg",
+          "url": "https://dogtag1.ipa.test/acme/chall/BhWBBwL4vn",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:20 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "1vEP1cLZgw7_71YdXOr3DA"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/authz/G7qrCKP2Zr>;rel=\"up\""
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "136"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=63"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "type": "dns-01",
+        "url": "https://dogtag1.ipa.test/acme/chall/BhWBBwL4vn",
+        "token": "8p0sJEnAOJTUO9cZlFYZpQ",
+        "status": "valid"
+      }
+    },
+    "note": "ec-csr: challenge (POST-as-GET)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/order/7lxL9S2DNj",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "384"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiMXZFUDFjTFpndzdfNzFZZFhPcjNEQSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL29yZGVyLzdseEw5UzJETmoifQ",
+        "signature": "VukUQ5tKTZQLVo044bFYBuI_xkw9F057D7Q-Fbx7Qu7z_oVDMH0kg2pAIQIBPmn_JCER0H4aKSRvgtbNGC72SA"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "1vEP1cLZgw7_71YdXOr3DA",
+          "url": "https://dogtag1.ipa.test/acme/order/7lxL9S2DNj",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:20 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "cD1lK6nD0zQ1Ywt3ms7gow"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "193"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=62"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "ready",
+        "expires": "2026-10-23T01:39:19Z",
+        "identifiers": [
+          {
+            "type": "dns",
+            "value": "acme2.ipa.test"
+          }
+        ],
+        "authorizations": [
+          "https://dogtag1.ipa.test/acme/authz/G7qrCKP2Zr"
+        ],
+        "finalize": "https://dogtag1.ipa.test/acme/order/7lxL9S2DNj/finalize"
+      }
+    },
+    "note": "ec-csr: poll order (ready)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/order/7lxL9S2DNj/finalize",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "868"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJjc3IiOiJNSUhfTUlHbkFnRUFNQmt4RnpBVkJnTlZCQU1NRG1GamJXVXlMbWx3WVM1MFpYTjBNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUU5Y0d1eVlWNjcySW9SdzNpY2hxMUMySjNmWV9CazlITG5QWkU1Ul9CUkE5RURJWklBWEhvRWhYWS1YeHZOMXpvODUwVTU3cUZidklVQ25FWFB3UjI4YUFzTUNvR0NTcUdTSWIzRFFFSkRqRWRNQnN3R1FZRFZSMFJCQkl3RUlJT1lXTnRaVEl1YVhCaExuUmxjM1F3Q2dZSUtvWkl6ajBFQXdJRFJ3QXdSQUlnRWlZSDgxbzdROE5qejJ1V1ViU2hsOVJ5TWtIYUg3UUJsZUV6eXdJdncxY0NJRFREMjlkdENQM1BSdXc2UzBjU1NNOWV2T01iSFYzWkt5OS1ISW1ROEVybCJ9",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiY0QxbEs2bkQwelExWXd0M21zN2dvdyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL29yZGVyLzdseEw5UzJETmovZmluYWxpemUifQ",
+        "signature": "FjuiqZzxMyucZLOXRUnU3DphkvAWaKdkyLUFgV2i3hf-ysaDHedqXC4kEtPeXAvT4GiXSvxuFPKcPgtjIS38TA"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "cD1lK6nD0zQ1Ywt3ms7gow",
+          "url": "https://dogtag1.ipa.test/acme/order/7lxL9S2DNj/finalize",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": {
+          "csr": "MIH_MIGnAgEAMBkxFzAVBgNVBAMMDmFjbWUyLmlwYS50ZXN0MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE9cGuyYV672IoRw3ichq1C2J3fY_Bk9HLnPZE5R_BRA9EDIZIAXHoEhXY-XxvN1zo850U57qFbvIUCnEXPwR28aAsMCoGCSqGSIb3DQEJDjEdMBswGQYDVR0RBBIwEIIOYWNtZTIuaXBhLnRlc3QwCgYIKoZIzj0EAwIDRwAwRAIgEiYH81o7Q8Njz2uWUbShl9RyMkHaH7QBleEzywIvw1cCIDTD29dtCP3PRuw6S0cSSM9evOMbHV3ZKy9-HImQ8Erl"
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 500,
+      "reason": "500",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:20 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Content-Type",
+          "text/html;charset=utf-8"
+        ],
+        [
+          "Content-Language",
+          "en"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ]
+      ],
+      "body_encoding": "text",
+      "body": "<!doctype html><html lang=\"en\"><head><title>HTTP Status 500 \u2013 Internal Server Error</title><style type=\"text/css\">body {font-family:Tahoma,Arial,sans-serif;} h1, h2, h3, b {color:white;background-color:#525D76;} h1 {font-size:22px;} h2 {font-size:16px;} h3 {font-size:14px;} p {font-size:12px;} a {color:black;} .line {height:1px;background-color:#525D76;border:none;}</style></head><body><h1>HTTP Status 500 \u2013 Internal Server Error</h1><hr class=\"line\" /><p><b>Type</b> Status Report</p><p><b>Message</b> Unable to generate certificate: Key Type RSA Not Matched</p><p><b>Description</b> The server encountered an unexpected condition that prevented it from fulfilling the request.</p><hr class=\"line\" /><h3>Apache Tomcat/9.0.120</h3></body></html>"
+    },
+    "note": "ec-csr: finalize (ec CSR)"
+  },
+  {
+    "request": {
+      "method": "HEAD",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-nonce",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:22 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "W69WmFEJwksUdHuKqKj9Dw"
+        ],
+        [
+          "Cache-Control",
+          "no-store"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=100"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "note": "new-nonce (HEAD)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-order",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "450"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJpZGVudGlmaWVycyI6W3sidHlwZSI6ImRucyIsInZhbHVlIjoiYWNtZTQuaXBhLnRlc3QifV19",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiVzY5V21GRUp3a3NVZEh1S3FLajlEdyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL25ldy1vcmRlciJ9",
+        "signature": "ZkNyI_EhKiyhdxN5eU6L2QaT58Vkd6hyPaVLqNtLocxeGCS1Aze67KNKwlDUfjI3OzIaTFAoe_s4xbgQup1w-Q"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "W69WmFEJwksUdHuKqKj9Dw",
+          "url": "https://dogtag1.ipa.test/acme/new-order",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": {
+          "identifiers": [
+            {
+              "type": "dns",
+              "value": "acme4.ipa.test"
+            }
+          ]
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 201,
+      "reason": "201",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:22 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Location",
+          "https://dogtag1.ipa.test/acme/order/hmv8Ytirug"
+        ],
+        [
+          "Replay-Nonce",
+          "zv9H3JXTXoPOM17ZkRiHHA"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=99"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "pending",
+        "expires": "2026-10-23T01:39:22Z",
+        "identifiers": [
+          {
+            "type": "dns",
+            "value": "acme4.ipa.test"
+          }
+        ],
+        "authorizations": [
+          "https://dogtag1.ipa.test/acme/authz/wSnWRDwD5i"
+        ],
+        "finalize": "https://dogtag1.ipa.test/acme/order/hmv8Ytirug/finalize"
+      }
+    },
+    "note": "not-ready: new-order"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/order/hmv8Ytirug/finalize",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "1572"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJjc3IiOiJNSUlDaWpDQ0FYSUNBUUF3R1RFWE1CVUdBMVVFQXd3T1lXTnRaVFF1YVhCaExuUmxjM1F3Z2dFaU1BMEdDU3FHU0liM0RRRUJBUVVBQTRJQkR3QXdnZ0VLQW9JQkFRQ3U1bzlxNTZXYmp6TU04aDRTRzh4emRGSXRCNDZyY1JRbGcxX1o1cUtBRXlITHdhc3JwVVNDaWlpV2xYRHVCR3N2N0RkWVp0V1lfLXNKTm1NdkNsQnVSZUM4OWlWWW1GczUxRmYycC1DejdFTjlEU09WT1NiTVV1R21xUWFDNW1teEpINk9lZzFPdFlPNGlMdU8yZkVhMGRhM0w0cHdXNFMxNFBXQ0FaSDgzU3JRcGJHY3RuSXEwM1p3RHQwVG1nSW1Wa2RUTTFHc3ZUQjlUV2UwZjJaWEtGM2taUzJEYW1nRV9tamtlVFlFODg0UVQ2cE4xWEw0U01JZF9jM05ScjBqLTNfNWRpZTRLRTB2QXVqT18xaFdNLTZUNDB0MFlTVFgxWTRXdEVfTDdyMWxDcV9KckwyS0xpMzRFcmRFXzhra0FFdDZzZjRzcGRrLVVGbl91ZkdoQWdNQkFBR2dMREFxQmdrcWhraUc5dzBCQ1E0eEhUQWJNQmtHQTFVZEVRUVNNQkNDRG1GamJXVTBMbWx3WVM1MFpYTjBNQTBHQ1NxR1NJYjNEUUVCQ3dVQUE0SUJBUUJYbmZZVkxZOVF2OXRsWEhzM2JFaGUxRGZoOHJHTHJjODEyV2tJaEVDb2d6cC1yOXJKMU9wMHNjZEtWdW0tMUFpT0J1dC1GeTk5UkZFMEprZElXVG1vZmUwS29qc0dSZGo2aktiVnoyUEV5MDcxS3h3Rm9nMFpmMldwVml0bUZXWVdUTlNxU3VKMFNHMkhoYVQ4LVUwTnJ6TGlDaXBWTllvQ3JZOXhCSGpfWjJvVjVMSEZ0TzAtYkczNEhsWFlIZ0R0bjVLZV91dFdld2o2TTNXZ185UUhiYV9DNFFWem84ZG80aTNXdHNGblY0dXZLOVR3ckVVbUk5YjJGTEJVV3VIRE1ZVWVvX051dlhteFVjbG1pUnA3VmEtc2FJdEtGMS0zc3dVUjl4RVR4SjdNNjMza0luS1NSM0FqWkRiSG1qeFhFemdSZDg3TF91VnJ3aXNlcF9XdSJ9",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoienY5SDNKWFRYb1BPTTE3WmtSaUhIQSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL29yZGVyL2htdjhZdGlydWcvZmluYWxpemUifQ",
+        "signature": "_g5e2KijTjkfKnmawAoo0JiWQcqOhDK0UumxukvnDABOMmwN4IKzhUO2U25bwJg6qF3uUj2StFuYYXCYJr1wjg"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "zv9H3JXTXoPOM17ZkRiHHA",
+          "url": "https://dogtag1.ipa.test/acme/order/hmv8Ytirug/finalize",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": {
+          "csr": "MIICijCCAXICAQAwGTEXMBUGA1UEAwwOYWNtZTQuaXBhLnRlc3QwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCu5o9q56WbjzMM8h4SG8xzdFItB46rcRQlg1_Z5qKAEyHLwasrpUSCiiiWlXDuBGsv7DdYZtWY_-sJNmMvClBuReC89iVYmFs51Ff2p-Cz7EN9DSOVOSbMUuGmqQaC5mmxJH6Oeg1OtYO4iLuO2fEa0da3L4pwW4S14PWCAZH83SrQpbGctnIq03ZwDt0TmgImVkdTM1GsvTB9TWe0f2ZXKF3kZS2DamgE_mjkeTYE884QT6pN1XL4SMId_c3NRr0j-3_5die4KE0vAujO_1hWM-6T40t0YSTX1Y4WtE_L7r1lCq_JrL2KLi34ErdE_8kkAEt6sf4spdk-UFn_ufGhAgMBAAGgLDAqBgkqhkiG9w0BCQ4xHTAbMBkGA1UdEQQSMBCCDmFjbWU0LmlwYS50ZXN0MA0GCSqGSIb3DQEBCwUAA4IBAQBXnfYVLY9Qv9tlXHs3bEhe1Dfh8rGLrc812WkIhECogzp-r9rJ1Op0scdKVum-1AiOBut-Fy99RFE0JkdIWTmofe0KojsGRdj6jKbVz2PEy071KxwFog0Zf2WpVitmFWYWTNSqSuJ0SG2HhaT8-U0NrzLiCipVNYoCrY9xBHj_Z2oV5LHFtO0-bG34HlXYHgDtn5Ke_utWewj6M3Wg_9QHba_C4QVzo8do4i3WtsFnV4uvK9TwrEUmI9b2FLBUWuHDMYUeo_NuvXmxUclmiRp7Va-saItKF1-3swUR9xETxJ7M633kInKSR3AjZDbHmjxXEzgRd87L_uVrwisep_Wu"
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 403,
+      "reason": "403",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:22 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Content-Type",
+          "application/problem+json;charset=ISO-8859-1"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=98"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "type": "urn:ietf:params:acme:error:orderNotReady",
+        "detail": "Order not ready: hmv8Ytirug"
+      }
+    },
+    "note": "not-ready: finalize while pending (orderNotReady)"
+  },
+  {
+    "request": {
+      "method": "HEAD",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-nonce",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:22 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "DMmg-jLfDculUx9IR2dO0g"
+        ],
+        [
+          "Cache-Control",
+          "no-store"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=97"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "note": "new-nonce (HEAD)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/order/doesnotexist",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "386"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiRE1tZy1qTGZEY3VsVXg5SVIyZE8wZyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL29yZGVyL2RvZXNub3RleGlzdCJ9",
+        "signature": "dEeZ5cwlYsIgCBDypUaaEC7mKME2cXe-MgcFp38zRnigB1vVx58mZaRnjiziksYU6vrHwnUY54oZF0ISnMjCLA"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "DMmg-jLfDculUx9IR2dO0g",
+          "url": "https://dogtag1.ipa.test/acme/order/doesnotexist",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 500,
+      "reason": "500",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:22 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Content-Type",
+          "text/html;charset=utf-8"
+        ],
+        [
+          "Content-Language",
+          "en"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ]
+      ],
+      "body_encoding": "text",
+      "body": "<!doctype html><html lang=\"en\"><head><title>HTTP Status 500 \u2013 Internal Server Error</title><style type=\"text/css\">body {font-family:Tahoma,Arial,sans-serif;} h1, h2, h3, b {color:white;background-color:#525D76;} h1 {font-size:22px;} h2 {font-size:16px;} h3 {font-size:14px;} p {font-size:12px;} a {color:black;} .line {height:1px;background-color:#525D76;border:none;}</style></head><body><h1>HTTP Status 500 \u2013 Internal Server Error</h1><hr class=\"line\" /><p><b>Type</b> Status Report</p><p><b>Message</b> Order not found</p><p><b>Description</b> The server encountered an unexpected condition that prevented it from fulfilling the request.</p><hr class=\"line\" /><h3>Apache Tomcat/9.0.120</h3></body></html>"
+    },
+    "note": "unknown order (POST-as-GET)"
+  },
+  {
+    "request": {
+      "method": "HEAD",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-nonce",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:22 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "elonk9jGkxdn2dVvCS93xg"
+        ],
+        [
+          "Cache-Control",
+          "no-store"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=100"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "note": "new-nonce (HEAD)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/authz/doesnotexist",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "386"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiZWxvbms5akdreGRuMmRWdkNTOTN4ZyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2F1dGh6L2RvZXNub3RleGlzdCJ9",
+        "signature": "q4xhRp7GEK-3Ao-mIdYSA-Sbzq_8vIXYeAJRuoPw9HJRK1shckanaoyqdi-SHfHV_Bc1v4lLYoEfJ1_7rvTDLA"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "elonk9jGkxdn2dVvCS93xg",
+          "url": "https://dogtag1.ipa.test/acme/authz/doesnotexist",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": null,
+        "post_as_get": true
+      }
+    },
+    "response": {
+      "status": 500,
+      "reason": "500",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:22 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Content-Type",
+          "text/html;charset=utf-8"
+        ],
+        [
+          "Content-Language",
+          "en"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ]
+      ],
+      "body_encoding": "text",
+      "body": "<!doctype html><html lang=\"en\"><head><title>HTTP Status 500 \u2013 Internal Server Error</title><style type=\"text/css\">body {font-family:Tahoma,Arial,sans-serif;} h1, h2, h3, b {color:white;background-color:#525D76;} h1 {font-size:22px;} h2 {font-size:16px;} h3 {font-size:14px;} p {font-size:12px;} a {color:black;} .line {height:1px;background-color:#525D76;border:none;}</style></head><body><h1>HTTP Status 500 \u2013 Internal Server Error</h1><hr class=\"line\" /><p><b>Type</b> Status Report</p><p><b>Message</b> Cannot invoke &quot;org.dogtagpki.acme.ACMEAuthorization.getID()&quot; because &quot;&lt;parameter2&gt;&quot; is null</p><p><b>Description</b> The server encountered an unexpected condition that prevented it from fulfilling the request.</p><hr class=\"line\" /><h3>Apache Tomcat/9.0.120</h3></body></html>"
+    },
+    "note": "unknown authz (POST-as-GET)"
+  },
+  {
+    "request": {
+      "method": "HEAD",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-nonce",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:22 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "LtvZ8vBvVxFACvdQz1EmBQ"
+        ],
+        [
+          "Cache-Control",
+          "no-store"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=100"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "note": "new-nonce (HEAD)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-order",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "445"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJpZGVudGlmaWVycyI6W3sidHlwZSI6ImRucyIsInZhbHVlIjoiKi5pcGEudGVzdCJ9XX0",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiTHR2Wjh2QnZWeEZBQ3ZkUXoxRW1CUSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL25ldy1vcmRlciJ9",
+        "signature": "Ym87CTmk559ydyCVwCYSyvEITc-0ruFmzzDUdywD3nMs0olJKmx1An8T1X6nN11mytx8zB5fgZB4971SVXz7PA"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "LtvZ8vBvVxFACvdQz1EmBQ",
+          "url": "https://dogtag1.ipa.test/acme/new-order",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": {
+          "identifiers": [
+            {
+              "type": "dns",
+              "value": "*.ipa.test"
+            }
+          ]
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 500,
+      "reason": "500",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:22 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Content-Type",
+          "text/html;charset=utf-8"
+        ],
+        [
+          "Content-Language",
+          "en"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ]
+      ],
+      "body_encoding": "text",
+      "body": "<!doctype html><html lang=\"en\"><head><title>HTTP Status 500 \u2013 Internal Server Error</title><style type=\"text/css\">body {font-family:Tahoma,Arial,sans-serif;} h1, h2, h3, b {color:white;background-color:#525D76;} h1 {font-size:22px;} h2 {font-size:16px;} h3 {font-size:14px;} p {font-size:12px;} a {color:black;} .line {height:1px;background-color:#525D76;border:none;}</style></head><body><h1>HTTP Status 500 \u2013 Internal Server Error</h1><hr class=\"line\" /><p><b>Type</b> Status Report</p><p><b>Message</b> ACME Order Identifier `*.ipa.test` disallowed by ACME Policy because it contains a wildcard.</p><p><b>Description</b> The server encountered an unexpected condition that prevented it from fulfilling the request.</p><hr class=\"line\" /><h3>Apache Tomcat/9.0.120</h3></body></html>"
+    },
+    "note": "new-order wildcard (rejected)"
+  },
+  {
+    "request": {
+      "method": "HEAD",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-nonce",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:22 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "4gEISkZGfBoQKQB_nN3sfw"
+        ],
+        [
+          "Cache-Control",
+          "no-store"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=100"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "note": "new-nonce (HEAD)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-order",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "446"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJpZGVudGlmaWVycyI6W3sidHlwZSI6ImlwIiwidmFsdWUiOiIxMC44OS4xNTAuMTAifV19",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiNGdFSVNrWkdmQm9RS1FCX25OM3NmdyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL25ldy1vcmRlciJ9",
+        "signature": "JBfBUYDw50vA51fNh2eUunqD6Pkzas_BIyw08fPmbXwbTMYy2yROhWUcMQHUX8RWP2NRz07RMS5gfg1hbccf0w"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "4gEISkZGfBoQKQB_nN3sfw",
+          "url": "https://dogtag1.ipa.test/acme/new-order",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": {
+          "identifiers": [
+            {
+              "type": "ip",
+              "value": "10.89.150.10"
+            }
+          ]
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 400,
+      "reason": "400",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:22 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Content-Type",
+          "application/problem+json;charset=ISO-8859-1"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "type": "urn:ietf:params:acme:error:unsupportedIdentifier",
+        "detail": "Unsupported identifier type: ip"
+      }
+    },
+    "note": "new-order ip identifier (rejected)"
+  },
+  {
+    "request": {
+      "method": "HEAD",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-nonce",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:22 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "vLbqTG8HozV5f3SLGhMFvw"
+        ],
+        [
+          "Cache-Control",
+          "no-store"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=100"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "note": "new-nonce (HEAD)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/revoke-cert",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "2521"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJjZXJ0aWZpY2F0ZSI6Ik1JSUVuRENDQXdTZ0F3SUJBZ0lSQVBYNEJWc3prYkZEVlJmNHZMejg0SW93RFFZSktvWklodmNOQVFFTEJRQXdNekVSTUE4R0ExVUVDZ3dJU1ZCQkxsUkZVMVF4SGpBY0JnTlZCQU1NRlVObGNuUnBabWxqWVhSbElFRjFkR2h2Y21sMGVUQWVGdzB5TmpFd01qTXdNVEE0TlRsYUZ3MHlOekF4TWpFd01UQTROVGxhTUJzeEdUQVhCZ05WQkFNTUVHUnZaM1JoWnpFdWFYQmhMblJsYzNRd2dnRWlNQTBHQ1NxR1NJYjNEUUVCQVFVQUE0SUJEd0F3Z2dFS0FvSUJBUUNxNmRSNVJYQURVZ3RXZG1rbUVNMkhqSUtmMnB0c2tfdXdtalBlUHBaVHRFT0RiYVBoRmd5dTBDUXVKU0RERk5FdzltSzdfd2p2MXpob0RPUUtKekNQVDBXNENSVzVPSzN0TDZnNnZWcHZtbTl6STliU19BQ3pHQ3c3Qm43QXZzNXlKdU1qOHV4aWRTeGhVNHBDa2lCYVhfM0d6bTNTaFdSOVZRRURDcjl6RVNPS25kNExYNnc4WmJNZnU1Umo0alNpeGoyYUFlTUNIRW5NU2RGa2JsVkdBV2ZsNHUzQThaR3VVN0cxRm5HamFvZlhkdkVIQlAtUG9XVHJ5VHhnVGRyazY3eTMyMWlJTkF4amJ3RmRvalVUMU9XS2JYVGF1OTc4U3Nod2RNNXdRbDdjcmtHMVJ3cUhxQWhMa0VadDVGSDBhYVBJYXVkaEF6Z3BrMExWa2hWbEFnTUJBQUdqZ2dGQk1JSUJQVEFPQmdOVkhROEJBZjhFQkFNQ0JhQXdIUVlEVlIwbEJCWXdGQVlJS3dZQkJRVUhBd0VHQ0NzR0FRVUZCd01DTUIwR0ExVWREZ1FXQkJTOGJ1NmVVQU1pM2tIckQ5NjNXS2RBZldlWnJ6QWZCZ05WSFNNRUdEQVdnQlE0SktkNFA1LTdWc3JlNkRyUURTSC1wN3EtOFRBNkJnZ3JCZ0VGQlFjQkFRUXVNQ3d3S2dZSUt3WUJCUVVITUFHR0htaDBkSEE2THk5cGNHRXRZMkV1YVhCaExuUmxjM1F2WTJFdmIyTnpjREFiQmdOVkhSRUVGREFTZ2hCa2IyZDBZV2N4TG1sd1lTNTBaWE4wTUhNR0ExVWRId1JzTUdvd2FLQXdvQzZHTEdoMGRIQTZMeTlwY0dFdFkyRXVhWEJoTG5SbGMzUXZhWEJoTDJOeWJDOU5ZWE4wWlhKRFVrd3VZbWx1b2pTa01qQXdNUTR3REFZRFZRUUtEQVZwY0dGallURWVNQndHQTFVRUF3d1ZRMlZ5ZEdsbWFXTmhkR1VnUVhWMGFHOXlhWFI1TUEwR0NTcUdTSWIzRFFFQkN3VUFBNElCZ1FBMS1WYURVSjJPejViRWNnbjlOeFI4MEpSWHl3bkc1d21KYlFJNDJzdTNteE9mNUlNTTA2cHp0M2tSUHBjaWxDQ3Yzc0M0X2pZMkY4NXBLQ3M2YWU5Mk9HaUN4SHg5bk00R0VrMzNQdml4ajdhOE1rZ213OVJRUTdhWDlGZEFBcGRvZzkxejJPR1Q3UUZqTkNGZ3psZDNrYTVuZ2hvMllXdlhXdkJ6bUp1WlNLcFY2SU5hQ0NRUVJyWnJub21CdHFXcDFtSGE4d2xrMHBpN3hTOHk1ZzFVSGpjWHdoVGpkekNIQmJXcmhfc3h2cFowekpzN0FaZy1ocDhqblJaNF9MLXp6dnBmbVdvNVJyRHlvVWxYV1IzYlBJdVlQbktQdHVhZ1NrMnB2bFFtMUhRMmc0Nmx6S0hVc2x4ZWNlWGk1WU1IaW1nZWdBd0FUaEg1cHJ6Z2RBTHQ5dlI2SzFadHROa2hUUVlSRjFwTzl4ekd1aG8zZ3V1Z29udHFTMFhrdjlfNFcyRlFUMlFrNmFEOHVlQnNsY25wdlZrdXpFWEM0MEJaaXhrbXVOZm4tSWlacUsxRUlwSTExaFhjR3FpY1oySzBkOG5wd2RPbWZYYUxVSmZYY3FVZUhXei1RdGZFRFdudG9PcWxyb00tU1pCcGFGMmpSNTNHbEE0WUZwbDdUelUiLCJyZWFzb24iOjR9",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoidkxicVRHOEhvelY1ZjNTTEdoTUZ2dyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL3Jldm9rZS1jZXJ0In0",
+        "signature": "v-t_elF6YZndBOjfJ2aiXVW6TVq6IVHmZjosi9_KmQ-WHAFcpaeZhRe_SBGBxdqAYrGrUxHjZ85iEVWuuHQ5Ig"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "vLbqTG8HozV5f3SLGhMFvw",
+          "url": "https://dogtag1.ipa.test/acme/revoke-cert",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": {
+          "certificate": "MIIEnDCCAwSgAwIBAgIRAPX4BVszkbFDVRf4vLz84IowDQYJKoZIhvcNAQELBQAwMzERMA8GA1UECgwISVBBLlRFU1QxHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eTAeFw0yNjEwMjMwMTA4NTlaFw0yNzAxMjEwMTA4NTlaMBsxGTAXBgNVBAMMEGRvZ3RhZzEuaXBhLnRlc3QwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCq6dR5RXADUgtWdmkmEM2HjIKf2ptsk_uwmjPePpZTtEODbaPhFgyu0CQuJSDDFNEw9mK7_wjv1zhoDOQKJzCPT0W4CRW5OK3tL6g6vVpvmm9zI9bS_ACzGCw7Bn7Avs5yJuMj8uxidSxhU4pCkiBaX_3Gzm3ShWR9VQEDCr9zESOKnd4LX6w8ZbMfu5Rj4jSixj2aAeMCHEnMSdFkblVGAWfl4u3A8ZGuU7G1FnGjaofXdvEHBP-PoWTryTxgTdrk67y321iINAxjbwFdojUT1OWKbXTau978SshwdM5wQl7crkG1RwqHqAhLkEZt5FH0aaPIaudhAzgpk0LVkhVlAgMBAAGjggFBMIIBPTAOBgNVHQ8BAf8EBAMCBaAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMB0GA1UdDgQWBBS8bu6eUAMi3kHrD963WKdAfWeZrzAfBgNVHSMEGDAWgBQ4JKd4P5-7Vsre6DrQDSH-p7q-8TA6BggrBgEFBQcBAQQuMCwwKgYIKwYBBQUHMAGGHmh0dHA6Ly9pcGEtY2EuaXBhLnRlc3QvY2Evb2NzcDAbBgNVHREEFDASghBkb2d0YWcxLmlwYS50ZXN0MHMGA1UdHwRsMGowaKAwoC6GLGh0dHA6Ly9pcGEtY2EuaXBhLnRlc3QvaXBhL2NybC9NYXN0ZXJDUkwuYmluojSkMjAwMQ4wDAYDVQQKDAVpcGFjYTEeMBwGA1UEAwwVQ2VydGlmaWNhdGUgQXV0aG9yaXR5MA0GCSqGSIb3DQEBCwUAA4IBgQA1-VaDUJ2Oz5bEcgn9NxR80JRXywnG5wmJbQI42su3mxOf5IMM06pzt3kRPpcilCCv3sC4_jY2F85pKCs6ae92OGiCxHx9nM4GEk33Pvixj7a8Mkgmw9RQQ7aX9FdAApdog91z2OGT7QFjNCFgzld3ka5ngho2YWvXWvBzmJuZSKpV6INaCCQQRrZrnomBtqWp1mHa8wlk0pi7xS8y5g1UHjcXwhTjdzCHBbWrh_sxvpZ0zJs7AZg-hp8jnRZ4_L-zzvpfmWo5RrDyoUlXWR3bPIuYPnKPtuagSk2pvlQm1HQ2g46lzKHUslxeceXi5YMHimgegAwAThH5przgdALt9vR6K1ZttNkhTQYRF1pO9xzGuho3guugontqS0Xkv9_4W2FQT2Qk6aD8ueBslcnpvVkuzEXC40BZixkmuNfn-IiZqK1EIpI11hXcGqicZ2K0d8npwdOmfXaLUJfXcqUeHWz-QtfEDWntoOqlroM-SZBpaF2jR53GlA4YFpl7TzU",
+          "reason": 4
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:22 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "aYW5w3GlAzztvkmDzSJppA"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Content-Length",
+          "0"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=99"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "note": "revoke-cert reason 4 (account key)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/revoke-cert",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "2521"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJjZXJ0aWZpY2F0ZSI6Ik1JSUVuRENDQXdTZ0F3SUJBZ0lSQVBYNEJWc3prYkZEVlJmNHZMejg0SW93RFFZSktvWklodmNOQVFFTEJRQXdNekVSTUE4R0ExVUVDZ3dJU1ZCQkxsUkZVMVF4SGpBY0JnTlZCQU1NRlVObGNuUnBabWxqWVhSbElFRjFkR2h2Y21sMGVUQWVGdzB5TmpFd01qTXdNVEE0TlRsYUZ3MHlOekF4TWpFd01UQTROVGxhTUJzeEdUQVhCZ05WQkFNTUVHUnZaM1JoWnpFdWFYQmhMblJsYzNRd2dnRWlNQTBHQ1NxR1NJYjNEUUVCQVFVQUE0SUJEd0F3Z2dFS0FvSUJBUUNxNmRSNVJYQURVZ3RXZG1rbUVNMkhqSUtmMnB0c2tfdXdtalBlUHBaVHRFT0RiYVBoRmd5dTBDUXVKU0RERk5FdzltSzdfd2p2MXpob0RPUUtKekNQVDBXNENSVzVPSzN0TDZnNnZWcHZtbTl6STliU19BQ3pHQ3c3Qm43QXZzNXlKdU1qOHV4aWRTeGhVNHBDa2lCYVhfM0d6bTNTaFdSOVZRRURDcjl6RVNPS25kNExYNnc4WmJNZnU1Umo0alNpeGoyYUFlTUNIRW5NU2RGa2JsVkdBV2ZsNHUzQThaR3VVN0cxRm5HamFvZlhkdkVIQlAtUG9XVHJ5VHhnVGRyazY3eTMyMWlJTkF4amJ3RmRvalVUMU9XS2JYVGF1OTc4U3Nod2RNNXdRbDdjcmtHMVJ3cUhxQWhMa0VadDVGSDBhYVBJYXVkaEF6Z3BrMExWa2hWbEFnTUJBQUdqZ2dGQk1JSUJQVEFPQmdOVkhROEJBZjhFQkFNQ0JhQXdIUVlEVlIwbEJCWXdGQVlJS3dZQkJRVUhBd0VHQ0NzR0FRVUZCd01DTUIwR0ExVWREZ1FXQkJTOGJ1NmVVQU1pM2tIckQ5NjNXS2RBZldlWnJ6QWZCZ05WSFNNRUdEQVdnQlE0SktkNFA1LTdWc3JlNkRyUURTSC1wN3EtOFRBNkJnZ3JCZ0VGQlFjQkFRUXVNQ3d3S2dZSUt3WUJCUVVITUFHR0htaDBkSEE2THk5cGNHRXRZMkV1YVhCaExuUmxjM1F2WTJFdmIyTnpjREFiQmdOVkhSRUVGREFTZ2hCa2IyZDBZV2N4TG1sd1lTNTBaWE4wTUhNR0ExVWRId1JzTUdvd2FLQXdvQzZHTEdoMGRIQTZMeTlwY0dFdFkyRXVhWEJoTG5SbGMzUXZhWEJoTDJOeWJDOU5ZWE4wWlhKRFVrd3VZbWx1b2pTa01qQXdNUTR3REFZRFZRUUtEQVZwY0dGallURWVNQndHQTFVRUF3d1ZRMlZ5ZEdsbWFXTmhkR1VnUVhWMGFHOXlhWFI1TUEwR0NTcUdTSWIzRFFFQkN3VUFBNElCZ1FBMS1WYURVSjJPejViRWNnbjlOeFI4MEpSWHl3bkc1d21KYlFJNDJzdTNteE9mNUlNTTA2cHp0M2tSUHBjaWxDQ3Yzc0M0X2pZMkY4NXBLQ3M2YWU5Mk9HaUN4SHg5bk00R0VrMzNQdml4ajdhOE1rZ213OVJRUTdhWDlGZEFBcGRvZzkxejJPR1Q3UUZqTkNGZ3psZDNrYTVuZ2hvMllXdlhXdkJ6bUp1WlNLcFY2SU5hQ0NRUVJyWnJub21CdHFXcDFtSGE4d2xrMHBpN3hTOHk1ZzFVSGpjWHdoVGpkekNIQmJXcmhfc3h2cFowekpzN0FaZy1ocDhqblJaNF9MLXp6dnBmbVdvNVJyRHlvVWxYV1IzYlBJdVlQbktQdHVhZ1NrMnB2bFFtMUhRMmc0Nmx6S0hVc2x4ZWNlWGk1WU1IaW1nZWdBd0FUaEg1cHJ6Z2RBTHQ5dlI2SzFadHROa2hUUVlSRjFwTzl4ekd1aG8zZ3V1Z29udHFTMFhrdjlfNFcyRlFUMlFrNmFEOHVlQnNsY25wdlZrdXpFWEM0MEJaaXhrbXVOZm4tSWlacUsxRUlwSTExaFhjR3FpY1oySzBkOG5wd2RPbWZYYUxVSmZYY3FVZUhXei1RdGZFRFdudG9PcWxyb00tU1pCcGFGMmpSNTNHbEE0WUZwbDdUelUiLCJyZWFzb24iOjR9",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvNEVjRWwwSEJoWDRrQUM0QnFCQmxNRzU3T3dzR1JvY21KZWdqUlBhajNBZyIsIm5vbmNlIjoiYVlXNXczR2xBenp0dmttRHpTSnBwQSIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL3Jldm9rZS1jZXJ0In0",
+        "signature": "_pVuDNBFRtdLGwHBz8iQ7hgSQZr7jqtc0zu7NdwLGhL0E7XEpeV4QQSeWWDqVBk7gL8O8k61re7bzOTPdpweyQ"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "aYW5w3GlAzztvkmDzSJppA",
+          "url": "https://dogtag1.ipa.test/acme/revoke-cert",
+          "kid": "https://dogtag1.ipa.test/acme/acct/4EcEl0HBhX4kAC4BqBBlMG57OwsGRocmJegjRPaj3Ag"
+        },
+        "payload": {
+          "certificate": "MIIEnDCCAwSgAwIBAgIRAPX4BVszkbFDVRf4vLz84IowDQYJKoZIhvcNAQELBQAwMzERMA8GA1UECgwISVBBLlRFU1QxHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eTAeFw0yNjEwMjMwMTA4NTlaFw0yNzAxMjEwMTA4NTlaMBsxGTAXBgNVBAMMEGRvZ3RhZzEuaXBhLnRlc3QwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCq6dR5RXADUgtWdmkmEM2HjIKf2ptsk_uwmjPePpZTtEODbaPhFgyu0CQuJSDDFNEw9mK7_wjv1zhoDOQKJzCPT0W4CRW5OK3tL6g6vVpvmm9zI9bS_ACzGCw7Bn7Avs5yJuMj8uxidSxhU4pCkiBaX_3Gzm3ShWR9VQEDCr9zESOKnd4LX6w8ZbMfu5Rj4jSixj2aAeMCHEnMSdFkblVGAWfl4u3A8ZGuU7G1FnGjaofXdvEHBP-PoWTryTxgTdrk67y321iINAxjbwFdojUT1OWKbXTau978SshwdM5wQl7crkG1RwqHqAhLkEZt5FH0aaPIaudhAzgpk0LVkhVlAgMBAAGjggFBMIIBPTAOBgNVHQ8BAf8EBAMCBaAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMB0GA1UdDgQWBBS8bu6eUAMi3kHrD963WKdAfWeZrzAfBgNVHSMEGDAWgBQ4JKd4P5-7Vsre6DrQDSH-p7q-8TA6BggrBgEFBQcBAQQuMCwwKgYIKwYBBQUHMAGGHmh0dHA6Ly9pcGEtY2EuaXBhLnRlc3QvY2Evb2NzcDAbBgNVHREEFDASghBkb2d0YWcxLmlwYS50ZXN0MHMGA1UdHwRsMGowaKAwoC6GLGh0dHA6Ly9pcGEtY2EuaXBhLnRlc3QvaXBhL2NybC9NYXN0ZXJDUkwuYmluojSkMjAwMQ4wDAYDVQQKDAVpcGFjYTEeMBwGA1UEAwwVQ2VydGlmaWNhdGUgQXV0aG9yaXR5MA0GCSqGSIb3DQEBCwUAA4IBgQA1-VaDUJ2Oz5bEcgn9NxR80JRXywnG5wmJbQI42su3mxOf5IMM06pzt3kRPpcilCCv3sC4_jY2F85pKCs6ae92OGiCxHx9nM4GEk33Pvixj7a8Mkgmw9RQQ7aX9FdAApdog91z2OGT7QFjNCFgzld3ka5ngho2YWvXWvBzmJuZSKpV6INaCCQQRrZrnomBtqWp1mHa8wlk0pi7xS8y5g1UHjcXwhTjdzCHBbWrh_sxvpZ0zJs7AZg-hp8jnRZ4_L-zzvpfmWo5RrDyoUlXWR3bPIuYPnKPtuagSk2pvlQm1HQ2g46lzKHUslxeceXi5YMHimgegAwAThH5przgdALt9vR6K1ZttNkhTQYRF1pO9xzGuho3guugontqS0Xkv9_4W2FQT2Qk6aD8ueBslcnpvVkuzEXC40BZixkmuNfn-IiZqK1EIpI11hXcGqicZ2K0d8npwdOmfXaLUJfXcqUeHWz-QtfEDWntoOqlroM-SZBpaF2jR53GlA4YFpl7TzU",
+          "reason": 4
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 400,
+      "reason": "400",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:23 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "Attributes": {
+          "Attribute": []
+        },
+        "ClassName": "com.netscape.certsrv.base.BadRequestException",
+        "Code": 400,
+        "Message": "certificate #f5f8055b3391b1435517f8bcbcfce08a has already been revoked"
+      }
+    },
+    "note": "revoke-cert again (already revoked)"
+  },
+  {
+    "request": {
+      "method": "HEAD",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-nonce",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:23 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "0S1-JUGdl9y91e54icm1UA"
+        ],
+        [
+          "Cache-Control",
+          "no-store"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=100"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "empty",
+      "body": null
+    },
+    "note": "new-nonce (HEAD)"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-account",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "477"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJ0ZXJtc09mU2VydmljZUFncmVlZCI6dHJ1ZX0",
+        "protected": "eyJhbGciOiJFUzI1NiIsImp3ayI6eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6Ijg2aWtzRDJzRDNtb21aNFlRUVpid1JKN05SdTRCcHdNMk5sVTFPaFBuNkkiLCJ5Ijoib2FtSkdhUFVNNFBIc1lYS01aSXZsQzFZUEp4TkN6cHI2UC1HcVZVa00yVSJ9LCJub25jZSI6IjBTMS1KVUdkbDl5OTFlNTRpY20xVUEiLCJ1cmwiOiJodHRwczovL2RvZ3RhZzEuaXBhLnRlc3QvYWNtZS9uZXctYWNjb3VudCJ9",
+        "signature": "y2r9i-b0wPvvY2oc5zJfxlZvkpmy2vQRm7nO5Ne9q2kBTL3EY7THshq7KbIYadWfv9bGa3BWjwkCKQmFPOf0Yg"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "0S1-JUGdl9y91e54icm1UA",
+          "url": "https://dogtag1.ipa.test/acme/new-account",
+          "jwk": {
+            "crv": "P-256",
+            "kty": "EC",
+            "x": "86iksD2sD3momZ4YQQZbwRJ7NRu4BpwM2NlU1OhPn6I",
+            "y": "oamJGaPUM4PHsYXKMZIvlC1YPJxNCzpr6P-GqVUkM2U"
+          }
+        },
+        "payload": {
+          "termsOfServiceAgreed": true
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 201,
+      "reason": "201",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:23 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Location",
+          "https://dogtag1.ipa.test/acme/acct/ryMc1LmSdyraS7XHhie85rN4ErJyDGn6T4r92ZAb1Vo"
+        ],
+        [
+          "Replay-Nonce",
+          "a_YnVUWJPUzFiodrA_18wg"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=99"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "valid",
+        "termsOfServiceAgreed": true,
+        "orders": "https://dogtag1.ipa.test/acme/acct/ryMc1LmSdyraS7XHhie85rN4ErJyDGn6T4r92ZAb1Vo/orders"
+      }
+    },
+    "note": "second new-account"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/acct/ryMc1LmSdyraS7XHhie85rN4ErJyDGn6T4r92ZAb1Vo",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "458"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJzdGF0dXMiOiJkZWFjdGl2YXRlZCJ9",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvcnlNYzFMbVNkeXJhUzdYSGhpZTg1ck40RXJKeURHbjZUNHI5MlpBYjFWbyIsIm5vbmNlIjoiYV9ZblZVV0pQVXpGaW9kckFfMTh3ZyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvcnlNYzFMbVNkeXJhUzdYSGhpZTg1ck40RXJKeURHbjZUNHI5MlpBYjFWbyJ9",
+        "signature": "60Dce7EUdRY7xIOomurntOXVAZUrXa9ncA0ajK4TciblbSil3NFkEEmaUO5igY9hafdZHFGp9R4ec0AdwSPgng"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "a_YnVUWJPUzFiodrA_18wg",
+          "url": "https://dogtag1.ipa.test/acme/acct/ryMc1LmSdyraS7XHhie85rN4ErJyDGn6T4r92ZAb1Vo",
+          "kid": "https://dogtag1.ipa.test/acme/acct/ryMc1LmSdyraS7XHhie85rN4ErJyDGn6T4r92ZAb1Vo"
+        },
+        "payload": {
+          "status": "deactivated"
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 200,
+      "reason": "200",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:23 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Replay-Nonce",
+          "YiaIT2RQh_CIvyJxdPrP8g"
+        ],
+        [
+          "Link",
+          "<https://dogtag1.ipa.test/acme/directory>;rel=\"index\""
+        ],
+        [
+          "Content-Type",
+          "application/json;charset=ISO-8859-1"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Content-Encoding",
+          "gzip"
+        ],
+        [
+          "Content-Length",
+          "153"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=98"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "status": "deactivated",
+        "termsOfServiceAgreed": true,
+        "orders": "https://dogtag1.ipa.test/acme/acct/ryMc1LmSdyraS7XHhie85rN4ErJyDGn6T4r92ZAb1Vo/orders"
+      }
+    },
+    "note": "second account deactivate"
+  },
+  {
+    "request": {
+      "method": "POST",
+      "scheme": "https",
+      "host": "dogtag1.ipa.test",
+      "port": 443,
+      "path": "/acme/new-order",
+      "headers": [
+        [
+          "User-Agent",
+          "python-requests/2.32.4"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip, deflate"
+        ],
+        [
+          "Accept",
+          "*/*"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Type",
+          "application/jose+json"
+        ],
+        [
+          "Content-Length",
+          "450"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "payload": "eyJpZGVudGlmaWVycyI6W3sidHlwZSI6ImRucyIsInZhbHVlIjoiYWNtZTMuaXBhLnRlc3QifV19",
+        "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL2FjY3QvcnlNYzFMbVNkeXJhUzdYSGhpZTg1ck40RXJKeURHbjZUNHI5MlpBYjFWbyIsIm5vbmNlIjoiWWlhSVQyUlFoX0NJdnlKeGRQclA4ZyIsInVybCI6Imh0dHBzOi8vZG9ndGFnMS5pcGEudGVzdC9hY21lL25ldy1vcmRlciJ9",
+        "signature": "nut6DhmhQHfnCMeWua8AZnEZovGFsxaLL4O6zD6jeHl1uccNRm1laA3OcibuyrnP_n-vONMP1kImYehto0q3mw"
+      },
+      "jws": {
+        "protected": {
+          "alg": "ES256",
+          "nonce": "YiaIT2RQh_CIvyJxdPrP8g",
+          "url": "https://dogtag1.ipa.test/acme/new-order",
+          "kid": "https://dogtag1.ipa.test/acme/acct/ryMc1LmSdyraS7XHhie85rN4ErJyDGn6T4r92ZAb1Vo"
+        },
+        "payload": {
+          "identifiers": [
+            {
+              "type": "dns",
+              "value": "acme3.ipa.test"
+            }
+          ]
+        },
+        "post_as_get": false
+      }
+    },
+    "response": {
+      "status": 401,
+      "reason": "401",
+      "headers": [
+        [
+          "Date",
+          "Fri, 23 Oct 2026 01:09:23 GMT"
+        ],
+        [
+          "Server",
+          "Apache"
+        ],
+        [
+          "Content-Type",
+          "application/problem+json;charset=ISO-8859-1"
+        ],
+        [
+          "Keep-Alive",
+          "timeout=30, max=97"
+        ],
+        [
+          "Connection",
+          "Keep-Alive"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ]
+      ],
+      "body_encoding": "json",
+      "body": {
+        "type": "urn:ietf:params:acme:error:unauthorized",
+        "detail": "Invalid account: ryMc1LmSdyraS7XHhie85rN4ErJyDGn6T4r92ZAb1Vo"
+      }
+    },
+    "note": "new-order by deactivated account (rejected)"
+  }
+]

@@ -1,0 +1,64 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "http",
+    "host": "dogtag1.ipa.test",
+    "port": 8080,
+    "path": "/ca/admin/ca/getStatus?xml=true",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "*/*"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "",
+    "headers": [
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Content-Length",
+        "113"
+      ],
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:51 GMT"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=80"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Response": {
+        "State": "1",
+        "Type": "CA",
+        "Status": "running",
+        "Version": "11.9.0"
+      }
+    }
+  }
+}

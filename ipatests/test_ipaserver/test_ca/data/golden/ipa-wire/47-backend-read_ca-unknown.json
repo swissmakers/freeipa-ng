@@ -1,0 +1,91 @@
+{
+  "operation": "backend-read_ca-unknown",
+  "call": "read_ca('00000000-0000-0000-0000-000000000000')",
+  "error": {
+    "class": "NotFound",
+    "errno": 4001,
+    "message": "CA \"00000000-0000-0000-0000-000000000000\" not found"
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/authorities/00000000-0000-0000-0000-000000000000",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=F5132D9BAABB81936163964A8CA0F210"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 404,
+        "reason": "404",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:08 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=98"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ],
+          [
+            "Transfer-Encoding",
+            "chunked"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Attributes": {
+            "Attribute": []
+          },
+          "ClassName": "com.netscape.certsrv.base.ResourceNotFoundException",
+          "Code": 404,
+          "Message": "CA \"00000000-0000-0000-0000-000000000000\" not found"
+        }
+      }
+    }
+  ]
+}

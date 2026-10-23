@@ -1,0 +1,145 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/certs/search?size=5",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=D5A115BE33FF46A3972A47EEB75E096C"
+      ],
+      [
+        "Content-Length",
+        "58"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "issuerDN": "CN=Sub One,O=IPA.TEST",
+      "issuerInUse": true
+    }
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:42 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "436"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=92"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "entries": [
+        {
+          "id": "0x5bd95f18f4cb8af10d7f7475b1d22bfa",
+          "SubjectDN": "CN=web2.ipa.test,O=IPA.TEST",
+          "IssuerDN": "CN=Sub One,O=IPA.TEST",
+          "Status": "VALID",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 2048,
+          "NotValidBefore": 1792717265000,
+          "NotValidAfter": 1855875665000,
+          "IssuedOn": 1792717265000,
+          "IssuedBy": "ipara"
+        },
+        {
+          "id": "0x5becfa94ca3a70f12c70a53b83054b4c",
+          "SubjectDN": "CN=web2.ipa.test,O=IPA.TEST",
+          "IssuerDN": "CN=Sub One,O=IPA.TEST",
+          "Status": "REVOKED",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 2048,
+          "NotValidBefore": 1792717279000,
+          "NotValidAfter": 1855875679000,
+          "IssuedOn": 1792717280000,
+          "IssuedBy": "ipara",
+          "RevokedOn": 1792717336000,
+          "RevokedBy": "ipara"
+        },
+        {
+          "id": "0xbea5f62637e697e21b652f8d5666f6de",
+          "SubjectDN": "CN=web3.ipa.test,O=IPA.TEST",
+          "IssuerDN": "CN=Sub One,O=IPA.TEST",
+          "Status": "VALID",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 2048,
+          "NotValidBefore": 1792717904000,
+          "NotValidAfter": 1855876304000,
+          "IssuedOn": 1792717905000,
+          "IssuedBy": "ipara"
+        },
+        {
+          "id": "0x4101df0a1993353967a3bb0c9da4adda",
+          "SubjectDN": "CN=web3.ipa.test,O=IPA.TEST",
+          "IssuerDN": "CN=Sub One,O=IPA.TEST",
+          "Status": "VALID",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 2048,
+          "NotValidBefore": 1792717981000,
+          "NotValidAfter": 1855876381000,
+          "IssuedOn": 1792717982000,
+          "IssuedBy": "ipara"
+        }
+      ]
+    }
+  }
+}

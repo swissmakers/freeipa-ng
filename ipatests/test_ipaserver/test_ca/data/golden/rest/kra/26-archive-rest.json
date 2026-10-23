@@ -1,0 +1,121 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/kra/rest/agent/keyrequests",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=414FC304F54EB2F18EBE31156B8DB16F"
+      ],
+      [
+        "Content-Length",
+        "855"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Attributes": {
+        "Attribute": [
+          {
+            "name": "clientKeyID",
+            "value": "ipa:/shared/vrest"
+          },
+          {
+            "name": "dataType",
+            "value": "passPhrase"
+          },
+          {
+            "name": "wrappedPrivateData",
+            "value": "AhFtGrvY/szWJQFXoeHg9qkMeCTO+bicRflbi6/STu7lflAnfA9P12GcHW6KX/lvZxA1dWacE2Kloi+UzDUWqg=="
+          },
+          {
+            "name": "transWrappedSessionKey",
+            "value": "RA8vI8slJru63qStxAcMPVhzwTdtSSErDbCwC7d8O/ND2P25R5caA1hxLh6xy9vOZRnsru9A5vT5HWATZmdsM6gAAR1QfHomMplB0jqq0o74H9caAx00NaEA+wTYQ2H8QKWm+seNiBWmWJY+Lp9EZx1foY25YVfrZjNl92rmFTNwQ1qWLcIiuk1O2O5wQYV4ixZB/1MWstC4X7q6iAjJfR/6DCTyiPXYBv8hiip0BSjx7ICWvPao4lQVRV34SV7eO0ZCd4BLXlZmSfbqiQuckdVEB1U9Pq5YxL0ZC9RamP2G8hnhQHXVqQj1URq1zVq5tp9z0MvIK1DPDpSAEWItKA=="
+          },
+          {
+            "name": "algorithmOID",
+            "value": "{2 16 840 1 101 3 4 1 2}"
+          },
+          {
+            "name": "symmetricAlgorithmParams",
+            "value": "7XgUH79KhgapDXzlreFEQw=="
+          }
+        ]
+      },
+      "ClassName": "com.netscape.certsrv.key.KeyArchivalRequest"
+    }
+  },
+  "response": {
+    "status": 201,
+    "reason": "201",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:50 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Location",
+        "https://dogtag1.ipa.test/kra/v1/agent/keyrequests/17927182105917527"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=90"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ],
+      [
+        "Transfer-Encoding",
+        "chunked"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "requestInfo": {
+        "requestID": "0x3fb0ad593f3857",
+        "requestType": "securityDataEnrollment",
+        "requestStatus": "begin",
+        "requestURL": "https://dogtag1.ipa.test/kra/v1/agent/keyrequests/17927182105917527",
+        "creationTime": 1792718210591,
+        "modificationTime": 1792718210591,
+        "keyURL": "https://dogtag1.ipa.test/kra/v1/agent/keys/198385522978231966834738493740024401715",
+        "keyId": "0x00953fa973d462aa5e8b31793d4d890f33",
+        "requestId": "0x3fb0ad593f3857"
+      },
+      "requestId": "0x3fb0ad593f3857",
+      "keyId": "0x00953fa973d462aa5e8b31793d4d890f33"
+    }
+  }
+}

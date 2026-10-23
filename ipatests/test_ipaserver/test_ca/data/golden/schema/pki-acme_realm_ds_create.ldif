@@ -1,0 +1,7 @@
+dn: ou=people,dc=acme,dc=pki,dc=example,dc=com
+objectClass: organizationalUnit
+ou: people
+
+dn: ou=groups,dc=acme,dc=pki,dc=example,dc=com
+objectClass: organizationalUnit
+ou: groups

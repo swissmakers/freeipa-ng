@@ -1,0 +1,167 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/certs/search?size=5",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=D5A115BE33FF46A3972A47EEB75E096C"
+      ],
+      [
+        "Content-Length",
+        "60"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "revocationReason": "1,4,6",
+      "revocationReasonInUse": true
+    }
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:42 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "517"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=94"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "entries": [
+        {
+          "id": "0x6f6a34ee00a85f838ddd1483a48b4133",
+          "SubjectDN": "CN=web2.ipa.test,O=IPA.TEST",
+          "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "Status": "REVOKED",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 2048,
+          "NotValidBefore": 1792717268000,
+          "NotValidAfter": 1855875668000,
+          "IssuedOn": 1792717269000,
+          "IssuedBy": "ipara",
+          "RevokedOn": 1792717284000,
+          "RevokedBy": "ipara"
+        },
+        {
+          "id": "0xad341c77f1e45e6c59b5869017d18a58",
+          "SubjectDN": "CN=web2.ipa.test,O=IPA.TEST",
+          "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "Status": "REVOKED",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 2048,
+          "NotValidBefore": 1792717272000,
+          "NotValidAfter": 1855875672000,
+          "IssuedOn": 1792717272000,
+          "IssuedBy": "ipara",
+          "RevokedOn": 1792717286000,
+          "RevokedBy": "ipara"
+        },
+        {
+          "id": "0xdb08bb794c127079ebb5b1658cade0af",
+          "SubjectDN": "CN=web2.ipa.test,O=IPA.TEST",
+          "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "Status": "REVOKED",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 2048,
+          "NotValidBefore": 1792717275000,
+          "NotValidAfter": 1855875675000,
+          "IssuedOn": 1792717275000,
+          "IssuedBy": "ipara",
+          "RevokedOn": 1792717287000,
+          "RevokedBy": "ipara"
+        },
+        {
+          "id": "0xf5f8055b3391b1435517f8bcbcfce08a",
+          "SubjectDN": "CN=dogtag1.ipa.test",
+          "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "Status": "REVOKED",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 2048,
+          "NotValidBefore": 1792717739000,
+          "NotValidAfter": 1800493739000,
+          "IssuedOn": 1792717739000,
+          "IssuedBy": "acme-dogtag1.ipa.test",
+          "RevokedOn": 1792717763000,
+          "RevokedBy": "acme-dogtag1.ipa.test"
+        },
+        {
+          "id": "0xed84a1706ce99008c5bd5f4582f1f7d9",
+          "SubjectDN": "CN=web3.ipa.test,O=IPA.TEST",
+          "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "Status": "REVOKED",
+          "Type": "X.509",
+          "Version": 2,
+          "KeyAlgorithmOID": "1.2.840.113549.1.1.1",
+          "KeyLength": 2048,
+          "NotValidBefore": 1792717904000,
+          "NotValidAfter": 1855876304000,
+          "IssuedOn": 1792717904000,
+          "IssuedBy": "ipara",
+          "RevokedOn": 1792717906000,
+          "RevokedBy": "ipara"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/acme/directory",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "*/*"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:52 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "203"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=100"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "newNonce": "https://dogtag1.ipa.test/acme/new-nonce",
+      "newAccount": "https://dogtag1.ipa.test/acme/new-account",
+      "newOrder": "https://dogtag1.ipa.test/acme/new-order",
+      "revokeCert": "https://dogtag1.ipa.test/acme/revoke-cert",
+      "meta": {
+        "termsOfService": "https://www.example.com/acme/tos.pdf",
+        "website": "https://www.example.com",
+        "caaIdentities": [
+          "example.com"
+        ],
+        "externalAccountRequired": false
+      }
+    }
+  }
+}

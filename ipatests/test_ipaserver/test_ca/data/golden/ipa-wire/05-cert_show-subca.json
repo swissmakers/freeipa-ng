@@ -1,0 +1,783 @@
+{
+  "operation": "cert_show-subca",
+  "call": "cert_show(122088404840878059751674485782611110906, cacn='sub1', all=True)",
+  "result": {
+    "result": {
+      "certificate": "MIIEmjCCAwKgAwIBAgIQW9lfGPTLivENf3R1sdIr+jANBgkqhkiG9w0BAQsFADAlMREwDwYDVQQKDAhJUEEuVEVTVDEQMA4GA1UEAwwHU3ViIE9uZTAeFw0yNjEwMjMwMTAxMDVaFw0yODEwMjMwMTAxMDVaMCsxETAPBgNVBAoMCElQQS5URVNUMRYwFAYDVQQDDA13ZWIyLmlwYS50ZXN0MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0z3BCpPbTpGMHYVVuR64M2PTeBACN9rZcYFjTA/0wa35LmkyYWKP1uJQsuW9B+u8Bo1MRkO4UhJIKHOKIwN7wCr1uMiLvvYl08sCDGIgaW5g9Ix9O05o6XqlEx7Cs2VQww9g3rawpVgAXu/Z1qWB8tff03FzqmLAVgMyyUv3rfEcVY8lg05P5KvVnd/Kgz72dsQqVZbL2jGb37dx0PmWbsF3U49x19a846GKRj3DjqX0qWen6VM7Cpaopxpm/ITAVyqcwp/w7D9/Rd+avJwSUF+/GIYJfpoDG8A4+hNfeobg37dWXOX/E5twQ+IoTbhW7J4b7GZD0MWMabz0F7GJ+wIDAQABo4IBPjCCATowHwYDVR0jBBgwFoAUyAHjcVlQxxphapmLQ0WsL4sLZlEwOgYIKwYBBQUHAQEELjAsMCoGCCsGAQUFBzABhh5odHRwOi8vaXBhLWNhLmlwYS50ZXN0L2NhL29jc3AwDgYDVR0PAQH/BAQDAgTwMB0GA1UdJQQWMBQGCCsGAQUFBwMBBggrBgEFBQcDAjBzBgNVHR8EbDBqMGigMKAuhixodHRwOi8vaXBhLWNhLmlwYS50ZXN0L2lwYS9jcmwvTWFzdGVyQ1JMLmJpbqI0pDIwMDEOMAwGA1UECgwFaXBhY2ExHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eTAdBgNVHQ4EFgQUXZTHB375ytAPdF8GXzI+ta3mgDwwGAYDVR0RBBEwD4INd2ViMi5pcGEudGVzdDANBgkqhkiG9w0BAQsFAAOCAYEAMRTYwTSlcwXlj91gVIwxise69I86RpDxfvLENtsZ62IANUq4c8LNyApeOKkf6rge56DAFJI3PPkzMEM7tkRumAibN05/Eo0Rjp49KIGGVHZoRMva6j8+1esxEOFhs6m4HvTl1jEb183tP7aE5rwiRsycNjb+Vay6CwQEqoWjbpE6jZTnlKah377KVqoEnYg0hI0e2pYfaZ6PlKTvv4+R61Wzd29BBF1UljMyYqvmttWSnf7qslyN7Gc7KjNXNNwZjpqTLdXSvnAA2N2vWlXX7Fe548UUDzdtEbCfJQ3ilRCkho+z0Tb18ulq1+oA45blOEKQunuYItIVoYMA0doXbUQWF2XI7Cs+i4BrPgaoEwgkvmuIYNLojYT5cOy6gnxxxFDmtNzuwcz5Yaj1afhKOJR34nzWXLtoP6hUJue17EYGr7W0t+QibyHNnxa2VOeIcaAT0KonmQ5ABt7gx25cZX0rM93zWsv86xBOWNs03vGR0CqY3/943IFfeTz0B/Po",
+      "serial_number": "122088404840878059751674485782611110906",
+      "serial_number_hex": "0x5BD95F18F4CB8AF10D7F7475B1D22BFA",
+      "subject": "CN=web2.ipa.test,O=IPA.TEST",
+      "issuer": "CN=Sub One,O=IPA.TEST",
+      "valid_not_before": "Fri Oct 23 01:01:05 2026 UTC",
+      "valid_not_after": "Mon Oct 23 01:01:05 2028 UTC",
+      "sha1_fingerprint": "c4:a9:e9:bf:2a:21:d9:b5:c3:fb:02:56:88:d7:ea:b8:55:54:53:2a",
+      "sha256_fingerprint": "41:ea:30:ff:9c:fb:cb:21:c5:cd:00:2d:18:3d:82:15:bb:61:9e:cd:26:2f:f1:f9:eb:01:64:f5:61:c1:33:22",
+      "san_dnsname": [
+        "web2.ipa.test"
+      ],
+      "revoked": false,
+      "owner_service": [
+        "HTTP/web2.ipa.test@IPA.TEST"
+      ],
+      "cacn": "sub1",
+      "certificate_chain": [
+        {
+          "__base64__": "MIIEmjCCAwKgAwIBAgIQW9lfGPTLivENf3R1sdIr+jANBgkqhkiG9w0BAQsFADAlMREwDwYDVQQKDAhJUEEuVEVTVDEQMA4GA1UEAwwHU3ViIE9uZTAeFw0yNjEwMjMwMTAxMDVaFw0yODEwMjMwMTAxMDVaMCsxETAPBgNVBAoMCElQQS5URVNUMRYwFAYDVQQDDA13ZWIyLmlwYS50ZXN0MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0z3BCpPbTpGMHYVVuR64M2PTeBACN9rZcYFjTA/0wa35LmkyYWKP1uJQsuW9B+u8Bo1MRkO4UhJIKHOKIwN7wCr1uMiLvvYl08sCDGIgaW5g9Ix9O05o6XqlEx7Cs2VQww9g3rawpVgAXu/Z1qWB8tff03FzqmLAVgMyyUv3rfEcVY8lg05P5KvVnd/Kgz72dsQqVZbL2jGb37dx0PmWbsF3U49x19a846GKRj3DjqX0qWen6VM7Cpaopxpm/ITAVyqcwp/w7D9/Rd+avJwSUF+/GIYJfpoDG8A4+hNfeobg37dWXOX/E5twQ+IoTbhW7J4b7GZD0MWMabz0F7GJ+wIDAQABo4IBPjCCATowHwYDVR0jBBgwFoAUyAHjcVlQxxphapmLQ0WsL4sLZlEwOgYIKwYBBQUHAQEELjAsMCoGCCsGAQUFBzABhh5odHRwOi8vaXBhLWNhLmlwYS50ZXN0L2NhL29jc3AwDgYDVR0PAQH/BAQDAgTwMB0GA1UdJQQWMBQGCCsGAQUFBwMBBggrBgEFBQcDAjBzBgNVHR8EbDBqMGigMKAuhixodHRwOi8vaXBhLWNhLmlwYS50ZXN0L2lwYS9jcmwvTWFzdGVyQ1JMLmJpbqI0pDIwMDEOMAwGA1UECgwFaXBhY2ExHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eTAdBgNVHQ4EFgQUXZTHB375ytAPdF8GXzI+ta3mgDwwGAYDVR0RBBEwD4INd2ViMi5pcGEudGVzdDANBgkqhkiG9w0BAQsFAAOCAYEAMRTYwTSlcwXlj91gVIwxise69I86RpDxfvLENtsZ62IANUq4c8LNyApeOKkf6rge56DAFJI3PPkzMEM7tkRumAibN05/Eo0Rjp49KIGGVHZoRMva6j8+1esxEOFhs6m4HvTl1jEb183tP7aE5rwiRsycNjb+Vay6CwQEqoWjbpE6jZTnlKah377KVqoEnYg0hI0e2pYfaZ6PlKTvv4+R61Wzd29BBF1UljMyYqvmttWSnf7qslyN7Gc7KjNXNNwZjpqTLdXSvnAA2N2vWlXX7Fe548UUDzdtEbCfJQ3ilRCkho+z0Tb18ulq1+oA45blOEKQunuYItIVoYMA0doXbUQWF2XI7Cs+i4BrPgaoEwgkvmuIYNLojYT5cOy6gnxxxFDmtNzuwcz5Yaj1afhKOJR34nzWXLtoP6hUJue17EYGr7W0t+QibyHNnxa2VOeIcaAT0KonmQ5ABt7gx25cZX0rM93zWsv86xBOWNs03vGR0CqY3/943IFfeTz0B/Po"
+        },
+        {
+          "__base64__": "MIIEUzCCArugAwIBAgIQLgzNVH4Bqu8mL8vtueONNDANBgkqhkiG9w0BAQsFADAzMREwDwYDVQQKDAhJUEEuVEVTVDEeMBwGA1UEAwwVQ2VydGlmaWNhdGUgQXV0aG9yaXR5MB4XDTI2MTAyMzAwMzU0MVoXDTQ2MTAyMzAwMzU0MVowMzERMA8GA1UECgwISVBBLlRFU1QxHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eTCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAMr+M8iDuHFmf+/mtSBjZsD3yV3tBQCe8gmm5LhkaKA+YUUOX8V3KVD31KqSb3otUwwSd1u2f12qE2yA7PqjtmvSzoMTXaLwnyLQdBTPwT0Pj+MFbRbprCGtpi/ev1ZfW8+yjw9p+DIhEqScdgyIdHcCyV/bPKMszhWiqHKjyrUswhyu0M9g8Qcidw3jxfcbU7uotZMsPSwMo+uc7nnoHzcGoOPSago+RRCL4XcmMCukWbImEwgBxk4YzPZoZ68B6TW4DTsj+UZCF4+/B4MnPNWEyBPjJ2/ijVQms2zu8OhCvQbo2D4VVbR6jxhvCAbn1zoqrO5FEH6/D0lWGHdj8rZB0uavgkezej+1f7Qw9M7dysGac+Tz+mAxGZFNfpRTC4Ko6TlN5zLmjXbGBXEmcLUn31Zi9pcB39kPyT1rqGCFyEYrdaVQSuvhypPFPf5KNp0EeFvKawkS6TntIcNgHUBGbsXTOaQSpoK1quBP8qbn/dFEaS7HcMnQ1zfny+I8iwIDAQABo2MwYTAdBgNVHQ4EFgQUOCSneD+fu1bK3ug60A0h/qe6vvEwHwYDVR0jBBgwFoAUOCSneD+fu1bK3ug60A0h/qe6vvEwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAcYwDQYJKoZIhvcNAQELBQADggGBADRvDKO1ieCkxfJJbh2SOiCYx1giV9nFc44rdqTznUC2X3JbPXWMZu/ZaavQDz0w6wVCWbk/VArCHGQZ0VHfOxnbTOLvBlLVQhs659tyltEzc3zEZ28JkJYJ/sOvACtP2ulo6LeZNALbEf1/TzJ7/X1xNtljcHAZYx+OfUMklKqVTeIXYDlvmtI2PyLlNMsSjHyTeQU4/N/Mu3u9spMwQ2ZZF36JnTSVI14nSYE4r7UpFGFQ+zaxj2KrC/SlREwnveGoEQp40D8Uk5ti9DmIBEcpYHKejlJZjG2+Hb+LaxZ4+7T1bLpWPvntH4GAjTopoiVn2AiqVwD0j5urxzJOf/KU4Hi0Yv11Ru1intv1UqnyTidXklyGQM4cCGiu8N1TzTdR/YV9kQLeZSpojm1FkHRScKXQK/idVUr+48Imm+L3Q7Frm0i6zvWkdxygkqIj6eiw03iyHnXgBRIxKW0Z39UtzzM1xmUJUOT3X8/5bYEn5S1PHigYv7z2YCeiT8Z0wA=="
+        },
+        {
+          "__base64__": "MIIEhDCCAuygAwIBAgIRAMol9pbzEkiJAwPapCyQR80wDQYJKoZIhvcNAQELBQAwMzERMA8GA1UECgwISVBBLlRFU1QxHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eTAeFw0yNjEwMjMwMTAwMjdaFw00NjEwMjMwMDM1NDFaMCUxETAPBgNVBAoMCElQQS5URVNUMRAwDgYDVQQDDAdTdWIgT25lMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA5OP7H/fvTOPQfKm89dJBcYSTAIIFhOCNpwoMGklu/oX+NwgCmVMuCDSaH5VcRXfmwqiyTeLpWEfcuDMTRxxdqOE9l4u3rsGXi+ObGaICkG2uo56JNGI/GKXT5JhEqmMYaNqHdbla5Od9TE+ov+JuQRg3VqnZK3u+75OjTEX45aJy0qJmSC7xl8QWqEV8OlMrv8l9/zsYWApN3EG68Zcnxw+2dMKPbEFBrGCP8gdE+3WgWpMyOgd8561U71GEZUDZIi58InU1VKvf9c2Omj/vPzlfvdMCS/N59VKKLUmxN65ZA8tUbwZnpjTHN7zLf706fkcSov9xa0V2OwskYnZyahZphpO5oiKIKybaFTule9hXbetmyZdkqHGkZfeXRxt54d4j5rj2L26SLeOlYjNtKaT3EYI4fwZZgu+M6Ce+R511uMwgrZTf6zpzVzeJeumcMfB2tRrSi1+kqoy/Wp01wnvOfsSZ7U6B1Tbc1ZFgLlGjpivHltPOAd/9AzB/AnexAgMBAAGjgaAwgZ0wHQYDVR0OBBYEFMgB43FZUMcaYWqZi0NFrC+LC2ZRMB8GA1UdIwQYMBaAFDgkp3g/n7tWyt7oOtANIf6nur7xMA8GA1UdEwEB/wQFMAMBAf8wDgYDVR0PAQH/BAQDAgHGMDoGCCsGAQUFBwEBBC4wLDAqBggrBgEFBQcwAYYeaHR0cDovL2lwYS1jYS5pcGEudGVzdC9jYS9vY3NwMA0GCSqGSIb3DQEBCwUAA4IBgQBTcIRue9Sia/9i1zdGTPzdxfBr5eqobHTeLlNJPQI492Qx/qiiPc1eujLE9tVVSCiXuH5tL+CwMXBOwSuM0cKVxmZC5sEx/epFiZokNxbv7kvO2H6Ip2Zj7tp8NEfZ4eFqJfsNSsfzSq16qIdPFkfD6pnID9n8HpjtfTxYF9RsB9s2fH5wkFeR5ujzHb7Nk6gMMAOvVbYgcoTZyJPD8jWjn1KoWupSf3Pss3d8ihWEEzyX7ieDvxLk4BpSmlajN6LsspyQY4Ax2QKTICQJETqxWPX+DZH9Z5d6JNeNu07UawgdQKnhiJlN5i1GB+61KnoAMWXvne/pCeAvgkoAdkW+LuVC8v6rnYshyEtWEfuKc9NEnCdxgOsdkHbkUU/HhAmnNh/orRRx4MHKOjKsdrnvohfa1pQ34GFt/kWNH4xLJthiDw3dlEG1Nnv5TZcEWXV+emIbmTBc6hX/zdk/fZzTLoJRCYY5LYx9/yjIRqZocywm1ZvCfFLXVVDxOSZ7aEQ="
+        }
+      ]
+    },
+    "value": "122088404840878059751674485782611110906",
+    "messages": [
+      {
+        "type": "warning",
+        "name": "VersionMissing",
+        "message": "API Version number was not sent, forward compatibility not guaranteed. Assuming server's API version, 2.257",
+        "code": 13001,
+        "data": {
+          "server_version": "2.257"
+        }
+      }
+    ],
+    "summary": null
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/pki/v2/info",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:00 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=7CB3C945FF876E2E07E1371E228D1BA7; Path=/pki; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "76"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Version": "11.9.0",
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/certs/122088404840878059751674485782611110906",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:00 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=81C1BD415B3E0A9419E680E333A68826; Path=/ca; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "2653"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "id": "0x5bd95f18f4cb8af10d7f7475b1d22bfa",
+          "IssuerDN": "CN=Sub One,O=IPA.TEST",
+          "SubjectDN": "CN=web2.ipa.test,O=IPA.TEST",
+          "Encoded": "-----BEGIN CERTIFICATE-----\nMIIEmjCCAwKgAwIBAgIQW9lfGPTLivENf3R1sdIr+jANBgkqhkiG9w0BAQsFADAlMREwDwYDVQQK\r\nDAhJUEEuVEVTVDEQMA4GA1UEAwwHU3ViIE9uZTAeFw0yNjEwMjMwMTAxMDVaFw0yODEwMjMwMTAx\r\nMDVaMCsxETAPBgNVBAoMCElQQS5URVNUMRYwFAYDVQQDDA13ZWIyLmlwYS50ZXN0MIIBIjANBgkq\r\nhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0z3BCpPbTpGMHYVVuR64M2PTeBACN9rZcYFjTA/0wa35\r\nLmkyYWKP1uJQsuW9B+u8Bo1MRkO4UhJIKHOKIwN7wCr1uMiLvvYl08sCDGIgaW5g9Ix9O05o6Xql\r\nEx7Cs2VQww9g3rawpVgAXu/Z1qWB8tff03FzqmLAVgMyyUv3rfEcVY8lg05P5KvVnd/Kgz72dsQq\r\nVZbL2jGb37dx0PmWbsF3U49x19a846GKRj3DjqX0qWen6VM7Cpaopxpm/ITAVyqcwp/w7D9/Rd+a\r\nvJwSUF+/GIYJfpoDG8A4+hNfeobg37dWXOX/E5twQ+IoTbhW7J4b7GZD0MWMabz0F7GJ+wIDAQAB\r\no4IBPjCCATowHwYDVR0jBBgwFoAUyAHjcVlQxxphapmLQ0WsL4sLZlEwOgYIKwYBBQUHAQEELjAs\r\nMCoGCCsGAQUFBzABhh5odHRwOi8vaXBhLWNhLmlwYS50ZXN0L2NhL29jc3AwDgYDVR0PAQH/BAQD\r\nAgTwMB0GA1UdJQQWMBQGCCsGAQUFBwMBBggrBgEFBQcDAjBzBgNVHR8EbDBqMGigMKAuhixodHRw\r\nOi8vaXBhLWNhLmlwYS50ZXN0L2lwYS9jcmwvTWFzdGVyQ1JMLmJpbqI0pDIwMDEOMAwGA1UECgwF\r\naXBhY2ExHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eTAdBgNVHQ4EFgQUXZTHB375ytAP\r\ndF8GXzI+ta3mgDwwGAYDVR0RBBEwD4INd2ViMi5pcGEudGVzdDANBgkqhkiG9w0BAQsFAAOCAYEA\r\nMRTYwTSlcwXlj91gVIwxise69I86RpDxfvLENtsZ62IANUq4c8LNyApeOKkf6rge56DAFJI3PPkz\r\nMEM7tkRumAibN05/Eo0Rjp49KIGGVHZoRMva6j8+1esxEOFhs6m4HvTl1jEb183tP7aE5rwiRsyc\r\nNjb+Vay6CwQEqoWjbpE6jZTnlKah377KVqoEnYg0hI0e2pYfaZ6PlKTvv4+R61Wzd29BBF1UljMy\r\nYqvmttWSnf7qslyN7Gc7KjNXNNwZjpqTLdXSvnAA2N2vWlXX7Fe548UUDzdtEbCfJQ3ilRCkho+z\r\n0Tb18ulq1+oA45blOEKQunuYItIVoYMA0doXbUQWF2XI7Cs+i4BrPgaoEwgkvmuIYNLojYT5cOy6\r\ngnxxxFDmtNzuwcz5Yaj1afhKOJR34nzWXLtoP6hUJue17EYGr7W0t+QibyHNnxa2VOeIcaAT0Kon\r\nmQ5ABt7gx25cZX0rM93zWsv86xBOWNs03vGR0CqY3/943IFfeTz0B/Po\r\n-----END CERTIFICATE-----\n",
+          "PKCS7CertChain": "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\r\nwDEA\r\n",
+          "NotBefore": "2026-10-23 01:01:05 +0000",
+          "NotAfter": "2028-10-23 01:01:05 +0000",
+          "Status": "VALID"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/pki/v2/info",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:00 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=23E2C2951C670BD164A9AACBF62E32ED; Path=/pki; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "76"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "Version": "11.9.0",
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/account/login",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:00 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Set-Cookie",
+            "JSESSIONID=4888382B17F5033464C782BF3DAA3067; Path=/ca; Secure; HttpOnly"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "162"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=100"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "id": "ipara",
+          "FullName": "ipara",
+          "Roles": [
+            "Certificate Manager Agents",
+            "Enterprise ACME Administrators",
+            "Registration Manager Agents",
+            "Security Domain Administrators"
+          ],
+          "Attributes": {
+            "Attribute": []
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/authorities/6aff87d0-0743-4dce-8e34-a0985fe8b468",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=4888382B17F5033464C782BF3DAA3067"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:00 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "246"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=99"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "isHostAuthority": false,
+          "id": "6aff87d0-0743-4dce-8e34-a0985fe8b468",
+          "parentID": "8f3d9fa3-6364-40ba-bc42-d0e7e5aef3a5",
+          "issuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "serial": 268701171564532630988547461939851184077,
+          "dn": "CN=Sub One,O=IPA.TEST",
+          "enabled": true,
+          "description": "CN=Sub One,O=IPA.TEST",
+          "ready": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/authorities/6aff87d0-0743-4dce-8e34-a0985fe8b468/cert",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/x-pem-file"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=4888382B17F5033464C782BF3DAA3067"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:00 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/x-pem-file;charset=ISO-8859-1"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=98"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ],
+          [
+            "Transfer-Encoding",
+            "chunked"
+          ]
+        ],
+        "body_encoding": "text",
+        "body": "-----BEGIN CERTIFICATE-----\nMIIEhDCCAuygAwIBAgIRAMol9pbzEkiJAwPapCyQR80wDQYJKoZIhvcNAQELBQAwMzERMA8GA1UE\r\nCgwISVBBLlRFU1QxHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eTAeFw0yNjEwMjMwMTAw\r\nMjdaFw00NjEwMjMwMDM1NDFaMCUxETAPBgNVBAoMCElQQS5URVNUMRAwDgYDVQQDDAdTdWIgT25l\r\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA5OP7H/fvTOPQfKm89dJBcYSTAIIFhOCN\r\npwoMGklu/oX+NwgCmVMuCDSaH5VcRXfmwqiyTeLpWEfcuDMTRxxdqOE9l4u3rsGXi+ObGaICkG2u\r\no56JNGI/GKXT5JhEqmMYaNqHdbla5Od9TE+ov+JuQRg3VqnZK3u+75OjTEX45aJy0qJmSC7xl8QW\r\nqEV8OlMrv8l9/zsYWApN3EG68Zcnxw+2dMKPbEFBrGCP8gdE+3WgWpMyOgd8561U71GEZUDZIi58\r\nInU1VKvf9c2Omj/vPzlfvdMCS/N59VKKLUmxN65ZA8tUbwZnpjTHN7zLf706fkcSov9xa0V2Owsk\r\nYnZyahZphpO5oiKIKybaFTule9hXbetmyZdkqHGkZfeXRxt54d4j5rj2L26SLeOlYjNtKaT3EYI4\r\nfwZZgu+M6Ce+R511uMwgrZTf6zpzVzeJeumcMfB2tRrSi1+kqoy/Wp01wnvOfsSZ7U6B1Tbc1ZFg\r\nLlGjpivHltPOAd/9AzB/AnexAgMBAAGjgaAwgZ0wHQYDVR0OBBYEFMgB43FZUMcaYWqZi0NFrC+L\r\nC2ZRMB8GA1UdIwQYMBaAFDgkp3g/n7tWyt7oOtANIf6nur7xMA8GA1UdEwEB/wQFMAMBAf8wDgYD\r\nVR0PAQH/BAQDAgHGMDoGCCsGAQUFBwEBBC4wLDAqBggrBgEFBQcwAYYeaHR0cDovL2lwYS1jYS5p\r\ncGEudGVzdC9jYS9vY3NwMA0GCSqGSIb3DQEBCwUAA4IBgQBTcIRue9Sia/9i1zdGTPzdxfBr5eqo\r\nbHTeLlNJPQI492Qx/qiiPc1eujLE9tVVSCiXuH5tL+CwMXBOwSuM0cKVxmZC5sEx/epFiZokNxbv\r\n7kvO2H6Ip2Zj7tp8NEfZ4eFqJfsNSsfzSq16qIdPFkfD6pnID9n8HpjtfTxYF9RsB9s2fH5wkFeR\r\n5ujzHb7Nk6gMMAOvVbYgcoTZyJPD8jWjn1KoWupSf3Pss3d8ihWEEzyX7ieDvxLk4BpSmlajN6Ls\r\nspyQY4Ax2QKTICQJETqxWPX+DZH9Z5d6JNeNu07UawgdQKnhiJlN5i1GB+61KnoAMWXvne/pCeAv\r\ngkoAdkW+LuVC8v6rnYshyEtWEfuKc9NEnCdxgOsdkHbkUU/HhAmnNh/orRRx4MHKOjKsdrnvohfa\r\n1pQ34GFt/kWNH4xLJthiDw3dlEG1Nnv5TZcEWXV+emIbmTBc6hX/zdk/fZzTLoJRCYY5LYx9/yjI\r\nRqZocywm1ZvCfFLXVVDxOSZ7aEQ=\r\n-----END CERTIFICATE-----\n\n"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/authorities/6aff87d0-0743-4dce-8e34-a0985fe8b468",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=4888382B17F5033464C782BF3DAA3067"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:00 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json;charset=ISO-8859-1"
+          ],
+          [
+            "Vary",
+            "Accept-Encoding"
+          ],
+          [
+            "Content-Encoding",
+            "gzip"
+          ],
+          [
+            "Content-Length",
+            "246"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=97"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "json",
+        "body": {
+          "isHostAuthority": false,
+          "id": "6aff87d0-0743-4dce-8e34-a0985fe8b468",
+          "parentID": "8f3d9fa3-6364-40ba-bc42-d0e7e5aef3a5",
+          "issuerDN": "CN=Certificate Authority,O=IPA.TEST",
+          "serial": 268701171564532630988547461939851184077,
+          "dn": "CN=Sub One,O=IPA.TEST",
+          "enabled": true,
+          "description": "CN=Sub One,O=IPA.TEST",
+          "ready": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/authorities/6aff87d0-0743-4dce-8e34-a0985fe8b468/chain",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/x-pem-file"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Content-type",
+            "application/json"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=4888382B17F5033464C782BF3DAA3067"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "reason": "200",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:00 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/x-pem-file;charset=ISO-8859-1"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=96"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ],
+          [
+            "Transfer-Encoding",
+            "chunked"
+          ]
+        ],
+        "body_encoding": "text",
+        "body": "-----BEGIN PKCS7-----\nMIIJCgYJKoZIhvcNAQcCoIII+zCCCPcCAQExADALBgkqhkiG9w0BBwGgggjfMIIEUzCCArugAwIB\r\nAgIQLgzNVH4Bqu8mL8vtueONNDANBgkqhkiG9w0BAQsFADAzMREwDwYDVQQKDAhJUEEuVEVTVDEe\r\nMBwGA1UEAwwVQ2VydGlmaWNhdGUgQXV0aG9yaXR5MB4XDTI2MTAyMzAwMzU0MVoXDTQ2MTAyMzAw\r\nMzU0MVowMzERMA8GA1UECgwISVBBLlRFU1QxHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0\r\neTCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAMr+M8iDuHFmf+/mtSBjZsD3yV3tBQCe\r\n8gmm5LhkaKA+YUUOX8V3KVD31KqSb3otUwwSd1u2f12qE2yA7PqjtmvSzoMTXaLwnyLQdBTPwT0P\r\nj+MFbRbprCGtpi/ev1ZfW8+yjw9p+DIhEqScdgyIdHcCyV/bPKMszhWiqHKjyrUswhyu0M9g8Qci\r\ndw3jxfcbU7uotZMsPSwMo+uc7nnoHzcGoOPSago+RRCL4XcmMCukWbImEwgBxk4YzPZoZ68B6TW4\r\nDTsj+UZCF4+/B4MnPNWEyBPjJ2/ijVQms2zu8OhCvQbo2D4VVbR6jxhvCAbn1zoqrO5FEH6/D0lW\r\nGHdj8rZB0uavgkezej+1f7Qw9M7dysGac+Tz+mAxGZFNfpRTC4Ko6TlN5zLmjXbGBXEmcLUn31Zi\r\n9pcB39kPyT1rqGCFyEYrdaVQSuvhypPFPf5KNp0EeFvKawkS6TntIcNgHUBGbsXTOaQSpoK1quBP\r\n8qbn/dFEaS7HcMnQ1zfny+I8iwIDAQABo2MwYTAdBgNVHQ4EFgQUOCSneD+fu1bK3ug60A0h/qe6\r\nvvEwHwYDVR0jBBgwFoAUOCSneD+fu1bK3ug60A0h/qe6vvEwDwYDVR0TAQH/BAUwAwEB/zAOBgNV\r\nHQ8BAf8EBAMCAcYwDQYJKoZIhvcNAQELBQADggGBADRvDKO1ieCkxfJJbh2SOiCYx1giV9nFc44r\r\ndqTznUC2X3JbPXWMZu/ZaavQDz0w6wVCWbk/VArCHGQZ0VHfOxnbTOLvBlLVQhs659tyltEzc3zE\r\nZ28JkJYJ/sOvACtP2ulo6LeZNALbEf1/TzJ7/X1xNtljcHAZYx+OfUMklKqVTeIXYDlvmtI2PyLl\r\nNMsSjHyTeQU4/N/Mu3u9spMwQ2ZZF36JnTSVI14nSYE4r7UpFGFQ+zaxj2KrC/SlREwnveGoEQp4\r\n0D8Uk5ti9DmIBEcpYHKejlJZjG2+Hb+LaxZ4+7T1bLpWPvntH4GAjTopoiVn2AiqVwD0j5urxzJO\r\nf/KU4Hi0Yv11Ru1intv1UqnyTidXklyGQM4cCGiu8N1TzTdR/YV9kQLeZSpojm1FkHRScKXQK/id\r\nVUr+48Imm+L3Q7Frm0i6zvWkdxygkqIj6eiw03iyHnXgBRIxKW0Z39UtzzM1xmUJUOT3X8/5bYEn\r\n5S1PHigYv7z2YCeiT8Z0wDCCBIQwggLsoAMCAQICEQDKJfaW8xJIiQMD2qQskEfNMA0GCSqGSIb3\r\nDQEBCwUAMDMxETAPBgNVBAoMCElQQS5URVNUMR4wHAYDVQQDDBVDZXJ0aWZpY2F0ZSBBdXRob3Jp\r\ndHkwHhcNMjYxMDIzMDEwMDI3WhcNNDYxMDIzMDAzNTQxWjAlMREwDwYDVQQKDAhJUEEuVEVTVDEQ\r\nMA4GA1UEAwwHU3ViIE9uZTCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAOTj+x/370zj\r\n0HypvPXSQXGEkwCCBYTgjacKDBpJbv6F/jcIAplTLgg0mh+VXEV35sKosk3i6VhH3LgzE0ccXajh\r\nPZeLt67Bl4vjmxmiApBtrqOeiTRiPxil0+SYRKpjGGjah3W5WuTnfUxPqL/ibkEYN1ap2St7vu+T\r\no0xF+OWictKiZkgu8ZfEFqhFfDpTK7/Jff87GFgKTdxBuvGXJ8cPtnTCj2xBQaxgj/IHRPt1oFqT\r\nMjoHfOetVO9RhGVA2SIufCJ1NVSr3/XNjpo/7z85X73TAkvzefVSii1JsTeuWQPLVG8GZ6Y0xze8\r\ny3+9On5HEqL/cWtFdjsLJGJ2cmoWaYaTuaIiiCsm2hU7pXvYV23rZsmXZKhxpGX3l0cbeeHeI+a4\r\n9i9uki3jpWIzbSmk9xGCOH8GWYLvjOgnvkeddbjMIK2U3+s6c1c3iXrpnDHwdrUa0otfpKqMv1qd\r\nNcJ7zn7Eme1OgdU23NWRYC5Ro6Yrx5bTzgHf/QMwfwJ3sQIDAQABo4GgMIGdMB0GA1UdDgQWBBTI\r\nAeNxWVDHGmFqmYtDRawviwtmUTAfBgNVHSMEGDAWgBQ4JKd4P5+7Vsre6DrQDSH+p7q+8TAPBgNV\r\nHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIBxjA6BggrBgEFBQcBAQQuMCwwKgYIKwYBBQUHMAGG\r\nHmh0dHA6Ly9pcGEtY2EuaXBhLnRlc3QvY2Evb2NzcDANBgkqhkiG9w0BAQsFAAOCAYEAU3CEbnvU\r\nomv/Ytc3Rkz83cXwa+XqqGx03i5TST0COPdkMf6ooj3NXroyxPbVVUgol7h+bS/gsDFwTsErjNHC\r\nlcZmQubBMf3qRYmaJDcW7+5Lzth+iKdmY+7afDRH2eHhaiX7DUrH80qteqiHTxZHw+qZyA/Z/B6Y\r\n7X08WBfUbAfbNnx+cJBXkebo8x2+zZOoDDADr1W2IHKE2ciTw/I1o59SqFrqUn9z7LN3fIoVhBM8\r\nl+4ng78S5OAaUppWozei7LKckGOAMdkCkyAkCRE6sVj1/g2R/WeXeiTXjbtO1GsIHUCp4YiZTeYt\r\nRgfutSp6ADFl753v6QngL4JKAHZFvi7lQvL+q52LIchLVhH7inPTRJwncYDrHZB25FFPx4QJpzYf\r\n6K0UceDByjoyrHa576IX2taUN+Bhbf5FjR+MSybYYg8N3ZRBtTZ7+U2XBFl1fnpiG5kwXOoV/83Z\r\nP32c0y6CUQmGOS2Mff8oyEamaHMsJtWbwnxS11VQ8Tkme2hEMQA=\r\n-----END PKCS7-----\n\n"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "scheme": "https",
+        "host": "dogtag1.ipa.test",
+        "port": 443,
+        "path": "/ca/v2/account/logout",
+        "headers": [
+          [
+            "User-Agent",
+            "python-requests/2.32.4"
+          ],
+          [
+            "Accept-Encoding",
+            "gzip, deflate"
+          ],
+          [
+            "Accept",
+            "application/json"
+          ],
+          [
+            "Connection",
+            "keep-alive"
+          ],
+          [
+            "Cookie",
+            "JSESSIONID=4888382B17F5033464C782BF3DAA3067"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      },
+      "response": {
+        "status": 204,
+        "reason": "204",
+        "headers": [
+          [
+            "Date",
+            "Fri, 23 Oct 2026 01:13:00 GMT"
+          ],
+          [
+            "Server",
+            "Apache"
+          ],
+          [
+            "Cache-Control",
+            "private"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Keep-Alive",
+            "timeout=30, max=95"
+          ],
+          [
+            "Connection",
+            "Keep-Alive"
+          ]
+        ],
+        "body_encoding": "empty",
+        "body": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/rest/certrequests/profiles/caIPAserviceCert",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:42 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "317"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=100"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "ProfileID": "caIPAserviceCert",
+      "Renewal": false,
+      "RemoteHost": "",
+      "RemoteAddress": "",
+      "Input": [
+        {
+          "id": "i1",
+          "ClassID": "certReqInputImpl",
+          "Name": "Certificate Request Input",
+          "ConfigAttribute": [],
+          "Attribute": [
+            {
+              "name": "cert_request_type",
+              "Value": "",
+              "Descriptor": {
+                "Syntax": "cert_request_type",
+                "Description": "Certificate Request Type"
+              }
+            },
+            {
+              "name": "cert_request",
+              "Value": "",
+              "Descriptor": {
+                "Syntax": "cert_request",
+                "Description": "Certificate Request"
+              }
+            }
+          ]
+        },
+        {
+          "id": "i2",
+          "ClassID": "submitterInfoInputImpl",
+          "Name": "Requestor Information",
+          "ConfigAttribute": [],
+          "Attribute": [
+            {
+              "name": "requestor_name",
+              "Value": "",
+              "Descriptor": {
+                "Syntax": "string",
+                "Description": "Requestor Name"
+              }
+            },
+            {
+              "name": "requestor_email",
+              "Value": "",
+              "Descriptor": {
+                "Syntax": "string",
+                "Description": "Requestor Email"
+              }
+            },
+            {
+              "name": "requestor_phone",
+              "Value": "",
+              "Descriptor": {
+                "Syntax": "string",
+                "Description": "Requestor Phone"
+              }
+            }
+          ]
+        }
+      ],
+      "Output": [],
+      "Attributes": {
+        "Attribute": []
+      }
+    }
+  }
+}

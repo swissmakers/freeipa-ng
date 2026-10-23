@@ -1,0 +1,10 @@
+{
+  "operation": "ca_add-duplicate-subject",
+  "call": "ca_add('sub5', ipacasubjectdn='CN=Sub Four,O=IPA.TEST')",
+  "error": {
+    "class": "DuplicateEntry",
+    "errno": 4002,
+    "message": "Subject DN is already used by CA 'sub4'"
+  },
+  "exchanges": []
+}

@@ -1,0 +1,30 @@
+dn: idnsname=ipa-ca,idnsname=ipa.test.,cn=dns,dc=ipa,dc=test
+idnsName: ipa-ca
+aRecord: 10.89.150.10
+objectClass: top
+objectClass: idnsrecord
+
+dn: idnsname=web1,idnsname=ipa.test.,cn=dns,dc=ipa,dc=test
+idnsName: web1
+aRecord: 10.89.150.21
+objectClass: top
+objectClass: idnsrecord
+
+dn: idnsname=web2,idnsname=ipa.test.,cn=dns,dc=ipa,dc=test
+idnsName: web2
+aRecord: 10.89.150.22
+objectClass: top
+objectClass: idnsrecord
+
+dn: idnsname=_acme-challenge.acme1,idnsname=ipa.test.,cn=dns,dc=ipa,dc=test
+idnsName: _acme-challenge.acme1
+tXTRecord: R2zlMkCNSgb2u8kyROUFDpoMsEgSBJ0mTBgsiZqtCAs
+objectClass: top
+objectClass: idnsrecord
+
+dn: idnsname=_acme-challenge.acme2,idnsname=ipa.test.,cn=dns,dc=ipa,dc=test
+idnsName: _acme-challenge.acme2
+tXTRecord: utl21gojDBvz3rAyfPvMDydkyNsgbgveoOUGIreOkkg
+objectClass: top
+objectClass: idnsrecord
+

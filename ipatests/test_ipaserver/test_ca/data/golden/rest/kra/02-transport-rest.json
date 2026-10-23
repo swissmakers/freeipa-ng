@@ -1,0 +1,93 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/kra/rest/config/cert/transport",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=61CF74E3C2960D4667E658AAF87DEB5F"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:48 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Cache-Control",
+        "no-transform, max-age=1000"
+      ],
+      [
+        "ETag",
+        "\"-121874723-gzip\""
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "2394"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=90"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "id": "0x2855405ad7bf3b7597c85cb5aea78894",
+      "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+      "SubjectDN": "CN=KRA Transport Certificate,O=IPA.TEST",
+      "Encoded": "-----BEGIN CERTIFICATE-----\nMIID+jCCAmKgAwIBAgIQKFVAWte/O3WXyFy1rqeIlDANBgkqhkiG9w0BAQsFADAzMREwDwYDVQQK\r\nDAhJUEEuVEVTVDEeMBwGA1UEAwwVQ2VydGlmaWNhdGUgQXV0aG9yaXR5MB4XDTI2MTAyMzAwNDg1\r\nM1oXDTI4MTAxMjAwNDg1M1owNzERMA8GA1UECgwISVBBLlRFU1QxIjAgBgNVBAMMGUtSQSBUcmFu\r\nc3BvcnQgQ2VydGlmaWNhdGUwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCuza2YlNLm\r\nCqX3qAS80Q/vPte0rVHF/y/41GlHaUoPH/BMJME3DOgIZJtlztPBCXhbAWe5Zub2AQjdN7q26prz\r\nbDRbzjjULwYgk+YhoYhaRPmCvPms+RXJetRVObbMIwJY1z5GYxCrLhHjjLQ1aFCee7L/0fntIy72\r\nUFuxE5U5auQOVppgJgko/RPXnJ5zco2wfCXK/nj2cDjHvU58kooBXJG6/CcPRKyNh+BCOQrucc9p\r\n4RaQkMjyRQJJ9ryseAKy4HTYXhfCkr7Ahbk8WGFLt+JY5pFBGd5TaQS4dhpJ3c1WVpc2iTZK+2L4\r\n9FXXShyTfQwTPlIML4A3adnv5ywnAgMBAAGjgYUwgYIwHwYDVR0jBBgwFoAUOCSneD+fu1bK3ug6\r\n0A0h/qe6vvEwOgYIKwYBBQUHAQEELjAsMCoGCCsGAQUFBzABhh5odHRwOi8vaXBhLWNhLmlwYS50\r\nZXN0L2NhL29jc3AwDgYDVR0PAQH/BAQDAgTwMBMGA1UdJQQMMAoGCCsGAQUFBwMCMA0GCSqGSIb3\r\nDQEBCwUAA4IBgQBCMK2aI+pPybpjBS5QnBXplyG8GYHVItQkSU9BXjF5h230X2VbuTsoMjsxwjA6\r\nRFUG7VZVy3bM+fXAzMy7ilUPfyGNM3D06nEu8NNMsvVVGej/b87DVNujVvIn0dy6XyFbJC2mSJn0\r\n1zjlCdPRk/gmrAiulMcc79wAAPWn0yNHSd7zOkTYXSbzvb0bKqLfeXhYBeW1mJ6BtBOIZt3KfPxF\r\n3AhweqL+dbaBD2zYx4qQYB7X3fjhRYaSudq5nN5NPC9luq8w/FVHufKbJeyVQY0RDRIBCLnxmNh/\r\nUvUUtmLHQk+4osyQJs+EEvpqeGoMcBJh9F1/gFAp9yP3BcZOSegqwDXpnZcpY1tvjTh+ifFK9ktm\r\nfMU1MxeSpKwOrbkyaGdekLxs3EcsITCAXEVHmqYzhfsz6KxVgkPGoCcfcp2w0haOrEpv4uDj1P82\r\nJd2Fhb65SuC+qNkUfsdXXlASHsqkTGIgmTSKd7Ugd7OCBUBmtBKJxnUfCbCm9n8h/1c2PgQ=\r\n-----END CERTIFICATE-----\n",
+      "PKCS7CertChain": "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",
+      "NotBefore": "Fri Oct 23 00:48:53 UTC 2026",
+      "NotAfter": "Thu Oct 12 00:48:53 UTC 2028"
+    }
+  }
+}

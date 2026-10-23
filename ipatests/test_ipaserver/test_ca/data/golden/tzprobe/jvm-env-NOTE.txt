@@ -1,0 +1,1 @@
+Environment captured after restore; during the zurich phase the drop-in zz-golden-tz.conf added TZ=Europe/Zurich (see CRL file name MasterCRL-20261023-032052.der written at 01:20:52 UTC)

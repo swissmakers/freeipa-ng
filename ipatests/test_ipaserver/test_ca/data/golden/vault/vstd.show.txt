@@ -1,0 +1,7 @@
+  dn: cn=vstd,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test
+  cn: vstd
+  description: golden standard
+  ipavaulttype: standard
+  owner: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+  objectClass: ipaVault
+  objectClass: top

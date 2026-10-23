@@ -1,0 +1,69 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "http",
+    "host": "ipa-ca.ipa.test",
+    "port": 80,
+    "path": "/ca/ee/ca/getCRL?op=getCRL&crlIssuingPoint=NoSuch",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "*/*"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:52 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "text/html; charset=UTF-8"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "1424"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=97"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "text",
+    "body": "<!-- --- BEGIN COPYRIGHT BLOCK ---\n     This program is free software; you can redistribute it and/or modify\n     it under the terms of the GNU General Public License as published by\n     the Free Software Foundation; version 2 of the License.\n\n     This program is distributed in the hope that it will be useful,\n     but WITHOUT ANY WARRANTY; without even the implied warranty of\n     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n     GNU General Public License for more details.\n\n     You should have received a copy of the GNU General Public License along\n     with this program; if not, write to the Free Software Foundation, Inc.,\n     51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.\n\n     Copyright (C) 2007 Red Hat, Inc.\n     All rights reserved.\n     --- END COPYRIGHT BLOCK --- -->\n<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<HTML>\n<head>\n\n<SCRIPT LANGUAGE=\"JavaScript\">\nvar header = new Object();\nvar fixed = new Object();\nvar recordSet = new Array;\nvar result = new Object();\nvar httpParamsCount = 0;\nvar httpHeadersCount = 0;\nvar authTokenCount = 0;\nvar serverAttrsCount = 0;\nheader.HTTP_PARAMS = new Array;\nheader.HTTP_HEADERS = new Array;\nheader.AUTH_TOKEN = new Array;\nheader.SERVER_ATTRS = new Array;\nfixed.errorDetails = \"The CRL you selected for download was not found.\";\nfixed.authorityName = \"Certificate Manager\";\nfixed.requestStatus = \"6\";\nresult.header = header;\nresult.fixed = fixed;\nresult.recordSet = recordSet;\n</SCRIPT>\n\n\n<TITLE>CA End-Entity Processing Error!</TITLE>\n<script src=\"/pki/js/jquery.js\"></script>\n<script src=\"/pki/js/jquery.i18n.properties.js\"></script>\n<script src=\"/pki/js/underscore.js\"></script>\n<script src=\"/pki/js/backbone.js\"></script>\n<script src=\"/pki/js/pki.js\"></script>\n<script src=\"/pki/js/pki-banner.js\"></script>\n</head>\n\n<BODY BGCOLOR=\"white\">\n\n<font size=\"+1\" face=\"PrimaSans BT, Verdana, Arial, Helvetica, sans-serif\">\nProblem Processing Your Request<br>\n</font>\n\n<font size=\"-1\" face=\"PrimaSans BT, Verdana, Arial, Helvetica, sans-serif\">\n\n<SCRIPT LANGUAGE=\"JavaScript\">\n\ndocument.writeln('<P>');\ndocument.write('The '+result.fixed.authorityName+' ');\ndocument.writeln('encountered a problem while processing your request. ');\ndocument.writeln(\n\t'The following is a detailed message of the error that occurred.'); \n\ndocument.writeln('<P>');\ndocument.writeln('<BLOCKQUOTE><B><PRE>');\nif (result.fixed.errorDetails != null) {\n    document.write(result.fixed.errorDetails);\n} else {\n    document.write('No further details provided.');\n}\ndocument.writeln('</PRE></B></BLOCKQUOTE>');\n\nif (result != null && result.recordSet != null && result.recordSet.length > 0){\n\tdocument.writeln('<P>');\n    document.write('Additional Information:');\n\tdocument.writeln('<P>');\n    document.write('<BLOCKQUOTE><B><PRE>');\n\tdocument.writeln('<UL>');\n\tfor (var i = 0; i < result.recordSet.length; i++) {\n\t\tif (result.recordSet[i].errorDescription != null) {\n\t\t\tdocument.writeln(result.recordSet[i].errorDescription);\n\t\t}\n\t}\n\tdocument.writeln('</UL>');\n\tdocument.write('</PRE></B></BLOCKQUOTE>');\n}\n</SCRIPT>\n\n<P>\nPlease consult your local administrator for further assistance.\nThe Certificate System logs may provide further information.\n\n</font>\n</BODY>\n</HTML>\n\n"
+  }
+}

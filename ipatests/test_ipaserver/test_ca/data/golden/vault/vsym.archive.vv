@@ -1,0 +1,153 @@
+ipa: INFO: Request: {
+    "id": 0,
+    "method": "vault_show/1",
+    "params": [
+        [
+            "vsym"
+        ],
+        {
+            "version": "2.257"
+        }
+    ]
+}
+ipa: INFO: Response: {
+    "error": null,
+    "id": 0,
+    "principal": "admin@IPA.TEST",
+    "result": {
+        "result": {
+            "cn": [
+                "vsym"
+            ],
+            "description": [
+                "golden symmetric"
+            ],
+            "dn": "cn=vsym,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test",
+            "ipavaultsalt": [
+                {
+                    "__base64__": "5lREivsltZ2FysOBAOts7A=="
+                }
+            ],
+            "ipavaulttype": [
+                "symmetric"
+            ],
+            "owner_user": [
+                "admin"
+            ],
+            "username": "admin"
+        },
+        "summary": null,
+        "value": "vsym"
+    },
+    "version": "4.13.4"
+}
+ipa: INFO: Request: {
+    "id": 0,
+    "method": "vault_show/1",
+    "params": [
+        [
+            "vsym"
+        ],
+        {
+            "version": "2.257"
+        }
+    ]
+}
+ipa: INFO: Response: {
+    "error": null,
+    "id": 0,
+    "principal": "admin@IPA.TEST",
+    "result": {
+        "result": {
+            "cn": [
+                "vsym"
+            ],
+            "description": [
+                "golden symmetric"
+            ],
+            "dn": "cn=vsym,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test",
+            "ipavaultsalt": [
+                {
+                    "__base64__": "5lREivsltZ2FysOBAOts7A=="
+                }
+            ],
+            "ipavaulttype": [
+                "symmetric"
+            ],
+            "owner_user": [
+                "admin"
+            ],
+            "username": "admin"
+        },
+        "summary": null,
+        "value": "vsym"
+    },
+    "version": "4.13.4"
+}
+ipa: INFO: Request: {
+    "id": 0,
+    "method": "vault_retrieve_internal/1",
+    "params": [
+        [
+            "vsym"
+        ],
+        {
+            "session_key": {
+                "__base64__": "M+saI7HqnoyTHjTyOpQ4SuFJ/r0C1L6H2cp7C+4J+CK+9gTxCz18Y/lIh2pRR/5SVWweSgkNZ40GhLoTH3Ybe55tGJmIh2Ty9dI8GZeP5pgFPN+VeQioMlMhbsZ5xgfFoMTjOwnRIe1BRplXAPo6HI+3q33tb9anZvjoMG3hDMpqocdLKQYYJ0H0RUlNe12SHXq4SSLfVwjxe1ItQUSgHd3xddqjxWA/wy1MN2TekDJ3EOA4ne0NF4rql64EbVWL8DfQAYpg1i8MHLHNMHPGbRhJK5Fm67TxKv5QgXtEvZITFRS+BuY4MeoguwJCeh0OZFU7xf3UfT2U5x6EkX/60Q=="
+            },
+            "version": "2.257",
+            "wrapping_algo": "aes-128-cbc"
+        }
+    ]
+}
+ipa: INFO: Response: {
+    "error": null,
+    "id": 0,
+    "principal": "admin@IPA.TEST",
+    "result": {
+        "result": {
+            "nonce": {
+                "__base64__": "hTk7mj8yjlXJ9pR9dfLCxg=="
+            },
+            "vault_data": {
+                "__base64__": "3NFbW1sEuzMPXy7wKVRz+dqX6qYECuCFPEKPw7C4w+w+gDK+YV/03yjKRFUsm6XnNkyslw9zwiqWEfq/pvWoxyJPQQe1aQnVC97l7Twn3VkixgRkNbLVvpt5S4ztF0Tr4yjZW3NU3E80HS365fibWd7P5Vr5UCEVHKfe13rgjM8XSqBk/rElUPXz8rACrp/rulSaFIgien/5H4amoFAokg=="
+            }
+        },
+        "summary": "Retrieved data from vault \"vsym\"",
+        "value": "vsym"
+    },
+    "version": "4.13.4"
+}
+ipa: INFO: Request: {
+    "id": 0,
+    "method": "vault_archive_internal/1",
+    "params": [
+        [
+            "vsym"
+        ],
+        {
+            "nonce": {
+                "__base64__": "ut0daJ0SG+UZgsiFy0ycYw=="
+            },
+            "session_key": {
+                "__base64__": "HAP7TOQehfmguyZHnOaxyLfyjn6Tb+R7Z/QRb2Z7Qperv0kisQ/whFjAlazOfpXwvM763q2G86HdxdpzaLxo9LcQj3o50YDMGT5RjyLdk71ICGFy76LdR37Uvqp+XgudMaAYu39Z2Hx0Cwuy5Ky2Mrv6z6+eW1B3KsD10e/gYgXoGJhI3eA6LK8+AILHI7MMG4KsSO4WBYzZVbijsNC/OlW7n1WRaifpDBIUShKR3l9fNmvoNzpgECHxWtaDU4LDrG5bZIJpHCmnBgq8HsbCWDRg5cismqNSW+BjPuVQlXnt6wsAZeaLIeXCee5KwPvi3fst7YD5Fino18XgfX/SDg=="
+            },
+            "vault_data": {
+                "__base64__": "D7XDo2lxBdHa0D4sIni1kQecNfz7PzsLGFG+XHymR0nBrNRKolRY3XYOoS64jt1PBtwR+nBOfUq+DNym+3SyP/77YxHxLbeb1qcEV7f8d6x0VRZulCP9cLYEc6G9RIqqAFyi6MJFkk+8M1lZ7oo30L3vD7lADhSMhl2bI9lkdnPb9yJKoWuHyO/+YCAs6kyUfzaZmisuSj2XEP+dfhUomZ1RDnO+G/lkp7ICU1JYzRY="
+            },
+            "version": "2.257",
+            "wrapping_algo": "aes-128-cbc"
+        }
+    ]
+}
+ipa: INFO: Response: {
+    "error": null,
+    "id": 0,
+    "principal": "admin@IPA.TEST",
+    "result": {
+        "result": {},
+        "summary": "Archived data into vault \"vsym\"",
+        "value": "vsym"
+    },
+    "version": "4.13.4"
+}

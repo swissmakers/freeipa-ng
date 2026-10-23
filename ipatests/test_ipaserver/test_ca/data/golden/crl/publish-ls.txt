@@ -1,0 +1,9 @@
+total 24
+drwxrwxr-x. 2 root    pkiuser 4096 2026-10-23 01:26:50.025342142 +0000 .
+drwxr-xr-x. 3 root    root      21 2026-10-23 00:38:43.623950461 +0000 ..
+-rw-r--r--. 1 pkiuser pkiuser  561 2026-10-23 01:00:00.111654417 +0000 MasterCRL-20261023-010000.der
+-rw-r--r--. 1 pkiuser pkiuser 1351 2026-10-23 01:16:51.972506148 +0000 MasterCRL-20261023-011651.der
+-rw-r--r--. 1 pkiuser pkiuser 1401 2026-10-23 01:20:18.733013206 +0000 MasterCRL-20261023-012018.der
+-rw-r--r--. 1 pkiuser pkiuser 1451 2026-10-23 01:26:50.018333787 +0000 MasterCRL-20261023-012649.der
+-rw-r--r--. 1 pkiuser pkiuser 1451 2026-10-23 01:20:52.316346628 +0000 MasterCRL-20261023-032052.der
+lrwxrwxrwx. 1 pkiuser pkiuser   57 2026-10-23 01:26:50.024342125 +0000 MasterCRL.bin -> /var/lib/ipa/pki-ca/publish/MasterCRL-20261023-012649.der

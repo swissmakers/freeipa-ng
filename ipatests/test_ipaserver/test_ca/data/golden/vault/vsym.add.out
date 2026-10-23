@@ -1,0 +1,9 @@
+------------------
+Added vault "vsym"
+------------------
+  Vault name: vsym
+  Description: golden symmetric
+  Type: symmetric
+  Salt: 5lREivsltZ2FysOBAOts7A==
+  Owner users: admin
+  Vault user: admin

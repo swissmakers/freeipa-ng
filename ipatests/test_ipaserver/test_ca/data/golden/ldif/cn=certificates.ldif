@@ -1,0 +1,51 @@
+dn: cn=certificates,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: top
+cn: certificates
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003429Z
+modifyTimestamp: 20261023004020Z
+nsUniqueId: 813fc22c-ce7911f1-8024ee2f-97e73dde
+parentid: 26
+entryid: 33
+entryUUID: b51e0dfc-bb33-44b8-a9eb-6276e4eced12
+entryusn: 1590
+numSubordinates: 1
+dsEntryDN: cn=certificates,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=certificates,cn=ipa,cn=etc,dc=ipa,dc=test
+aci: (targetfilter = "(&(objectClass=ipaCertificate)(ipaConfigString=ipaCA))")(targetattr = "ipaCertIssuerSerial || cACertificate")(version 3.0; acl "Modify CA Certificate Store Entry"; allow (write) groupdn = "ldap:///cn=ipaservers,cn=hostgroups,cn=accounts,dc=ipa,dc=test";)
+aci: (targetfilter = "(objectclass=ipacertificate)")(version 3.0;acl "permission:System: Add Certificate Store Entry";allow (add) groupdn = "ldap:///cn=System: Add Certificate Store Entry,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+aci: (targetattr = "cacertificate || ipacertissuerserial || ipaconfigstring || ipakeyextusage || ipakeytrust || ipakeyusage")(targetfilter = "(objectclass=ipacertificate)")(version 3.0;acl "permission:System: Modify Certificate Store Entry";allow (write) groupdn = "ldap:///cn=System: Modify Certificate Store Entry,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+aci: (targetattr = "cacertificate || cn || createtimestamp || entryusn || ipacertissuerserial || ipacertsubject || ipaconfigstring || ipakeyextusage || ipakeytrust || ipakeyusage || ipapublickey || modifytimestamp || objectclass")(targetfilter = "(objectclass=ipacertificate)")(version 3.0;acl "permission:System: Read Certificate Store Entries";allow (compare,read,search) userdn = "ldap:///anyone";)
+aci: (targetfilter = "(objectclass=ipacertificate)")(version 3.0;acl "permission:System: Remove Certificate Store Entry";allow (delete) groupdn = "ldap:///cn=System: Remove Certificate Store Entry,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+
+dn: cn=IPA.TEST IPA CA,cn=certificates,cn=ipa,cn=etc,dc=ipa,dc=test
+objectClass: ipaCertificate
+objectClass: pkiCA
+objectClass: ipaKeyPolicy
+objectClass: top
+cn: IPA.TEST IPA CA
+ipaCertSubject: CN=Certificate Authority,O=IPA.TEST
+ipaCertIssuerSerial: CN=Certificate Authority,O=IPA.TEST;61210959956540075252893414637051284788
+ipaPublicKey:: MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAyv4zyIO4cWZ/7+a1IGNmwPfJXe0FAJ7yCabkuGRooD5hRQ5fxXcpUPfUqpJvei1TDBJ3W7Z/XaoTbIDs+qO2a9LOgxNdovCfItB0FM/BPQ+P4wVtFumsIa2mL96/Vl9bz7KPD2n4MiESpJx2DIh0dwLJX9s8oyzOFaKocqPKtSzCHK7Qz2DxByJ3DePF9xtTu6i1kyw9LAyj65zueegfNwag49JqCj5FEIvhdyYwK6RZsiYTCAHGThjM9mhnrwHpNbgNOyP5RkIXj78Hgyc81YTIE+Mnb+KNVCazbO7w6EK9BujYPhVVtHqPGG8IBufXOiqs7kUQfr8PSVYYd2PytkHS5q+CR7N6P7V/tDD0zt3KwZpz5PP6YDEZkU1+lFMLgqjpOU3nMuaNdsYFcSZwtSffVmL2lwHf2Q/JPWuoYIXIRit1pVBK6+HKk8U9/ko2nQR4W8prCRLpOe0hw2AdQEZuxdM5pBKmgrWq4E/ypuf90URpLsdwydDXN+fL4jyLAgMBAAE=
+cACertificate;binary:: MIIEUzCCArugAwIBAgIQLgzNVH4Bqu8mL8vtueONNDANBgkqhkiG9w0BAQsFADAzMREwDwYDVQQKDAhJUEEuVEVTVDEeMBwGA1UEAwwVQ2VydGlmaWNhdGUgQXV0aG9yaXR5MB4XDTI2MTAyMzAwMzU0MVoXDTQ2MTAyMzAwMzU0MVowMzERMA8GA1UECgwISVBBLlRFU1QxHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eTCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAMr+M8iDuHFmf+/mtSBjZsD3yV3tBQCe8gmm5LhkaKA+YUUOX8V3KVD31KqSb3otUwwSd1u2f12qE2yA7PqjtmvSzoMTXaLwnyLQdBTPwT0Pj+MFbRbprCGtpi/ev1ZfW8+yjw9p+DIhEqScdgyIdHcCyV/bPKMszhWiqHKjyrUswhyu0M9g8Qcidw3jxfcbU7uotZMsPSwMo+uc7nnoHzcGoOPSago+RRCL4XcmMCukWbImEwgBxk4YzPZoZ68B6TW4DTsj+UZCF4+/B4MnPNWEyBPjJ2/ijVQms2zu8OhCvQbo2D4VVbR6jxhvCAbn1zoqrO5FEH6/D0lWGHdj8rZB0uavgkezej+1f7Qw9M7dysGac+Tz+mAxGZFNfpRTC4Ko6TlN5zLmjXbGBXEmcLUn31Zi9pcB39kPyT1rqGCFyEYrdaVQSuvhypPFPf5KNp0EeFvKawkS6TntIcNgHUBGbsXTOaQSpoK1quBP8qbn/dFEaS7HcMnQ1zfny+I8iwIDAQABo2MwYTAdBgNVHQ4EFgQUOCSneD+fu1bK3ug60A0h/qe6vvEwHwYDVR0jBBgwFoAUOCSneD+fu1bK3ug60A0h/qe6vvEwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAcYwDQYJKoZIhvcNAQELBQADggGBADRvDKO1ieCkxfJJbh2SOiCYx1giV9nFc44rdqTznUC2X3JbPXWMZu/ZaavQDz0w6wVCWbk/VArCHGQZ0VHfOxnbTOLvBlLVQhs659tyltEzc3zEZ28JkJYJ/sOvACtP2ulo6LeZNALbEf1/TzJ7/X1xNtljcHAZYx+OfUMklKqVTeIXYDlvmtI2PyLlNMsSjHyTeQU4/N/Mu3u9spMwQ2ZZF36JnTSVI14nSYE4r7UpFGFQ+zaxj2KrC/SlREwnveGoEQp40D8Uk5ti9DmIBEcpYHKejlJZjG2+Hb+LaxZ4+7T1bLpWPvntH4GAjTopoiVn2AiqVwD0j5urxzJOf/KU4Hi0Yv11Ru1intv1UqnyTidXklyGQM4cCGiu8N1TzTdR/YV9kQLeZSpojm1FkHRScKXQK/idVUr+48Imm+L3Q7Frm0i6zvWkdxygkqIj6eiw03iyHnXgBRIxKW0Z39UtzzM1xmUJUOT3X8/5bYEn5S1PHigYv7z2YCeiT8Z0wA==
+ipaKeyTrust: trusted
+ipaKeyExtUsage: 1.3.6.1.5.5.7.3.1
+ipaKeyExtUsage: 1.3.6.1.5.5.7.3.4
+ipaKeyExtUsage: 1.3.6.1.5.5.7.3.2
+ipaKeyExtUsage: 1.3.6.1.5.5.7.3.3
+ipaConfigString: ipaCa
+ipaConfigString: compatCA
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003922Z
+modifyTimestamp: 20261023004004Z
+nsUniqueId: 15aa249e-ce7a11f1-8024ee2f-97e73dde
+parentid: 33
+entryid: 147
+entryUUID: ccb95a73-d3c1-4c35-a2fa-c2a557f30763
+entryusn: 708
+dsEntryDN: cn=IPA.TEST IPA CA,cn=certificates,cn=ipa,cn=etc,dc=ipa,dc=test
+entrydn: cn=ipa.test ipa ca,cn=certificates,cn=ipa,cn=etc,dc=ipa,dc=test
+

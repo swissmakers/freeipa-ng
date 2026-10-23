@@ -1,0 +1,107 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/kra/v2/agent/keys/retrieve",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=414FC304F54EB2F18EBE31156B8DB16F"
+      ],
+      [
+        "Content-Length",
+        "663"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Attributes": {
+        "Attribute": [
+          {
+            "name": "transWrappedSessionKey",
+            "value": "lWTMgfdKRijQS+OJqC0gHa506ZKcG9qqgnmrB87SJiaGl+m+cyPoOwpa/iT0uBKJaz2O2I4NhsGNL7yvClK5XFOWg5DNAb1k3cFY1lX6TN/TdUuIz6aFKJ0z0miF/N6GfCxGHutzljdmKZY7C4gHXWiSiniS2h9mszDqEpUl/OIxXlbozcBLVnRVwIUqD4ZjjTOEnuqXR/dM0qG2cXMg8nkB7MK5OMHnBbgjcj4tRQ0ZCLpSQWZS/YfF2i0/S+kD2Vht4UyZ6kQ7TEtjAYwk0Z9+oo9zF/8ZmXXovcsaqCq0nDysDhA4z2bIQr47jZpUeb06VSOYU8TOErZnd2Uvrg=="
+          },
+          {
+            "name": "keyId",
+            "value": "0x7fffffff"
+          },
+          {
+            "name": "payloadWrappingName",
+            "value": "AES/CBC/PKCS5Padding"
+          },
+          {
+            "name": "payloadEncryptionOID",
+            "value": "{2 16 840 1 101 3 4 1 2}"
+          }
+        ]
+      },
+      "ClassName": "com.netscape.certsrv.key.KeyRecoveryRequest"
+    }
+  },
+  "response": {
+    "status": 404,
+    "reason": "404",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:50 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=97"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ],
+      [
+        "Transfer-Encoding",
+        "chunked"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Attributes": {
+        "Attribute": [
+          {
+            "name": "KeyId",
+            "value": "2147483647"
+          }
+        ]
+      },
+      "ClassName": "com.netscape.certsrv.key.KeyNotFoundException",
+      "Code": 404,
+      "Message": "key not found to recover"
+    }
+  }
+}

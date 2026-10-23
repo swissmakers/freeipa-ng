@@ -1,0 +1,86 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/certs/315357290752032741072256499792846340001",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=D5A115BE33FF46A3972A47EEB75E096C"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:42 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "2626"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=83"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "id": "0xed3f9add9c71b1381dff271476d13fa1",
+      "IssuerDN": "CN=Certificate Authority,O=IPA.TEST",
+      "SubjectDN": "CN=web2.ipa.test,O=IPA.TEST",
+      "Encoded": "-----BEGIN CERTIFICATE-----\nMIIEqTCCAxGgAwIBAgIRAO0/mt2ccbE4Hf8nFHbRP6EwDQYJKoZIhvcNAQELBQAwMzERMA8GA1UE\r\nCgwISVBBLlRFU1QxHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eTAeFw0yNjEwMjMwMTAx\r\nMTdaFw0yODEwMjMwMTAxMTdaMCsxETAPBgNVBAoMCElQQS5URVNUMRYwFAYDVQQDDA13ZWIyLmlw\r\nYS50ZXN0MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7FFDi4q1XH15aq1dyhiPofOo\r\nUo/pop7emOk63JpgXU5hJfQe5/eedW3eb3A3UxSqNkzc6Np4/05QyFP8wOh9ntsHBe+aSHZQwDRX\r\nfD1mKcc/qPTFOnI0b6uRXHbOUJV/q/iXIszU3iSwyOvH+v55fhO3nOCKimV9ZFOlAYaU9nBeoT4j\r\ngyg78YJ0LIm9btJI3VI/R/d/yC/pVulliIb8YW9t2ckjX0z7gdxbp8Ke6zVlVAsk5HuQGWrChrhi\r\nG6Sol0iyWaTkvxVAgGzv8qgm6jpSwuu7REwD3EQ05ltlS1pHgvwGT34rD01SzYLZg+DizBP4pJKp\r\nZVt+sq/lNSzHsQIDAQABo4IBPjCCATowHwYDVR0jBBgwFoAUOCSneD+fu1bK3ug60A0h/qe6vvEw\r\nOgYIKwYBBQUHAQEELjAsMCoGCCsGAQUFBzABhh5odHRwOi8vaXBhLWNhLmlwYS50ZXN0L2NhL29j\r\nc3AwDgYDVR0PAQH/BAQDAgTwMB0GA1UdJQQWMBQGCCsGAQUFBwMBBggrBgEFBQcDAjBzBgNVHR8E\r\nbDBqMGigMKAuhixodHRwOi8vaXBhLWNhLmlwYS50ZXN0L2lwYS9jcmwvTWFzdGVyQ1JMLmJpbqI0\r\npDIwMDEOMAwGA1UECgwFaXBhY2ExHjAcBgNVBAMMFUNlcnRpZmljYXRlIEF1dGhvcml0eTAdBgNV\r\nHQ4EFgQUZtDzos/dGz+omEyRdON+QpljtyswGAYDVR0RBBEwD4INd2ViMi5pcGEudGVzdDANBgkq\r\nhkiG9w0BAQsFAAOCAYEAxgLz/Me7BYEJ1Mlqd9jXbfqw6MIkzu2tQT2JXMyTh5lcIu1T/SJfGjdT\r\nESyBXiQuF40qZuqWzS2UzHgRlEzA5wB1de2/XlaGRVNTW/KmCFM+5JNPBqtLHD/CA69nYexDyZLd\r\nfROqZZAc2LPYqLa157DeiUzYPWiw8f8X/RovRI7qMu0qNYmMgphyhC6A3LWn/yA3XngFBoY7WmtX\r\nERu1yh5H0ZXQgZW9eoFbc30KMVvHPQim1/OPZc83Fq79VEuz5fg94/OnyeN0gZRWm0rLVLSD6UjN\r\ntjLebg8sl5UZL3GSC/bzX0gApSsK30fh+4hBMqAx5RNUtA3iZSxglVoG7KuHZ0SyN62Txd785G5t\r\nSVBUj2xNtfk0000WLszYp4K6n8qk+eMxo+r5UEYBczSNY/JVtZJhdJAUNKh9zGr8GElGM63LVsvw\r\nporHaWETqRE6goTgkN7wirvB6+Z5BGwsmf+5t9ePGKcCRTT15wXmO2EKhZDjq2R3OXAlzMtIv0Ws\r\n-----END CERTIFICATE-----\n",
+      "PKCS7CertChain": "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\r\n5S1PHigYv7z2YCeiT8Z0wDEA\r\n",
+      "NotBefore": "2026-10-23 01:01:17 +0000",
+      "NotAfter": "2028-10-23 01:01:17 +0000",
+      "Status": "VALID"
+    }
+  }
+}

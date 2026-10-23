@@ -1,0 +1,320 @@
+dn: cn=ca,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: top
+cn: ca
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003430Z
+modifyTimestamp: 20261023003430Z
+nsUniqueId: 813fc24c-ce7911f1-8024ee2f-97e73dde
+parentid: 1
+entryid: 65
+entryUUID: 308194a1-9737-46a0-afb2-c4918dcba1a0
+entryusn: 66
+numSubordinates: 3
+dsEntryDN: cn=ca,dc=ipa,dc=test
+entrydn: cn=ca,dc=ipa,dc=test
+
+dn: cn=certprofiles,cn=ca,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: top
+cn: certprofiles
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003430Z
+modifyTimestamp: 20261023004007Z
+nsUniqueId: 813fc24d-ce7911f1-8024ee2f-97e73dde
+parentid: 65
+entryid: 66
+entryUUID: dc48883f-bf0c-404d-a152-e3b4e4ebff10
+entryusn: 806
+numSubordinates: 6
+tombstoneNumSubordinates: 4
+dsEntryDN: cn=certprofiles,cn=ca,dc=ipa,dc=test
+entrydn: cn=certprofiles,cn=ca,dc=ipa,dc=test
+aci: (targetfilter = "(objectclass=ipacertprofile)")(version 3.0;acl "permission:System: Delete Certificate Profile";allow (delete) groupdn = "ldap:///cn=System: Delete Certificate Profile,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+aci: (targetfilter = "(objectclass=ipacertprofile)")(version 3.0;acl "permission:System: Import Certificate Profile";allow (add) groupdn = "ldap:///cn=System: Import Certificate Profile,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+aci: (targetattr = "cn || description || ipacertprofilestoreissued")(targetfilter = "(objectclass=ipacertprofile)")(version 3.0;acl "permission:System: Modify Certificate Profile";allow (write) groupdn = "ldap:///cn=System: Modify Certificate Profile,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+aci: (targetattr = "cn || createtimestamp || description || entryusn || ipacertprofilestoreissued || modifytimestamp || objectclass")(targetfilter = "(objectclass=ipacertprofile)")(version 3.0;acl "permission:System: Read Certificate Profiles";allow (compare,read,search) userdn = "ldap:///all";)
+
+dn: cn=caacls,cn=ca,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: top
+cn: caacls
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003430Z
+modifyTimestamp: 20261023004006Z
+nsUniqueId: 813fc24e-ce7911f1-8024ee2f-97e73dde
+parentid: 65
+entryid: 67
+entryUUID: 9dd55e12-37f2-4add-ae98-216cd5d6ede1
+entryusn: 779
+numSubordinates: 3
+dsEntryDN: cn=caacls,cn=ca,dc=ipa,dc=test
+entrydn: cn=caacls,cn=ca,dc=ipa,dc=test
+aci: (targetfilter = "(objectclass=ipacaacl)")(version 3.0;acl "permission:System: Add CA ACL";allow (add) groupdn = "ldap:///cn=System: Add CA ACL,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+aci: (targetfilter = "(objectclass=ipacaacl)")(version 3.0;acl "permission:System: Delete CA ACL";allow (delete) groupdn = "ldap:///cn=System: Delete CA ACL,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+aci: (targetattr = "hostcategory || ipacacategory || ipacertprofilecategory || ipamemberca || ipamembercertprofile || memberhost || memberservice || memberuser || servicecategory || usercategory")(targetfilter = "(objectclass=ipacaacl)")(version 3.0;acl "permission:System: Manage CA ACL Membership";allow (write) groupdn = "ldap:///cn=System: Manage CA ACL Membership,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+aci: (targetattr = "cn || description || ipaenabledflag")(targetfilter = "(objectclass=ipacaacl)")(version 3.0;acl "permission:System: Modify CA ACL";allow (write) groupdn = "ldap:///cn=System: Modify CA ACL,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+aci: (targetattr = "cn || createtimestamp || description || entryusn || hostcategory || ipacacategory || ipacertprofilecategory || ipaenabledflag || ipamemberca || ipamembercertprofile || ipauniqueid || member || memberhost || memberservice || memberuser || modifytimestamp || objectclass || servicecategory || usercategory")(targetfilter = "(objectclass=ipacaacl)")(version 3.0;acl "permission:System: Read CA ACLs";allow (compare,read,search) userdn = "ldap:///all";)
+
+dn: cn=cas,cn=ca,dc=ipa,dc=test
+objectClass: nsContainer
+objectClass: top
+cn: cas
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003430Z
+modifyTimestamp: 20261023004006Z
+nsUniqueId: 813fc24f-ce7911f1-8024ee2f-97e73dde
+parentid: 65
+entryid: 68
+entryUUID: d8ba4b4b-c3f3-40f9-a522-7a48a24e7efb
+entryusn: 765
+numSubordinates: 3
+tombstoneNumSubordinates: 3
+dsEntryDN: cn=cas,cn=ca,dc=ipa,dc=test
+entrydn: cn=cas,cn=ca,dc=ipa,dc=test
+aci: (targetfilter = "(objectclass=ipaca)")(version 3.0;acl "permission:System: Add CA";allow (add) groupdn = "ldap:///cn=System: Add CA,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+aci: (targetfilter = "(objectclass=ipaca)")(version 3.0;acl "permission:System: Delete CA";allow (delete) groupdn = "ldap:///cn=System: Delete CA,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+aci: (targetattr = "cn || description")(targetfilter = "(objectclass=ipaca)")(version 3.0;acl "permission:System: Modify CA";allow (write) groupdn = "ldap:///cn=System: Modify CA,cn=permissions,cn=pbac,dc=ipa,dc=test";)
+aci: (targetattr = "cn || createtimestamp || description || entryusn || ipacahsmconfiguration || ipacaid || ipacaissuerdn || ipacarandomserialnumberversion || ipacasubjectdn || modifytimestamp || objectclass")(targetfilter = "(objectclass=ipaca)")(version 3.0;acl "permission:System: Read CAs";allow (compare,read,search) userdn = "ldap:///all";)
+
+dn: cn=KDCs_PKINIT_Certs,cn=certprofiles,cn=ca,dc=ipa,dc=test
+objectClass: ipacertprofile
+objectClass: top
+cn: KDCs_PKINIT_Certs
+description: Profile for PKINIT support by KDCs
+ipaCertProfileStoreIssued: FALSE
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003916Z
+modifyTimestamp: 20261023003916Z
+nsUniqueId: 15aa2487-ce7a11f1-8024ee2f-97e73dde
+parentid: 66
+entryid: 140
+entryUUID: ee1ea54d-4839-430e-b0a8-d11357d57fb6
+entryusn: 402
+dsEntryDN: cn=KDCs_PKINIT_Certs,cn=certprofiles,cn=ca,dc=ipa,dc=test
+entrydn: cn=kdcs_pkinit_certs,cn=certprofiles,cn=ca,dc=ipa,dc=test
+
+dn: cn=acmeIPAServerCert,cn=certprofiles,cn=ca,dc=ipa,dc=test
+objectClass: ipacertprofile
+objectClass: top
+cn: acmeIPAServerCert
+description: ACME IPA service certificate profile
+ipaCertProfileStoreIssued: FALSE
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003916Z
+modifyTimestamp: 20261023003916Z
+nsUniqueId: 15aa2489-ce7a11f1-8024ee2f-97e73dde
+parentid: 66
+entryid: 141
+entryUUID: a9bf0e71-4704-48e4-84c1-4d37e1c800a8
+entryusn: 405
+dsEntryDN: cn=acmeIPAServerCert,cn=certprofiles,cn=ca,dc=ipa,dc=test
+entrydn: cn=acmeipaservercert,cn=certprofiles,cn=ca,dc=ipa,dc=test
+
+dn: cn=caIPAserviceCert,cn=certprofiles,cn=ca,dc=ipa,dc=test
+objectClass: ipacertprofile
+objectClass: top
+cn: caIPAserviceCert
+description: Standard profile for network services
+ipaCertProfileStoreIssued: TRUE
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003916Z
+modifyTimestamp: 20261023003916Z
+nsUniqueId: 15aa248b-ce7a11f1-8024ee2f-97e73dde
+parentid: 66
+entryid: 142
+entryUUID: 69664b61-5c18-491b-9b52-eed746f69849
+entryusn: 408
+dsEntryDN: cn=caIPAserviceCert,cn=certprofiles,cn=ca,dc=ipa,dc=test
+entrydn: cn=caipaservicecert,cn=certprofiles,cn=ca,dc=ipa,dc=test
+
+dn: cn=IECUserRoles,cn=certprofiles,cn=ca,dc=ipa,dc=test
+objectClass: ipacertprofile
+objectClass: top
+cn: IECUserRoles
+description: User profile that includes IECUserRoles extension from request
+ipaCertProfileStoreIssued: TRUE
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003916Z
+modifyTimestamp: 20261023003916Z
+nsUniqueId: 15aa248c-ce7a11f1-8024ee2f-97e73dde
+parentid: 66
+entryid: 143
+entryUUID: 3a7f0890-44cf-4d09-b761-75ca17984c0d
+entryusn: 412
+dsEntryDN: cn=IECUserRoles,cn=certprofiles,cn=ca,dc=ipa,dc=test
+entrydn: cn=iecuserroles,cn=certprofiles,cn=ca,dc=ipa,dc=test
+
+dn: ipaUniqueID=2dc1a6a6-ce7a-11f1-a938-262cd54b3de3,cn=caacls,cn=ca,dc=ipa,dc=test
+cn: hosts_services_caIPAserviceCert
+hostCategory: all
+serviceCategory: all
+objectClass: ipaassociation
+objectClass: ipacaacl
+ipaEnabledFlag: TRUE
+creatorsName: cn=Directory Manager
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023003917Z
+modifyTimestamp: 20261023011947Z
+nsUniqueId: 15aa248e-ce7a11f1-8024ee2f-97e73dde
+ipaUniqueID: 2dc1a6a6-ce7a-11f1-a938-262cd54b3de3
+parentid: 67
+entryid: 144
+entryUUID: 182de935-4ea7-47c4-b2a7-1f5b9aff637a
+entryusn: 2533
+ipaMemberCertProfile: cn=caIPAserviceCert,cn=certprofiles,cn=ca,dc=ipa,dc=test
+ipaMemberCertProfile: cn=tzProbe7d,cn=certprofiles,cn=ca,dc=ipa,dc=test
+dsEntryDN: ipaUniqueID=2dc1a6a6-ce7a-11f1-a938-262cd54b3de3,cn=caacls,cn=ca,dc=ipa,dc=test
+entrydn: ipauniqueid=2dc1a6a6-ce7a-11f1-a938-262cd54b3de3,cn=caacls,cn=ca,dc=ipa,dc=test
+
+dn: cn=ipa,cn=cas,cn=ca,dc=ipa,dc=test
+objectClass: top
+objectClass: ipaca
+cn: ipa
+description: IPA CA
+ipaCaId: 8f3d9fa3-6364-40ba-bc42-d0e7e5aef3a5
+ipaCaIssuerDN: CN=Certificate Authority,O=IPA.TEST
+ipaCaSubjectDN: CN=Certificate Authority,O=IPA.TEST
+creatorsName: cn=Directory Manager
+modifiersName: cn=Directory Manager
+createTimestamp: 20261023003917Z
+modifyTimestamp: 20261023003917Z
+nsUniqueId: 15aa248f-ce7a11f1-8024ee2f-97e73dde
+parentid: 68
+entryid: 145
+entryUUID: 7aa44d3e-2bda-4a64-a202-03d7aa9a9b68
+entryusn: 418
+ipaCaRandomSerialNumberVersion: 3
+dsEntryDN: cn=ipa,cn=cas,cn=ca,dc=ipa,dc=test
+entrydn: cn=ipa,cn=cas,cn=ca,dc=ipa,dc=test
+
+dn: cn=sub1,cn=cas,cn=ca,dc=ipa,dc=test
+cn: sub1
+ipaCaSubjectDN: CN=Sub One,O=IPA.TEST
+description: Golden sub-CA one
+objectClass: ipaca
+objectClass: top
+ipaCaId: 6aff87d0-0743-4dce-8e34-a0985fe8b468
+ipaCaIssuerDN: CN=Certificate Authority,O=IPA.TEST
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023010027Z
+modifyTimestamp: 20261023010027Z
+nsUniqueId: 0e384a9a-ce7d11f1-8024ee2f-97e73dde
+parentid: 68
+entryid: 554
+entryUUID: e0259495-f584-41ca-b977-9e4c15017595
+entryusn: 1968
+dsEntryDN: cn=sub1,cn=cas,cn=ca,dc=ipa,dc=test
+entrydn: cn=sub1,cn=cas,cn=ca,dc=ipa,dc=test
+
+dn: cn=sub3,cn=cas,cn=ca,dc=ipa,dc=test
+cn: sub3
+ipaCaSubjectDN: CN=Sub Three,O=IPA.TEST
+description: Golden sub-CA three
+objectClass: ipaca
+objectClass: top
+ipaCaId: 59c87fd5-a119-4cf7-bbba-6bda611c9f59
+ipaCaIssuerDN: CN=Certificate Authority,O=IPA.TEST
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023010031Z
+modifyTimestamp: 20261023010031Z
+nsUniqueId: 0e384a9e-ce7d11f1-8024ee2f-97e73dde
+parentid: 68
+entryid: 555
+entryUUID: 8f3b31f7-d256-474e-b939-23cc6b99ba10
+entryusn: 1975
+dsEntryDN: cn=sub3,cn=cas,cn=ca,dc=ipa,dc=test
+entrydn: cn=sub3,cn=cas,cn=ca,dc=ipa,dc=test
+
+dn: cn=IPAuserCert,cn=certprofiles,cn=ca,dc=ipa,dc=test
+cn: IPAuserCert
+description: Golden user certificate profile
+ipaCertProfileStoreIssued: TRUE
+objectClass: ipacertprofile
+objectClass: top
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023010049Z
+modifyTimestamp: 20261023010049Z
+nsUniqueId: 0e384aa4-ce7d11f1-8024ee2f-97e73dde
+parentid: 66
+entryid: 557
+entryUUID: cc14d75a-3574-4494-aab0-0d7b38f5b8ac
+entryusn: 1990
+dsEntryDN: cn=IPAuserCert,cn=certprofiles,cn=ca,dc=ipa,dc=test
+entrydn: cn=ipausercert,cn=certprofiles,cn=ca,dc=ipa,dc=test
+
+dn: ipaUniqueID=315facd8-ce7d-11f1-b4de-262cd54b3de3,cn=caacls,cn=ca,dc=ipa,dc=test
+cn: users_IPAuserCert
+description: users may use IPAuserCert
+userCategory: all
+objectClass: ipaassociation
+objectClass: ipacaacl
+ipaEnabledFlag: TRUE
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023010051Z
+modifyTimestamp: 20261023010053Z
+nsUniqueId: 0e384aa6-ce7d11f1-8024ee2f-97e73dde
+ipaUniqueID: 315facd8-ce7d-11f1-b4de-262cd54b3de3
+parentid: 67
+entryid: 558
+entryUUID: b93dceaf-afe2-4a9d-9bc1-1a13a57e6f80
+entryusn: 1995
+ipaMemberCertProfile: cn=IPAuserCert,cn=certprofiles,cn=ca,dc=ipa,dc=test
+ipaMemberCa: cn=ipa,cn=cas,cn=ca,dc=ipa,dc=test
+dsEntryDN: ipaUniqueID=315facd8-ce7d-11f1-b4de-262cd54b3de3,cn=caacls,cn=ca,dc=ipa,dc=test
+entrydn: ipauniqueid=315facd8-ce7d-11f1-b4de-262cd54b3de3,cn=caacls,cn=ca,dc=ipa,dc=test
+
+dn: ipaUniqueID=33967716-ce7d-11f1-bf28-262cd54b3de3,cn=caacls,cn=ca,dc=ipa,dc=test
+cn: subcas_services
+description: hosts and services may use the golden sub-CAs
+hostCategory: all
+serviceCategory: all
+objectClass: ipaassociation
+objectClass: ipacaacl
+ipaEnabledFlag: TRUE
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023010055Z
+modifyTimestamp: 20261023010058Z
+nsUniqueId: 31fb9081-ce7d11f1-8024ee2f-97e73dde
+ipaUniqueID: 33967716-ce7d-11f1-bf28-262cd54b3de3
+parentid: 67
+entryid: 559
+entryUUID: 86179f23-dce3-47be-a35d-3c8ac0b0a2c3
+entryusn: 1999
+ipaMemberCertProfile: cn=caIPAserviceCert,cn=certprofiles,cn=ca,dc=ipa,dc=test
+ipaMemberCa: cn=sub1,cn=cas,cn=ca,dc=ipa,dc=test
+ipaMemberCa: cn=sub3,cn=cas,cn=ca,dc=ipa,dc=test
+dsEntryDN: ipaUniqueID=33967716-ce7d-11f1-bf28-262cd54b3de3,cn=caacls,cn=ca,dc=ipa,dc=test
+entrydn: ipauniqueid=33967716-ce7d-11f1-bf28-262cd54b3de3,cn=caacls,cn=ca,dc=ipa,dc=test
+
+dn: cn=tzProbe7d,cn=certprofiles,cn=ca,dc=ipa,dc=test
+cn: tzProbe7d
+description: 7-day profile for the TZ probe
+ipaCertProfileStoreIssued: FALSE
+objectClass: ipacertprofile
+objectClass: top
+creatorsName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+modifiersName: uid=admin,cn=users,cn=accounts,dc=ipa,dc=test
+createTimestamp: 20261023011946Z
+modifyTimestamp: 20261023011946Z
+nsUniqueId: b5b67c81-ce7f11f1-8024ee2f-97e73dde
+parentid: 66
+entryid: 583
+entryUUID: 238f236c-34ce-40cd-ad53-2b82ad25a162
+entryusn: 2530
+dsEntryDN: cn=tzProbe7d,cn=certprofiles,cn=ca,dc=ipa,dc=test
+entrydn: cn=tzprobe7d,cn=certprofiles,cn=ca,dc=ipa,dc=test
+

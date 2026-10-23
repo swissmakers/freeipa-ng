@@ -1,0 +1,941 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/profiles/caIPAserviceCert",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:46 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Cache-Control",
+        "private"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "2986"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=86"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "id": "caIPAserviceCert",
+      "classId": "caEnrollImpl",
+      "name": "IPA-RA Agent-Authenticated Server Certificate Enrollment",
+      "description": "This certificate profile is for enrolling server certificates with IPA-RA agent authentication.",
+      "enabled": true,
+      "visible": false,
+      "enabledBy": "ipara",
+      "authenticatorId": "raCertAuth",
+      "authzAcl": "",
+      "renewal": false,
+      "inputs": [
+        {
+          "id": "i1",
+          "ClassID": "certReqInputImpl",
+          "Name": "Certificate Request Input",
+          "ConfigAttribute": [],
+          "Attribute": [
+            {
+              "name": "cert_request_type",
+              "Descriptor": {
+                "Syntax": "cert_request_type",
+                "Description": "Certificate Request Type"
+              }
+            },
+            {
+              "name": "cert_request",
+              "Descriptor": {
+                "Syntax": "cert_request",
+                "Description": "Certificate Request"
+              }
+            }
+          ]
+        },
+        {
+          "id": "i2",
+          "ClassID": "submitterInfoInputImpl",
+          "Name": "Requestor Information",
+          "ConfigAttribute": [],
+          "Attribute": [
+            {
+              "name": "requestor_name",
+              "Descriptor": {
+                "Syntax": "string",
+                "Description": "Requestor Name"
+              }
+            },
+            {
+              "name": "requestor_email",
+              "Descriptor": {
+                "Syntax": "string",
+                "Description": "Requestor Email"
+              }
+            },
+            {
+              "name": "requestor_phone",
+              "Descriptor": {
+                "Syntax": "string",
+                "Description": "Requestor Phone"
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "id": "o1",
+          "name": "Certificate Output",
+          "classId": "certOutputImpl",
+          "attributes": [
+            {
+              "name": "pretty_cert",
+              "Descriptor": {
+                "Syntax": "pretty_print",
+                "Description": "Certificate Pretty Print"
+              }
+            },
+            {
+              "name": "b64_cert",
+              "Descriptor": {
+                "Syntax": "pretty_print",
+                "Description": "Certificate Base-64 Encoded"
+              }
+            }
+          ]
+        }
+      ],
+      "policySets": {
+        "serverCertSet": [
+          {
+            "id": "1",
+            "def": {
+              "name": "Subject Name Default",
+              "classId": "subjectNameDefaultImpl",
+              "text": "This default populates a Certificate Subject Name to the request. The default values are Subject Name=CN=$request.req_subject_name.cn$, O=IPA.TEST",
+              "attributes": [
+                {
+                  "name": "name",
+                  "Descriptor": {
+                    "Syntax": "string",
+                    "Description": "Subject Name"
+                  }
+                }
+              ],
+              "params": [
+                {
+                  "name": "name",
+                  "value": "CN=$request.req_subject_name.cn$, O=IPA.TEST"
+                }
+              ]
+            },
+            "constraint": {
+              "name": "Subject Name Constraint",
+              "text": "This constraint accepts the subject name that matches CN=[^,]+,.+",
+              "classId": "subjectNameConstraintImpl",
+              "constraints": [
+                {
+                  "name": "pattern",
+                  "descriptor": {
+                    "Syntax": "string",
+                    "Description": "Subject Name Pattern"
+                  },
+                  "value": "CN=[^,]+,.+"
+                }
+              ]
+            }
+          },
+          {
+            "id": "2",
+            "def": {
+              "name": "Validity Default",
+              "classId": "validityDefaultImpl",
+              "text": "This default populates a Certificate Validity to the request. The default values are Range=731 in days",
+              "attributes": [
+                {
+                  "name": "notBefore",
+                  "Descriptor": {
+                    "Syntax": "string",
+                    "Description": "Not Before"
+                  }
+                },
+                {
+                  "name": "notAfter",
+                  "Descriptor": {
+                    "Syntax": "string",
+                    "Description": "Not After"
+                  }
+                }
+              ],
+              "params": [
+                {
+                  "name": "range",
+                  "value": "731"
+                },
+                {
+                  "name": "rangeUnit",
+                  "value": ""
+                },
+                {
+                  "name": "startTime",
+                  "value": "0"
+                }
+              ]
+            },
+            "constraint": {
+              "name": "Validity Constraint",
+              "text": "This constraint rejects the validity that is not between 740 days.",
+              "classId": "validityConstraintImpl",
+              "constraints": [
+                {
+                  "name": "range",
+                  "descriptor": {
+                    "Syntax": "integer",
+                    "Description": "Validity Range",
+                    "DefaultValue": "365"
+                  },
+                  "value": "740"
+                },
+                {
+                  "name": "rangeUnit",
+                  "descriptor": {
+                    "Syntax": "string",
+                    "Description": "Validity Range Unit: year, month, day (default), hour, minute",
+                    "DefaultValue": "day"
+                  },
+                  "value": ""
+                },
+                {
+                  "name": "notBeforeGracePeriod",
+                  "descriptor": {
+                    "Syntax": "integer",
+                    "Description": "Grace period for Not Before being set in the future (in seconds).",
+                    "DefaultValue": "0"
+                  },
+                  "value": ""
+                },
+                {
+                  "name": "notBeforeCheck",
+                  "descriptor": {
+                    "Syntax": "boolean",
+                    "Description": "Check Not Before against current time",
+                    "DefaultValue": "false"
+                  },
+                  "value": "false"
+                },
+                {
+                  "name": "notAfterCheck",
+                  "descriptor": {
+                    "Syntax": "boolean",
+                    "Description": "Check Not After against Not Before",
+                    "DefaultValue": "false"
+                  },
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          {
+            "id": "3",
+            "def": {
+              "name": "Key Default",
+              "classId": "userKeyDefaultImpl",
+              "text": "This default populates a User-Supplied Certificate Key to the request.",
+              "attributes": [
+                {
+                  "name": "TYPE",
+                  "Descriptor": {
+                    "Syntax": "string",
+                    "Constraint": "readonly",
+                    "Description": "Key Type"
+                  }
+                },
+                {
+                  "name": "LEN",
+                  "Descriptor": {
+                    "Syntax": "string",
+                    "Constraint": "readonly",
+                    "Description": "Key Length"
+                  }
+                },
+                {
+                  "name": "KEY",
+                  "Descriptor": {
+                    "Syntax": "string",
+                    "Constraint": "readonly",
+                    "Description": "Key"
+                  }
+                }
+              ],
+              "params": []
+            },
+            "constraint": {
+              "name": "Key Constraint",
+              "text": "This constraint accepts the key only if Key Type=RSA, Key Parameters =1024,2048,3072,4096,8192",
+              "classId": "keyConstraintImpl",
+              "constraints": [
+                {
+                  "name": "keyType",
+                  "descriptor": {
+                    "Syntax": "choice",
+                    "Constraint": "-,RSA,EC,MLDSA",
+                    "Description": "Key Type",
+                    "DefaultValue": "RSA"
+                  },
+                  "value": "RSA"
+                },
+                {
+                  "name": "keyParameters",
+                  "descriptor": {
+                    "Syntax": "string",
+                    "Description": "Key Lengths or Curves. For EC use comma separated list of curves, otherwise use list of key sizes. Ex: 1024,2048,4096,8192 for RSA, 44,65,87 for MLDSA or: nistp256,nistp384,nistp521,sect163k1,nistk163 for EC.",
+                    "DefaultValue": ""
+                  },
+                  "value": "1024,2048,3072,4096,8192"
+                }
+              ]
+            }
+          },
+          {
+            "id": "4",
+            "def": {
+              "name": "Authority Key Identifier Default",
+              "classId": "authorityKeyIdentifierExtDefaultImpl",
+              "text": "This default populates an Authority Key Identifier Extension (2.5.29.35) to the request.",
+              "attributes": [
+                {
+                  "name": "critical",
+                  "Descriptor": {
+                    "Syntax": "string",
+                    "Constraint": "readonly",
+                    "Description": "Criticality"
+                  }
+                },
+                {
+                  "name": "keyid",
+                  "Descriptor": {
+                    "Syntax": "string",
+                    "Constraint": "readonly",
+                    "Description": "Key ID"
+                  }
+                }
+              ],
+              "params": []
+            },
+            "constraint": {
+              "name": "No Constraint",
+              "text": "No Constraint",
+              "classId": "noConstraintImpl",
+              "constraints": []
+            }
+          },
+          {
+            "id": "5",
+            "def": {
+              "name": "AIA Extension Default",
+              "classId": "authInfoAccessExtDefaultImpl",
+              "text": "This default populates a Authority Info Access Extension (1.3.6.1.5.5.7.1.1) to the request. The default values are Criticality=false, Record #0{Method:1.3.6.1.5.5.7.48.1,Location Type:URIName,Location:http://ipa-ca.ipa.test/ca/ocsp,Enable:true}",
+              "attributes": [
+                {
+                  "name": "authInfoAccessCritical",
+                  "Descriptor": {
+                    "Syntax": "boolean",
+                    "Description": "Criticality",
+                    "DefaultValue": "false"
+                  }
+                },
+                {
+                  "name": "authInfoAccessGeneralNames",
+                  "Descriptor": {
+                    "Syntax": "string_list",
+                    "Description": "General Names"
+                  }
+                }
+              ],
+              "params": [
+                {
+                  "name": "authInfoAccessCritical",
+                  "value": "false"
+                },
+                {
+                  "name": "authInfoAccessNumADs",
+                  "value": "1"
+                },
+                {
+                  "name": "authInfoAccessADMethod_0",
+                  "value": "1.3.6.1.5.5.7.48.1"
+                },
+                {
+                  "name": "authInfoAccessADLocationType_0",
+                  "value": "URIName"
+                },
+                {
+                  "name": "authInfoAccessADLocation_0",
+                  "value": "http://ipa-ca.ipa.test/ca/ocsp"
+                },
+                {
+                  "name": "authInfoAccessADEnable_0",
+                  "value": "true"
+                }
+              ]
+            },
+            "constraint": {
+              "name": "No Constraint",
+              "text": "No Constraint",
+              "classId": "noConstraintImpl",
+              "constraints": []
+            }
+          },
+          {
+            "id": "6",
+            "def": {
+              "name": "Key Usage Default",
+              "classId": "keyUsageExtDefaultImpl",
+              "text": "This default populates a Key Usage Extension (2.5.29.15) to the request. The default values are Criticality=true, Digital Signature=true, Non-Repudiation=true, Key Encipherment=true, Data Encipherment=true, Key Agreement=false, Key Certificate Sign=false, Key CRL Sign=false, Encipher Only=false, Decipher Only=false",
+              "attributes": [
+                {
+                  "name": "keyUsageCritical",
+                  "Descriptor": {
+                    "Syntax": "boolean",
+                    "Description": "Criticality",
+                    "DefaultValue": "false"
+                  }
+                },
+                {
+                  "name": "keyUsageDigitalSignature",
+                  "Descriptor": {
+                    "Syntax": "boolean",
+                    "Description": "Digital Signature",
+                    "DefaultValue": "false"
+                  }
+                },
+                {
+                  "name": "keyUsageNonRepudiation",
+                  "Descriptor": {
+                    "Syntax": "boolean",
+                    "Description": "Non-Repudiation",
+                    "DefaultValue": "false"
+                  }
+                },
+                {
+                  "name": "keyUsageKeyEncipherment",
+                  "Descriptor": {
+                    "Syntax": "boolean",
+                    "Description": "Key Encipherment",
+                    "DefaultValue": "false"
+                  }
+                },
+                {
+                  "name": "keyUsageDataEncipherment",
+                  "Descriptor": {
+                    "Syntax": "boolean",
+                    "Description": "Data Encipherment",
+                    "DefaultValue": "false"
+                  }
+                },
+                {
+                  "name": "keyUsageKeyAgreement",
+                  "Descriptor": {
+                    "Syntax": "boolean",
+                    "Description": "Key Agreement",
+                    "DefaultValue": "false"
+                  }
+                },
+                {
+                  "name": "keyUsageKeyCertSign",
+                  "Descriptor": {
+                    "Syntax": "boolean",
+                    "Description": "Key CertSign",
+                    "DefaultValue": "false"
+                  }
+                },
+                {
+                  "name": "keyUsageCrlSign",
+                  "Descriptor": {
+                    "Syntax": "boolean",
+                    "Description": "CRL Sign",
+                    "DefaultValue": "false"
+                  }
+                },
+                {
+                  "name": "keyUsageEncipherOnly",
+                  "Descriptor": {
+                    "Syntax": "boolean",
+                    "Description": "Encipher Only",
+                    "DefaultValue": "false"
+                  }
+                },
+                {
+                  "name": "keyUsageDecipherOnly",
+                  "Descriptor": {
+                    "Syntax": "boolean",
+                    "Description": "Decipher Only",
+                    "DefaultValue": "false"
+                  }
+                }
+              ],
+              "params": [
+                {
+                  "name": "keyUsageCritical",
+                  "value": "true"
+                },
+                {
+                  "name": "keyUsageDigitalSignature",
+                  "value": "true"
+                },
+                {
+                  "name": "keyUsageNonRepudiation",
+                  "value": "true"
+                },
+                {
+                  "name": "keyUsageKeyEncipherment",
+                  "value": "true"
+                },
+                {
+                  "name": "keyUsageDataEncipherment",
+                  "value": "true"
+                },
+                {
+                  "name": "keyUsageKeyAgreement",
+                  "value": "false"
+                },
+                {
+                  "name": "keyUsageKeyCertSign",
+                  "value": "false"
+                },
+                {
+                  "name": "keyUsageCrlSign",
+                  "value": "false"
+                },
+                {
+                  "name": "keyUsageEncipherOnly",
+                  "value": "false"
+                },
+                {
+                  "name": "keyUsageDecipherOnly",
+                  "value": "false"
+                }
+              ]
+            },
+            "constraint": {
+              "name": "Key Usage Extension Constraint",
+              "text": "This constraint accepts the Key Usage extension, if present, only when Criticality=true, Digital Signature=true, Non-Repudiation=true, Key Encipherment=true, Data Encipherment=true, Key Agreement=false, Key Certificate Sign=false, Key CRL Sign=false, Encipher Only=false, Decipher Only=false",
+              "classId": "keyUsageExtConstraintImpl",
+              "constraints": [
+                {
+                  "name": "keyUsageCritical",
+                  "descriptor": {
+                    "Syntax": "choice",
+                    "Constraint": "true,false,-",
+                    "Description": "Criticality",
+                    "DefaultValue": "-"
+                  },
+                  "value": "true"
+                },
+                {
+                  "name": "keyUsageDigitalSignature",
+                  "descriptor": {
+                    "Syntax": "choice",
+                    "Constraint": "true,false,-",
+                    "Description": "Digital Signature",
+                    "DefaultValue": "-"
+                  },
+                  "value": "true"
+                },
+                {
+                  "name": "keyUsageNonRepudiation",
+                  "descriptor": {
+                    "Syntax": "choice",
+                    "Constraint": "true,false,-",
+                    "Description": "Non-Repudiation",
+                    "DefaultValue": "-"
+                  },
+                  "value": "true"
+                },
+                {
+                  "name": "keyUsageKeyEncipherment",
+                  "descriptor": {
+                    "Syntax": "choice",
+                    "Constraint": "true,false,-",
+                    "Description": "Key Encipherment",
+                    "DefaultValue": "-"
+                  },
+                  "value": "true"
+                },
+                {
+                  "name": "keyUsageDataEncipherment",
+                  "descriptor": {
+                    "Syntax": "choice",
+                    "Constraint": "true,false,-",
+                    "Description": "Data Encipherment",
+                    "DefaultValue": "-"
+                  },
+                  "value": "true"
+                },
+                {
+                  "name": "keyUsageKeyAgreement",
+                  "descriptor": {
+                    "Syntax": "choice",
+                    "Constraint": "true,false,-",
+                    "Description": "Key Agreement",
+                    "DefaultValue": "-"
+                  },
+                  "value": "false"
+                },
+                {
+                  "name": "keyUsageKeyCertSign",
+                  "descriptor": {
+                    "Syntax": "choice",
+                    "Constraint": "true,false,-",
+                    "Description": "Key CertSign",
+                    "DefaultValue": "-"
+                  },
+                  "value": "false"
+                },
+                {
+                  "name": "keyUsageCrlSign",
+                  "descriptor": {
+                    "Syntax": "choice",
+                    "Constraint": "true,false,-",
+                    "Description": "CRL Sign",
+                    "DefaultValue": "-"
+                  },
+                  "value": "false"
+                },
+                {
+                  "name": "keyUsageEncipherOnly",
+                  "descriptor": {
+                    "Syntax": "choice",
+                    "Constraint": "true,false,-",
+                    "Description": "Encipher Only",
+                    "DefaultValue": "-"
+                  },
+                  "value": "false"
+                },
+                {
+                  "name": "keyUsageDecipherOnly",
+                  "descriptor": {
+                    "Syntax": "choice",
+                    "Constraint": "true,false,-",
+                    "Description": "Decipher Only",
+                    "DefaultValue": "-"
+                  },
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          {
+            "id": "7",
+            "def": {
+              "name": "Extended Key Usage Extension Default",
+              "classId": "extendedKeyUsageExtDefaultImpl",
+              "text": "This default populates an Extended Key Usage Extension () to the request. The default values are Criticality=false, OIDs=1.3.6.1.5.5.7.3.1,1.3.6.1.5.5.7.3.2",
+              "attributes": [
+                {
+                  "name": "exKeyUsageCritical",
+                  "Descriptor": {
+                    "Syntax": "boolean",
+                    "Description": "Criticality",
+                    "DefaultValue": "false"
+                  }
+                },
+                {
+                  "name": "exKeyUsageOIDs",
+                  "Descriptor": {
+                    "Syntax": "string_list",
+                    "Description": "Comma-Separated list of Object Identifiers"
+                  }
+                }
+              ],
+              "params": [
+                {
+                  "name": "exKeyUsageCritical",
+                  "value": "false"
+                },
+                {
+                  "name": "exKeyUsageOIDs",
+                  "value": "1.3.6.1.5.5.7.3.1,1.3.6.1.5.5.7.3.2"
+                }
+              ]
+            },
+            "constraint": {
+              "name": "No Constraint",
+              "text": "No Constraint",
+              "classId": "noConstraintImpl",
+              "constraints": []
+            }
+          },
+          {
+            "id": "8",
+            "def": {
+              "name": "Signing Alg",
+              "classId": "signingAlgDefaultImpl",
+              "text": "This default populates the Certificate Signing Algorithm. The default values are Algorithm=SHA256withRSA",
+              "attributes": [
+                {
+                  "name": "signingAlg",
+                  "Descriptor": {
+                    "Syntax": "choice",
+                    "Constraint": "SHA256withRSA,SHA384withRSA,SHA512withRSA,SHA1withRSA,SHA256withRSA/PSS,SHA384withRSA/PSS,SHA512withRSA/PSS",
+                    "Description": "Signing Algorithm"
+                  }
+                }
+              ],
+              "params": [
+                {
+                  "name": "signingAlg",
+                  "value": "-"
+                }
+              ]
+            },
+            "constraint": {
+              "name": "No Constraint",
+              "text": "This constraint accepts only the Signing Algorithms of SHA1withRSA,SHA256withRSA,SHA384withRSA,SHA512withRSA,MD5withRSA,MD2withRSA,SHA1withDSA,SHA1withEC,SHA256withEC,SHA384withEC,SHA512withEC",
+              "classId": "signingAlgConstraintImpl",
+              "constraints": [
+                {
+                  "name": "signingAlgsAllowed",
+                  "descriptor": {
+                    "Syntax": "string",
+                    "Description": "Allowed Signing Algorithms",
+                    "DefaultValue": "SHA256withRSA,SHA384withRSA,SHA512withRSA,SHA1withRSA,SHA256withRSA/PSS,SHA384withRSA/PSS,SHA512withRSA/PSS,SHA256withEC,SHA384withEC,SHA512withEC,SHA1withEC,ML-DSA-44,ML-DSA-65,ML-DSA-87"
+                  },
+                  "value": "SHA1withRSA,SHA256withRSA,SHA384withRSA,SHA512withRSA,MD5withRSA,MD2withRSA,SHA1withDSA,SHA1withEC,SHA256withEC,SHA384withEC,SHA512withEC"
+                }
+              ]
+            }
+          },
+          {
+            "id": "9",
+            "def": {
+              "name": "CRL Distribution Points Extension Default",
+              "classId": "crlDistributionPointsExtDefaultImpl",
+              "text": "This default populates a CRL Distribution Points Extension (2.5.29.31) to the request. The default values are Criticality=false, Record #0{Point Type:URIName,Point Name:http://ipa-ca.ipa.test/ipa/crl/MasterCRL.bin,Reasons:,Issuer Type:DirectoryName,Issuer Name:CN=Certificate Authority,o=ipaca,Enable:true}",
+              "attributes": [
+                {
+                  "name": "crlDistPointsCritical",
+                  "Descriptor": {
+                    "Syntax": "boolean",
+                    "Description": "Criticality",
+                    "DefaultValue": "false"
+                  }
+                },
+                {
+                  "name": "crlDistPointsValue",
+                  "Descriptor": {
+                    "Syntax": "string_list",
+                    "Description": "CRL Distribution Points"
+                  }
+                }
+              ],
+              "params": [
+                {
+                  "name": "crlDistPointsCritical",
+                  "value": "false"
+                },
+                {
+                  "name": "crlDistPointsNum",
+                  "value": "1"
+                },
+                {
+                  "name": "crlDistPointsPointType_0",
+                  "value": "URIName"
+                },
+                {
+                  "name": "crlDistPointsPointName_0",
+                  "value": "http://ipa-ca.ipa.test/ipa/crl/MasterCRL.bin"
+                },
+                {
+                  "name": "crlDistPointsReasons_0",
+                  "value": ""
+                },
+                {
+                  "name": "crlDistPointsIssuerType_0",
+                  "value": "DirectoryName"
+                },
+                {
+                  "name": "crlDistPointsIssuerName_0",
+                  "value": "CN=Certificate Authority,o=ipaca"
+                },
+                {
+                  "name": "crlDistPointsEnable_0",
+                  "value": "true"
+                }
+              ]
+            },
+            "constraint": {
+              "name": "No Constraint",
+              "text": "No Constraint",
+              "classId": "noConstraintImpl",
+              "constraints": []
+            }
+          },
+          {
+            "id": "10",
+            "def": {
+              "name": "Subject Key Identifier Extension Default",
+              "classId": "subjectKeyIdentifierExtDefaultImpl",
+              "text": "This default populates a Subject Key Identifier Extension (2.5.29.14) to the request.",
+              "attributes": [
+                {
+                  "name": "critical",
+                  "Descriptor": {
+                    "Syntax": "string",
+                    "Constraint": "readonly",
+                    "Description": "Criticality"
+                  }
+                },
+                {
+                  "name": "keyid",
+                  "Descriptor": {
+                    "Syntax": "string",
+                    "Constraint": "readonly",
+                    "Description": "Key ID"
+                  }
+                },
+                {
+                  "name": "messageDigest",
+                  "Descriptor": {
+                    "Syntax": "string",
+                    "Constraint": "readonly",
+                    "Description": "Message digest"
+                  }
+                },
+                {
+                  "name": "useSKIFromCertRequest",
+                  "Descriptor": {
+                    "Syntax": "string",
+                    "Constraint": "readonly",
+                    "Description": "Use SKI value in CSR"
+                  }
+                }
+              ],
+              "params": [
+                {
+                  "name": "messageDigest",
+                  "value": ""
+                },
+                {
+                  "name": "useSKIFromCertRequest",
+                  "value": ""
+                }
+              ]
+            },
+            "constraint": {
+              "name": "No Constraint",
+              "text": "No Constraint",
+              "classId": "noConstraintImpl",
+              "constraints": []
+            }
+          },
+          {
+            "id": "11",
+            "def": {
+              "name": "User Supplied Extension Default",
+              "classId": "userExtensionDefaultImpl",
+              "text": "This default populates a User-Supplied Extension (2.5.29.17) to the request.",
+              "attributes": [
+                {
+                  "name": "userExtOID",
+                  "Descriptor": {
+                    "Syntax": "string",
+                    "Constraint": "readonly",
+                    "Description": "Object Identifier"
+                  }
+                }
+              ],
+              "params": [
+                {
+                  "name": "userExtOID",
+                  "value": "2.5.29.17"
+                }
+              ]
+            },
+            "constraint": {
+              "name": "No Constraint",
+              "text": "No Constraint",
+              "classId": "noConstraintImpl",
+              "constraints": []
+            }
+          },
+          {
+            "id": "12",
+            "def": {
+              "name": "Copy Common Name to Subject Alternative Name",
+              "classId": "commonNameToSANDefaultImpl",
+              "text": "This default add the Subject DN Common Name to the Subject Alternative Name extension, if it looks like a DNS name.",
+              "attributes": [],
+              "params": []
+            },
+            "constraint": {
+              "name": "No Constraint",
+              "text": "No Constraint",
+              "classId": "noConstraintImpl",
+              "constraints": []
+            }
+          }
+        ]
+      },
+      "xmloutput": false
+    }
+  }
+}

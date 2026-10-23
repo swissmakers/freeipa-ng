@@ -1,0 +1,265 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/profiles?start=20&size=20",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:46 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Cache-Control",
+        "private"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "787"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=87"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "total": 102,
+      "entries": [
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caSignedLogCert",
+          "profileId": "caSignedLogCert",
+          "profileName": "(deprecated; use caAuditSigningCert) Manual Log Signing Certificate Enrollment",
+          "profileDescription": "(deprecated; use caAuditSigningCert) This profile is for enrolling audit log signing certificates",
+          "profileVisible": false,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caTPSCert",
+          "profileId": "caTPSCert",
+          "profileName": "Manual TPS Server Certificate Enrollment",
+          "profileDescription": "This certificate profile is for enrolling TPS server certificates.",
+          "profileVisible": true,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caRARouterCert",
+          "profileId": "caRARouterCert",
+          "profileName": "RA Agent-Authenticated Router Certificate Enrollment",
+          "profileDescription": "This certificate profile is for enrolling router certificates.",
+          "profileVisible": false,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caRouterCert",
+          "profileId": "caRouterCert",
+          "profileName": "One Time Pin Router Certificate Enrollment",
+          "profileDescription": "This certificate profile is for enrolling router certificates.",
+          "profileVisible": false,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caServerCert",
+          "profileId": "caServerCert",
+          "profileName": "Manual Server Certificate Enrollment",
+          "profileDescription": "This certificate profile is for enrolling server certificates.",
+          "profileVisible": true,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caECServerCert",
+          "profileId": "caECServerCert",
+          "profileName": "Manual Server Certificate Enrollment with ECC keys",
+          "profileDescription": "This certificate profile is for enrolling server certificates with ECC keys.",
+          "profileVisible": true,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caMLDSAServerCert",
+          "profileId": "caMLDSAServerCert",
+          "profileName": "Manual Server Certificate Enrollment with ML-DSA keys",
+          "profileDescription": "This certificate profile is for enrolling server certificates with ML-DSA keys.",
+          "profileVisible": true,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caServerCertWithSCT",
+          "profileId": "caServerCertWithSCT",
+          "profileName": "Manual Server SCT Certificate Enrollment",
+          "profileDescription": "This certificate profile is for enrolling server certificates with signed Certificate Timestamp extension for Certificate Transparency.",
+          "profileVisible": true,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caECServerCertWithSCT",
+          "profileId": "caECServerCertWithSCT",
+          "profileName": "Manual Server SCT Certificate Enrollment with ECC keys",
+          "profileDescription": "This certificate profile is for enrolling server certificates with ECC keys with signed Certificate Timestamp extension for Certificate Transparency.",
+          "profileVisible": true,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caSubsystemCert",
+          "profileId": "caSubsystemCert",
+          "profileName": "Manual Subsystem Certificate Enrollment",
+          "profileDescription": "This certificate profile is for enrolling subsystem certificates.",
+          "profileVisible": true,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caECSubsystemCert",
+          "profileId": "caECSubsystemCert",
+          "profileName": "Manual Subsystem Certificate Enrollment with ECC keys",
+          "profileDescription": "This certificate profile is for enrolling subsystem certificates with ECC keys.",
+          "profileVisible": true,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caMLDSASubsystemCert",
+          "profileId": "caMLDSASubsystemCert",
+          "profileName": "Manual Subsystem Certificate Enrollment with ML-DSA keys",
+          "profileDescription": "This certificate profile is for enrolling subsystem certificates with ML-DSA keys.",
+          "profileVisible": true,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caOtherCert",
+          "profileId": "caOtherCert",
+          "profileName": "Other Certificate Enrollment",
+          "profileDescription": "This certificate profile is for enrolling other certificates.",
+          "profileVisible": true,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caCACert",
+          "profileId": "caCACert",
+          "profileName": "Manual Certificate Manager Signing Certificate Enrollment",
+          "profileDescription": "This certificate profile is for enrolling Certificate Authority certificates.",
+          "profileVisible": true,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caCrossSignedCACert",
+          "profileId": "caCrossSignedCACert",
+          "profileName": "Manual Cross Signed Certificate Manager Signing Certificate Enrollment",
+          "profileDescription": "This certificate profile is for enrolling Cross Signed Certificate Authority certificates.",
+          "profileVisible": false,
+          "profileEnable": false,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caInstallCACert",
+          "profileId": "caInstallCACert",
+          "profileName": "Manual Security Domain Certificate Authority Signing Certificate Enrollment",
+          "profileDescription": "This certificate profile is for enrolling Security Domain Certificate Authority certificates.",
+          "profileVisible": true,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caRACert",
+          "profileId": "caRACert",
+          "profileName": "Manual Registration Manager Signing Certificate Enrollment",
+          "profileDescription": "This certificate profile is for enrolling Registration Manager certificates.",
+          "profileVisible": false,
+          "profileEnable": false,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caOCSPCert",
+          "profileId": "caOCSPCert",
+          "profileName": "Manual OCSP Manager Signing Certificate Enrollment",
+          "profileDescription": "This certificate profile is for enrolling OCSP Manager certificates.",
+          "profileVisible": true,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caStorageCert",
+          "profileId": "caStorageCert",
+          "profileName": "Manual Data Recovery Manager Storage Certificate Enrollment",
+          "profileDescription": "This certificate profile is for enrolling Data Recovery Manager storage certificates.",
+          "profileVisible": true,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        },
+        {
+          "profileURL": "https://dogtag1.ipa.test/ca/v2/profiles/caTransportCert",
+          "profileId": "caTransportCert",
+          "profileName": "Manual Data Recovery Manager Transport Certificate Enrollment",
+          "profileDescription": "This certificate profile is for enrolling Data Recovery Manager transport certificates.",
+          "profileVisible": true,
+          "profileEnable": true,
+          "profileEnableBy": "admin"
+        }
+      ]
+    }
+  }
+}

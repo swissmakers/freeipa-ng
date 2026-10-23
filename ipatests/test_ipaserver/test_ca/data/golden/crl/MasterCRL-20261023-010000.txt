@@ -1,0 +1,36 @@
+Certificate Revocation List (CRL):
+        Version 2 (0x1)
+        Signature Algorithm: sha256WithRSAEncryption
+        Issuer: O=IPA.TEST, CN=Certificate Authority
+        Last Update: Oct 23 01:00:00 2026 GMT
+        Next Update: Oct 23 05:00:00 2026 GMT
+        CRL extensions:
+            X509v3 Authority Key Identifier: 
+                38:24:A7:78:3F:9F:BB:56:CA:DE:E8:3A:D0:0D:21:FE:A7:BA:BE:F1
+            X509v3 CRL Number: 
+                2
+No Revoked Certificates.
+    Signature Algorithm: sha256WithRSAEncryption
+    Signature Value:
+        6f:78:33:11:65:db:17:4f:a5:b3:69:58:c4:ab:71:f4:3f:2e:
+        d4:1a:0f:84:25:5b:04:e4:fc:38:22:a4:fa:2d:ae:5c:ed:03:
+        bc:1e:55:70:02:ee:87:67:ae:39:ad:70:aa:fe:32:f6:cc:5b:
+        32:2b:20:dd:07:f4:6f:06:b8:63:da:94:37:d2:56:ed:7d:72:
+        14:e0:fa:af:0e:21:9a:7b:86:a3:85:fd:2d:5e:3a:43:9c:21:
+        4e:d7:d5:e0:33:a0:7c:e6:aa:19:34:7c:fa:f4:4c:34:53:1c:
+        6d:be:d7:af:49:40:af:b8:a9:ca:94:b2:27:eb:eb:67:ce:6c:
+        4f:0d:47:e0:80:5b:90:d9:2d:e5:66:55:88:d4:76:19:16:7e:
+        ef:d5:0a:94:4d:a3:16:ba:1f:09:9f:a5:94:b0:fd:c9:fe:24:
+        2e:3e:b2:1c:e1:65:34:d1:78:95:57:77:c4:cc:f2:15:d1:3e:
+        c3:a8:04:e2:1a:3b:ef:01:5f:e7:a6:79:fd:bc:fa:1c:bd:b9:
+        e7:77:78:e8:fa:08:4c:a8:32:94:27:7e:fb:d6:9a:d7:b4:fb:
+        29:cf:11:a7:5f:7c:85:86:a3:47:a3:dc:37:02:d9:cb:fd:aa:
+        c4:e2:21:0f:44:14:f3:11:e5:77:21:33:d1:d2:43:15:6d:d5:
+        ed:3e:df:6d:93:f1:72:dc:33:8e:a3:1f:54:f4:99:0b:87:d2:
+        0a:c9:a0:6c:10:a0:94:88:47:f3:dc:98:cc:01:4a:3e:db:a8:
+        63:8b:ce:45:14:78:bd:c7:21:12:24:53:b2:e9:0a:da:cc:4d:
+        f7:2f:0f:72:6d:0f:e2:cf:40:99:c9:15:c5:17:b7:6c:98:71:
+        55:66:ee:af:b1:eb:f0:ac:a5:f2:9d:da:d7:32:39:0c:6f:86:
+        e4:f3:47:a7:ed:bb:97:a2:72:a7:66:11:7c:3d:2f:30:29:60:
+        1a:4b:07:cf:3c:a0:e2:22:aa:cf:fa:c8:ec:45:ce:cd:d0:65:
+        ec:ff:91:ce:08:76

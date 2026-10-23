@@ -1,0 +1,99 @@
+{
+  "request": {
+    "method": "GET",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/kra/v2/agent/keys?clientKeyID=ipa%3A%2Fusers%2Fadmin%2Fvstd&status=inactive",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=414FC304F54EB2F18EBE31156B8DB16F"
+      ]
+    ],
+    "body_encoding": "empty",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "reason": "200",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:48 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Cache-Control",
+        "private"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Vary",
+        "Accept-Encoding"
+      ],
+      [
+        "Content-Encoding",
+        "gzip"
+      ],
+      [
+        "Content-Length",
+        "246"
+      ],
+      [
+        "Keep-Alive",
+        "timeout=30, max=87"
+      ],
+      [
+        "Connection",
+        "Keep-Alive"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "total": 2,
+      "entries": [
+        {
+          "keyId": "0x00967ceed7b447e57a4d9a029efa231a44",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x00967ceed7b447e57a4d9a029efa231a44",
+          "clientKeyID": "ipa:/users/admin/vstd",
+          "status": "inactive",
+          "ownerName": "ipakra"
+        },
+        {
+          "keyId": "0x00f4a8aed0a1e260804367e8a812b188f3",
+          "keyURL": "https://dogtag1.ipa.test/kra/v2/agent/keys/0x00f4a8aed0a1e260804367e8a812b188f3",
+          "clientKeyID": "ipa:/users/admin/vstd",
+          "status": "inactive",
+          "ownerName": "ipakra"
+        }
+      ]
+    }
+  }
+}

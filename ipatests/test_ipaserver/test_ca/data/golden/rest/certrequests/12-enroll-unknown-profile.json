@@ -1,0 +1,143 @@
+{
+  "request": {
+    "method": "POST",
+    "scheme": "https",
+    "host": "dogtag1.ipa.test",
+    "port": 443,
+    "path": "/ca/v2/certrequests?issuer-id=8f3d9fa3-6364-40ba-bc42-d0e7e5aef3a5",
+    "headers": [
+      [
+        "User-Agent",
+        "python-requests/2.32.4"
+      ],
+      [
+        "Accept-Encoding",
+        "gzip, deflate"
+      ],
+      [
+        "Accept",
+        "application/json"
+      ],
+      [
+        "Connection",
+        "keep-alive"
+      ],
+      [
+        "Content-Type",
+        "application/json"
+      ],
+      [
+        "Cookie",
+        "JSESSIONID=95E1908B1ADB7B42CAB06ADFD3D23F82"
+      ],
+      [
+        "Content-Length",
+        "1976"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Attributes": {
+        "Attribute": []
+      },
+      "Input": [
+        {
+          "Attribute": [
+            {
+              "Descriptor": {
+                "Description": "Certificate Request Type",
+                "Syntax": "cert_request_type"
+              },
+              "Value": "pkcs10",
+              "name": "cert_request_type"
+            },
+            {
+              "Descriptor": {
+                "Description": "Certificate Request",
+                "Syntax": "cert_request"
+              },
+              "Value": "-----BEGIN CERTIFICATE REQUEST-----\nMIICmzCCAYMCAQAwKzERMA8GA1UECgwISVBBLlRFU1QxFjAUBgNVBAMMDXdlYjMu\naXBhLnRlc3QwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDPGIafBhwx\nXyzUBmGuEuijgKJs4IsQou8YI3Vh8R+54UiXsaxkXCqzOVEkjITG9BcUf3gV3cnE\nT4aIALu415ny++ggqhHoyb/+QmiQmtYn0PRhZlsD2EZjRzOxRj7K/8B1nx2pzJ06\nDVjcHRMRw3P2abkWqSfnUABIeS/f5VDvsh07Xhcd2/LSLHrN4AH6YwG06pAM7Uz9\nhVNmcgJp2MnsluWUM0SCQO3wl75uwWf+uY9rGqlJ+AOTVOtBesBNoHy8Kh3+8mXR\nFJoazlukAUON7+qzehxCB7OnxD0Z9wqk4KymbRXBLymBXuiMMkNwSIUBZMbITlfJ\nKC10UrKYqIeFAgMBAAGgKzApBgkqhkiG9w0BCQ4xHDAaMBgGA1UdEQQRMA+CDXdl\nYjMuaXBhLnRlc3QwDQYJKoZIhvcNAQELBQADggEBAGFZbpkRf0PfUXpqUftfPfN5\nvi+jqE8bqIiyU0fVwQwpr+QPxBJYcHnZRDwU2Qttn8mOk1oYjpNTCBOlDjFRdTvG\nA9L0ARXXSUqotwjz4+bSu3tvPokS8hVElE6imN25E8NWe/iPaSMB3fR9T1dBI2XJ\nB9twC/yRIsBdb02dugcHeTZjpUrFjmQ2BuwAec+L46KkzpeBuNlxUaGyRRWmp2La\nmWUZcBHoUfS8vqyLmX8UzQhmkTx8oxfM0YvSYp7gDxvo1GZmeEK3J+U/jEL1hStQ\nIawAx3//Ktilgsd8qndi/W5VZXv/6AfWPMPnIATnRpvWZNKaNGkzhZyY3Y0F3TA=\n-----END CERTIFICATE REQUEST-----\n",
+              "name": "cert_request"
+            }
+          ],
+          "ClassID": "certReqInputImpl",
+          "ConfigAttribute": [],
+          "Name": "Certificate Request Input",
+          "id": "i1"
+        },
+        {
+          "Attribute": [
+            {
+              "Descriptor": {
+                "Description": "Requestor Name",
+                "Syntax": "string"
+              },
+              "Value": "",
+              "name": "requestor_name"
+            },
+            {
+              "Descriptor": {
+                "Description": "Requestor Email",
+                "Syntax": "string"
+              },
+              "Value": "",
+              "name": "requestor_email"
+            },
+            {
+              "Descriptor": {
+                "Description": "Requestor Phone",
+                "Syntax": "string"
+              },
+              "Value": "",
+              "name": "requestor_phone"
+            }
+          ],
+          "ClassID": "submitterInfoInputImpl",
+          "ConfigAttribute": [],
+          "Name": "Requestor Information",
+          "id": "i2"
+        }
+      ],
+      "Output": [],
+      "ProfileID": "noSuchProfile",
+      "RemoteAddress": "",
+      "RemoteHost": "",
+      "Renewal": false
+    }
+  },
+  "response": {
+    "status": 400,
+    "reason": "400",
+    "headers": [
+      [
+        "Date",
+        "Fri, 23 Oct 2026 01:16:44 GMT"
+      ],
+      [
+        "Server",
+        "Apache"
+      ],
+      [
+        "Content-Type",
+        "application/json;charset=ISO-8859-1"
+      ],
+      [
+        "Connection",
+        "close"
+      ],
+      [
+        "Transfer-Encoding",
+        "chunked"
+      ]
+    ],
+    "body_encoding": "json",
+    "body": {
+      "Attributes": {
+        "Attribute": []
+      },
+      "ClassName": "com.netscape.certsrv.base.BadRequestException",
+      "Code": 400,
+      "Message": "Bad request data: Profile noSuchProfile Not Found"
+    }
+  }
+}

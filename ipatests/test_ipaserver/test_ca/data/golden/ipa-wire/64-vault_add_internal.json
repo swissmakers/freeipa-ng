@@ -1,0 +1,40 @@
+{
+  "operation": "vault_add_internal",
+  "call": "vault_add_internal('vwire', standard)",
+  "result": {
+    "result": {
+      "objectclass": [
+        "ipaVault",
+        "top"
+      ],
+      "cn": [
+        "vwire"
+      ],
+      "description": [
+        "golden wire vault"
+      ],
+      "ipavaulttype": [
+        "standard"
+      ],
+      "username": "admin",
+      "owner_user": [
+        "admin"
+      ],
+      "dn": "cn=vwire,cn=admin,cn=users,cn=vaults,cn=kra,dc=ipa,dc=test"
+    },
+    "value": "vwire",
+    "messages": [
+      {
+        "type": "warning",
+        "name": "VersionMissing",
+        "message": "API Version number was not sent, forward compatibility not guaranteed. Assuming server's API version, 2.257",
+        "code": 13001,
+        "data": {
+          "server_version": "2.257"
+        }
+      }
+    ],
+    "summary": "Added vault \"vwire\""
+  },
+  "exchanges": []
+}

@@ -1,0 +1,24 @@
+dn: cn=o\3Dipaca,cn=mapping tree,cn=config
+cn: o=ipaca
+nsslapd-backend: ipaca
+nsslapd-state: Backend
+objectClass: top
+objectClass: extensibleObject
+objectClass: nsMappingTree
+aci: (targetattr = "*")(version 3.0;acl "cert manager: Add Replication Agreements";allow (add) userdn = "ldap:///uid=pkidbuser,ou=people,o=ipaca";)
+aci: (targetattr = "*")(targetfilter="(|(objectclass=nsds5Replica)(objectclass=nsds5replicationagreement)(objectclass=nsDSWindowsReplicationAgreement)(objectClass=nsMappingTree))")(version 3.0; acl "cert manager: Modify Replication Agreements"; allow (read, write, search) userdn = "ldap:///uid=pkidbuser,ou=people,o=ipaca";)
+aci: (targetattr = "*")(targetfilter="(|(objectclass=nsds5replicationagreement)(objectclass=nsDSWindowsReplicationAgreement))")(version 3.0;acl "cert manager: Remove Replication Agreements";allow (delete) userdn = "ldap:///uid=pkidbuser,ou=people,o=ipaca";)
+
+dn: cn=ipaca,cn=ldbm database,cn=plugins,cn=config
+cn: ipaca
+objectClass: top
+objectClass: extensibleObject
+objectClass: nsBackendInstance
+nsslapd-suffix: o=ipaca
+nsslapd-cachesize: -1
+nsslapd-cachememsize: 1879048192
+nsslapd-readonly: off
+nsslapd-require-index: off
+nsslapd-require-internalop-index: off
+nsslapd-dncachememsize: 268435456
+
