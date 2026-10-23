@@ -20,7 +20,7 @@ from subprocess import CalledProcessError
 
 from cryptography.hazmat.backends import default_backend
 from cryptography import x509
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from ipalib.constants import IPAAPI_USER
 from ipalib.errors import DatabaseError
@@ -515,7 +515,8 @@ class TestIPACommand(IntegrationTest):
             within_delta = timedelta(seconds=min(max_life_secs // 2, 86400))
         else:
             within_delta = timedelta(days=1)
-        requested = datetime.utcnow() + within_delta
+        requested = (datetime.now(tz=timezone.utc).replace(tzinfo=None)
+                     + within_delta)
         # second precision only: krbPasswordExpiration has no sub-second part
         requested = requested.replace(microsecond=0)
         try:
@@ -534,7 +535,7 @@ class TestIPACommand(IntegrationTest):
         # (only meaningful when the policy actually sets a maximum lifetime).
         if max_life_secs:
             over_user = 'pwdexpover'
-            requested = (datetime.utcnow()
+            requested = (datetime.now(tz=timezone.utc).replace(tzinfo=None)
                          + timedelta(seconds=max_life_secs)
                          + timedelta(days=3650))
             requested = requested.replace(microsecond=0)
@@ -547,7 +548,8 @@ class TestIPACommand(IntegrationTest):
                 assert stored[0] < requested - timedelta(days=1), (
                     'beyond-policy request was not capped, stored %s'
                     % stored[0])
-                cap = (datetime.utcnow() + timedelta(seconds=max_life_secs)
+                cap = (datetime.now(tz=timezone.utc).replace(tzinfo=None)
+                       + timedelta(seconds=max_life_secs)
                        + timedelta(days=1))
                 assert stored[0] <= cap, (
                     'stored expiration %s exceeds policy cap %s'
