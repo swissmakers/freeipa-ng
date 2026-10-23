@@ -21,7 +21,6 @@
 """
 Test the `ipalib.aci` module.
 """
-from __future__ import print_function
 
 from ipalib.aci import ACI
 

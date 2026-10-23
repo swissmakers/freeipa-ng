@@ -7,8 +7,6 @@ Module provides tests for Kerberos ticket policy options
 and password expiration enforcement in the kdcpolicy plugin.
 """
 
-from __future__ import absolute_import
-
 import pytest
 import time
 from datetime import datetime

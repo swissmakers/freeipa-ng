@@ -2,8 +2,6 @@
 # Copyright (C) 2025  FreeIPA Contributors see COPYING for license
 #
 
-from __future__ import absolute_import
-
 import re
 
 from ipatests.pytest_ipa.integration import tasks

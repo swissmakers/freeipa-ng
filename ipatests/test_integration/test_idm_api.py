@@ -1,7 +1,6 @@
 #
 # Copyright (C) 2018  FreeIPA Contributors see COPYING for license
 #
-from __future__ import absolute_import
 
 from ipatests.test_integration.base import IntegrationTest
 import textwrap

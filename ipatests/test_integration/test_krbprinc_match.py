@@ -2,7 +2,6 @@
 # Copyright (C) 2026  FreeIPA Contributors see COPYING for license
 #
 """Tests for krbPrincipalMatch matching rule plugin"""
-from __future__ import absolute_import
 
 import textwrap
 

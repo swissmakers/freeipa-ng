@@ -6,8 +6,6 @@
 Module provides tests to verify that the authselect code works.
 """
 
-from __future__ import absolute_import
-
 import os
 import pytest
 

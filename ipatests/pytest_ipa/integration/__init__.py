@@ -19,8 +19,6 @@
 
 """Pytest plugin for IPA Integration tests"""
 
-from __future__ import print_function, absolute_import
-
 from pprint import pformat
 
 import logging

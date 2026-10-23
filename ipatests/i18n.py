@@ -18,8 +18,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from __future__ import print_function
-
 # WARNING: Do not import ipa modules, this is also used as a
 # stand-alone script (invoked from po Makefile).
 import optparse  # pylint: disable=deprecated-module
@@ -30,8 +28,6 @@ import os
 import traceback
 import polib
 from collections import namedtuple
-
-import six
 
 '''
 We test our translations by taking the original untranslated string
@@ -623,12 +619,8 @@ def test_translations(po_file, lang, domain, locale_dir):
 
     t = gettext.translation(domain, locale_dir)
 
-    if six.PY2:
-        get_msgstr = t.ugettext
-        get_msgstr_plural = t.ungettext
-    else:
-        get_msgstr = t.gettext
-        get_msgstr_plural = t.ngettext
+    get_msgstr = t.gettext
+    get_msgstr_plural = t.ngettext
 
     return po_file_iterate(po_file, get_msgstr, get_msgstr_plural)
 

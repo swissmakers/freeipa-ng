@@ -6,8 +6,6 @@ from ipalib import api, errors
 from ipaplatform.constants import constants as platformconstants
 from ipapython.dn import DN
 
-import six
-
 from ipatests.util import assert_deepequal, get_group_dn
 from ipatests.test_xmlrpc import objectclasses
 from ipatests.test_xmlrpc.xmlrpc_test import (
@@ -17,9 +15,6 @@ from ipatests.test_xmlrpc.tracker.base import Tracker
 from ipatests.test_xmlrpc.tracker.kerberos_aliases import KerberosAliasMixin
 from ipatests.test_xmlrpc.tracker.certmapdata import CertmapdataMixin
 from ipatests.test_xmlrpc.tracker.passkey_plugin import PasskeyMixin
-
-if six.PY3:
-    unicode = str
 
 
 class UserTracker(PasskeyMixin, CertmapdataMixin, KerberosAliasMixin,
@@ -81,9 +76,9 @@ class UserTracker(PasskeyMixin, CertmapdataMixin, KerberosAliasMixin,
             raise ValueError("Invalid second name provided: {!r}".format(sn))
 
         super(UserTracker, self).__init__(default_version=None)
-        self.uid = unicode(name)
-        self.givenname = unicode(givenname)
-        self.sn = unicode(sn)
+        self.uid = str(name)
+        self.givenname = str(givenname)
+        self.sn = str(sn)
         self.dn = DN(('uid', self.uid), api.env.container_user, api.env.basedn)
 
         self.kwargs = kwargs

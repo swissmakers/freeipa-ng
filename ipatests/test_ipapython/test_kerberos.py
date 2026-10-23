@@ -3,12 +3,8 @@
 #
 
 import pytest
-import six
 
 from ipapython.kerberos import Principal
-
-if six.PY3:
-    unicode = str
 
 valid_principals = {
     u'tuser@REALM.TEST': {
@@ -81,7 +77,7 @@ def test_principals(valid_principal):
     for name, value in data.items():
         assert getattr(princ, name) == value
 
-    assert unicode(princ) == principal_name
+    assert str(princ) == principal_name
     assert repr(princ) == "ipapython.kerberos.Principal('{}')".format(
         principal_name)
 

@@ -20,7 +20,6 @@
 """
 Test the `ipalib.backend` module.
 """
-from __future__ import print_function
 
 import threading
 from ipatests.util import ClassChecker, raises, create_test_api

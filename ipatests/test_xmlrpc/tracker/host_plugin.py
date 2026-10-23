@@ -2,8 +2,6 @@
 # Copyright (C) 2015  FreeIPA Contributors see COPYING for license
 #
 
-from __future__ import print_function
-
 
 from ipapython.dn import DN
 from ipatests.test_xmlrpc.tracker.base import Tracker

@@ -22,8 +22,6 @@ Test integration of DNS and realmdomains.
 2. realmdomains_mod should add a _kerberos TXT record in the DNS zone.
 """
 
-import six
-
 from ipalib import api, errors
 from ipalib.util import normalize_zone
 from ipapython.dn import DN
@@ -31,9 +29,6 @@ from ipapython.dnsutil import DNSName
 from ipatests.test_xmlrpc import objectclasses
 from ipatests.test_xmlrpc.xmlrpc_test import Declarative, fuzzy_digits
 import pytest
-
-if six.PY3:
-    unicode = str
 
 
 cn = u'Realm Domains'
@@ -57,7 +52,7 @@ def assert_realmdomain_and_txt_record_present(response):
     zone = response['value']
     if isinstance(zone, (tuple, list)):
         zone = zone[0]
-    zone = unicode(zone)
+    zone = str(zone)
     if zone.endswith(u'.'):
         #realmdomains are without end dot
         zone = zone[:-1]
@@ -75,7 +70,7 @@ def assert_realmdomain_and_txt_record_not_present(response):
     zone = response['value']
     if isinstance(zone, (tuple, list)):
         zone = zone[0]
-    zone = unicode(zone)
+    zone = str(zone)
     if zone.endswith(u'.'):
         #realmdomains are without end dot
         zone = zone[:-1]

@@ -1,7 +1,5 @@
 # Copyright (C) 2019 FreeIPA Contributors see COPYING for license
 
-from __future__ import absolute_import
-
 import re
 import time
 import textwrap

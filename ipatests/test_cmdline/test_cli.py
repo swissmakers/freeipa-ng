@@ -6,15 +6,10 @@ import subprocess
 import sys
 import tempfile
 
-import six
-
 from ipatests import util
 from ipatests.test_ipalib.test_x509 import goodcert_headers
 from ipalib import api, errors
 import pytest
-
-if six.PY3:
-    unicode = str
 
 TEST_ZONE = u'zoneadd.%(domain)s' % api.env
 
@@ -207,7 +202,7 @@ class TestCLIParsing:
                 idnsname=u'sshfp',
                 sshfp_part_fp_type=sshfp_parts[0],
                 # passed via cmdline
-                sshfp_part_algorithm=unicode(sshfp_parts[1]),
+                sshfp_part_algorithm=str(sshfp_parts[1]),
                 sshfp_part_fingerprint=sshfp_parts[2],
             )
 
@@ -220,9 +215,9 @@ class TestCLIParsing:
                 dnszoneidnsname=TEST_ZONE,
                 idnsname=u'sshfp',
                 # passed via cmdline
-                sshfp_part_fp_type=unicode(sshfp_parts[0]),
+                sshfp_part_fp_type=str(sshfp_parts[0]),
                 # passed via cmdline
-                sshfp_part_algorithm=unicode(sshfp_parts[1]),
+                sshfp_part_algorithm=str(sshfp_parts[1]),
                 sshfp_part_fingerprint=sshfp_parts[2],
             )
 
@@ -331,12 +326,8 @@ def test_cli_fsencoding():
     out, err = p.communicate()
 
     assert p.returncode != 0, (out, err)
-    if sys.version_info >= (3, 7):
-        # Python 3.7+ has PEP 538: Legacy C Locale Coercion
-        assert b'IPA client is not configured' in err, (out, err)
-    else:
-        # Python 3.6 does not support UTF-8 fs encoding with non-UTF LC
-        assert b'System encoding must be UTF-8' in err, (out, err)
+    # Python 3.7+ has PEP 538: Legacy C Locale Coercion
+    assert b'IPA client is not configured' in err, (out, err)
 
 
 IPA_NOT_CONFIGURED = b'IPA is not configured on this system'

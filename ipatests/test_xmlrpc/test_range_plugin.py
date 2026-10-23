@@ -21,8 +21,6 @@
 Test the `ipaserver/plugins/idrange.py` module, and XML-RPC in general.
 """
 
-import six
-
 from ipalib import api, errors, messages
 from ipalib import constants
 from ipaplatform import services
@@ -36,9 +34,6 @@ from ipatests.test_xmlrpc.mock_trust import (
     get_range_dn, get_trusted_dom_dict, get_trusted_dom_range_dict,
     get_trust_dn)
 import pytest
-
-if six.PY3:
-    unicode = str
 
 # Determine the test shift used
 
@@ -460,10 +455,10 @@ class test_range(Declarative):
                           api.env.basedn),
                     cn=[testrange1],
                     objectclass=[u'ipaIDrange', u'ipadomainidrange'],
-                    ipabaseid=[unicode(testrange1_base_id)],
-                    ipabaserid=[unicode(testrange1_base_rid)],
-                    ipasecondarybaserid=[unicode(testrange1_secondary_base_rid)],
-                    ipaidrangesize=[unicode(testrange1_size)],
+                    ipabaseid=[str(testrange1_base_id)],
+                    ipabaserid=[str(testrange1_base_rid)],
+                    ipasecondarybaserid=[str(testrange1_secondary_base_rid)],
+                    ipaidrangesize=[str(testrange1_size)],
                     iparangetyperaw=[u'ipa-local'],
                     iparangetype=[u'local domain range'],
                 ),
@@ -485,10 +480,10 @@ class test_range(Declarative):
                     dn=DN(('cn',testrange1),('cn','ranges'),('cn','etc'),
                           api.env.basedn),
                     cn=[testrange1],
-                    ipabaseid=[unicode(testrange1_base_id)],
-                    ipabaserid=[unicode(testrange1_base_rid)],
-                    ipasecondarybaserid=[unicode(testrange1_secondary_base_rid)],
-                    ipaidrangesize=[unicode(testrange1_size)],
+                    ipabaseid=[str(testrange1_base_id)],
+                    ipabaserid=[str(testrange1_base_rid)],
+                    ipasecondarybaserid=[str(testrange1_secondary_base_rid)],
+                    ipaidrangesize=[str(testrange1_size)],
                     iparangetyperaw=[u'ipa-local'],
                     iparangetype=[u'local domain range'],
                 ),
@@ -510,8 +505,8 @@ class test_range(Declarative):
                 summary=u'Added user "%s"' % user1,
                 result=get_user_result(
                     user1, u'Test', u'User1', 'add',
-                    uidnumber=[unicode(user1_uid)],
-                    gidnumber=[unicode(user1_uid)],
+                    uidnumber=[str(user1_uid)],
+                    gidnumber=[str(user1_uid)],
                     objectclass=objectclasses.user_base + [u'mepOriginEntry'],
                 ),
             ),
@@ -530,7 +525,7 @@ class test_range(Declarative):
                 result=dict(
                     cn=[group1],
                     description=[u'Test desc 1'],
-                    gidnumber=[unicode(group1_gid)],
+                    gidnumber=[str(group1_gid)],
                     objectclass=objectclasses.group + [u'posixgroup'],
                     ipauniqueid=[fuzzy_uuid],
                     dn=DN(('cn',group1),('cn','groups'),('cn','accounts'), api.env.basedn),
@@ -635,10 +630,10 @@ class test_range(Declarative):
                           api.env.basedn),
                     cn=[testrange2],
                     objectclass=[u'ipaIDrange', u'ipadomainidrange'],
-                    ipabaseid=[unicode(testrange2_base_id)],
-                    ipabaserid=[unicode(testrange2_base_rid)],
-                    ipasecondarybaserid=[unicode(testrange2_secondary_base_rid)],
-                    ipaidrangesize=[unicode(testrange2_size)],
+                    ipabaseid=[str(testrange2_base_id)],
+                    ipabaserid=[str(testrange2_base_rid)],
+                    ipasecondarybaserid=[str(testrange2_secondary_base_rid)],
+                    ipaidrangesize=[str(testrange2_size)],
                     iparangetyperaw=[u'ipa-local'],
                     iparangetype=[u'local domain range'],
                 ),
@@ -798,16 +793,16 @@ class test_range(Declarative):
                           ipanttrusteddomainsid=domain7_sid)),
             expected=dict(
                 result=dict(
-                    dn=unicode(domain7range1_dn),
+                    dn=str(domain7range1_dn),
                     cn=[domain7range1],
                     objectclass=[u'ipaIDrange', u'ipatrustedaddomainrange'],
-                    ipabaseid=[unicode(domain7range1_base_id)],
-                    ipaidrangesize=[unicode(domain7range1_size)],
-                    ipanttrusteddomainsid=[unicode(domain7_sid)],
+                    ipabaseid=[str(domain7range1_base_id)],
+                    ipaidrangesize=[str(domain7range1_size)],
+                    ipanttrusteddomainsid=[str(domain7_sid)],
                     iparangetyperaw=[u'ipa-ad-trust-posix'],
                     iparangetype=[u'Active Directory trust range with POSIX attributes'],
                 ),
-                value=unicode(domain7range1),
+                value=str(domain7range1),
                 summary=u'Added ID range "%s"' % (domain7range1),
             ),
         ),
@@ -861,9 +856,9 @@ class test_range(Declarative):
                 messages=fuzzy_restart_messages,
                 result=dict(
                     cn=[domain3range2],
-                    ipabaseid=[unicode(domain3range1_base_id)],
-                    ipaidrangesize=[unicode(domain3range2_size)],
-                    ipanttrusteddomainsid=[unicode(domain3_sid)],
+                    ipabaseid=[str(domain3range1_base_id)],
+                    ipaidrangesize=[str(domain3range2_size)],
+                    ipanttrusteddomainsid=[str(domain3_sid)],
                     iparangetyperaw=[u'ipa-ad-trust-posix'],
                     iparangetype=[u'Active Directory trust range with POSIX '
                                    'attributes'],
@@ -927,10 +922,10 @@ class test_range(Declarative):
                 messages=fuzzy_restart_messages,
                 result=dict(
                     cn=[domain2range1],
-                    ipabaseid=[unicode(domain2range1_base_id)],
-                    ipabaserid=[unicode(domain5range1_base_rid)],
-                    ipaidrangesize=[unicode(domain2range1_size)],
-                    ipanttrusteddomainsid=[unicode(domain2_sid)],
+                    ipabaseid=[str(domain2range1_base_id)],
+                    ipabaserid=[str(domain5range1_base_rid)],
+                    ipaidrangesize=[str(domain2range1_size)],
+                    ipanttrusteddomainsid=[str(domain2_sid)],
                     iparangetyperaw=[u'ipa-ad-trust'],
                     iparangetype=[u'Active Directory domain range'],
                 ),
@@ -962,10 +957,10 @@ class test_range(Declarative):
                 messages=fuzzy_restart_messages,
                 result=dict(
                     cn=[domain2range1],
-                    ipabaseid=[unicode(domain2range1_base_id)],
-                    ipabaserid=[unicode(domain5range1_base_rid)],
-                    ipaidrangesize=[unicode(domain2range1_size)],
-                    ipanttrusteddomainsid=[unicode(domain2_sid)],
+                    ipabaseid=[str(domain2range1_base_id)],
+                    ipabaserid=[str(domain5range1_base_rid)],
+                    ipaidrangesize=[str(domain2range1_size)],
+                    ipanttrusteddomainsid=[str(domain2_sid)],
                     iparangetyperaw=[u'ipa-ad-trust'],
                     ipaautoprivategroups=[u'true'],
                     iparangetype=[u'Active Directory domain range'],
@@ -984,10 +979,10 @@ class test_range(Declarative):
                 messages=fuzzy_restart_messages,
                 result=dict(
                     cn=[domain2range1],
-                    ipabaseid=[unicode(domain2range1_base_id)],
-                    ipabaserid=[unicode(domain5range1_base_rid)],
-                    ipaidrangesize=[unicode(domain2range1_size)],
-                    ipanttrusteddomainsid=[unicode(domain2_sid)],
+                    ipabaseid=[str(domain2range1_base_id)],
+                    ipabaserid=[str(domain5range1_base_rid)],
+                    ipaidrangesize=[str(domain2range1_size)],
+                    ipanttrusteddomainsid=[str(domain2_sid)],
                     iparangetyperaw=[u'ipa-ad-trust'],
                     ipaautoprivategroups=[u'false'],
                     iparangetype=[u'Active Directory domain range'],
@@ -1006,10 +1001,10 @@ class test_range(Declarative):
                 messages=fuzzy_restart_messages,
                 result=dict(
                     cn=[domain2range1],
-                    ipabaseid=[unicode(domain2range1_base_id)],
-                    ipabaserid=[unicode(domain5range1_base_rid)],
-                    ipaidrangesize=[unicode(domain2range1_size)],
-                    ipanttrusteddomainsid=[unicode(domain2_sid)],
+                    ipabaseid=[str(domain2range1_base_id)],
+                    ipabaserid=[str(domain5range1_base_rid)],
+                    ipaidrangesize=[str(domain2range1_size)],
+                    ipanttrusteddomainsid=[str(domain2_sid)],
                     iparangetyperaw=[u'ipa-ad-trust'],
                     ipaautoprivategroups=[u'hybrid'],
                     iparangetype=[u'Active Directory domain range'],
@@ -1028,10 +1023,10 @@ class test_range(Declarative):
                 messages=fuzzy_restart_messages,
                 result=dict(
                     cn=[domain2range1],
-                    ipabaseid=[unicode(domain2range1_base_id)],
-                    ipabaserid=[unicode(domain5range1_base_rid)],
-                    ipaidrangesize=[unicode(domain2range1_size)],
-                    ipanttrusteddomainsid=[unicode(domain2_sid)],
+                    ipabaseid=[str(domain2range1_base_id)],
+                    ipabaserid=[str(domain5range1_base_rid)],
+                    ipaidrangesize=[str(domain2range1_size)],
+                    ipanttrusteddomainsid=[str(domain2_sid)],
                     iparangetyperaw=[u'ipa-ad-trust'],
                     iparangetype=[u'Active Directory domain range'],
                 ),
@@ -1057,11 +1052,11 @@ class test_range(Declarative):
                           api.env.basedn),
                     cn=[testrange9],
                     objectclass=[u'ipaIDrange', u'ipadomainidrange'],
-                    ipabaseid=[unicode(testrange9_base_id)],
-                    ipabaserid=[unicode(testrange9_base_rid)],
+                    ipabaseid=[str(testrange9_base_id)],
+                    ipabaserid=[str(testrange9_base_rid)],
                     ipasecondarybaserid=[
-                        unicode(testrange9_secondary_base_rid)],
-                    ipaidrangesize=[unicode(testrange9_size)],
+                        str(testrange9_secondary_base_rid)],
+                    ipaidrangesize=[str(testrange9_size)],
                     iparangetyperaw=[u'ipa-local'],
                     iparangetype=[u'local domain range'],
                 ),

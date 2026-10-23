@@ -5,8 +5,6 @@
 Test the `ipaserver/plugins/sysaccounts.py` module.
 """
 
-from __future__ import print_function
-
 import pytest
 
 from ipalib import api, errors

@@ -1,6 +1,3 @@
-from __future__ import absolute_import
-
-
 import pytest
 import textwrap
 from ipaplatform.osinfo import osinfo

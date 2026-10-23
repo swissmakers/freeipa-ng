@@ -21,7 +21,6 @@
 """
 Test the `ipaserver/plugins/permission.py` module.
 """
-from __future__ import print_function
 
 import os
 

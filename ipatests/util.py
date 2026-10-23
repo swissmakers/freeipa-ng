@@ -21,8 +21,6 @@
 Common utility functions and classes for unit tests.
 """
 
-from __future__ import absolute_import
-
 import inspect
 import os
 from os import path
@@ -33,8 +31,6 @@ import uuid
 import pytest
 from contextlib import contextmanager
 from pprint import pformat
-
-import six
 
 import ipalib
 from ipalib import api
@@ -59,9 +55,6 @@ else:
     import ldap.sasl
     import ldap.modlist
     from ipapython.ipaldap import ldap_initialize
-
-if six.PY3:
-    unicode = str
 
 
 # settings are configured by conftest
@@ -276,8 +269,8 @@ class Fuzzy:
         else:
             self.re = re.compile(regex)
             if type is None:
-                type = unicode
-            assert type in (unicode, bytes, str)
+                type = str
+            assert type in (str, bytes)
         self.regex = regex
         self.type = type
         self.test = test
@@ -617,7 +610,7 @@ class dummy_ugettext:
         if translation is None:
             translation = u'The translation'
         self.translation = translation
-        assert type(self.translation) is unicode
+        assert type(self.translation) is str
 
     def __call__(self, message):
         assert self.__called is False
@@ -625,14 +618,14 @@ class dummy_ugettext:
         assert type(message) is str
         assert not hasattr(self, 'message')
         self.message = message
-        assert type(self.translation) is unicode
+        assert type(self.translation) is str
         return self.translation
 
     def called(self):
         return self.__called
 
     def reset(self):
-        assert type(self.translation) is unicode
+        assert type(self.translation) is str
         assert type(self.message) is str
         del self.message
         assert self.__called is True

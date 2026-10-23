@@ -8,8 +8,6 @@ Test the `ipaserver/plugins/stageuser.py` module.
 
 import pytest
 
-import six
-
 from collections import OrderedDict
 from ipalib import api, errors
 from ipalib.constants import ERRMSG_GROUPUSER_NAME
@@ -27,9 +25,6 @@ except ImportError:
     have_ldap2 = False
 else:
     have_ldap2 = True
-
-if six.PY3:
-    unicode = str
 
 validuser1 = u'tuser1'
 validuser2 = u'tuser2'

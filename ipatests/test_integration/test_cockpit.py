@@ -2,8 +2,6 @@
 # Copyright (C) 2024  FreeIPA Contributors see COPYING for license
 #
 
-from __future__ import absolute_import
-
 import time
 from ipatests.pytest_ipa.integration import tasks
 from ipatests.test_integration.base import IntegrationTest

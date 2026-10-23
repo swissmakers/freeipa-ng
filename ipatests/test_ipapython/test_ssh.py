@@ -22,13 +22,9 @@ Test the `ipapython/ssh.py` module.
 
 import base64
 
-import six
 import pytest
 
 from ipapython import ssh
-
-if six.PY3:
-    unicode = str
 
 pytestmark = pytest.mark.tier0
 
@@ -55,14 +51,14 @@ openssh = 'ssh-rsa %s' % b64
     (u'\0\0\0\x01\xff', ValueError),
 
     (b64, openssh),
-    (unicode(b64), openssh),
+    (str(b64), openssh),
     (b64.encode('ascii'), openssh),
     (u'\n%s\n\n' % b64, openssh),
     (u'AAAABG5vbmU=', u'none AAAABG5vbmU='),
     (u'AAAAB', ValueError),
 
     (openssh, openssh),
-    (unicode(openssh), openssh),
+    (str(openssh), openssh),
     (openssh.encode('ascii'), openssh),
     (u'none AAAABG5vbmU=', u'none AAAABG5vbmU='),
     (u'\t \t ssh-rsa \t \t%s\t \tthis is a comment\t \t ' % b64,

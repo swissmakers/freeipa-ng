@@ -4,8 +4,6 @@
 
 """This module provides tests for SSSD as used in IPA"""
 
-from __future__ import absolute_import
-
 import time
 from contextlib import contextmanager
 import re

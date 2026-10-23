@@ -6,8 +6,6 @@
 Module provides tests for the ipa-pkinit-manage command.
 """
 
-from __future__ import absolute_import
-
 from ipalib import x509
 from ipaplatform.paths import paths
 from ipapython.dn import DN

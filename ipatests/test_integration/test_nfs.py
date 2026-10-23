@@ -13,8 +13,6 @@
    * store nfs configuration in a single place
 """
 
-from __future__ import absolute_import
-
 import os
 import re
 import time

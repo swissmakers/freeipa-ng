@@ -5,7 +5,6 @@ HBAC functional tests ported from bash test suite
 This module tests Host-Based Access Control functionality
 """
 
-from __future__ import absolute_import
 import re
 from ipatests.pytest_ipa.integration import tasks
 from ipatests.test_integration.base import IntegrationTest

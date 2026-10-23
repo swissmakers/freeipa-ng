@@ -6,8 +6,6 @@
 Module provides tests for various options of ipa-client-install.
 """
 
-from __future__ import absolute_import
-
 import os
 import pytest
 import re

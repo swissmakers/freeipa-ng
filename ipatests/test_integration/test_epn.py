@@ -22,8 +22,6 @@
 # reflect a product bug. -- fcami
 ######
 
-from __future__ import print_function, absolute_import
-
 import base64
 import datetime
 import email

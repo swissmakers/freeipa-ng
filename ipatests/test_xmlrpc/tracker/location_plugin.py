@@ -1,18 +1,11 @@
 #
 # Copyright (C) 2016  FreeIPA Contributors see COPYING for license
 #
-from __future__ import absolute_import
-
-import six
 
 from ipapython.dn import DN
 from ipapython.dnsutil import DNSName
 from ipatests.util import assert_deepequal
 from ipatests.test_xmlrpc.tracker.base import Tracker
-
-
-if six.PY3:
-    unicode = str
 
 
 class LocationTracker(Tracker):
@@ -134,7 +127,7 @@ class LocationTracker(Tracker):
         self.attrs.setdefault('dns_server', []).append(server_name)
         self.servers[server_name] = {
             'cn': [server_name],
-            'ipaserviceweight': [unicode(weight)],
+            'ipaserviceweight': [str(weight)],
             'service_relative_weight': [relative_weight],
             'enabled_role_servrole': lambda other: True
         }

@@ -20,8 +20,6 @@
 Test the `ipaserver/plugins/trust.py` module.
 """
 
-import six
-
 from ipalib import api, errors
 from ipapython.dn import DN
 from ipatests.test_xmlrpc import objectclasses
@@ -32,9 +30,6 @@ from ipatests.test_xmlrpc.xmlrpc_test import (
     fuzzy_digits)
 from ipatests.util import MockLDAP, change_principal, unlock_principal_password
 import pytest
-
-if six.PY3:
-    unicode = str
 
 
 trustconfig_ad_config = DN(('cn', api.env.domain),
@@ -157,7 +152,7 @@ class test_trustconfig(Declarative):
         dict(
             desc='Change primary fallback group back to "%s" using DN' % default_group,
             command=('trustconfig_mod', [], {'trust_type': u'ad',
-                 'ipantfallbackprimarygroup': unicode(default_group_dn)}),
+                 'ipantfallbackprimarygroup': str(default_group_dn)}),
             expected={
                 'value': u'ad',
                 'summary': u'Modified "ad" trust configuration',

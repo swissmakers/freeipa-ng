@@ -7,8 +7,6 @@ Module provides tests which testing ability of various subsystems to be
 installed.
 """
 
-from __future__ import absolute_import
-
 import os
 import re
 import textwrap

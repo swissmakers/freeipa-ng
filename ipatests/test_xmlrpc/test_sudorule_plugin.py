@@ -22,7 +22,6 @@ Test the `ipaserver/plugins/sudorule.py` module.
 """
 
 import pytest
-import six
 
 from ipatests.test_xmlrpc.xmlrpc_test import XMLRPC_test, assert_attr_equal
 from ipatests.test_xmlrpc.xmlrpc_test import assert_deepequal
@@ -30,9 +29,6 @@ from ipalib import api
 from ipalib import errors
 
 # pylint: disable=unused-variable
-
-if six.PY3:
-    unicode = str
 
 
 @pytest.mark.tier1
@@ -582,7 +578,7 @@ class test_sudorule(XMLRPC_test):
                 addattr='externalhost=%s' % self.test_invalid_host
             )
         except errors.ValidationError as e:
-            assert unicode(e) == ("invalid 'externalhost': only letters, " +
+            assert str(e) == ("invalid 'externalhost': only letters, " +
                 "numbers, '_', '-' are allowed. " +
                 "DNS label may not start or end with '-'")
         else:

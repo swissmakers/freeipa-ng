@@ -15,8 +15,6 @@ This module tests various combinations of ipa-join options including:
 Ported from the shell-based test suite (t.ipajoin.sh and t.ipaotp.sh).
 """
 
-from __future__ import absolute_import
-
 import ldap
 import os
 import pytest

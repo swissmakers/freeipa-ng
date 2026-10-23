@@ -3,7 +3,6 @@
 #
 """Misc test for 'ipa' CLI regressions
 """
-from __future__ import absolute_import
 
 import pytest
 

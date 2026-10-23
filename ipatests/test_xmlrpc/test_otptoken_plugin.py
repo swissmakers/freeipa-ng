@@ -7,8 +7,6 @@
 Test the otptoken plugin.
 """
 
-from __future__ import print_function
-
 import pytest
 
 from ipalib import api, errors

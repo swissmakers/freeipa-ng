@@ -5,7 +5,6 @@
 """
 Implements a base class to track changes to an LDAP object.
 """
-from __future__ import print_function
 
 import functools
 

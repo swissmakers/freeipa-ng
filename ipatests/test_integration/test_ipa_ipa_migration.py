@@ -5,7 +5,6 @@
 Integration tests to verify ipa-migrate tool
 """
 
-from __future__ import absolute_import
 from ipatests.test_integration.base import IntegrationTest
 from ipatests.pytest_ipa.integration import tasks
 from ipaplatform.paths import paths

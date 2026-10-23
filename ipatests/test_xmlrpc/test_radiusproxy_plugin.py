@@ -18,17 +18,12 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 
-import six
-
 from ipalib import errors, api, _
 from ipapython.dn import DN
 from ipatests.test_xmlrpc.xmlrpc_test import Declarative
 from ipatests.test_xmlrpc.test_user_plugin import get_user_result
 from ipatests.test_xmlrpc import objectclasses
 import pytest
-
-if six.PY3:
-    unicode = str
 
 radius1 = u'testradius'
 radius1_fqdn = u'testradius.test'
@@ -163,7 +158,7 @@ class test_raduisproxy(Declarative):
                 result=dict(
                     cn=[radius1],
                     ipatokenradiusserver=[radius1_fqdn],
-                    ipatokenradiustimeout=[unicode(num)],
+                    ipatokenradiustimeout=[str(num)],
                 ),
             ),
         )
@@ -203,7 +198,7 @@ class test_raduisproxy(Declarative):
                 result=dict(
                     cn=[radius1],
                     ipatokenradiusserver=[radius1_fqdn],
-                    ipatokenradiusretries=[unicode(num)],
+                    ipatokenradiusretries=[str(num)],
                 ),
             ),
         )

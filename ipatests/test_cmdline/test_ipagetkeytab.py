@@ -20,8 +20,6 @@
 Test `ipa-getkeytab`
 """
 
-from __future__ import absolute_import
-
 import configparser
 import os
 import shutil

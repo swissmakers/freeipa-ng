@@ -6,8 +6,6 @@
    configuring Samba file server and mounting SMB file system
 """
 
-from __future__ import absolute_import
-
 from functools import partial
 import textwrap
 import re

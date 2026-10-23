@@ -21,8 +21,6 @@
 Base class for all cmdline tests
 """
 
-from __future__ import absolute_import
-
 import os
 
 import pytest

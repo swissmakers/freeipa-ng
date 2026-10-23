@@ -1,6 +1,5 @@
 # Copyright (C) 2018  FreeIPA Project Contributors - see LICENSE file
 
-from __future__ import print_function
 import ipaserver.install.adtrust as adtr
 from ipaserver.install.adtrust import set_and_check_netbios_name
 from collections import namedtuple

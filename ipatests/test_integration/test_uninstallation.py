@@ -10,8 +10,6 @@ state. Every failed uninstall should successfully remove remaining
 pieces if possible.
 """
 
-from __future__ import absolute_import
-
 from difflib import unified_diff
 import os
 

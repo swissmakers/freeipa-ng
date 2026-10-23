@@ -20,7 +20,6 @@
 """
 Base class for all XML-RPC tests
 """
-from __future__ import print_function
 
 from collections.abc import Sequence
 import datetime

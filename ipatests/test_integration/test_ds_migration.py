@@ -6,8 +6,6 @@
 ipa-migrate-ds migration acceptance tests.
 """
 
-from __future__ import absolute_import
-
 import os
 import textwrap
 import time

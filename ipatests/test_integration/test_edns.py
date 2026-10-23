@@ -3,7 +3,6 @@
 #
 """This covers tests for DNS over TLS related feature"""
 
-from __future__ import absolute_import
 import pytest
 import textwrap
 import os

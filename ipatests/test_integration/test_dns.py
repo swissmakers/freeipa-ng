@@ -3,8 +3,6 @@
 #
 """This covers tests for dns related feature"""
 
-from __future__ import absolute_import
-
 import pytest
 import time
 import dns.exception

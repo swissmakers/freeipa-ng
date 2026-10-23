@@ -23,14 +23,9 @@ Test the `tests.util` module.
 
 import re
 
-import six
-
 from ipatests import util
 from ipatests.util import raises, TYPE, VALUE, LEN, KEYS
 import pytest
-
-if six.PY3:
-    unicode = str
 
 pytestmark = pytest.mark.tier0
 pattern_type = type(re.compile(""))
@@ -71,7 +66,7 @@ class test_Fuzzy:
 
         inst = self.klass('(foo|bar)')
         assert inst.regex == '(foo|bar)'
-        assert inst.type is unicode
+        assert inst.type is str
         assert inst.test is None
         assert isinstance(inst.re, pattern_type)
 
@@ -106,7 +101,7 @@ class test_Fuzzy:
         assert repr(inst) == s % (None, None, None)
 
         inst = self.klass('foo')
-        assert repr(inst) == s % ('foo', unicode, None)
+        assert repr(inst) == s % ('foo', str, None)
 
         inst = self.klass(type=(int, float))
         assert repr(inst) == s % (None, (int, float), None)
@@ -136,7 +131,7 @@ class test_Fuzzy:
             return other.endswith('bar')
 
         assert (self.klass(test=t) == 'foobar') is True
-        assert (self.klass(test=t, type=unicode) == b'foobar') is False
+        assert (self.klass(test=t, type=str) == b'foobar') is False
         assert (self.klass(test=t) == 'barfoo') is False
 
         assert (False == self.klass()) is True  # noqa
@@ -163,7 +158,7 @@ def test_assert_deepequal(pytestconfig):
     # Test with good scalar values:
     f(u'hello', u'hello')
     f(util.Fuzzy(), u'hello')
-    f(util.Fuzzy(type=unicode), u'hello')
+    f(util.Fuzzy(type=str), u'hello')
     f(util.Fuzzy('ell'), u'hello')
     f(util.Fuzzy(test=lambda other: other.endswith('llo')), u'hello')
     f(18, 18)
@@ -179,7 +174,7 @@ def test_assert_deepequal(pytestconfig):
 
     e = raises(AssertionError, f, b'hello', u'hello', 'foo')
     assert str(e) == TYPE % (
-        'foo', bytes, unicode, b'hello', u'hello', tuple()
+        'foo', bytes, str, b'hello', u'hello', tuple()
     )
 
     e = raises(AssertionError, f, 18, 18.0, 'foo')
@@ -208,7 +203,7 @@ def test_assert_deepequal(pytestconfig):
     ]
     e = raises(AssertionError, f, a, b, 'foo')
     assert str(e) == TYPE % (
-        'foo', unicode, bytes, u'hello', b'hello', (2 if six.PY2 else 0,)
+        'foo', str, bytes, u'hello', b'hello', (0,)
     )
 
     b = [
@@ -218,7 +213,7 @@ def test_assert_deepequal(pytestconfig):
     ]
     e = raises(AssertionError, f, a, b, 'foo')
     assert str(e) == TYPE % (
-        'foo', unicode, bytes, u'nurse', b'nurse', (1, 'profession')
+        'foo', str, bytes, u'nurse', b'nurse', (1, 'profession')
     )
 
     b = [
@@ -228,7 +223,7 @@ def test_assert_deepequal(pytestconfig):
     ]
     e = raises(AssertionError, f, a, b, 'foo')
     assert str(e) == TYPE % (
-        'foo', int, float, 18, 18.0, (0 if six.PY2 else 2,)
+        'foo', int, float, 18, 18.0, (2,)
     )
 
     # List length mismatch
