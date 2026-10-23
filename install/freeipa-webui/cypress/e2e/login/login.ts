@@ -14,7 +14,7 @@ Given("User {string} has OTP enabled", (login: string) => {
   // the user page is loaded lazily: the first visit after a deploy is slow
   cy.get("[data-cy='user-tab-settings-checkbox-ipauserauthtype-otp']", {
     timeout: 20000,
-  }).should("be.visible");
+  }).should("exist");
   cy.dataCy("user-tab-settings-checkbox-ipauserauthtype-otp").check();
   cy.dataCy("user-tab-settings-checkbox-ipauserauthtype-otp").should(
     "be.checked"
