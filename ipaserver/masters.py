@@ -4,8 +4,6 @@
 """Helpers services in for cn=masters,cn=ipa,cn=etc
 """
 
-from __future__ import absolute_import
-
 import collections
 import logging
 import random
@@ -17,11 +15,17 @@ from ipalib import errors
 logger = logging.getLogger(__name__)
 
 # constants for ipaConfigString
-CONFIGURED_SERVICE = u'configuredService'
-ENABLED_SERVICE = u'enabledService'
-HIDDEN_SERVICE = u'hiddenService'
-PAC_TKT_SIGN_SUPPORTED = u'pacTktSignSupported'
-PKINIT_ENABLED = u'pkinitEnabled'
+CONFIGURED_SERVICE = 'configuredService'
+ENABLED_SERVICE = 'enabledService'
+HIDDEN_SERVICE = 'hiddenService'
+PAC_TKT_SIGN_SUPPORTED = 'pacTktSignSupported'
+PKINIT_ENABLED = 'pkinitEnabled'
+CA_RENEWAL_MASTER = 'caRenewalMaster'
+# ng-only flags on cn=CA,cn=<fqdn>,cn=masters (doc/ng/ca-design.md 8.13),
+# equal to ipaserver.ca.constants.CONFIG_CRL_GENERATION_MASTER/CONFIG_NG_CA;
+# 4.x servers ignore them
+CRL_GENERATION_MASTER = 'crlGenerationMaster'
+NG_CA = 'ngCA'
 
 # The service name as stored in cn=masters,cn=ipa,cn=etc. The values are:
 # 0: systemd service name
@@ -38,8 +42,9 @@ SERVICES = [
     service_definition('named', 30, 'DNS'),
     service_definition('httpd', 40, 'HTTP'),
     service_definition('ipa-custodia', 41, 'KEYS'),
-    service_definition('pki-tomcatd', 50, 'CA'),
-    service_definition('pki-tomcatd', 51, 'KRA'),
+    # the native CA (ipaserver.ca) serves the CA and the KRA role
+    service_definition('ipa-ca', 50, 'CA'),
+    service_definition('ipa-ca', 51, 'KRA'),
     service_definition('smb', 60, 'ADTRUST'),
     service_definition('winbind', 70, 'EXTID'),
     service_definition('ipa-otpd', 80, 'OTPD'),
@@ -202,3 +207,103 @@ def is_service_enabled(svcname, conn=None, api=api):
         return False
     else:
         return True
+
+
+def _has_flag(values, flag):
+    """Case-insensitive ``ipaConfigString`` membership test."""
+    flag = flag.lower()
+    return any(value.lower() == flag for value in values or ())
+
+
+def _ca_role_flags(conn=None, api=api):
+    """Return ``{fqdn: [ipaConfigString]}`` of every ``cn=CA`` role entry.
+
+    Every state counts (configured, enabled, hidden), like
+    ``ipaserver.ca.storage.ngconfig.ServerRoles.ca_servers()``; host names
+    are lower case.
+    """
+    if conn is None:
+        conn = api.Backend.ldap2
+    base_dn = DN(api.env.container_masters, api.env.basedn)
+    try:
+        entries = conn.get_entries(
+            base_dn, conn.SCOPE_SUBTREE,
+            conn.make_filter({'cn': 'CA'}, rules=conn.MATCH_ALL),
+            ['ipaConfigString'])
+    except errors.NotFound:
+        return {}
+    result = {}
+    for entry in entries:
+        # cn=CA,cn=<fqdn>,cn=masters,cn=ipa,cn=etc,<suffix>
+        dn = entry.dn
+        if len(dn) != len(base_dn) + 2 or dn[0].value.lower() != 'ca':
+            continue
+        result[dn[1].value.lower()] = list(entry.get('ipaConfigString', []))
+    return result
+
+
+def find_crl_generation_masters(conn=None, api=api):
+    """Return the sorted CA servers flagged as CRL generation master.
+
+    Exactly one server should carry the flag (ADR-0001 4.10); zero while a
+    Dogtag server still generates the CRL (its CS.cfg decides).
+    """
+    return sorted(
+        fqdn for fqdn, values in _ca_role_flags(conn, api).items()
+        if _has_flag(values, CRL_GENERATION_MASTER))
+
+
+def is_crl_generation_master(fqdn, conn=None, api=api):
+    """True if ``cn=CA,cn=<fqdn>`` carries ``crlGenerationMaster``."""
+    return fqdn.lower() in find_crl_generation_masters(conn=conn, api=api)
+
+
+def set_crl_generation_master(fqdn, enabled, conn=None, api=api):
+    """Add (*enabled*) or remove the CRL generation master flag of *fqdn*.
+
+    *conn* must be able to write ``cn=masters`` (LDAPI root autobind or an
+    administrator).
+
+    :returns: True when the entry changed
+    :raises errors.NotFound: when *fqdn* has no CA role entry
+    """
+    if conn is None:
+        conn = api.Backend.ldap2
+    dn = DN(('cn', 'CA'), ('cn', fqdn), api.env.container_masters,
+            api.env.basedn)
+    entry = conn.get_entry(dn, ['ipaConfigString'])
+    values = list(entry.get('ipaConfigString', []))
+    present = _has_flag(values, CRL_GENERATION_MASTER)
+    if bool(enabled) == present:
+        return False
+    if enabled:
+        values.append(CRL_GENERATION_MASTER)
+    else:
+        values = [v for v in values
+                  if v.lower() != CRL_GENERATION_MASTER.lower()]
+    entry['ipaConfigString'] = values
+    conn.update_entry(entry)
+    logger.debug("%s CRL generation master flag on %s",
+                 "Set" if enabled else "Removed", fqdn)
+    return True
+
+
+def find_ng_ca_servers(conn=None, api=api):
+    """Return the sorted CA servers that carry ``ngCA`` (native CA), in
+    any service state."""
+    return sorted(
+        fqdn for fqdn, values in _ca_role_flags(conn, api).items()
+        if _has_flag(values, NG_CA))
+
+
+def find_dogtag_ca_servers(conn=None, api=api):
+    """Return the sorted CA servers without ``ngCA`` (Dogtag peers), in
+    any service state."""
+    return sorted(
+        fqdn for fqdn, values in _ca_role_flags(conn, api).items()
+        if not _has_flag(values, NG_CA))
+
+
+def is_ng_ca_server(fqdn, conn=None, api=api):
+    """True if ``cn=CA,cn=<fqdn>`` exists and carries ``ngCA``."""
+    return fqdn.lower() in find_ng_ca_servers(conn=conn, api=api)

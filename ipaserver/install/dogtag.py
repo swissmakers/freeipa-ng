@@ -3,27 +3,21 @@
 #
 
 """
-Dogtag-based service installer module
+Installer knobs common to the CA and KRA installers
 """
 
 from ipalib.install import service
-from ipalib.install.service import prepare_only, replica_install_only
 from ipapython.install.core import knob
 from ipaserver.install.dogtaginstance import PKIIniLoader
 
 
 class DogtagInstallInterface(service.ServiceInstallInterface):
     """
-    Interface common to all Dogtag-based service installers
-    """
+    Interface common to the CA and KRA installers
 
-    ca_file = knob(
-        str, None,
-        description="location of CA PKCS#12 file",
-        cli_metavar='FILE',
-    )
-    ca_file = prepare_only(ca_file)
-    ca_file = replica_install_only(ca_file)
+    The name is kept for the installers and ansible-freeipa that build on
+    it; the IPA CA is the native ``ipaserver.ca``.
+    """
 
     pki_config_override = knob(
         str, None,

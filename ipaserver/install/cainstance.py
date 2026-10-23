@@ -19,23 +19,47 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from __future__ import print_function, absolute_import
+"""Installer of the IPA certificate authority.
 
-import base64
-import binascii
-import enum
+freeipa-ng runs the native CA ``ipaserver.ca`` (requests in the mod_wsgi
+daemon ``ipa-ca`` of httpd, scheduled jobs in ``ipa-ca.service``). This
+module orchestrates the idempotent primitives of ``ipaserver.ca.install``
+(``doc/ng/ca-design.md`` 19.4) for the first CA of a realm, CA replicas of
+native or Dogtag (4.13) masters and the external CA two-step install, and
+keeps the module interface other code uses (``doc/ng/integration-plan.md``
+3.5): renewal master and CRL generation master helpers, certmonger
+tracking (:func:`ca_tracking_requests`), the ``cn=ca_renewal`` and
+``o=ipaca`` people helpers of the renewal scripts and the IPA profile and
+CA entry helpers of ``ipa-server-upgrade``.
+
+Local state:
+
+* ``/etc/ipa/ca/ipa-ca.conf`` (``paths.IPA_CA_CONF``), written only by
+  ``ipaserver.ca.install.write_config``; its existence means "a native CA
+  is installed here" (:func:`is_ca_installed_locally`);
+* the key token ``/var/lib/ipa/ca/alias`` with ``password.conf`` (or an
+  HSM, ``[token] type = pkcs11``), the ``ipa-ca/<fqdn>`` keytab and
+  Custodia KEM keys below ``/var/lib/ipa/ca``;
+* sysrestore module ``ipa-ca`` (``installed``, ``enabled``,
+  ``external_ca_step``).
+"""
+
+import grp
 import logging
-
-import dbus
 import os
-import re
+import pwd
 import shutil
 import sys
 import syslog
-import time
 import tempfile
+import time
+import zoneinfo
 from configparser import RawConfigParser
-from packaging.version import parse as parse_version
+
+import dbus
+from cryptography import x509 as crypto_x509
+from cryptography.hazmat.primitives import serialization
+from urllib3.util import ssl_match_hostname
 
 from ipalib import api
 from ipalib import x509
@@ -43,188 +67,105 @@ from ipalib import errors
 import ipalib.constants
 from ipalib.install import certmonger
 from ipaplatform import services
+from ipaplatform.constants import constants as platform_constants
 from ipaplatform.paths import paths
 from ipaplatform.tasks import tasks
 
-from ipapython import directivesetter
 from ipapython import dogtag
 from ipapython import ipautil
-from ipapython.certdb import (
-    get_ca_nickname,
-    IPA_CA_TRUST_FLAGS,
-    EMPTY_TRUST_FLAGS)
-from ipapython.dn import DN, RDN
+from ipapython.certdb import get_ca_nickname
+from ipapython.dn import DN
+from ipaserver import masters
+from ipaserver.ca import constants as ca_constants
 from ipaserver.secrets.kem import IPAKEMKeys
 
-from ipaserver.install import certs
 from ipaserver.install import installutils
 from ipaserver.install import replication
+from ipaserver.install import service
 from ipaserver.install import sysupgrade
-from ipaserver.install.dogtaginstance import DogtagInstance, INTERNAL_TOKEN
-from ipaserver.masters import ENABLED_SERVICE
+from ipaserver.install.dogtaginstance import INTERNAL_TOKEN, PKIIniLoader
+from ipaserver.masters import (
+    CONFIGURED_SERVICE, ENABLED_SERVICE, HIDDEN_SERVICE,
+    CA_RENEWAL_MASTER, CRL_GENERATION_MASTER, NG_CA)
 
 logger = logging.getLogger(__name__)
 
-
-ADMIN_GROUPS = [
-    'Enterprise CA Administrators',
-    'Enterprise KRA Administrators',
-    'Security Domain Administrators'
-]
+#: systemd unit and sysrestore module of the native CA
+SERVICE_NAME = ca_constants.IPA_CA_SERVICE_NAME
 
 ACME_AGENT_GROUP = 'Enterprise ACME Administrators'
 
 PROFILES_DN = DN(('ou', 'certificateProfiles'), ('ou', 'ca'), ('o', 'ipaca'))
 
-ACME_CONFIG_FILES = (
-    ('pki-acme-configsources.conf.template',
-        paths.PKI_ACME_CONFIGSOURCES_CONF),
-    ('pki-acme-database.conf.template', paths.PKI_ACME_DATABASE_CONF),
-    ('pki-acme-engine.conf.template', paths.PKI_ACME_ENGINE_CONF),
-    ('pki-acme-issuer.conf.template', paths.PKI_ACME_ISSUER_CONF),
-    ('pki-acme-realm.conf.template', paths.PKI_ACME_REALM_CONF),
+#: environment variable naming the time zone of the stored Dogtag dates
+#: (``[global] dogtag_timezone``) when it differs from the host zone
+TIMEZONE_ENV = 'IPA_NG_DOGTAG_TIMEZONE'
+
+#: certmonger pre-save command of the CA system certificates
+STOP_IPACA = 'stop_ipaca'
+
+#: sysrestore key: '1' between external CA step 1 and step 2
+EXTERNAL_CA_STEP = 'external_ca_step'
+
+#: sysupgrade section of the native CA
+SYSUPGRADE_SECTION = 'ng_ca'
+
+#: keys and certificates of /root/cacert.p12 (DL 3.1 #15)
+CA_BACKUP_NICKNAMES = (
+    ca_constants.CA_SIGNING_NICKNAME,
+    ca_constants.OCSP_SIGNING_NICKNAME,
+    ca_constants.SUBSYSTEM_NICKNAME,
+    ca_constants.CA_AUDIT_SIGNING_NICKNAME,
 )
 
+# migration-only: the Tomcat certificate of a converted Dogtag server; the
+# native CA neither creates nor tracks it (D-CA-10)
+DOGTAG_SERVER_CERT_NICKNAME = 'Server-Cert cert-pki-ca'
 
-def check_ports():
-    """Check that dogtag ports (8005, 8009, 8080, 8443) are available.
+#: zone of the host (``_host_timezone``)
+_LOCALTIME = '/etc/localtime'
 
-    Returns True when ports are free, False if they are taken.
-    """
-    return all([ipautil.check_port_bindable(8443),
-                ipautil.check_port_bindable(8005),
-                ipautil.check_port_bindable(8009),
-                ipautil.check_port_bindable(8080)])
+#: signature algorithm OID of a CA certificate -> issuance algorithm of a
+#: CA replica (4.x replicas sign with the algorithm of the CA certificate)
+_SIGNATURE_ALGORITHMS = {
+    '1.2.840.113549.1.1.11': 'SHA256withRSA',
+    '1.2.840.113549.1.1.12': 'SHA384withRSA',
+    '1.2.840.113549.1.1.13': 'SHA512withRSA',
+    '1.2.840.10045.4.3.2': 'SHA256withEC',
+    '1.2.840.10045.4.3.3': 'SHA384withEC',
+    '1.2.840.10045.4.3.4': 'SHA512withEC',
+}
 
+#: certmonger CA names and the arguments of the renewal helper
+RENEWAL_HELPERS = (
+    (ipalib.constants.RENEWAL_CA_NAME, ''),
+    (ipalib.constants.RENEWAL_REUSE_CA_NAME, ' --reuse-existing'),
+    (ipalib.constants.RENEWAL_SELFSIGNED_CA_NAME, ' --force-self-signed'),
+)
 
-def get_preop_pin(instance_root, instance_name):
-    # Only used for Dogtag 9
-    preop_pin = None
+PHASE_IN_MESSAGE = """\
+The topology still contains Dogtag CA servers: {peers}.
+The CA and KRA services of {fqdn} are hidden, so 4.x servers do not route
+certificate or vault requests to them and the ipa-ca DNS records do not
+list them. Validate this server, then make it visible with
 
-    filename = instance_root + "/" + instance_name + "/conf/CS.cfg"
+    ipa server-state {fqdn} --state=enabled
 
-    # read the config file and get the preop pin
-    try:
-        f = open(filename)
-    except IOError as e:
-        logger.error("Cannot open configuration file.%s", str(e))
-        raise e
-    data = f.read()
-    data = data.split('\n')
-    pattern = re.compile("preop.pin=(.*)")
-    for line in data:
-        match = re.search(pattern, line)
-        if match:
-            preop_pin = match.group(1)
-            break
-
-    if preop_pin is None:
-        raise RuntimeError(
-            "Unable to find preop.pin in %s. Is your CA already configured?" %
-            filename)
-
-    return preop_pin
+After unhiding, never run ipa-ca-install or ipa-kra-install on a 4.x
+server again: further CA and KRA replicas must be freeipa-ng servers."""
 
 
-def import_pkcs12(input_file, input_passwd, cert_database,
-                  cert_passwd):
-    ipautil.run([paths.PK12UTIL, "-d", cert_database,
-                 "-i", input_file,
-                 "-k", cert_passwd,
-                 "-w", input_passwd])
+class InconsistentCRLGenConfigException(Exception):
+    pass
 
 
-def get_value(s):
-    """
-    Parse out a name/value pair from a Javascript variable.
-    """
-    try:
-        expr = s.split('=', 1)
-        value = expr[1]
-        value = value.replace('\"', '')
-        value = value.replace(';', '')
-        value = value.replace('\\n', '\n')
-        value = value.replace('\\r', '\r')
-        return value
-    except IndexError:
-        return None
-
-
-def find_substring(data, value):
-    """
-    Scan through a list looking for a string that starts with value.
-    """
-    for d in data:
-        if d.startswith(value):
-            return get_value(d)
-    return None
-
-
-def get_defList(data):
-    """
-    Return a dictionary of defList name/value pairs.
-
-    A certificate signing request is specified as a series of these.
-    """
-    varname = None
-    value = None
-    skip = False
-    defdict = {}
-    for d in data:
-        if d.startswith("defList = new Object"):
-            varname = None
-            value = None
-            skip = False
-        if d.startswith("defList.defId"):
-            varname = get_value(d)
-        if d.startswith("defList.defVal"):
-            value = get_value(d)
-            if skip:
-                varname = None
-                value = None
-                skip = False
-        if d.startswith("defList.defConstraint"):
-            ctype = get_value(d)
-            if ctype == "readonly":
-                skip = True
-
-        if varname and value:
-            defdict[varname] = value
-            varname = None
-            value = None
-
-    return defdict
-
-
-def get_outputList(data):
-    """
-    Return a dictionary of outputList name/value pairs.
-
-    The output from issuing a certificate is a series of these.
-    """
-    varname = None
-    value = None
-    outputdict = {}
-    for d in data:
-        if d.startswith("outputList = new"):
-            varname = None
-            value = None
-        if d.startswith("outputList.outputId"):
-            varname = get_value(d)
-        if d.startswith("outputList.outputVal"):
-            value = get_value(d)
-
-        if varname and value:
-            outputdict[varname] = value
-            varname = None
-            value = None
-
-    return outputdict
-
+# ---------------------------------------------------------------------------
+# local CA state
+# ---------------------------------------------------------------------------
 
 def get_crl_files(path=None):
     """
-    Traverse dogtag's CRL files in default CRL publish directory or in chosen
+    Traverse the CRL files in default CRL publish directory or in chosen
     target directory.
 
     @param path Custom target directory
@@ -244,22 +185,18 @@ def get_crl_files(path=None):
 
 
 def is_step_one_done():
-    """Read CS.cfg and determine if step one of an external CA install is done
-    """
-    path = paths.CA_CS_CFG_PATH
-    if not os.path.exists(path):
-        return False
-    test = directivesetter.get_directive(path, 'preop.ca.type', '=')
-    if test == "otherca":
-        return True
-    return False
+    """Determine if step one of an external CA install is done
+    (sysrestore ``ipa-ca``/``external_ca_step``)."""
+    from ipalib.install import sysrestore
+    sstore = sysrestore.StateFile(paths.SYSRESTORE)
+    return sstore.get_state(SERVICE_NAME, EXTERNAL_CA_STEP) == '1'
 
 
 def is_ca_installed_locally():
-    """Check if CA is installed locally by checking for existence of CS.cfg
+    """Check if the CA is installed locally (``ipa-ca.conf`` exists)
     :return:True/False
     """
-    return os.path.exists(paths.CA_CS_CFG_PATH)
+    return os.path.exists(paths.IPA_CA_CONF)
 
 
 def lookup_ldap_backend(api):
@@ -274,1605 +211,503 @@ def lookup_ldap_backend(api):
     return ldap_backend
 
 
-def get_ca_key_algorithm(api):
-    """Detect the key type and signing algorithm using the IPA CA
-       certificate.
+class TokenSettings:
+    """``[token]`` of ``ipa-ca.conf``."""
 
-       This returns a tuple of (key_type, key_algorithm)
+    __slots__ = ('type', 'token_name', 'module')
+
+    def __init__(self, type='nss', token_name=INTERNAL_TOKEN, module=''):
+        self.type = type
+        self.token_name = token_name
+        self.module = module
+
+    @property
+    def hsm(self):
+        return self.type == 'pkcs11'
+
+
+def token_settings(path=None):
+    """Return the :class:`TokenSettings` of ``ipa-ca.conf`` or None when
+    the CA is not installed locally.
+
+    The file is read without validating the other sections, so a damaged
+    configuration still reports its token (healthcheck, uninstall).
     """
-    algs = {
-        '1.2.840.113549.1.1.11': ('rsa', 'SHA256withRSA'),
-        '1.2.840.113549.1.1.12': ('rsa', 'SHA384withRSA'),
-        '1.2.840.113549.1.1.13': ('rsa', 'SHA512withRSA'),
-        '2.16.840.1.101.3.4.3.17': ('mldsa', 'ML-DSA-44'),
-        '2.16.840.1.101.3.4.3.18': ('mldsa', 'ML-DSA-65'),
-        '2.16.840.1.101.3.4.3.19': ('mldsa', 'ML-DSA-87'),
-    }
-    config_dn = DN(('cn', 'ipa'), ('cn', 'etc'), api.env.basedn)
-    container_dn = DN(('cn', 'certificates'), config_dn)
-
-    dn = DN(('cn', certs.get_ca_nickname(api.env.realm)),
-            container_dn)
-    data = api.Backend.ldap2.get_entry(dn)
-    cacert = data['cACertificate'][0]
-    oid = cacert.signature_algorithm_oid.dotted_string
-
-    (type, algorithm) = algs[oid]
-    if type == "rsa":
-        strength = cacert.public_key().key_size
-    elif type == "mldsa":
-        strength = algorithm.replace('ML-DSA-', '')
-
-    return (type, strength, algorithm)
-
-class InconsistentCRLGenConfigException(Exception):
-    pass
+    path = path or paths.IPA_CA_CONF
+    parser = RawConfigParser()
+    try:
+        with open(path) as f:
+            parser.read_file(f)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as e:
+        logger.debug("Cannot read %s: %s", path, e)
+        return None
+    if not parser.has_section('token'):
+        return TokenSettings()
+    kind = parser.get('token', 'type', fallback='nss').strip() or 'nss'
+    name = parser.get('token', 'token_name',
+                      fallback=INTERNAL_TOKEN).strip() or INTERNAL_TOKEN
+    module = parser.get('token', 'module', fallback='').strip()
+    return TokenSettings(kind, name, module)
 
 
-class CAInstance(DogtagInstance):
+def read_password_conf(path=None):
+    """Return ``{entry: PIN}`` of the CA token ``password.conf``
+    (``internal=<pin>``, ``hardware-<token>=<pin>``).
+
+    :raises OSError: when the file cannot be read
     """
-    When using a dogtag CA the DS database contains just the
-    server cert for DS. The RA agent cert that will be used
-    to do authenticated requests against dogtag.
-
-    external is a state machine:
-       0 = not an externally signed CA
-       1 = generating CSR to be signed
-       2 = have signed cert, continue installation
-    """
-
-    # Mapping of nicknames for tracking requests, and the profile to
-    # use for that certificate.  'configure_renewal()' reads this
-    # dict.  The profile MUST be specified.
-    tracking_reqs = ipalib.constants.CA_TRACKING_REQS
-
-    token_names = {
-        # Server-Cert always on internal token
-        'Server-Cert cert-pki-ca': INTERNAL_TOKEN,
-    }
-
-    # The following must be aligned with the RewriteRule defined in
-    # install/share/ipa-pki-proxy.conf.template
-    crl_rewrite_pattern = r"^\s*(RewriteRule\s+\^/ipa/crl/MasterCRL.bin\s.*)$"
-    crl_rewrite_comment = r"^#\s*RewriteRule\s+\^/ipa/crl/MasterCRL.bin\s.*$"
-    crl_rewriterule = "\nRewriteRule ^/ipa/crl/MasterCRL.bin " \
-        "http://{}/ca/ee/ca/getCRL?" \
-        "op=getCRL&crlIssuingPoint=MasterCRL " \
-        "[L,R=301,NC]"
-
-    def __init__(self, realm=None, host_name=None, custodia=None):
-        super(CAInstance, self).__init__(
-            realm=realm,
-            subsystem="CA",
-            service_desc="certificate server",
-            host_name=host_name,
-            service_prefix=ipalib.constants.PKI_GSSAPI_SERVICE_NAME,
-            config=paths.CA_CS_CFG_PATH,
-        )
-
-        # for external CAs
-        self.external = 0
-        self.csr_file = None
-        self.cert_file = None
-        self.cert_chain_file = None
-        self.basedn = DN(('o', 'ipaca'))
-
-        if realm is not None:
-            self.canickname = get_ca_nickname(realm)
-        else:
-            self.canickname = None
-        self.ra_cert = None
-        self.requestId = None
-        self.no_db_setup = False
-        self.keytab = os.path.join(
-            paths.PKI_TOMCAT, self.service_prefix + '.keytab')
-        # Custodia instance for RA key retrieval
-        self._custodia = custodia
-
-    def configure_instance(self, host_name, dm_password, admin_password,
-                           pkcs12_info=None, master_host=None, csr_file=None,
-                           cert_file=None, cert_chain_file=None,
-                           master_replication_port=389,
-                           subject_base=None, ca_subject=None,
-                           ca_signing_algorithm=None,
-                           ca_key_type="rsa",
-                           ca_type=None, external_ca_profile=None,
-                           ra_p12=None, ra_only=False,
-                           promote=False, use_ldaps=False,
-                           pki_config_override=None,
-                           random_serial_numbers=False,
-                           token_name=None, token_library_path=None,
-                           token_password=None):
-        """Create a CA instance.
-
-           To create a clone, pass in pkcs12_info.
-
-           Creating a CA with an external signer is a 2-step process. In
-           step 1 we generate a CSR. In step 2 we are given the cert and
-           chain and actually proceed to create the CA. For step 1 set
-           csr_file. For step 2 set cert_file and cert_chain_file.
-        """
-        self.fqdn = host_name
-        self.dm_password = dm_password
-        self.admin_user = "admin"
-        self.admin_groups = ADMIN_GROUPS
-
-        # NOTE: "admin_password" refers to the password for PKI
-        # "admin" account.  This is not necessarily the same as
-        # the IPA admin password.  Indeed, ca.configure_instance
-        # gets called with admin_password=dm_password.
-        #
-        self.admin_password = admin_password
-
-        self.pkcs12_info = pkcs12_info
-        if self.pkcs12_info is not None:
-            self.clone = True
-        self.master_host = master_host
-        self.master_replication_port = master_replication_port
-        self.ra_p12 = ra_p12
-
-        self.subject_base = \
-            subject_base or installutils.default_subject_base(self.realm)
-        self.ca_subject = \
-            ca_subject or installutils.default_ca_subject_dn(self.subject_base)
-
-        self.ca_signing_algorithm = ca_signing_algorithm
-        self.ca_key_type = ca_key_type
-        if ca_type is not None:
-            self.ca_type = ca_type
-        else:
-            self.ca_type = x509.ExternalCAType.GENERIC.value
-        self.external_ca_profile = external_ca_profile
-        self.random_serial_numbers = random_serial_numbers
-        ldap_backend = lookup_ldap_backend(api)
-
-        if ldap_backend != 'bdb' and not random_serial_numbers:
-            # override selection for lmdb due to VLV performance issues.
-            logger.info(
-                'Forcing random serial numbers to be enabled for the %s '
-                'backend', ldap_backend
-            )
-            self.random_serial_numbers = True
-
-        self.no_db_setup = promote
-        self.use_ldaps = use_ldaps
-        self.pki_config_override = pki_config_override
-
-        self.tokenname = token_name
-        self.token_library_path = token_library_path
-        self.token_password = token_password
-
-        # Determine if we are installing as an externally-signed CA and
-        # what stage we're in.
-        if csr_file is not None:
-            self.csr_file = csr_file
-            self.external = 1
-        elif cert_file is not None:
-            self.cert_file = cert_file
-            self.cert_chain_file = cert_chain_file
-            self.external = 2
-
-        if self.clone:
-            has_ra_cert = os.path.exists(paths.RA_AGENT_PEM)
-        else:
-            has_ra_cert = False
-
-        if not ra_only:
-            if promote:
-                # Setup Database
-                self.step("creating certificate server db", self.__create_ds_db)
-                self.step("ignore time skew for initial replication",
-                          self.replica_ignore_initial_time_skew)
-                self.step("setting up initial replication", self.__setup_replication)
-                self.step("revert time skew after initial replication",
-                          self.replica_revert_time_skew)
-                self.step("creating ACIs for admin", self.add_ipaca_aci)
-                self.step("creating installation admin user", self.setup_admin)
-            self.step("configuring certificate server instance",
-                      self.__spawn_instance)
-            # Config file and ACL modifications require either restart or
-            # offline update of Dogtag.
-            self.step("stopping certificate server instance to update CS.cfg",
-                      self.stop_instance)
-            self.step("backing up CS.cfg", self.safe_backup_config)
-            self.step("Add ipa-pki-wait-running", self.add_ipa_wait)
-            self.step("secure AJP connector", self.secure_ajp_connector)
-            self.step("reindex attributes", self.reindex_task)
-            self.step("exporting Dogtag certificate store pin",
-                      self.create_certstore_passwdfile)
-            self.step("disabling nonces", self.__disable_nonce)
-            self.step("set up CRL publishing", self.__enable_crl_publish)
-            self.step("enable PKIX certificate path discovery and validation",
-                      self.enable_pkix)
-            self.step("authorizing RA to modify profiles",
-                      configure_profiles_acl)
-            self.step("authorizing RA to manage lightweight CAs",
-                      configure_lightweight_ca_acls)
-            self.step("Ensure lightweight CAs container exists",
-                      ensure_lightweight_cas_container)
-            self.step("Enable lightweight CA monitor",
-                      enable_lightweight_ca_monitor)
-            self.step(
-                "Ensuring backward compatibility",
-                self.__dogtag10_migration)
-            if self.random_serial_numbers:
-                self.step("enable certificate pruning", self.enable_pruning)
-            if promote:
-                self.step("destroying installation admin user",
-                          self.teardown_admin)
-            self.step("updating IPA configuration", update_ipa_conf)
-            # Materialize config changes and new ACLs
-            self.step("starting certificate server instance",
-                      self.start_instance)
-            if promote:
-                self.step("Finalize replication settings",
-                          self.finalize_replica_config)
-        # Step 1 of external is getting a CSR so we don't need to do these
-        # steps until we get a cert back from the external CA.
-        if self.external != 1:
-            if not has_ra_cert:
-                self.step("configure certmonger for renewals",
-                          self.configure_certmonger_renewal_helpers)
-                if not self.clone:
-                    self.step("updating CA profiles to allow ML-DSA",
-                              self.__allow_mldsa_profiles)
-                    self.step("requesting RA certificate from CA", self.__request_ra_certificate)
-                elif promote:
-                    self.step("Importing RA key", self.__import_ra_key)
-                else:
-                    self.step("importing RA certificate from PKCS #12 file",
-                              self.__import_ra_cert)
-            if not ra_only:
-                if not self.clone:
-                    self.step("publishing the CA certificate",
-                              self.__export_ca_chain)
-                    self.step("adding RA agent as a trusted user", self.__create_ca_agent)
-                self.step("configure certificate renewals", self.configure_renewal)
-                self.step("Configure HTTP to proxy connections",
-                          self.http_proxy)
-                self.step("enabling CA instance", self.__enable_instance)
-                if not promote:
-                    if self.clone:
-                        # DL0 workaround; see docstring of __expose_ca_in_ldap
-                        self.step("exposing CA instance on LDAP",
-                                  self.__expose_ca_in_ldap)
-
-                    self.step("importing IPA certificate profiles",
-                              import_included_profiles)
-                    self.step("migrating certificate profiles to LDAP",
-                              migrate_profiles_to_ldap)
-                    self.step("adding default CA ACL", ensure_default_caacl)
-                    self.step("adding 'ipa' CA entry", ensure_ipa_authority_entry)
-                    if not self.clone:
-                        self.step("Recording random serial number state",
-                                  self.__store_random_serial_number_state)
-                        self.step("Recording HSM configuration state",
-                                  self.__store_hsm_configuration_state)
-                else:
-                    # Re-import profiles in the promote case to pick up any
-                    # that will only be triggered by an upgrade.
-                    self.step("importing IPA certificate profiles",
-                              import_included_profiles)
-
-                self.step("configuring certmonger renewal for lightweight CAs",
-                          self.add_lightweight_ca_tracking_requests)
-                if self.clone and self.random_serial_numbers:
-                    self.step("Recording random serial number state",
-                              self.__store_random_serial_number_state)
-                if minimum_acme_support():
-                    self.step("deploying ACME service", self.setup_acme)
-
-        if ra_only:
-            runtime = None
-        else:
-            if self.tokenname:
-                runtime = "HSM dependent"
-            else:
-                runtime = 180
-
-        try:
-            self.start_creation(runtime=runtime)
-        finally:
-            if self.external == 1:
-                # Don't remove client DB in external CA step 1
-                # https://codeberg.org/freeipa/freeipa/issues/7742
-                logger.debug("Keep pkispawn files for step 2")
-            else:
-                self.clean_pkispawn_files()
-
-    def __spawn_instance(self):
-        """
-        Create and configure a new CA instance using pkispawn.
-        Creates the config file with IPA specific parameters
-        and passes it to the base class to call pkispawn
-        """
-        cfg = dict(
-            pki_ds_secure_connection=self.use_ldaps
-        )
-        # Force the IPA-specific options to None. They should be
-        # overridden later.
-        cfg['ipa_key_algorithm'] = None
-        cfg['ipa_key_size'] = None
-        cfg['ipa_key_type'] = None
-        cfg['ipa_signing_algorithm'] = None
-        if self.pki_config_override:
-            pre_config = self._create_spawn_config(cfg)
-        else:
-            pre_config = {'CA': {}}
-
-        if self.tokenname:
-            module_name = os.path.basename(
-                self.token_library_path
-            ).split('.', 1)[0]
-            cfg['pki_hsm_enable'] = True
-            cfg['pki_hsm_modulename'] = module_name
-            cfg['pki_hsm_libfile'] = self.token_library_path
-            cfg['pki_token_name'] = self.tokenname
-            cfg['pki_token_password'] = self.token_password
-            cfg['pki_sslserver_token'] = 'internal'
-
-        pki_key_size = pre_config[self.subsystem].get(
-            "pki_ca_signing_key_size"
-        )
-        pki_key_alg = pre_config[self.subsystem].get(
-            "pki_ca_signing_key_algorithm"
-        )
-        pki_sign_alg = pre_config[self.subsystem].get(
-            "pki_ca_signing_signing_algorithm"
-        )
-        ipa_ca_key_size = None
-        if self.ca_key_type:
-            (self.ca_key_type, ipa_ca_key_size) = (
-                certs.get_key_type_and_strength(self.ca_key_type, True)
-            )
-        if pki_key_size:
-            ipa_ca_key_size = pki_key_size
-
-        if self.ca_key_type == "rsa":
-            if pki_key_alg:
-                ipa_ca_key_algorithm = pki_key_alg
-            else:
-                # the default
-                ipa_ca_key_algorithm = "SHA256withRSA"
-            if self.ca_signing_algorithm is not None:
-                ipa_key_algorithm = self.ca_signing_algorithm
-            elif pki_sign_alg:
-                ipa_key_algorithm = pki_sign_alg
-            else:
-                # the default
-                ipa_key_algorithm = "SHA256withRSA"
-            if ipa_ca_key_size is None:
-                # the default
-                ipa_ca_key_size = "3072"
-            ipa_key_size = "2048"
-            ipa_signing_algorithm = ipa_key_algorithm
-        elif self.ca_key_type == "mldsa":
-            # overriding ML-DSA via override is complex
-            if ipa_ca_key_size is None:
-                # the default
-                ipa_ca_key_size = "65"
-                # ipa_ca_key_size = "87"  # FIXME
-            ipa_key_size = "65"
-            if pki_key_alg:
-                ipa_ca_key_algorithm = pki_key_alg
-            else:
-                ipa_ca_key_algorithm = f"ML-DSA-{ipa_ca_key_size}"
-            if self.ca_signing_algorithm is not None:
-                ipa_key_algorithm = self.ca_signing_algorithm
-            elif pki_sign_alg:
-                ipa_key_algorithm = pki_sign_alg
-            else:
-                ipa_key_algorithm = ipa_ca_key_algorithm
-            if pki_sign_alg:
-                ipa_signing_algorithm = pki_sign_alg
-            else:
-                ipa_signing_algorithm = ipa_ca_key_algorithm
-        else:
-            # Replica install. Determine the CA settings from the CA
-            # certificate.
-            (self.ca_key_type, ipa_ca_key_size, ipa_ca_key_algorithm) = (
-                get_ca_key_algorithm(api)
-            )
-            ipa_signing_algorithm = ipa_ca_key_algorithm
-            ipa_key_size = None
-            ipa_key_algorithm = None
-
-        # FIXME: add some validation that the options are compatible.
-        #        e.g. that an ML-DSA key doesn't have an RSA signing method.
-        cfg['ipa_ca_key_size'] = ipa_ca_key_size
-        cfg['ipa_key_size'] = ipa_key_size
-        cfg['ipa_key_type'] = self.ca_key_type
-        # signature on the CA certificate
-        cfg['pki_ca_signing_key_algorithm'] = ipa_ca_key_algorithm
-        # signature on the certificates the CA issues
-        cfg['ipa_key_algorithm'] = ipa_key_algorithm
-        # signature the CA uses to sign keys
-        cfg['ipa_signing_algorithm'] = ipa_signing_algorithm
-        # tomcat Server-Cert
-        cfg['pki_ssl_server_key_algorithm'] = ipa_signing_algorithm
-
-        cfg['pki_random_serial_numbers_enable'] = self.random_serial_numbers
-        if self.random_serial_numbers:
-            cfg['pki_request_id_generator'] = 'random'
-            cfg['pki_cert_id_generator'] = 'random'
-        else:
-            cfg['pki_request_id_generator'] = 'legacy'
-            cfg['pki_cert_id_generator'] = 'legacy'
-
-        if not (os.path.isdir(paths.PKI_TOMCAT_ALIAS_DIR) and
-                os.path.isfile(paths.PKI_TOMCAT_PASSWORD_CONF)):
-            # generate pin which we know can be used for FIPS NSS database
-            pki_pin = ipautil.ipa_generate_password()
-            cfg['pki_server_database_password'] = pki_pin
-        else:
-            pki_pin = None
-
-        # When spawning a CA instance, always point to IPA_CA_CRT if it
-        # exists. Later, when we're performing step 2 of an external CA
-        # installation, we'll overwrite this key to point to the real
-        # external CA.
-        if os.path.exists(paths.IPA_CA_CRT):
-            cfg['pki_cert_chain_path'] = paths.IPA_CA_CRT
-
-        # Use IP address instead of default localhost4 and localhost6
-        # because /etc/hosts does not always define them
-        cfg['pki_ajp_host_ipv4'] = "127.0.0.1"
-        cfg['pki_ajp_host_ipv6'] = "::1"
-
-        if self.clone:
-            if self.no_db_setup:
-                cfg.update(
-                    pki_ds_create_new_db=False,
-                    pki_clone_setup_replication=False,
-                    pki_clone_reindex_data=True,
-                )
-
-            cafile = self.pkcs12_info[0]
-
-            # if paths.TMP_CA_P12 exists and is not owned by root,
-            # shutil.copy will fail if when fs.protected_regular=1
-            # so remove the file first
-            if cafile:
-                ipautil.remove_file(paths.TMP_CA_P12)
-                shutil.copy(cafile, paths.TMP_CA_P12)
-                self.service_user.chown(paths.TMP_CA_P12)
-                clone_pkcs12_path = paths.TMP_CA_P12
-            else:
-                clone_pkcs12_path = None
-
-            if self.random_serial_numbers:
-                cfg.update(
-                    pki_random_serial_numbers_enable=True,
-                    pki_request_id_generator="random",
-                    pki_cert_id_generator="random",
-                )
-            else:
-                cfg.update(
-                    pki_random_serial_numbers_enable=False,
-                    pki_request_id_generator="legacy",
-                    pki_cert_id_generator="legacy",
-                )
-
-            self._configure_clone(
-                cfg,
-                security_domain_hostname=self.master_host,
-                clone_pkcs12_path=clone_pkcs12_path,
-            )
-
-        # External CA
-        if self.external == 1:
-            cfg.update(
-                pki_external=True,
-                pki_ca_signing_csr_path=self.csr_file,
-            )
-
-            if self.ca_type == x509.ExternalCAType.MS_CS.value:
-                # Include MS template name extension in the CSR
-                template = self.external_ca_profile
-                if template is None:
-                    # default template name
-                    template = x509.MSCSTemplateV1(u"SubCA")
-
-                ext_data = binascii.hexlify(template.get_ext_data())
-                cfg.update(
-                    pki_req_ext_add=True,
-                    pki_req_ext_oid=template.ext_oid,
-                    pki_req_ext_critical=False,
-                    pki_req_ext_data=ext_data.decode('ascii'),
-                )
-        elif self.external == 2:
-            cert_file = tempfile.NamedTemporaryFile()
-            with open(self.cert_file, 'rb') as f:
-                ext_cert = x509.load_unknown_x509_certificate(f.read())
-            cert_file.write(ext_cert.public_bytes(x509.Encoding.PEM))
-            ipautil.flush_sync(cert_file)
-            self.service_user.chown(cert_file.name)
-
-            result = ipautil.run(
-                [paths.OPENSSL, 'crl2pkcs7',
-                 '-certfile', self.cert_chain_file,
-                 '-nocrl'],
-                capture_output=True)
-            cert_chain = result.output
-            # Dogtag chokes on the header and footer, remove them
-            # https://bugzilla.redhat.com/show_bug.cgi?id=1127838
-            cert_chain = re.search(
-                r'(?<=-----BEGIN PKCS7-----).*?(?=-----END PKCS7-----)',
-                cert_chain, re.DOTALL).group(0)
-            cert_chain_file = ipautil.write_tmp_file(cert_chain)
-
-            cfg.update(
-                pki_external=True,
-                pki_ca_signing_cert_path=cert_file.name,
-                pki_cert_chain_path=cert_chain_file.name,
-                pki_external_step_two=True,
-            )
-
-        nolog_list = [self.dm_password, self.admin_password, pki_pin]
-        if self.token_password:
-            nolog_list.append(self.token_password)
-
-        config = self._create_spawn_config(cfg)
-        self.set_hsm_state(config)
-        with tempfile.NamedTemporaryFile('w') as f:
-            config.write(f)
-            f.flush()
-            self.service_user.chown(f.fileno())
-
-            self.backup_state('installed', True)
-
-            DogtagInstance.spawn_instance(
-                self, f.name,
-                nolog_list=nolog_list
-            )
-
-        if self.external == 1:
-            print("The next step is to get %s signed by your CA and re-run %s as:" % (self.csr_file, sys.argv[0]))
-            print("%s --external-cert-file=/path/to/signed_certificate --external-cert-file=/path/to/external_ca_certificate" % sys.argv[0])
-            sys.exit(0)
-        else:
-            if config.getboolean(
-                    self.subsystem, 'pki_backup_keys', fallback=True
-            ):
-                shutil.move(
-                    paths.CA_BACKUP_KEYS_P12, paths.CACERT_P12
-                )
-
-        logger.debug("completed creating ca instance")
-
-    def add_ipa_wait(self):
-        """Add ipa-pki-wait-running to pki-tomcatd service
-        """
-        conf = paths.SYSTEMD_PKI_TOMCAT_IPA_CONF
-        directory = os.path.dirname(conf)
-        if not os.path.isdir(directory):
-            os.mkdir(directory)
-        with open(conf, 'w') as f:
-            os.fchmod(f.fileno(), 0o644)
-            f.write('[Service]\n')
-            f.write('Environment=LC_ALL=C.UTF-8\n')
-            f.write('ExecStartPost={}\n'.format(paths.IPA_PKI_WAIT_RUNNING))
-            f.write('TimeoutStartSec=%d\n' % api.env.startup_timeout)
-        tasks.systemd_daemon_reload()
-        logger.info(
-            "Set start up timeout of pki-tomcatd service to %d seconds",
-            api.env.startup_timeout
-        )
-
-    def safe_backup_config(self):
-        """
-        Safely handle exceptions if backup_config fails
-
-        The parent class raises an exception if the configuration
-        cannot be backed up. Catch that and log the message but
-        don't stop the current installer.
-        """
-        try:
-            super(CAInstance, self).backup_config()
-        except Exception as e:
-            logger.warning("Failed to backup CS.cfg: %s", e)
-
-    def create_certstore_passwdfile(self):
-        """
-        This method creates a 'pwdfile.txt' file in the Dogtag certificate
-        store so that this file can be assumed and used for NSSDatabase/CertDB
-        operations in 'certutil' calls.
-        """
-        passwd = None
-        token = INTERNAL_TOKEN
-        with open(paths.PKI_TOMCAT_PASSWORD_CONF, 'r') as f:
-            for line in f:
-                (tok, pin) = line.split('=', 1)
-                if token == tok:
-                    passwd = pin.strip()
-                    break
-            else:
-                raise RuntimeError(
-                    "The password to the 'internal' token of the Dogtag "
-                    "certificate store was not found.")
-        db = certs.CertDB(self.realm, nssdir=paths.PKI_TOMCAT_ALIAS_DIR)
-        db.create_passwd_file(passwd)
-
-    def __update_topology(self):
-        self._ldap_update(
-            [paths.CA_TOPOLOGY_ULDIF],
-            basedir=None,
-        )
-
-    def __disable_nonce(self):
-        # Turn off Nonces
-        update_result = installutils.update_file(
-            self.config, 'ca.enableNonces=true',
-            'ca.enableNonces=false')
-        if update_result != 0:
-            raise RuntimeError("Disabling nonces failed")
-        self.service_user.chown(self.config)
-
-    def enable_pkix(self):
-        directivesetter.set_directive(paths.SYSCONFIG_PKI_TOMCAT,
-                                   'NSS_ENABLE_PKIX_VERIFY', '1',
-                                   quotes=False, separator='=')
-
-    def enable_pruning(self):
-        directivesetter.set_directive(paths.CA_CS_CFG_PATH,
-                                      'jobsScheduler.enabled', 'true',
-                                      quotes=False, separator='=')
-        directivesetter.set_directive(paths.CA_CS_CFG_PATH,
-                                      'jobsScheduler.job.pruning.enabled',
-                                      'true', quotes=False, separator='=')
-        directivesetter.set_directive(paths.CA_CS_CFG_PATH,
-                                      'jobsScheduler.job.pruning.owner',
-                                      'ipara', quotes=False, separator='=')
-
-    def __allow_mldsa_profiles(self):
-        """
-        Allow ML-DSA in some of the default CA profiles that IPA uses.
-        """
-        profiles = (
-            'caSignedLogCert',
-            'caOCSPCert',
-            'caSubsystemCert',
-            'caCACert',
-            'caInternalAuthTransportCert',  # KRA
-            'caInternalAuthDRMstorageCert',  # KRA
-        )
-        for profile_id in profiles:
-            logger.debug("Replacing profile %s", profile_id)
-            dn = DN(('cn', profile_id),
-                    ('ou', 'certificateProfiles'),
-                    ('ou', 'ca'), ('o', 'ipaca'))
-            entry = api.Backend.ldap2.get_entry(dn)
-
-            lines = entry['certProfileConfig'][0].split('\n')
-            new = ''
-            for line in lines:
-                if '=' in line:
-                    (key, value) = line.split('=', 1)
-                    if 'keyParameters' in key and "44,65,87" not in value:
-                        new = f"{new}\n{key}={value},44,65,87\n"
-                    elif 'keyType' in key and value == 'RSA':
-                        new = f"{new}\n{key}=-\n"
-                    else:
-                        new = new + line + '\n'
-                else:
-                    new = new + line + '\n'
-            entry['certProfileConfig'] = new
-            api.Backend.ldap2.update_entry(entry)
-
-    def __import_ra_cert(self):
-        """
-        Helper method for IPA domain level 0 replica install
-        """
-        self.import_ra_cert(self.ra_p12, self.dm_password)
-
-    def import_ra_cert(self, rafile, password=''):
-        """
-        Cloned RAs will use the same RA agent cert as the master so we
-        need to import from a PKCS#12 file.
-
-        Used when setting up replication
-        """
-        with ipautil.write_tmp_file(password + '\n') as f:
-            pwdarg = 'file:{file}'.format(file=f.name)
-            # get the private key from the file
-            ipautil.run([paths.OPENSSL,
-                         "pkcs12",
-                         "-in", rafile,
-                         "-nocerts", "-nodes",
-                         "-out", paths.RA_AGENT_KEY,
-                         "-passin", pwdarg])
-
-            # get the certificate from the pkcs12 file
-            ipautil.run([paths.OPENSSL,
-                         "pkcs12",
-                         "-in", rafile,
-                         "-clcerts", "-nokeys",
-                         "-out", paths.RA_AGENT_PEM,
-                         "-passin", pwdarg])
-        self._set_ra_cert_perms()
-
-        self.configure_agent_renewal()
-
-    def __import_ra_key(self):
-        import_ra_key(self._custodia)
-
-    @staticmethod
-    def _set_ra_cert_perms():
-        """
-        Sets the correct permissions for the RA_AGENT_PEM, RA_AGENT_KEY files
-        """
-        group = ipalib.constants.IPAAPI_GROUP
-        for fname in (paths.RA_AGENT_PEM, paths.RA_AGENT_KEY):
-            group.chgrp(fname)
-            os.chmod(fname, 0o440)
-            tasks.restore_context(fname)
-
-    def __create_ca_agent(self):
-        """
-        Create CA agent, assign a certificate, and add the user to
-        the appropriate groups for accessing CA services.
-        """
-        conn = api.Backend.ldap2
-
-        # create ipara user with RA certificate
-        user_dn = DN(('uid', "ipara"), ('ou', 'People'), self.basedn)
-        entry = conn.make_entry(
-            user_dn,
-            objectClass=['top', 'person', 'organizationalPerson',
-                         'inetOrgPerson', 'cmsuser'],
-            uid=["ipara"],
-            sn=["ipara"],
-            cn=["ipara"],
-            usertype=["agentType"],
-            userstate=["1"],
-            userCertificate=[self.ra_cert],
-            description=['2;%s;%s;%s' % (
-                self.ra_cert.serial_number,
-                DN(self.ca_subject),
-                DN(('CN', 'IPA RA'), self.subject_base))])
-        conn.add_entry(entry)
-
-        # add ipara user to Certificate Manager Agents group
-        group_dn = DN(('cn', 'Certificate Manager Agents'), ('ou', 'groups'),
-            self.basedn)
-        conn.add_entry_to_group(user_dn, group_dn, 'uniqueMember')
-
-        # add ipara user to Registration Manager Agents group
-        group_dn = DN(('cn', 'Registration Manager Agents'), ('ou', 'groups'),
-            self.basedn)
-        conn.add_entry_to_group(user_dn, group_dn, 'uniqueMember')
-
-        # add ipara user to Security Domain Administrators group
-        group_dn = DN(('cn', 'Security Domain Administrators'),
-                      ('ou', 'groups'), self.basedn)
-        conn.add_entry_to_group(user_dn, group_dn, 'uniqueMember')
-
-    def __get_ca_chain(self):
-        try:
-            return dogtag.get_ca_certchain(ca_host=self.fqdn)
-        except Exception as e:
-            raise RuntimeError("Unable to retrieve CA chain: %s" % str(e))
-
-    def __export_ca_chain(self):
-        """
-        Get the CA chain from Dogtag NSS DB and write it to paths.IPA_CA_CRT
-        """
-        # Getting Dogtag CA chain
-        chain = self.__get_ca_chain()
-
-        # Convert to DER because the chain comes back as one long string which
-        # makes openssl throw up.
-        data = base64.b64decode(chain)
-
-        # Get list of PEM certificates
-        certlist = x509.pkcs7_to_certs(data, x509.DER)
-
-        # We need to append the certs to the existing file, so start by
-        # reading the file
-        if os.path.isfile(paths.IPA_CA_CRT):
-            ca_certs = x509.load_certificate_list_from_file(paths.IPA_CA_CRT)
-            certlist.extend(ca_certs)
-
-        # We have all the certificates in certlist, write them to a PEM file
-        for path in [paths.IPA_CA_CRT,
-                     paths.KDC_CA_BUNDLE_PEM,
-                     paths.CA_BUNDLE_PEM]:
-            x509.write_certificate_list(certlist, path, mode=0o644)
-
-    def __request_ra_certificate(self):
-        """
-        Request the IPA RA certificate from dogtag.
-
-        dogtag automatically generates an admin certificate that
-        in a usual deployment would be used in the UI to handle
-        administrative duties. IPA does not use this certificate
-        except as a bootstrap to generate the RA.
-        """
-        with tempfile.TemporaryDirectory() as tmpdir:
-            tmpdb = certs.CertDB(self.realm, nssdir=tmpdir)
-            chain_file = os.path.join(tmpdir, "chain.pem")
-
-            chain = self.__get_ca_chain()
-            data = base64.b64decode(chain)
-            ipautil.run(
-                [paths.OPENSSL,
-                 "pkcs7",
-                 "-inform",
-                 "DER",
-                 "-print_certs",
-                 "-out", chain_file,
-                 ], stdin=data, capture_output=False)
-
-            tmpdb.create_noise_file()
-            tmpdb.create_passwd_file()
-            tmpdb.create_certdbs()
-            tmpdb.load_cacert(chain_file, IPA_CA_TRUST_FLAGS)
-
-            tmpdb.import_pkcs12(
-                paths.DOGTAG_ADMIN_P12, pkcs12_passwd=self.dm_password)
-
-            (keytype, keysize) = (
-                certs.get_key_type_and_strength(api.env.key_type_size)
-            )
-
-            if keytype == "mldsa":
-                # convert to the format NSS expects
-                keysize = f"ML-DSA-{keysize}"
-
-            csrfile = os.path.join(tmpdb.secdir, "csr")
-            cmd = [
-                paths.CERTUTIL,
-                "-d", tmpdb.secdir,
-                "-R", "-s", str(DN(('CN', 'IPA RA'), self.subject_base)),
-                "-k", keytype,
-                "-z", os.path.join(tmpdb.secdir, tmpdb.noise_fname),
-                "-f", tmpdb.passwd_fname,
-                "-o", csrfile,
-                "-a",]
-            if keytype.lower() == 'rsa':
-                cmd.extend(["-g", keysize])
-            else:
-                cmd.extend(["-q", keysize])
-            ipautil.run(cmd)
-
-            tmpdb.pki_issue_ra_certificate(
-                csrfile=csrfile,
-                certfile=paths.RA_AGENT_PEM,
-                dm_password=self.dm_password)
-
-            self.ra_cert = x509.load_certificate_from_file(
-                paths.RA_AGENT_PEM)
-            tmpdb.add_cert(self.ra_cert, 'IPA RA', EMPTY_TRUST_FLAGS)
-            pk12_pwdfile = ipautil.write_tmp_file(self.dm_password)
-            tmpdb.export_pkcs12(
-                os.path.join(tmpdb.secdir, "ra.p12"),
-                pk12_pwdfile.name,
-                'IPA RA')
-            certs.install_key_from_p12(
-                os.path.join(tmpdb.secdir, "ra.p12"),
-                self.dm_password, paths.RA_AGENT_KEY)
-        self._set_ra_cert_perms()
-        update_people_entry(self.ra_cert)
-        certmonger.start_tracking(
-            certpath=(paths.RA_AGENT_PEM, paths.RA_AGENT_KEY),
-            ca=ipalib.constants.RENEWAL_CA_NAME,
-            profile=ipalib.constants.RA_AGENT_PROFILE,
-            pre_command='renew_ra_cert_pre',
-            post_command='renew_ra_cert',
-            storage='FILE',
-        )
-
-    def prepare_crl_publish_dir(self):
-        """
-        Prepare target directory for CRL publishing
-
-        Returns a path to the CRL publishing directory
-        """
-        publishdir = paths.PKI_CA_PUBLISH_DIR
-
-        if not os.path.exists(publishdir):
-            os.mkdir(publishdir)
-
-        os.chmod(publishdir, 0o775)
-        os.chown(publishdir, 0, self.service_user.pgid)
-
-        tasks.restore_context(publishdir)
-
-        return publishdir
-
-    def __enable_crl_publish(self):
-        """
-        Enable file-based CRL publishing and disable LDAP publishing.
-
-        https://access.redhat.com/knowledge/docs/en-US/Red_Hat_Certificate_System/8.0/html/Admin_Guide/Setting_up_Publishing.html
-        """
-        with directivesetter.DirectiveSetter(
-                self.config, quotes=False, separator='=') as ds:
-            # Enable file publishing, disable LDAP
-            ds.set('ca.publish.enable', 'true')
-            ds.set('ca.publish.cert.enable', 'false')
-            ds.set('ca.publish.ldappublish.enable', 'false')
-
-            # Create the file publisher, der only, not b64
-            ds.set(
-                'ca.publish.publisher.impl.FileBasedPublisher.class',
-                'com.netscape.cms.publish.publishers.FileBasedPublisher'
-            )
-            prefix = 'ca.publish.publisher.instance.FileBaseCRLPublisher.'
-            ds.set(prefix + 'crlLinkExt', 'bin')
-            ds.set(prefix + 'directory', self.prepare_crl_publish_dir())
-            ds.set(prefix + 'latestCrlLink', 'true')
-            ds.set(prefix + 'pluginName', 'FileBasedPublisher')
-            ds.set(prefix + 'timeStamp', 'LocalTime')
-            ds.set(prefix + 'zipCRLs', 'false')
-            ds.set(prefix + 'zipLevel', '9')
-            ds.set(prefix + 'Filename.b64', 'false')
-            ds.set(prefix + 'Filename.der', 'true')
-
-            # The publishing rule
-            ds.set('ca.publish.rule.instance.FileCrlRule.enable', 'true')
-            ds.set('ca.publish.rule.instance.FileCrlRule.mapper', 'NoMap')
-            ds.set('ca.publish.rule.instance.FileCrlRule.pluginName', 'Rule')
-            ds.set('ca.publish.rule.instance.FileCrlRule.predicate', '')
-            ds.set(
-                'ca.publish.rule.instance.FileCrlRule.publisher',
-                'FileBaseCRLPublisher'
-            )
-            ds.set('ca.publish.rule.instance.FileCrlRule.type', 'crl')
-
-            # Now disable LDAP publishing
-            ds.set('ca.publish.rule.instance.LdapCaCertRule.enable', 'false')
-            ds.set('ca.publish.rule.instance.LdapCrlRule.enable', 'false')
-            ds.set(
-                'ca.publish.rule.instance.LdapUserCertRule.enable',
-                'false'
-            )
-            ds.set('ca.publish.rule.instance.LdapXCertRule.enable', 'false')
-
-            # If we are the initial master then we are the CRL generator,
-            # otherwise we point to that master for CRLs.
-            if not self.clone:
-                # These next two are defaults, but I want to be explicit
-                # that the initial master is the CRL generator.
-                ds.set('ca.crl.MasterCRL.enableCRLCache', 'true')
-                ds.set('ca.crl.MasterCRL.enableCRLUpdates', 'true')
-                ds.set('ca.listenToCloneModifications', 'true')
-            else:
-                ds.set('ca.crl.MasterCRL.enableCRLCache', 'false')
-                ds.set('ca.crl.MasterCRL.enableCRLUpdates', 'false')
-                ds.set('ca.listenToCloneModifications', 'false')
-
-    def uninstall(self):
-        # just eat state
-        self.restore_state("enabled")
-        self.restore_hsm_state()
-
-        DogtagInstance.uninstall(self)
-
-        self.restore_state("installed")
-
-        # At one time we removed this user on uninstall. That can potentially
-        # orphan files, or worse, if another useradd runs in the interim,
-        # cause files to have a new owner.
-        self.restore_state("user_exists")
-
-        if not services.knownservices.dbus.is_running():
-            # some platforms protect dbus with RefuseManualStart=True
-            services.knownservices.dbus.start()
-        cmonger = services.knownservices.certmonger
-        cmonger.start()
-
-        bus = dbus.SystemBus()
-        obj = bus.get_object('org.fedorahosted.certmonger',
-                             '/org/fedorahosted/certmonger')
-        iface = dbus.Interface(obj, 'org.fedorahosted.certmonger')
-        for suffix in ['', '-reuse', '-selfsigned']:
-            name = ipalib.constants.RENEWAL_CA_NAME + suffix
-            path = iface.find_ca_by_nickname(name)
-            if path:
-                iface.remove_known_ca(path)
-
-        cmonger.stop()
-
-        # remove ipa-pki-wait-running config
-        ipautil.remove_file(paths.SYSTEMD_PKI_TOMCAT_IPA_CONF)
-        try:
-            os.rmdir(os.path.dirname(paths.SYSTEMD_PKI_TOMCAT_IPA_CONF))
-        except OSError:
-            pass
-        tasks.systemd_daemon_reload()
-
-        # remove CRL files
-        logger.debug("Remove old CRL files")
-        try:
-            for f in get_crl_files():
-                logger.debug("Remove %s", f)
-                ipautil.remove_file(f)
-        except OSError as e:
-            logger.warning("Error while removing old CRL files: %s", e)
-
-        # remove CRL directory
-        logger.debug("Remove CRL directory")
-        if os.path.exists(paths.PKI_CA_PUBLISH_DIR):
-            try:
-                shutil.rmtree(paths.PKI_CA_PUBLISH_DIR)
-            except OSError as e:
-                logger.warning("Error while removing CRL publish "
-                               "directory: %s", e)
-
-        ipautil.remove_file(paths.DOGTAG_ADMIN_P12)
-        ipautil.remove_file(paths.CACERT_P12)
-        ipautil.remove_file(paths.ADMIN_CERT_PATH)
-
-    def unconfigure_certmonger_renewal_guard(self):
-        if not self.is_configured():
-            return
-
-        helper = self.restore_state('certmonger_dogtag_helper')
-        if helper:
-            bus = dbus.SystemBus()
-            obj = bus.get_object('org.fedorahosted.certmonger',
-                                 '/org/fedorahosted/certmonger')
-            iface = dbus.Interface(obj, 'org.fedorahosted.certmonger')
-            path = iface.find_ca_by_nickname('dogtag-ipa-renew-agent')
-            if path:
-                ca_obj = bus.get_object('org.fedorahosted.certmonger', path)
-                ca_iface = dbus.Interface(ca_obj,
-                                          'org.freedesktop.DBus.Properties')
-                ca_iface.Set('org.fedorahosted.certmonger.ca',
-                             'external-helper', helper)
-
-    @staticmethod
-    def configure_agent_renewal():
-        try:
-            certmonger.start_tracking(
-                certpath=(paths.RA_AGENT_PEM, paths.RA_AGENT_KEY),
-                ca=ipalib.constants.RENEWAL_CA_NAME,
-                profile=ipalib.constants.RA_AGENT_PROFILE,
-                pre_command='renew_ra_cert_pre',
-                post_command='renew_ra_cert',
-                storage='FILE')
-        except RuntimeError as e:
-            logger.error(
-                "certmonger failed to start tracking certificate: %s", e)
-
-    def stop_tracking_certificates(self):
-        """
-        Stop tracking our certificates. Called on uninstall.  Also called
-        during upgrade to fix discrepancies.
-
-        """
-        super(CAInstance, self).stop_tracking_certificates()
-
-        # stop tracking lightweight CA signing certs
-        for request_id in certmonger.get_requests_for_dir(self.nss_db):
-            nickname = certmonger.get_request_value(request_id, 'key-nickname')
-            if nickname.startswith('caSigningCert cert-pki-ca '):
-                certmonger.stop_tracking(self.nss_db, nickname=nickname)
-
-        try:
-            certmonger.stop_tracking(certfile=paths.RA_AGENT_PEM)
-        except RuntimeError as e:
-            logger.error(
-                "certmonger failed to stop tracking certificate: %s", e)
-
-    def is_renewal_master(self, fqdn=None):
-        if fqdn is None:
-            fqdn = api.env.host
-
-        dn = DN(('cn', 'CA'), ('cn', fqdn), api.env.container_masters,
-                api.env.basedn)
-        renewal_filter = '(ipaConfigString=caRenewalMaster)'
-        try:
-            api.Backend.ldap2.get_entries(base_dn=dn, filter=renewal_filter,
-                                          attrs_list=[])
-        except errors.NotFound:
-            return False
-
-        return True
-
-    def set_renewal_master(self, fqdn=None):
-        if fqdn is None:
-            fqdn = api.env.host
-
-        base_dn = DN(api.env.container_masters, api.env.basedn)
-        filter = '(&(cn=CA)(ipaConfigString=caRenewalMaster))'
-        try:
-            entries = api.Backend.ldap2.get_entries(
-                base_dn=base_dn, filter=filter, attrs_list=['ipaConfigString'])
-        except errors.NotFound:
-            entries = []
-
-        dn = DN(('cn', 'CA'), ('cn', fqdn), base_dn)
-        master_entry = api.Backend.ldap2.get_entry(dn, ['ipaConfigString'])
-
-        for entry in entries:
-            if master_entry is not None and entry.dn == master_entry.dn:
-                master_entry = None
+    path = path or paths.IPA_CA_PASSWORD_CONF
+    entries = {}
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith('#') or '=' not in line:
                 continue
+            name, pin = line.split('=', 1)
+            entries[name.strip()] = pin.strip()
+    return entries
 
-            entry['ipaConfigString'] = [x for x in entry['ipaConfigString']
-                                        if x.lower() != 'carenewalmaster']
-            api.Backend.ldap2.update_entry(entry)
 
-        if master_entry is not None:
-            master_entry['ipaConfigString'].append('caRenewalMaster')
-            api.Backend.ldap2.update_entry(master_entry)
+def token_pin(token_name=None, path=None):
+    """PIN of the NSS softoken or of HSM token *token_name*, or None.
 
-    def update_cert_config(self, nickname, cert):
-        """
-        When renewing a CA subsystem certificate the configuration file
-        needs to get the new certificate as well.
+    :raises OSError: when ``password.conf`` cannot be read
+    """
+    if token_name in (None, INTERNAL_TOKEN):
+        key = INTERNAL_TOKEN
+    else:
+        key = 'hardware-' + token_name
+    return read_password_conf(path).get(key)
 
-        nickname is one of the known nicknames.
-        cert is a DER-encoded certificate.
-        """
 
-        # The cert directive to update per nickname
-        directives = {
-            'auditSigningCert cert-pki-ca': 'ca.audit_signing.cert',
-            'ocspSigningCert cert-pki-ca': 'ca.ocsp_signing.cert',
-            'caSigningCert cert-pki-ca': 'ca.signing.cert',
-            'subsystemCert cert-pki-ca': 'ca.subsystem.cert',
-            'Server-Cert cert-pki-ca': 'ca.sslserver.cert',
-            'transportCert cert-pki-kra': 'ca.connector.KRA.transportCert'
-        }
+def load_ca_config():
+    """Load and validate ``ipa-ca.conf``."""
+    from ipaserver.ca import config as ca_config
+    return ca_config.load_config(paths.IPA_CA_CONF)
 
+
+def ca_runtime(config=None):
+    """Return a :class:`ipaserver.ca.runtime.Runtime` of the local CA.
+
+    The caller closes it (``with ca_runtime() as runtime:``). Running as
+    root it binds to the local 389-ds through the LDAPI root autobind.
+    """
+    from ipaserver.ca.runtime import Runtime
+    return Runtime(config if config is not None else load_ca_config())
+
+
+def _ipaca_ids():
+    """``(uid, gid)`` of the ipaca account.
+
+    :raises RuntimeError: when the account does not exist
+    """
+    user = platform_constants.IPA_CA_USER
+    group = platform_constants.IPA_CA_GROUP
+    try:
+        return pwd.getpwnam(str(user)).pw_uid, grp.getgrnam(str(group)).gr_gid
+    except KeyError:
+        raise RuntimeError(
+            "The system account {} of the CA does not exist (it is created "
+            "by systemd-sysusers from the ipa-server package)".format(user))
+
+
+def _chown_ipaca(path, mode):
+    uid, gid = _ipaca_ids()
+    os.chown(path, uid, gid)
+    os.chmod(path, mode)
+
+
+def _host_timezone():
+    """IANA name of the host time zone (``TZ``, ``/etc/localtime``) or
+    None when it cannot be determined."""
+    candidates = []
+    tz = os.environ.get('TZ', '').lstrip(':')
+    if tz:
+        candidates.append(tz)
+    try:
+        target = os.readlink(_LOCALTIME)
+    except OSError:
+        target = None
+    if target:
+        marker = 'zoneinfo/'
+        index = target.find(marker)
+        if index >= 0:
+            candidates.append(target[index + len(marker):])
+    for name in candidates:
         try:
-            self.backup_config()
-        except Exception as e:
-            syslog.syslog(syslog.LOG_ERR, "Failed to backup CS.cfg: %s" % e)
+            zoneinfo.ZoneInfo(name)
+        except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+            continue
+        return name
+    return None
 
-        if nickname in directives:
-            super(CAInstance, self).update_cert_cs_cfg(
-                directives[nickname], cert)
 
-    def __create_ds_db(self):
-        '''
-        Create PKI database. Is needed when pkispawn option
-        pki_ds_create_new_db is set to False
-        '''
+def _explicit_timezone():
+    """Time zone given by the operator (:data:`TIMEZONE_ENV`) or None.
 
-        backend = 'ipaca'
-        suffix = DN(('o', 'ipaca'))
+    :raises RuntimeError: for a name that is not an IANA zone
+    """
+    name = os.environ.get(TIMEZONE_ENV, '').strip()
+    if not name:
+        return None
+    try:
+        zoneinfo.ZoneInfo(name)
+    except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+        raise RuntimeError(
+            "{}={} is not an IANA time zone name".format(TIMEZONE_ENV, name))
+    return name
 
-        # database
-        dn = DN(('cn', 'ipaca'), ('cn', 'ldbm database'), ('cn', 'plugins'),
-                ('cn', 'config'))
-        entry = api.Backend.ldap2.make_entry(
-            dn,
-            objectclass=["top", "extensibleObject", "nsBackendInstance"],
-            cn=[backend],
-        )
-        entry['nsslapd-suffix'] = [suffix]
-        api.Backend.ldap2.add_entry(entry)
 
-        # replication
-        dn = DN(('cn', str(suffix)), ('cn', 'mapping tree'), ('cn', 'config'))
-        entry = api.Backend.ldap2.make_entry(
-            dn,
-            objectclass=["top", "extensibleObject", "nsMappingTree"],
-            cn=[suffix],
-        )
-        entry['nsslapd-state'] = ['Backend']
-        entry['nsslapd-backend'] = [backend]
-        api.Backend.ldap2.add_entry(entry)
+def choose_dogtag_timezone(detected, host_zone, explicit=None):
+    """Decide ``[global] dogtag_timezone`` (R-T1, ca-design 19.4).
 
-    def __setup_replication(self):
-        repl = replication.CAReplicationManager(self.realm, self.fqdn)
-        repl.setup_cs_replication(self.master_host)
-
-        # Activate Topology for o=ipaca segments
-        self.__update_topology()
-
-    def finalize_replica_config(self):
-        repl = replication.CAReplicationManager(self.realm, self.fqdn)
-        repl.finalize_replica_config(self.master_host)
-
-    def __enable_instance(self):
-        basedn = ipautil.realm_to_suffix(self.realm)
-        if not self.clone:
-            config = ['caRenewalMaster']
-        else:
-            config = []
-        self.ldap_configure('CA', self.fqdn, None, basedn, config)
-
-    def __expose_ca_in_ldap(self):
-        """
-        In a case when replica is created on DL0 we need to make
-        sure that query for CA service record of this replica in
-        ldap will succeed in time of installation.
-        This method is needed for sucessfull replica installation
-        on DL0 and should be removed alongside with code for DL0.
-
-        To suppress deprecation warning message this method is
-        not invoking ldap_enable() but _ldap_enable() method.
-        """
-
-        basedn = ipautil.realm_to_suffix(self.realm)
-        if not self.clone:
-            config = ['caRenewalMaster']
-        else:
-            config = []
-        self._ldap_enable(ENABLED_SERVICE, "CA", self.fqdn, basedn, config)
-
-    def setup_lightweight_ca_key_retrieval(self):
-        # Important: there is a typo in the below string, which is known
-        # and should not be fixed as existing installations already use it
-        LWCA_KEY_RETRIEVAL = 'setup_lwca_key_retieval'
-        if sysupgrade.get_upgrade_state('dogtag', LWCA_KEY_RETRIEVAL):
-            return
-
-        logger.debug('Set up lightweight CA key retrieval')
-
-        self.__setup_lightweight_ca_key_retrieval_kerberos()
-        self.__setup_lightweight_ca_key_retrieval_custodia()
-
-        logger.debug('Configuring key retriever')
-        directives = [
-            ('features.authority.keyRetrieverClass',
-                'com.netscape.ca.ExternalProcessKeyRetriever'),
-            ('features.authority.keyRetrieverConfig.executable',
-                paths.IPA_PKI_RETRIEVE_KEY),
-        ]
-        for k, v in directives:
-            directivesetter.set_directive(
-                self.config, k, v, quotes=False, separator='=')
-
-        sysupgrade.set_upgrade_state('dogtag', LWCA_KEY_RETRIEVAL, True)
-
-    def __setup_lightweight_ca_key_retrieval_kerberos(self):
-        logger.debug('Creating principal')
-        installutils.kadmin_addprinc(self.principal)
-        self.suffix = ipautil.realm_to_suffix(self.realm)
-        self.move_service(self.principal)
-
-        logger.debug('Retrieving keytab')
-        installutils.create_keytab(self.keytab, self.principal)
-        os.chmod(self.keytab, 0o600)
-        self.service_user.chown(self.keytab)
-
-    def __setup_lightweight_ca_key_retrieval_custodia(self):
-        logger.debug('Creating Custodia keys')
-        custodia_basedn = DN(
-            ('cn', 'custodia'), ('cn', 'ipa'), ('cn', 'etc'), api.env.basedn)
-        ensure_entry(
-            custodia_basedn,
-            objectclass=['top', 'nsContainer'],
-            cn=['custodia'],
-        )
-        ensure_entry(
-            DN(('cn', 'dogtag'), custodia_basedn),
-            objectclass=['top', 'nsContainer'],
-            cn=['dogtag'],
-        )
-        keyfile = os.path.join(paths.PKI_TOMCAT, self.service_prefix + '.keys')
-        keystore = IPAKEMKeys({'server_keys': keyfile})
-        keystore.generate_keys(self.service_prefix)
-        os.chmod(keyfile, 0o600)
-        self.service_user.chown(keyfile)
-
-    def add_lightweight_ca_tracking_requests(self):
-        try:
-            lwcas = api.Backend.ldap2.get_entries(
-                base_dn=api.env.basedn,
-                filter='(objectclass=ipaca)',
-                attrs_list=['cn', 'ipacaid'],
-            )
-            add_lightweight_ca_tracking_requests(lwcas)
-        except errors.NotFound:
-            # shouldn't happen, but don't fail if it does
+    :param detected: zone of the stored certificate records (None: no
+        records)
+    :param host_zone: IANA zone of this host (None: unknown)
+    :param explicit: zone given by the operator
+    :raises RuntimeError: when the stored dates use another zone than the
+        host and no zone was given explicitly
+    """
+    if explicit:
+        if detected and detected != explicit:
             logger.warning(
-                "Did not find any lightweight CAs; nothing to track")
+                "The stored certificate dates match the time zone %s, "
+                "%s=%s is used as requested", detected, TIMEZONE_ENV,
+                explicit)
+        return explicit
+    if detected is None:
+        return host_zone or 'UTC'
+    if host_zone is None or detected == host_zone:
+        return detected
+    raise RuntimeError(
+        "The certificate records of the CA were written in the time zone "
+        "{detected}, but this server uses {host}. Run the installation "
+        "again with {env}={detected} in the environment (the native CA "
+        "then stores dates like the existing CA servers), or set the "
+        "system time zone to {detected}.".format(
+            detected=detected, host=host_zone, env=TIMEZONE_ENV))
 
-    def __dogtag10_migration(self):
-        self._ldap_update(['50-dogtag10-migration.update'])
 
-    def is_crlgen_enabled(self):
-        """Check if the local CA instance is generating CRL
+# ---------------------------------------------------------------------------
+# certmonger
+# ---------------------------------------------------------------------------
 
-        Three conditions must be met to consider that the local CA is CRL
-        generation master:
-        - in CS.cfg ca.crl.MasterCRL.enableCRLCache=true
-        - in CS.cfg ca.crl.MasterCRL.enableCRLUpdates=true
-        - in CS.cfg ca.listenToCloneModifications=true
-        - in CS.cfg ca.certStatusUpdateInterval != 0
-        - in /etc/httpd/conf.d/ipa-pki-proxy.conf the RewriteRule
-        ^/ipa/crl/MasterCRL.bin is disabled (commented or removed)
+def ca_tracking_requests(token_name=None):
+    """Return the certmonger tracking requests of a CA server.
 
-        If the values are inconsistent, an exception is raised
-        :returns: True/False
-        :raises: InconsistentCRLGenConfigException if the config is
-                 inconsistent
-        """
-        try:
-            cache = directivesetter.get_directive(
-                self.config, 'ca.crl.MasterCRL.enableCRLCache', '=')
+    The rows 1-5 of the tracking table (integration plan 3.4): the CA
+    system certificates in the CA token and the IPA RA certificate. Each
+    row is a dict of :func:`ipalib.install.certmonger.start_tracking`
+    keyword arguments. ``Server-Cert cert-pki-ca`` and lightweight CA
+    certificates are not tracked (D-CA-10, D-CA-17).
 
-            if cache is None:
-                raise InconsistentCRLGenConfigException(
-                    "Configuration is inconsistent, please check "
-                    "ca.crl.MasterCRL.enableCRLCache, "
-                    "ca.crl.MasterCRL.enableCRLUpdates and "
-                    "ca.listenToCloneModifications in {} and "
-                    "run ipa-crlgen-manage [enable|disable] to repair".format(
-                        self.config))
-
-            enableCRLCache = cache.lower() == 'true'
-            updates = directivesetter.get_directive(
-                self.config, 'ca.crl.MasterCRL.enableCRLUpdates', '=') or ''
-            enableCRLUpdates = updates.lower() == 'true'
-            listen = directivesetter.get_directive(
-                self.config, 'ca.listenToCloneModifications', '=') or ''
-            enableToClone = listen.lower() == 'true'
-            updateinterval = directivesetter.get_directive(
-                self.config, 'ca.certStatusUpdateInterval', '=')
-
-            # If the values are different, the config is inconsistent
-            if not (enableCRLCache == enableCRLUpdates == enableToClone):
-                raise InconsistentCRLGenConfigException(
-                    "Configuration is inconsistent, please check "
-                    "ca.crl.MasterCRL.enableCRLCache, "
-                    "ca.crl.MasterCRL.enableCRLUpdates and "
-                    "ca.listenToCloneModifications in {} and "
-                    "run ipa-crlgen-manage [enable|disable] to repair".format(
-                        self.config))
-            # If they are the same then we are the CRL renewal master. Ensure
-            # the update task is configured.
-            if enableCRLCache and updateinterval == '0':
-                raise InconsistentCRLGenConfigException(
-                    "Configuration is inconsistent, please check "
-                    "ca.certStatusUpdateInterval in {}. It should "
-                    "be either not present or not zero. Run "
-                    "ipa-crlgen-manage [enable|disable] to repair".format(
-                        self.config))
-        except IOError:
-            raise RuntimeError(
-                "Unable to read {}".format(self.config))
-
-        # At this point enableCRLCache and enableCRLUpdates have the same value
-        try:
-            rewriteRuleDisabled = True
-            p = re.compile(self.crl_rewrite_pattern)
-            with open(paths.HTTPD_IPA_PKI_PROXY_CONF) as f:
-                for line in f.readlines():
-                    if p.search(line):
-                        rewriteRuleDisabled = False
-                        break
-        except IOError:
-            raise InconsistentCRLGenConfigException(
-                "Unable to read {}".format(paths.HTTPD_IPA_PKI_PROXY_CONF))
-
-        # if enableCRLUpdates and rewriteRuleDisabled are different, the config
-        # is inconsistent
-        if enableCRLUpdates != rewriteRuleDisabled:
-            raise InconsistentCRLGenConfigException(
-                "Configuration is inconsistent, please check "
-                "ca.crl.MasterCRL.enableCRLCache in {} and the "
-                "RewriteRule ^/ipa/crl/MasterCRL.bin in {} and "
-                "run ipa-crlgen-manage [enable|disable] to repair".format(
-                    self.config, paths.HTTPD_IPA_PKI_PROXY_CONF))
-        return enableCRLUpdates
-
-    def setup_crlgen(self, setup_crlgen):
-        """Configure the local host for CRL generation
-
-        :param setup_crlgen: if True enable CRL generation, if False, disable
-        """
-        try:
-            crlgen_enabled = self.is_crlgen_enabled()
-            if crlgen_enabled == setup_crlgen:
-                logger.info(
-                    "Nothing to do, CRL generation already %s",
-                    "enabled" if crlgen_enabled else "disabled")
-                return
-        except InconsistentCRLGenConfigException:
-            logger.warning("CRL generation is partially enabled, repairing...")
-
-        # Stop PKI
-        logger.info("Stopping %s", self.service_name)
-        self.stop_instance()
-        logger.debug("%s successfully stopped", self.service_name)
-
-        # Edit the CS.cfg directives
-        logger.info("Editing %s", self.config)
-        with directivesetter.DirectiveSetter(
-                self.config, quotes=False, separator='=') as ds:
-            # Convert the bool setup_crlgen to a lowercase string
-            str_value = str(setup_crlgen).lower()
-            ds.set('ca.crl.MasterCRL.enableCRLCache', str_value)
-            ds.set('ca.crl.MasterCRL.enableCRLUpdates', str_value)
-            ds.set('ca.listenToCloneModifications', str_value)
-            if setup_crlgen:
-                ds.set('ca.certStatusUpdateInterval', None)
-            else:
-                ds.set('ca.certStatusUpdateInterval', '0')
-
-        # Start pki-tomcat
-        logger.info("Starting %s", self.service_name)
-        self.start_instance()
-        logger.debug("%s successfully started", self.service_name)
-
-        # Edit the RewriteRule
-        def comment_rewriterule():
-            logger.info("Editing %s", paths.HTTPD_IPA_PKI_PROXY_CONF)
-            # look for the pattern RewriteRule ^/ipa/crl/MasterCRL.bin ..
-            # and comment out
-            p = re.compile(self.crl_rewrite_pattern, re.MULTILINE)
-            with open(paths.HTTPD_IPA_PKI_PROXY_CONF) as f:
-                content = f.read()
-            new_content = p.sub(r"#\1", content)
-            with open(paths.HTTPD_IPA_PKI_PROXY_CONF, 'w') as f:
-                f.write(new_content)
-
-        def uncomment_rewriterule():
-            logger.info("Editing %s", paths.HTTPD_IPA_PKI_PROXY_CONF)
-            # check if the pattern RewriteRule ^/ipa/crl/MasterCRL.bin ..
-            # is already present
-            present = False
-            p = re.compile(self.crl_rewrite_pattern, re.MULTILINE)
-            with open(paths.HTTPD_IPA_PKI_PROXY_CONF) as f:
-                content = f.read()
-            present = p.search(content)
-            # Remove the comment
-            p_comment = re.compile(self.crl_rewrite_comment, re.MULTILINE)
-            new_content = p_comment.sub("", content)
-            # If not already present, add RewriteRule
-            if not present:
-                new_content += self.crl_rewriterule.format(api.env.host)
-            # Finally write the file
-            with open(paths.HTTPD_IPA_PKI_PROXY_CONF, 'w') as f:
-                f.write(new_content)
-
-        try:
-            if setup_crlgen:
-                comment_rewriterule()
-            else:
-                uncomment_rewriterule()
-
-        except IOError:
-            raise RuntimeError(
-                "Unable to access {}".format(paths.HTTPD_IPA_PKI_PROXY_CONF))
-
-        # Restart httpd
-        http_service = services.knownservices.httpd
-        logger.info("Restarting %s", http_service.service_name)
-        http_service.restart()
-        logger.debug("%s successfully restarted", http_service.service_name)
-
-        # make sure a CRL is generated if setup_crl is True
-        if setup_crlgen:
-            logger.info("Forcing CRL update")
-            api.Backend.ra.override_port = 8443
-            result = api.Backend.ra.updateCRL(wait='true')
-            if result.get('crlUpdate', 'Failure') == 'Success':
-                logger.debug("Successfully updated CRL")
-            api.Backend.ra.override_port = None
-
-    @staticmethod
-    def acme_uid(fqdn: str) -> str:
-        """Compute ACME RA account uid."""
-        return f'acme-{fqdn}'
-
-    def setup_acme(self) -> bool:
-        """
-        Set up ACME service, if needed.
-
-        Return False if ACME service was already set up, otherwise True.
-
-        """
-
-        # ACME LDAP database schema will be added by ipa-server-upgrade.
-        # It is fine if this subroutine runs *before* the schema update,
-        # because we only create the container objects.
-
-        if os.path.isdir(os.path.join(paths.PKI_TOMCAT, 'acme')):
-            logger.debug('ACME service is already deployed')
-            return False
-
-        if not minimum_acme_support():
-            logger.debug('Minimum ACME support not available')
-            return False
-
-        logger.debug('Deploying ACME')
-        self._ldap_mod('/usr/share/pki/acme/database/ds/schema.ldif')
-
-        configure_acme_acls()
-
-        # create ACME agent group (if not exist already) and user
-        self.ensure_group(ACME_AGENT_GROUP, "ACME RA accounts")
-        acme_user = self.acme_uid(self.fqdn)
-        result = self.create_user(
-            uid=acme_user,
-            cn=acme_user,
-            sn=acme_user,
-            user_type='agentType',
-            groups=[ACME_AGENT_GROUP],
-            force=True,
-        )
-        if result is None:
-            raise RuntimeError("Failed to add ACME RA user")
+    :param token_name: HSM token name; None reads ``ipa-ca.conf`` (the
+        NSS softoken when the CA is not installed)
+    """
+    if token_name is None:
+        settings = token_settings()
+        if settings is not None and settings.hsm:
+            token_name = settings.token_name
         else:
-            password = result
+            token_name = INTERNAL_TOKEN
+    hsm = token_name != INTERNAL_TOKEN
+    try:
+        pin = token_pin(token_name)
+    except OSError as e:
+        logger.debug("Cannot read the CA token PIN: %s", e)
+        pin = None
+    nss_user = str(platform_constants.IPA_CA_USER) if hsm else None
+    requests = []
+    for nickname, profile in CAInstance.tracking_reqs.items():
+        requests.append(dict(
+            certpath=paths.IPA_CA_TOKEN_DIR,
+            ca=ipalib.constants.RENEWAL_CA_NAME,
+            nickname=nickname,
+            token_name=token_name,
+            pin=pin,
+            pre_command=STOP_IPACA,
+            post_command='renew_ca_cert "%s"' % nickname,
+            profile=profile,
+            storage='NSSDB',
+            nss_user=nss_user,
+        ))
+    requests.append(dict(
+        certpath=(paths.RA_AGENT_PEM, paths.RA_AGENT_KEY),
+        ca=ipalib.constants.RENEWAL_CA_NAME,
+        profile=ipalib.constants.RA_AGENT_PROFILE,
+        pre_command='renew_ra_cert_pre',
+        post_command='renew_ra_cert',
+        storage='FILE',
+    ))
+    return requests
 
-        # Add the IPA RA user as a member of the ACME admins for
-        # ipa-acme-manage.
-        user_dn = DN(('uid', "ipara"), ('ou', 'People'), self.basedn)
+
+def _certmonger_interface():
+    cmonger = services.knownservices.certmonger
+    if not services.knownservices.dbus.is_running():
+        # some platforms protect dbus with RefuseManualStart=True
+        services.knownservices.dbus.start()
+    cmonger.start()
+    bus = dbus.SystemBus()
+    obj = bus.get_object('org.fedorahosted.certmonger',
+                         '/org/fedorahosted/certmonger')
+    return bus, dbus.Interface(obj, 'org.fedorahosted.certmonger')
+
+
+def configure_certmonger_renewal_helpers():
+    """Register the certmonger CAs of the CA system certificates.
+
+    ``dogtag-ipa-ca-renew-agent`` (``-reuse``, ``-selfsigned``) run the
+    native renewal helper ``paths.IPA_CA_RENEW_AGENT_SUBMIT``; existing
+    CAs that still point to another helper (Dogtag servers, older
+    installations) are switched to it (D-INT-3).
+
+    :returns: the names of the CAs that were added or changed
+    """
+    services.knownservices.certmonger.enable()
+    bus, iface = _certmonger_interface()
+    helper = paths.IPA_CA_RENEW_AGENT_SUBMIT
+    changed = []
+    for name, args in RENEWAL_HELPERS:
+        command = helper + args
+        path = iface.find_ca_by_nickname(name)
+        if not path:
+            iface.add_known_ca(
+                name,
+                command,
+                dbus.Array([], dbus.Signature('s')),
+                # the helper may wait for the renewal master
+                timeout=ipalib.constants.CA_DBUS_TIMEOUT)
+            changed.append(name)
+            continue
+        ca_obj = bus.get_object('org.fedorahosted.certmonger', path)
+        props = dbus.Interface(ca_obj, 'org.freedesktop.DBus.Properties')
+        current = props.Get('org.fedorahosted.certmonger.ca',
+                            'external-helper')
+        if str(current) != command:
+            props.Set('org.fedorahosted.certmonger.ca', 'external-helper',
+                      command, timeout=ipalib.constants.CA_DBUS_TIMEOUT)
+            changed.append(name)
+    sysupgrade.set_upgrade_state(SYSUPGRADE_SECTION, 'renewal_helpers',
+                                 helper)
+    if changed:
+        logger.debug("certmonger CAs configured: %s", ', '.join(changed))
+    return changed
+
+
+def remove_certmonger_renewal_helpers():
+    """Remove the certmonger CAs of :func:`configure_certmonger_renewal_
+    helpers` (CA uninstall)."""
+    _bus, iface = _certmonger_interface()
+    removed = []
+    for name, _args in RENEWAL_HELPERS:
+        path = iface.find_ca_by_nickname(name)
+        if path:
+            iface.remove_known_ca(path)
+            removed.append(name)
+    return removed
+
+
+# ---------------------------------------------------------------------------
+# hidden phase-in (D-INT-8)
+# ---------------------------------------------------------------------------
+
+def dogtag_ca_peers(conn=None, api=api):
+    """Return the CA servers without ``ngCA`` other than this host."""
+    own = api.env.host.lower()
+    return [fqdn for fqdn in masters.find_dogtag_ca_servers(conn=conn,
+                                                            api=api)
+            if fqdn != own]
+
+
+def ng_phase_in_hidden(conn=None, api=api):
+    """True when ng CA and KRA installations must stay hidden.
+
+    That is the case while the topology contains a CA server without the
+    ``ngCA`` marker (a Dogtag peer, D-INT-8): hidden services receive no
+    RA or clone traffic from 4.x servers and are not in the ``ipa-ca``
+    DNS records. This host does not count.
+    """
+    return bool(dogtag_ca_peers(conn=conn, api=api))
+
+
+def apply_ng_phase_in(fqdn, conn=None, api=api):
+    """Hide the ng CA and KRA service entries of *fqdn* while Dogtag CA
+    servers exist and print the unhide command and the 4.x freeze rule.
+
+    Run after the services of the new server were enabled
+    (``service.enable_services``), before the DNS records are updated.
+    Only entries that carry ``ngCA`` are changed.
+
+    :returns: the hidden service names (empty: no Dogtag peer)
+    """
+    if conn is None:
         conn = api.Backend.ldap2
-        group_dn = DN(('cn', ACME_AGENT_GROUP), ('ou', 'groups'),
-                      self.basedn)
+    peers = dogtag_ca_peers(conn=conn, api=api)
+    peers = [p for p in peers if p != fqdn.lower()]
+    if not peers:
+        return []
+    states = {CONFIGURED_SERVICE.lower(), ENABLED_SERVICE.lower(),
+              HIDDEN_SERVICE.lower()}
+    hidden = []
+    for name in ('CA', 'KRA'):
+        dn = DN(('cn', name), ('cn', fqdn), api.env.container_masters,
+                api.env.basedn)
         try:
-            conn.add_entry_to_group(user_dn, group_dn, 'uniqueMember')
-        except errors.AlreadyGroupMember:
-            pass
-
-        # create container object heirarchy in LDAP
-        ensure_acme_containers()
-
-        # create ACME service instance
-        ipautil.run(['pki-server', 'acme-create'])
-
-        # write configuration files
-        sub_dict = dict(
-            FQDN=self.fqdn,
-            USER=acme_user,
-            PASSWORD=password,
-        )
-        for template_name, target in ACME_CONFIG_FILES:
-            template_filename = \
-                os.path.join(paths.USR_SHARE_IPA_DIR, template_name)
-            filled = ipautil.template_file(template_filename, sub_dict)
-            with open(target, 'w') as f:
-                f.write(filled)
-                os.fchmod(f.fileno(), 0o600)
-                self.service_user.chown(f.fileno())
-
-        # deploy ACME Tomcat application
-        ipautil.run(['pki-server', 'acme-deploy'])
-
-        return True
-
-    def __store_random_serial_number_state(self):
-        """
-        Save the Random Serial Number (RSN) version.
-
-        This is intended to add flexibility in case RSN bumps
-        another version in dogtag. For now we only support v3
-        or no randomization (0).
-        """
-        if self.random_serial_numbers:
-            value = 3
-        else:
-            value = 0
-        dn = DN(('cn', ipalib.constants.IPA_CA_CN), api.env.container_ca,
-                api.env.basedn)
-        entry_attrs = api.Backend.ldap2.get_entry(dn)
-        version = entry_attrs.single_value.get(
-            "ipaCaRandomSerialNumberVersion", "-"
-        )
-        if str(version) == str(value):
-            return
-        entry_attrs['ipaCaRandomSerialNumberVersion'] = value
-        api.Backend.ldap2.update_entry(entry_attrs)
-
-    def __store_hsm_configuration_state(self):
-        """
-        Save the HSM token configuration.
-
-        This data is used during replica install to determine whether
-        the remote server uses an HSM.
-        """
-        if not self.token_name or self.token_name == 'internal':
-            return
-        dn = DN(('cn', ipalib.constants.IPA_CA_CN), api.env.container_ca,
-                api.env.basedn)
-        entry_attrs = api.Backend.ldap2.get_entry(dn)
-        entry_attrs['ipaCaHSMConfiguration'] = '{};{}'.format(
-            self.token_name, self.token_library_path)
-        api.Backend.ldap2.update_entry(entry_attrs)
+            entry = conn.get_entry(dn, ['ipaConfigString'])
+        except errors.NotFound:
+            continue
+        values = list(entry.get('ipaConfigString', []))
+        if NG_CA.lower() not in {v.lower() for v in values}:
+            continue
+        new = [v for v in values if v.lower() not in states]
+        new.append(HIDDEN_SERVICE)
+        hidden.append(name)
+        if sorted(v.lower() for v in new) == sorted(v.lower()
+                                                    for v in values):
+            continue
+        entry['ipaConfigString'] = new
+        conn.update_entry(entry)
+        logger.debug("Service %s of %s is hidden (Dogtag CA servers: %s)",
+                     name, fqdn, ', '.join(peers))
+    service.print_msg(PHASE_IN_MESSAGE.format(peers=', '.join(peers),
+                                              fqdn=fqdn), sys.stdout)
+    return hidden
 
 
-def __update_entry_from_cert(make_filter, make_entry, cert):
+# ---------------------------------------------------------------------------
+# key backup (D-INT-18)
+# ---------------------------------------------------------------------------
+
+def export_token_pkcs12(path, password, nicknames, token_dir=None,
+                        password_conf=None):
+    """Write the keys and certificates *nicknames* of the NSS softoken of
+    the CA into one PKCS#12 file (0600) protected by *password*.
+
+    ``pk12util`` exports each key (encrypted with *password*);
+    ``ipaserver.secrets.pkcs12.merge_pkcs12`` combines the exports
+    without decrypting a key.
+    """
+    from ipaserver.secrets import pkcs12
+    token_dir = token_dir or paths.IPA_CA_TOKEN_DIR
+    pin = token_pin(INTERNAL_TOKEN, path=password_conf)
+    if pin is None:
+        raise RuntimeError("The NSS database PIN of the CA token was not "
+                           "found")
+    tmpdir = tempfile.mkdtemp(prefix='ipa-ca-p12-')
+    try:
+        os.chmod(tmpdir, 0o700)
+        pinfile = os.path.join(tmpdir, 'pin')
+        pwfile = os.path.join(tmpdir, 'password')
+        for name, value in ((pinfile, pin), (pwfile, password)):
+            fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, 'w') as f:
+                f.write(value)
+        blobs = []
+        for index, nickname in enumerate(nicknames):
+            out = os.path.join(tmpdir, '%d.p12' % index)
+            ipautil.run([paths.PK12UTIL, '-o', out, '-n', nickname,
+                         '-d', 'sql:' + token_dir, '-k', pinfile,
+                         '-w', pwfile])
+            with open(out, 'rb') as f:
+                blobs.append(f.read())
+        data = pkcs12.merge_pkcs12(blobs, password)
+        pkcs12.write_pkcs12_file(path, data, mode=0o600)
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+    logger.debug("Wrote %s (%s)", path, ', '.join(nicknames))
+
+
+def write_ca_key_backup(path, password):
+    """Back up the shared CA keys into *path* (``/root/cacert.p12``).
+
+    The PKCS#12 file holds the CA signing, OCSP signing, subsystem and CA
+    audit keys and certificates, protected by *password* (the Directory
+    Manager password), mode 0600 root. Nothing is written for an HSM:
+    its keys never leave the HSM.
+
+    :returns: True when the file was written
+    """
+    settings = token_settings()
+    if settings is None or settings.hsm:
+        logger.debug("No CA key backup for an HSM token")
+        return False
+    export_token_pkcs12(path, password, CA_BACKUP_NICKNAMES)
+    return True
+
+
+# ---------------------------------------------------------------------------
+# HSM
+# ---------------------------------------------------------------------------
+
+def _token_password_file(directory, token_name=None):
+    """Write an NSS tool password file (``<token>:<pin>`` lines) for the
+    CA token into *directory*; the caller removes the directory."""
+    if tasks.is_fips_enabled():
+        dbname = 'NSS FIPS 140-2 Certificate DB'
+    else:
+        dbname = 'NSS Certificate DB'
+    pwd_file = os.path.join(directory, 'pwd_file')
+    entries = read_password_conf()
+    fd = os.open(pwd_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        for name, pin in entries.items():
+            if name.startswith('hardware-'):
+                f.write('{}:{}\n'.format(name[len('hardware-'):], pin))
+            elif name == INTERNAL_TOKEN:
+                f.write('{}:{}\n'.format(dbname, pin))
+    return pwd_file
+
+
+def configure_hsm_nssdb(token_name, library_path, token_dir=None):
+    """Make the system certificates on the HSM visible to certmonger.
+
+    certmonger reaches HSM keys through the NSS database of the CA token:
+    the PKCS#11 module is registered in it (``modutil``) and the system
+    certificates on the HSM get the trust flags of the softoken copies
+    (CA ``CT,C,C``, audit ``u,u,Pu``). A no-op for the NSS softoken.
+
+    :returns: True when anything was done
+    """
+    if not token_name or token_name == INTERNAL_TOKEN:
+        return False
+    from ipaserver.ca import install as ca_install
+    token_dir = token_dir or paths.IPA_CA_TOKEN_DIR
+    dbdir = 'sql:' + token_dir
+    result = ipautil.run([paths.MODUTIL, '-dbdir', dbdir, '-list',
+                          '-force'], capture_output=True, raiseonerr=False)
+    if 'token: {}'.format(token_name) not in (result.output or ''):
+        module_name = os.path.basename(library_path).split('.', 1)[0]
+        ipautil.run([paths.MODUTIL, '-dbdir', dbdir, '-nocertdb', '-add',
+                     module_name, '-libfile', library_path, '-force'],
+                    stdin='\n', raiseonerr=False)
+    tmpdir = tempfile.mkdtemp(prefix='ipa-ca-hsm-')
+    try:
+        os.chmod(tmpdir, 0o700)
+        pwd_file = _token_password_file(tmpdir)
+        for nickname in CA_BACKUP_NICKNAMES + tuple(
+                ipalib.constants.KRA_TRACKING_REQS):
+            flags = ca_install.system_trust_flags(nickname)
+            result = ipautil.run(
+                [paths.CERTUTIL, '-M', '-d', dbdir,
+                 '-n', '{}:{}'.format(token_name, nickname),
+                 '-t', flags, '-f', pwd_file],
+                raiseonerr=False, capture_error=True)
+            if result.returncode != 0:
+                logger.debug("Setting the trust of %s on %s failed: %s",
+                             nickname, token_name, result.error_output)
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+    return True
+
+
+# ---------------------------------------------------------------------------
+# o=ipaca and main suffix helpers
+# ---------------------------------------------------------------------------
+
+def _update_entry_from_cert(make_filter, make_entry, cert):
     """
     Given a certificate and functions to make a filter based on the
     cert, and make a new entry based on the cert, update database
@@ -1906,7 +741,8 @@ def __update_entry_from_cert(make_filter, make_entry, cert):
         try:
             db_filter = make_filter(cert)
             try:
-                entries = conn.get_entries(base_dn, conn.SCOPE_SUBTREE, db_filter)
+                entries = conn.get_entries(base_dn, conn.SCOPE_SUBTREE,
+                                           db_filter)
             except errors.NotFound:
                 entries = []
 
@@ -1944,10 +780,11 @@ def __update_entry_from_cert(make_filter, make_entry, cert):
 
     return True
 
+
 def update_people_entry(cert):
     """
-    Update the userCerticate for an entry in the dogtag ou=People. This
-    is needed when a certificate is renewed.
+    Update the userCerticate for an entry in the ou=People of o=ipaca.
+    This is needed when a certificate is renewed.
     """
     def make_filter(cert):
         ldap = api.Backend.ldap2
@@ -1970,7 +807,7 @@ def update_people_entry(cert):
         entry['description'] = '2;%d;%s;%s' % (serial_number, issuer, subject)
         return entry
 
-    return __update_entry_from_cert(make_filter, make_entry, cert)
+    return _update_entry_from_cert(make_filter, make_entry, cert)
 
 
 def update_authority_entry(cert):
@@ -1990,7 +827,7 @@ def update_authority_entry(cert):
         entry['authoritySerial'] = cert.serial_number
         return entry
 
-    return __update_entry_from_cert(make_filter, make_entry, cert)
+    return _update_entry_from_cert(make_filter, make_entry, cert)
 
 
 def get_ca_renewal_nickname(subject_base, ca_subject_dn, sdn):
@@ -2035,106 +872,6 @@ def update_ca_renewal_entry(conn, nickname, cert):
         pass
 
 
-def ensure_ldap_profiles_container():
-    ensure_entry(
-        PROFILES_DN,
-        objectclass=['top', 'organizationalUnit'],
-        ou=['certificateProfiles'],
-    )
-
-def ensure_lightweight_cas_container():
-    return ensure_entry(
-        DN(('ou', 'authorities'), ('ou', 'ca'), ('o', 'ipaca')),
-        objectclass=['top', 'organizationalUnit'],
-        ou=['authorities'],
-    )
-
-
-def enable_lightweight_ca_monitor():
-
-    # Check LWCA monitor
-    value = directivesetter.get_directive(
-        paths.CA_CS_CFG_PATH,
-        'ca.authorityMonitor.enable',
-        separator='=')
-
-    if value == 'true':
-        return False  # already enabled; restart not needed
-
-    # Enable LWCA monitor
-    directivesetter.set_directive(
-        paths.CA_CS_CFG_PATH,
-        'ca.authorityMonitor.enable',
-        'true',
-        quotes=False,
-        separator='=')
-
-    return True  # restart needed
-
-
-def minimum_acme_support(data=None):
-    """
-    ACME with global enable/disable is required.
-
-    This first shipped in dogtag version 10.10.0.
-
-    Parse the version string to determine if the minimum version
-    is met. If parsing fails return False.
-
-    :param: data: The string value to parse for version. Defaults to
-                  reading from the filesystem.
-    """
-    if not data:
-        with open('/usr/share/pki/VERSION', 'r') as fd:
-            data = fd.read()
-
-    groups = re.match(r'.*\nSpecification-Version: ([\d+\.]*)\n.*', data)
-    if groups:
-        version_string = groups.groups(0)[0]
-        minimum_version = parse_version('10.10.0')
-
-        return parse_version(version_string) >= minimum_version
-    else:
-        logger.debug('Unable to parse version from %s', data)
-        return False
-
-
-def ensure_acme_containers():
-    """
-    Create the ACME container objects under ou=acme,o=ipaca if
-    they do not exist.
-
-    """
-    ou_acme = RDN(('ou', 'acme'))
-    rdns = [
-        DN(ou_acme),
-        DN(('ou', 'nonces'), ou_acme),
-        DN(('ou', 'accounts'), ou_acme),
-        DN(('ou', 'orders'), ou_acme),
-        DN(('ou', 'authorizations'), ou_acme),
-        DN(('ou', 'challenges'), ou_acme),
-        DN(('ou', 'certificates'), ou_acme),
-    ]
-
-    extensible_rdns = [
-        DN(('ou', 'config'), ou_acme),
-    ]
-
-    for rdn in rdns:
-        ensure_entry(
-            DN(rdn, ('o', 'ipaca')),
-            objectclass=['top', 'organizationalUnit'],
-            ou=[rdn[0][0].value],
-        )
-
-    for rdn in extensible_rdns:
-        ensure_entry(
-            DN(rdn, ('o', 'ipaca')),
-            objectclass=['top', 'organizationalUnit', 'extensibleObject'],
-            ou=[rdn[0][0].value],
-        )
-
-
 def ensure_entry(dn, **attrs):
     """Ensure an entry exists.
 
@@ -2153,347 +890,116 @@ def ensure_entry(dn, **attrs):
         return True
 
 
-def configure_profiles_acl():
-    """Allow the Certificate Manager Agents group to modify profiles."""
-    new_rules = [
-        'certServer.profile.configuration:read,modify' +
-        ':allow (read,modify) group="Certificate Manager Agents"' +
-        ':Certificate Manager agents may modify (create/update/delete) ' +
-        'and read profiles',
-
-        'certServer.ca.account:login,logout' +
-        ':allow (login,logout) user="anybody"' +
-        ':Anybody can login and logout',
-    ]
-    return __add_acls(new_rules)
+def ensure_ldap_profiles_container():
+    ensure_entry(
+        PROFILES_DN,
+        objectclass=['top', 'organizationalUnit'],
+        ou=['certificateProfiles'],
+    )
 
 
-def configure_lightweight_ca_acls():
-    """Allow Certificate Manager Agents to manage lightweight CAs."""
-    new_rules = [
-        'certServer.ca.authorities:list,read' +
-        ':allow (list,read) user="anybody"' +
-        ':Anybody may list and read lightweight authorities',
+def remove_ipaca_user(uid, suffix=DN(('o', 'ipaca'))):
+    """Delete ``uid=<uid>,ou=people,<suffix>`` and its group memberships.
 
-        'certServer.ca.authorities:create,modify' +
-        ':allow (create,modify) group="Administrators"' +
-        ':Administrators may create and modify lightweight authorities',
-
-        'certServer.ca.authorities:delete' +
-        ':allow (delete) group="Administrators"' +
-        ':Administrators may delete lightweight authorities',
-
-        'certServer.ca.authorities:create,modify,delete' +
-        ':allow (create,modify,delete) group="Certificate Manager Agents"' +
-        ':Certificate Manager Agents may manage lightweight authorities',
-    ]
-    return __add_acls(new_rules)
-
-
-def configure_acme_acls():
-    """Allow the ACME Agents to modify profiles."""
-
-    # The "execute" operation sounds scary, but it actually only allows
-    # revocation and unrevocation.  See CertResource.java and
-    # base/ca/shared/conf/acl.properties in the Dogtag source.
-
-    new_rules = [
-        'certServer.ca.certs:execute'
-        f':allow (execute) group="{ACME_AGENT_GROUP}"'
-        ':ACME Agents may execute cert operations',
-    ]
-    return __add_acls(new_rules)
-
-
-def __add_acls(new_rules):
-    """Add the given Dogtag ACLs.
-
-    ``new_rules``
-        Iterable of ACL rule values to add
-
-    Return ``True`` if any ACLs were added otherwise ``False``.
-
+    :returns: True when the user existed
     """
-    updated = False
-
-    dn = DN(('cn', 'aclResources'), ('o', 'ipaca'))
-
     conn = api.Backend.ldap2
-    entry = conn.get_entry(dn)
-    cur_rules = entry.get('resourceACLS', [])
-    add_rules = [rule for rule in new_rules if rule not in cur_rules]
-    if add_rules:
-        cur_rules.extend(add_rules)
-        conn.update_entry(entry)
-        updated = True
+    dn = DN(('uid', uid), ('ou', 'people'), suffix)
+    try:
+        entries = conn.get_entries(
+            DN(('ou', 'groups'), suffix),
+            filter=conn.make_filter({'uniqueMember': str(dn)}))
+    except errors.NotFound:
+        entries = []
+    for entry in entries:
+        entry['uniquemember'] = [
+            v for v in entry.get('uniquemember', []) if DN(v) != dn]
+        try:
+            conn.update_entry(entry)
+        except errors.EmptyModlist:
+            pass
+    try:
+        conn.delete_entry(dn)
+    except errors.NotFound:
+        return False
+    return True
 
-    return updated
+
+# Dogtag peer: a converted or Dogtag-installed server is registered as
+# "<TYPE> <fqdn> 8443" with a subsystem user; both go with the server
+def remove_security_domain_hosts(fqdn):
+    """Remove every security domain registration of *fqdn* (native
+    ``<TYPE> <fqdn> 443`` and Dogtag ``... 8443`` entries) and the Dogtag
+    subsystem users ``uid=<TYPE>-<fqdn>-<port>`` of them.
+
+    :returns: the removed entry DNs
+    """
+    conn = api.Backend.ldap2
+    base_dn = ca_constants.SECURITY_DOMAIN_DN
+    try:
+        entries = conn.get_entries(
+            base_dn, conn.SCOPE_SUBTREE,
+            conn.make_filter({'objectClass': 'pkiSubsystem',
+                              'host': fqdn}, rules=conn.MATCH_ALL),
+            ['cn'])
+    except errors.NotFound:
+        return []
+    removed = []
+    for entry in entries:
+        # cn=<host>:<port>,cn=<TYPE>List,ou=Security Domain,o=ipaca
+        kind = entry.dn[1].value
+        if kind.endswith('List'):
+            kind = kind[:-len('List')]
+        port = entry.dn[0].value.rsplit(':', 1)[-1]
+        try:
+            conn.delete_entry(entry.dn)
+        except errors.NotFound:
+            continue
+        removed.append(entry.dn)
+        remove_ipaca_user('{}-{}-{}'.format(kind, fqdn, port))
+    return removed
 
 
-def __get_profile_config(profile_id):
-    sub_dict = dict(
+def cleanup_server_specific_data(fqdn):
+    """Remove the ``o=ipaca`` data that belongs to the CA of *fqdn*
+    (server uninstall): the ACME account ``uid=acme-<fqdn>`` and the
+    security domain registrations. Range assignments and other shared
+    data stay."""
+    remove_ipaca_user(CAInstance.acme_uid(fqdn))
+    remove_security_domain_hosts(fqdn)
+
+
+def _profile_substitutions():
+    subject_base = installutils.find_subject_base()
+    if subject_base is None:
+        raise RuntimeError("The certificate subject base is unknown")
+    return dict(
         DOMAIN=ipautil.format_netloc(api.env.domain),
         IPA_CA_RECORD=ipalib.constants.IPA_CA_RECORD,
         CRL_ISSUER='CN=Certificate Authority,o=ipaca',
-        SUBJECT_DN_O=installutils.find_subject_base(),
+        SUBJECT_DN_O=subject_base,
         ACME_AGENT_GROUP=ACME_AGENT_GROUP,
     )
 
-    # To work around lack of proper profile upgrade system, we ship
-    # two versions of some profiles - one for new installs only, and
-    # the other for upgrading to LDAP-based profiles in an existing
-    # deployment.
-    #
-    # Select UPGRADE version if we are in the 'updates' API context
-    # and an upgrade-specific version of the profile exists.
-    #
-    profile_filename = '/usr/share/ipa/profiles/{}.cfg'.format(profile_id)
-    profile_upg_filename = \
-        '/usr/share/ipa/profiles/{}.UPGRADE.cfg'.format(profile_id)
-    if api.env.context == 'updates' and os.path.isfile(profile_upg_filename):
-        profile_filename = profile_upg_filename
 
-    return ipautil.template_file(profile_filename, sub_dict)
+def _get_profile_config(profile_id):
+    profile_filename = os.path.join(
+        paths.USR_SHARE_IPA_DIR, 'profiles', '{}.cfg'.format(profile_id))
+    return ipautil.template_file(profile_filename, _profile_substitutions())
 
-def import_included_profiles():
-    conn = api.Backend.ldap2
 
-    ensure_entry(
-        DN(('cn', 'ca'), api.env.basedn),
-        objectclass=['top', 'nsContainer'],
-        cn=['ca'],
-    )
-    ensure_entry(
-        DN(api.env.container_certprofile, api.env.basedn),
-        objectclass=['top', 'nsContainer'],
-        cn=['certprofiles'],
-    )
-
-    # At this point Apache may or may not be running with a valid
-    # certificate. The local server is not yet recognized as a full
-    # CA yet so it isn't discoverable. So try to do some detection
-    # on what port to use, 443 (remote) or 8443 (local) for importing
-    # the profiles.
-    #
-    # api.Backend.ra_certprofile invokes the APIClient class
-    # which will discover and login to the CA REST API. We can
-    # use this information to detect where to import the profiles.
-    #
-    # If the login is successful (e.g. doesn't raise an exception)
-    # and it returns our hostname (it prefers the local host) then
-    # we override and talk locally.
-    #
-    # Otherwise a NetworkError means we can't connect on 443 (perhaps
-    # a firewall) or we get an HTTP error (valid TLS certificate on
-    # Apache but no CA, login fails with 404) so we override to the
-    # local server.
-    #
-    # When override port was always set to 8443 the APIClient could
-    # pick a remote server and since 8443 isn't in our firewall profile
-    # setting up a new server would fail.
+def _import_profiles_locally(profile_ids):
+    """Import IPA profiles into the local native CA (LDAP)."""
+    from ipaserver.ca import errors as ca_errors
+    from ipaserver.ca import install as ca_install
     try:
-        with api.Backend.ra_certprofile as profile_api:
-            if profile_api.ca_host == api.env.host:
-                api.Backend.ra_certprofile.override_port = 8443
-    except (errors.NetworkError, errors.RemoteRetrieveError) as e:
-        logger.debug('Overriding CA port: %s', e)
-        api.Backend.ra_certprofile.override_port = 8443
-    except Exception as e:
-        logger.debug('Overriding CA port: %s', e)
-        api.Backend.ra_certprofile.override_port = 8443
-
-    for (profile_id, desc, store_issued) in dogtag.INCLUDED_PROFILES:
-        dn = DN(('cn', profile_id),
-            api.env.container_certprofile, api.env.basedn)
-        try:
-            conn.get_entry(dn)
-        except errors.NotFound:
-            # profile not found; add it
-            entry = conn.make_entry(
-                dn,
-                objectclass=['ipacertprofile'],
-                cn=[profile_id],
-                description=[desc],
-                ipacertprofilestoreissued=[store_issued],
-            )
-            conn.add_entry(entry)
-
-            # Create the profile, replacing any existing profile of same name
-            profile_data = __get_profile_config(profile_id)
-            try:
-                _create_dogtag_profile(profile_id, profile_data,
-                                       overwrite=True)
-            except errors.HTTPRequestError as e:
-                logger.warning("Failed to import profile '%s': %s. Running "
-                               "ipa-server-upgrade when installation is "
-                               "completed may resolve this issue.",
-                               profile_id, e)
-                conn.delete_entry(entry)
-            else:
-                logger.debug("Imported profile '%s'", profile_id)
-        else:
-            logger.debug(
-                "Profile '%s' is already in LDAP; skipping", profile_id
-            )
-
-    api.Backend.ra_certprofile.override_port = None
-
-
-def repair_profile_caIPAserviceCert():
-    """
-    A regression caused replica installation to replace the FreeIPA
-    version of caIPAserviceCert with the version shipped by Dogtag.
-
-    This function detects and repairs occurrences of this problem.
-
-    """
-    api.Backend.ra_certprofile.override_port = 8443
-
-    profile_id = 'caIPAserviceCert'
-
-    with api.Backend.ra_certprofile as profile_api:
-        try:
-            cur_config = profile_api.read_profile(profile_id).splitlines()
-        except errors.RemoteRetrieveError:
-            # no profile there to check/repair
-            api.Backend.ra_certprofile.override_port = None
-            return
-
-    indicators = [
-        (
-            b"policyset.serverCertSet.1.default.params.name="
-            b"CN=$request.req_subject_name.cn$, OU=pki-ipa, O=IPA "
-        ),
-        (
-            b"policyset.serverCertSet.9.default.params."
-            b"crlDistPointsPointName_0="
-            b"https://ipa.example.com/ipa/crl/MasterCRL.bin"
-        ),
-    ]
-    need_repair = all(l in cur_config for l in indicators)
-
-    if need_repair:
-        logger.debug(
-            "Detected that profile '%s' has been replaced with "
-            "incorrect version; begin repair.", profile_id)
-        _create_dogtag_profile(
-            profile_id, __get_profile_config(profile_id), overwrite=True)
-        logger.debug("Repair of profile '%s' complete.", profile_id)
-
-    api.Backend.ra_certprofile.override_port = None
-
-
-def migrate_profiles_to_ldap():
-    """Migrate profiles from filesystem to LDAP.
-
-    This must be run *after* switching to the LDAPProfileSubsystem
-    and restarting the CA.
-
-    The profile might already exist, e.g. if a replica was already
-    upgraded, so this case is ignored. New/missing profiles are imported
-    into LDAP. Existing profiles are not modified. This means that they are
-    neither enabled nor updated when the file on disk has been changed.
-    """
-    ensure_ldap_profiles_container()
-    api.Backend.ra_certprofile.override_port = 8443
-
-    with open(paths.CA_CS_CFG_PATH) as f:
-        cs_cfg = f.read()
-    match = re.search(r'^profile\.list=(\S*)', cs_cfg, re.MULTILINE)
-    profile_ids = match.group(1).split(',')
-    profile_states = _get_ldap_profile_states()
-
-    for profile_id in profile_ids:
-        state = profile_states.get(profile_id.lower(), ProfileState.MISSING)
-        if state != ProfileState.MISSING:
-            # We don't reconsile enabled/disabled state.
-            logger.debug(
-                "Profile '%s' is already in LDAP and %s; skipping",
-                profile_id, state.value
-            )
-            continue
-
-        logger.info("Migrating profile '%s'", profile_id)
-        match = re.search(
-            r'^profile\.{}\.config=(\S*)'.format(profile_id),
-            cs_cfg, re.MULTILINE
-        )
-        if match is None:
-            logger.info("No file for profile '%s'; skipping", profile_id)
-            continue
-        filename = match.group(1)
-
-        match = re.search(
-            r'^profile\.{}\.class_id=(\S*)'.format(profile_id),
-            cs_cfg, re.MULTILINE
-        )
-        if match is None:
-            logger.info("No class_id for profile '%s'; skipping", profile_id)
-            continue
-        class_id = match.group(1)
-
-        with open(filename) as f:
-            profile_data = f.read()
-            if profile_data[-1] != '\n':
-                profile_data += '\n'
-            profile_data += 'profileId={}\n'.format(profile_id)
-            profile_data += 'classId={}\n'.format(class_id)
-
-            # Import the profile, but do not replace it if it already exists.
-            # This prevents replicas from replacing IPA-managed profiles with
-            # Dogtag default profiles of same name.
-            #
-            _create_dogtag_profile(profile_id, profile_data, overwrite=False)
-
-    api.Backend.ra_certprofile.override_port = None
-
-
-class ProfileState(enum.Enum):
-    MISSING = "missing"
-    ENABLED = "enabled"
-    DISABLED = "disabled"
-
-
-def _get_ldap_profile_states():
-    """Get LDAP profile states
-
-    The function directly access LDAP for performance reasons. It's much
-    faster than Dogtag's REST API and it's easier to check profiles for all
-    subsystems.
-
-    :return: mapping of lowercase profile id to state enum member
-    """
-    conn = api.Backend.ldap2
-    entries = conn.get_entries(
-        base_dn=PROFILES_DN,
-        scope=conn.SCOPE_SUBTREE,
-        filter="(objectClass=certProfile)",
-        attrs_list=["cn", "certProfileConfig"]
-    )
-    results = {}
-    for entry in entries:
-        single = entry.single_value
-        cn = single["cn"]
-        try:
-            cfg = single["certProfileConfig"]
-        except (ValueError, KeyError):
-            # certProfileConfig is neither mandatory nor single value
-            # skip entries with incomplete configuration
-            state = ProfileState.MISSING
-        else:
-            if isinstance(cfg, bytes):
-                # some profile configurations are marked as binary
-                cfg = cfg.decode("utf-8")
-            for line in cfg.split("\n"):
-                if line.lower() == "enable=true":
-                    state = ProfileState.ENABLED
-                    break
-            else:
-                state = ProfileState.DISABLED
-
-        results[cn.lower()] = state
-
-    return results
+        with ca_runtime() as runtime:
+            ca_install.import_profiles(
+                runtime, ca_install.IPA_PROFILE_DIR,
+                _profile_substitutions(), profile_ids=profile_ids,
+                overwrite=True)
+    except ca_errors.CAError as e:
+        raise RuntimeError(str(e)) from e
 
 
 def _create_dogtag_profile(profile_id, profile_data, overwrite):
@@ -2501,10 +1007,9 @@ def _create_dogtag_profile(profile_id, profile_data, overwrite):
         # import the profile
         try:
             profile_api.create_profile(profile_data)
-            logger.debug("Profile '%s' successfully migrated to LDAP",
-                         profile_id)
+            logger.debug("Profile '%s' successfully imported", profile_id)
         except errors.RemoteRetrieveError as e:
-            logger.debug("Error migrating '%s': %s", profile_id, e)
+            logger.debug("Error importing '%s': %s", profile_id, e)
 
             # profile already exists
             if overwrite:
@@ -2527,33 +1032,95 @@ def _create_dogtag_profile(profile_id, profile_data, overwrite):
                 profile_id)
 
 
-def ensure_ipa_authority_entry():
-    """Add the IPA CA ipaCa object if missing.
+def import_included_profiles():
+    """Add the IPA certificate profiles (``dogtag.INCLUDED_PROFILES``).
 
-    This requires the "host authority" authority entry to have been
-    created, which Dogtag will do automatically upon startup, if the
-    ou=authorities,ou=ca,o=ipaca container exists.  Therefore, the
-    ``ensure_lightweight_cas_container`` function must be executed,
-    and Dogtag restarted, before executing this function.
-
+    A profile whose ``cn=<id>,cn=certprofiles,cn=ca`` entry is missing is
+    created in the CA, replacing a profile of the same name: through the
+    local native CA when it is installed here, else through the REST API
+    of a CA server on port 443 (``ra_certprofile``). Existing entries are
+    kept (replicas, upgrades).
     """
+    conn = api.Backend.ldap2
 
-    # find out authority id, issuer DN and subject DN of IPA CA
-    api.Backend.ra_lightweight_ca.override_port = 8443
-    with api.Backend.ra_lightweight_ca as lwca:
-        data = lwca.read_ca('host-authority')
-        # Loading certificate to properly re-parse issuer and subject DNs in
-        # case CA doesn't recognize some of the OIDs. DN class will re-access
-        # the OIDs based on ATTR_NAME_BY_OID list.
-        cert_data = lwca.read_ca_cert('host-authority')
-        cert = x509.load_der_x509_certificate(cert_data)
+    ensure_entry(
+        DN(('cn', 'ca'), api.env.basedn),
+        objectclass=['top', 'nsContainer'],
+        cn=['ca'],
+    )
+    ensure_entry(
+        DN(api.env.container_certprofile, api.env.basedn),
+        objectclass=['top', 'nsContainer'],
+        cn=['certprofiles'],
+    )
 
-        attrs = dict(
-            ipacaid=data['id'],
-            ipacaissuerdn=DN(cert.issuer),
-            ipacasubjectdn=DN(cert.subject),
+    local = is_ca_installed_locally()
+    for (profile_id, desc, store_issued) in dogtag.INCLUDED_PROFILES:
+        dn = DN(('cn', profile_id),
+                api.env.container_certprofile, api.env.basedn)
+        try:
+            conn.get_entry(dn)
+        except errors.NotFound:
+            pass
+        else:
+            logger.debug(
+                "Profile '%s' is already in LDAP; skipping", profile_id
+            )
+            continue
+        # profile not found; add it
+        entry = conn.make_entry(
+            dn,
+            objectclass=['ipacertprofile'],
+            cn=[profile_id],
+            description=[desc],
+            ipacertprofilestoreissued=[store_issued],
         )
-    api.Backend.ra_lightweight_ca.override_port = None
+        conn.add_entry(entry)
+        try:
+            if local:
+                _import_profiles_locally([profile_id])
+            else:
+                _create_dogtag_profile(
+                    profile_id, _get_profile_config(profile_id),
+                    overwrite=True)
+        except (errors.HTTPRequestError, RuntimeError) as e:
+            logger.warning("Failed to import profile '%s': %s. Running "
+                           "ipa-server-upgrade when installation is "
+                           "completed may resolve this issue.",
+                           profile_id, e)
+            conn.delete_entry(entry)
+        else:
+            logger.debug("Imported profile '%s'", profile_id)
+
+
+def ensure_ipa_authority_entry():
+    """Add the IPA CA ``ipaCa`` object (``cn=ipa,cn=cas,cn=ca``) if
+    missing.
+
+    The authority id, issuer and subject come from the host authority of
+    the local native CA, or from a CA server of the topology
+    (``ra_lightweight_ca`` on port 443) when no CA is installed here.
+    """
+    if is_ca_installed_locally():
+        from ipaserver.ca import install as ca_install
+        with ca_runtime() as runtime:
+            record = ca_install.create_host_authority(runtime)
+            authority_id = record.authority_id
+            cert_data = runtime.token.get_certificate(
+                ca_constants.CA_SIGNING_NICKNAME)
+    else:
+        with api.Backend.ra_lightweight_ca as lwca:
+            authority_id = lwca.read_ca('host-authority')['id']
+            cert_data = lwca.read_ca_cert('host-authority')
+    # Loading certificate to properly re-parse issuer and subject DNs in
+    # case CA doesn't recognize some of the OIDs. DN class will re-access
+    # the OIDs based on ATTR_NAME_BY_OID list.
+    cert = x509.load_der_x509_certificate(cert_data)
+    attrs = dict(
+        ipacaid=authority_id,
+        ipacaissuerdn=DN(cert.issuer),
+        ipacasubjectdn=DN(cert.subject),
+    )
 
     ensure_entry(
         DN(api.env.container_ca, api.env.basedn),
@@ -2561,7 +1128,8 @@ def ensure_ipa_authority_entry():
         cn=['cas'],
     )
     ensure_entry(
-        DN(('cn', ipalib.constants.IPA_CA_CN), api.env.container_ca, api.env.basedn),
+        DN(('cn', ipalib.constants.IPA_CA_CN), api.env.container_ca,
+           api.env.basedn),
         objectclass=['top', 'ipaca'],
         cn=[ipalib.constants.IPA_CA_CN],
         description=['IPA CA'],
@@ -2583,68 +1151,26 @@ def ensure_default_caacl():
     )
 
     if not api.Command.caacl_find()['result']:
-        api.Command.caacl_add(u'hosts_services_caIPAserviceCert',
-            hostcategory=u'all', servicecategory=u'all')
-        api.Command.caacl_add_profile(u'hosts_services_caIPAserviceCert',
-            certprofile=(u'caIPAserviceCert',))
-
-
-def add_lightweight_ca_tracking_requests(lwcas):
-    """Add tracking requests for the given lightweight CAs.
-
-    The entries must have the 'cn' and 'ipacaid' attributes.
-
-    The IPA CA, if present, is skipped.
-
-    """
-    for entry in lwcas:
-        if ipalib.constants.IPA_CA_CN in entry['cn']:
-            continue
-
-        nickname = "{} {}".format(
-                ipalib.constants.IPA_CA_NICKNAME,
-                entry['ipacaid'][0])
-        criteria = {
-            'cert-database': paths.PKI_TOMCAT_ALIAS_DIR,
-            'cert-nickname': nickname,
-            'ca-name': ipalib.constants.RENEWAL_CA_NAME,
-        }
-        request_id = certmonger.get_request_id(criteria)
-        if request_id is None:
-            try:
-                certmonger.start_tracking(
-                    certpath=paths.PKI_TOMCAT_ALIAS_DIR,
-                    pin=certmonger.get_pin(INTERNAL_TOKEN),
-                    nickname=nickname,
-                    ca=ipalib.constants.RENEWAL_CA_NAME,
-                    profile='caCACert',
-                    pre_command='stop_pkicad',
-                    post_command='renew_ca_cert "%s"' % nickname,
-                )
-                logger.debug(
-                    'Lightweight CA renewal: '
-                    'added tracking request for "%s"', nickname)
-            except RuntimeError as e:
-                logger.error(
-                    'Lightweight CA renewal: Certmonger failed to '
-                    'start tracking certificate: %s', e)
-        else:
-            logger.debug(
-                'Lightweight CA renewal: '
-                'already tracking certificate "%s"', nickname)
+        api.Command.caacl_add('hosts_services_caIPAserviceCert',
+                              hostcategory='all', servicecategory='all')
+        api.Command.caacl_add_profile('hosts_services_caIPAserviceCert',
+                                      certprofile=('caIPAserviceCert',))
 
 
 def update_ipa_conf(ca_host=None):
     """
     Update IPA configuration file to ensure that RA plugins are enabled and
     that CA host points to specified server (or localhost if ca_host=None).
+
+    ``ra_plugin=dogtag`` and ``dogtag_version=10`` stay as 4.x and
+    ansible-freeipa write them (D-INT-7).
     """
     parser = RawConfigParser()
     parser.read(paths.IPA_DEFAULT_CONF)
     parser.set('global', 'enable_ra', 'True')
     parser.set('global', 'ra_plugin', 'dogtag')
     parser.set('global', 'dogtag_version', '10')
-    parser.set('global', 'startup_timeout', api.env.startup_timeout)
+    parser.set('global', 'startup_timeout', str(api.env.startup_timeout))
     if ca_host is None:
         parser.remove_option('global', 'ca_host')
     else:
@@ -2676,8 +1202,1040 @@ def check_ipa_ca_san(cert):
 
     try:
         cert.match_hostname(expect)
-    except x509.ssl_match_hostname.CertificateError:
+    except ssl_match_hostname.CertificateError:
         raise errors.ValidationError(
             name='certificate',
             error='Does not have a \'{}\' SAN'.format(expect)
         )
+
+
+# ---------------------------------------------------------------------------
+# the CA instance
+# ---------------------------------------------------------------------------
+
+class CAInstance(service.Service):
+    """The native CA of this server (``ipaserver.ca``).
+
+    external is a state machine:
+       0 = not an externally signed CA
+       1 = generating CSR to be signed
+       2 = have signed cert, continue installation
+    """
+
+    service_name = SERVICE_NAME
+
+    # Mapping of nicknames for tracking requests, and the profile to
+    # use for that certificate.  'configure_renewal()' reads this
+    # dict.  The profile MUST be specified.
+    tracking_reqs = {
+        nickname: profile
+        for nickname, profile in ipalib.constants.CA_TRACKING_REQS.items()
+        if nickname != DOGTAG_SERVER_CERT_NICKNAME
+    }
+
+    def __init__(self, realm=None, host_name=None, custodia=None):
+        super(CAInstance, self).__init__(
+            SERVICE_NAME,
+            service_desc="certificate server",
+            realm_name=realm,
+            service_prefix=SERVICE_NAME,
+        )
+        if host_name is not None:
+            self.fqdn = host_name
+        if realm is not None:
+            self.suffix = ipautil.realm_to_suffix(realm)
+            self.canickname = get_ca_nickname(realm)
+        else:
+            self.canickname = None
+        # Custodia instance for the replica key and RA key retrieval
+        self._custodia = custodia
+        self._config = None
+        self._runtime = None
+
+        # filled out by configure_instance
+        self.external = 0
+        self.replica = False
+        self.ra_only = False
+        self.standalone = False
+        self.subject_base = None
+        self.ca_subject = None
+        self.ra_cert = None
+        self.master_host = None
+        self.master_replication_port = 389
+        self.csr_file = None
+        self.cert_file = None
+        self.cert_chain_file = None
+        self.ca_type = x509.ExternalCAType.GENERIC.value
+        self.external_ca_profile = None
+        self.override = None
+        self.ca_key = None
+        self.ca_cert_signing_algorithm = None
+        self.signing_algorithm = None
+        self.system_keys = {}
+        self.dogtag_timezone = None
+        self.hsm_token_name = None
+        self.token_library_path = None
+        self.token_password = None
+        self.random_serial_numbers = True
+
+    # -- state ---------------------------------------------------------
+
+    def is_installed(self):
+        """True when a native CA is installed here (``ipa-ca.conf``)."""
+        return is_ca_installed_locally()
+
+    @property
+    def hsm_enabled(self):
+        """Is HSM support enabled? (``ipa-ca.conf [token] type``)"""
+        settings = token_settings()
+        return bool(settings is not None and settings.hsm)
+
+    @property
+    def token_name(self):
+        """Token of the CA keys: the HSM token name, ``internal`` for the
+        NSS softoken, None when no CA is installed here."""
+        settings = token_settings()
+        if settings is None:
+            return None
+        return settings.token_name if settings.hsm else INTERNAL_TOKEN
+
+    def get_token_pwd_file(self, dir):
+        """
+        Create a temp password file in the provided directory.
+
+        The file contains the password for the internal token and
+        for the HSM.
+        The directory dir must already exist, and the caller must
+        delete the file after use.
+        """
+        return _token_password_file(dir)
+
+    @staticmethod
+    def acme_uid(fqdn):
+        """Compute ACME RA account uid."""
+        return ca_constants.acme_user_uid(fqdn)
+
+    def is_crlgen_enabled(self):
+        """Check if this server is the CRL generation master.
+
+        The role is the LDAP flag ``crlGenerationMaster`` on
+        ``cn=CA,cn=<host>,cn=masters`` (ADR-0001 4.10); the httpd
+        configuration of the CA must agree: the generator serves
+        ``/ipa/crl/MasterCRL.bin`` from the publish directory, the other
+        servers redirect it.
+
+        :returns: True/False
+        :raises: InconsistentCRLGenConfigException if the flag and the
+                 httpd configuration disagree
+        """
+        from ipaserver.install import httpinstance
+        flag = masters.is_crl_generation_master(api.env.host, api=api)
+        mode = httpinstance.ipa_ca_httpd_mode()
+        if mode is None:
+            raise InconsistentCRLGenConfigException(
+                "Unable to read {}".format(paths.HTTPD_IPA_CA_CONF))
+        if (mode == 'generator') != flag:
+            raise InconsistentCRLGenConfigException(
+                "Configuration is inconsistent, please check the "
+                "{flag} flag of {host} and the RewriteRule "
+                "^/ipa/crl/MasterCRL.bin in {conf} and run "
+                "ipa-crlgen-manage [enable|disable] to repair".format(
+                    flag=CRL_GENERATION_MASTER, host=api.env.host,
+                    conf=paths.HTTPD_IPA_CA_CONF))
+        return flag
+
+    def is_renewal_master(self, fqdn=None):
+        if fqdn is None:
+            fqdn = api.env.host
+
+        dn = DN(('cn', 'CA'), ('cn', fqdn), api.env.container_masters,
+                api.env.basedn)
+        renewal_filter = '(ipaConfigString=caRenewalMaster)'
+        try:
+            api.Backend.ldap2.get_entries(base_dn=dn, filter=renewal_filter,
+                                          attrs_list=[])
+        except errors.NotFound:
+            return False
+
+        return True
+
+    def set_renewal_master(self, fqdn=None):
+        if fqdn is None:
+            fqdn = api.env.host
+
+        base_dn = DN(api.env.container_masters, api.env.basedn)
+        filter = '(&(cn=CA)(ipaConfigString=caRenewalMaster))'
+        try:
+            entries = api.Backend.ldap2.get_entries(
+                base_dn=base_dn, filter=filter, attrs_list=['ipaConfigString'])
+        except errors.NotFound:
+            entries = []
+
+        dn = DN(('cn', 'CA'), ('cn', fqdn), base_dn)
+        master_entry = api.Backend.ldap2.get_entry(dn, ['ipaConfigString'])
+
+        for entry in entries:
+            if master_entry is not None and entry.dn == master_entry.dn:
+                master_entry = None
+                continue
+
+            entry['ipaConfigString'] = [x for x in entry['ipaConfigString']
+                                        if x.lower() != 'carenewalmaster']
+            api.Backend.ldap2.update_entry(entry)
+
+        if master_entry is not None:
+            master_entry['ipaConfigString'].append(CA_RENEWAL_MASTER)
+            api.Backend.ldap2.update_entry(master_entry)
+
+    # -- service -------------------------------------------------------
+
+    def start(self, instance_name="", capture_output=True, wait=True):
+        super(CAInstance, self).start(
+            capture_output=capture_output, wait=wait)
+
+    def stop(self, instance_name="", capture_output=True):
+        super(CAInstance, self).stop(capture_output=capture_output)
+
+    def restart(self, instance_name="", capture_output=True, wait=True):
+        super(CAInstance, self).restart(
+            capture_output=capture_output, wait=wait)
+
+    # -- certmonger ----------------------------------------------------
+
+    @staticmethod
+    def configure_agent_renewal():
+        try:
+            certmonger.start_tracking(
+                certpath=(paths.RA_AGENT_PEM, paths.RA_AGENT_KEY),
+                ca=ipalib.constants.RENEWAL_CA_NAME,
+                profile=ipalib.constants.RA_AGENT_PROFILE,
+                pre_command='renew_ra_cert_pre',
+                post_command='renew_ra_cert',
+                storage='FILE')
+        except RuntimeError as e:
+            logger.error(
+                "certmonger failed to start tracking certificate: %s", e)
+
+    @staticmethod
+    def _set_ra_cert_perms():
+        """
+        Sets the correct permissions for the RA_AGENT_PEM, RA_AGENT_KEY files
+        """
+        group = ipalib.constants.IPAAPI_GROUP
+        for fname in (paths.RA_AGENT_PEM, paths.RA_AGENT_KEY):
+            group.chgrp(fname)
+            os.chmod(fname, 0o440)
+            tasks.restore_context(fname)
+
+    def configure_renewal(self):
+        """Configure certmonger to renew the CA system certificates and
+        the RA certificate (:func:`ca_tracking_requests`)."""
+        for request in ca_tracking_requests(self.hsm_token_name):
+            if request['storage'] == 'FILE':
+                criteria = {'cert-file': request['certpath'][0]}
+                label = request['certpath'][0]
+            else:
+                if request['pin'] is None:
+                    raise RuntimeError(
+                        "The PIN of the CA token was not found in "
+                        "{}".format(paths.IPA_CA_PASSWORD_CONF))
+                criteria = {'cert-database': request['certpath'],
+                            'cert-nickname': request['nickname']}
+                label = request['nickname']
+            if certmonger.get_request_id(criteria) is not None:
+                logger.debug("%s is already tracked", label)
+                continue
+            try:
+                certmonger.start_tracking(**request)
+            except RuntimeError as e:
+                logger.error(
+                    "certmonger failed to start tracking certificate: %s", e)
+            except dbus.exceptions.DBusException as e:
+                if e._dbus_error_name == "org.freedesktop.DBus.Error.NoReply":
+                    logger.error(
+                        "Timeout encountered starting tracking of '%s'."
+                        "This timeout can be tuned using "
+                        "certmonger_wait_timeout in /etc/ipa/installer.conf.",
+                        label
+                    )
+                raise
+
+    def stop_tracking_certificates(self):
+        """
+        Stop tracking our certificates. Called on uninstall.  Also called
+        during upgrade to fix discrepancies.
+
+        Stops the CA system certificates, lightweight CA certificates and
+        a ``Server-Cert cert-pki-ca`` left in the CA token, and the RA
+        certificate.
+        """
+        logger.debug(
+            "Configuring certmonger to stop tracking system certificates "
+            "for the CA")
+
+        cmonger = services.knownservices.certmonger
+        if not services.knownservices.dbus.is_running():
+            # some platforms protect dbus with RefuseManualStart=True
+            services.knownservices.dbus.start()
+        cmonger.start()
+
+        token_dir = paths.IPA_CA_TOKEN_DIR
+        for nickname in self.tracking_reqs:
+            try:
+                certmonger.stop_tracking(token_dir, nickname=nickname)
+            except RuntimeError as e:
+                logger.error(
+                    "certmonger failed to stop tracking certificate: %s", e)
+
+        for request_id in certmonger.get_requests_for_dir(token_dir):
+            nickname = certmonger.get_request_value(request_id,
+                                                    'key-nickname')
+            if nickname == DOGTAG_SERVER_CERT_NICKNAME or (
+                    nickname and nickname.startswith(
+                        ipalib.constants.IPA_CA_NICKNAME + ' ')):
+                try:
+                    certmonger.stop_tracking(request_id=request_id)
+                except RuntimeError as e:
+                    logger.error(
+                        "certmonger failed to stop tracking certificate: "
+                        "%s", e)
+
+        try:
+            certmonger.stop_tracking(certfile=paths.RA_AGENT_PEM)
+        except RuntimeError as e:
+            logger.error(
+                "certmonger failed to stop tracking certificate: %s", e)
+
+    # -- installation --------------------------------------------------
+
+    def configure_instance(self, host_name, dm_password, admin_password=None,
+                           subject_base=None, ca_subject=None,
+                           ca_signing_algorithm=None, ca_key_type=None,
+                           ca_type=None, external_ca_profile=None,
+                           csr_file=None, cert_file=None,
+                           cert_chain_file=None, master_host=None,
+                           master_replication_port=389, replica=False,
+                           ra_only=False, standalone=False,
+                           pki_config_override=None,
+                           random_serial_numbers=True,
+                           token_name=None, token_library_path=None,
+                           token_password=None):
+        """Install the CA.
+
+        * first CA of the realm (*replica* False): token, CA key, CA
+          certificate (self-signed, or external CA step 1 with *csr_file*
+          and step 2 with *cert_file*/*cert_chain_file*), ``o=ipaca``,
+          system and RA certificates; the server becomes renewal master
+          and CRL generation master;
+        * CA replica (*replica* True): ``o=ipaca`` replication from
+          *master_host* first, then the shared keys through Custodia
+          (works against native and Dogtag masters);
+        * *ra_only*: only the RA key (a replica without CA in a CA-ful
+          topology).
+        """
+        self.fqdn = host_name
+        self.dm_password = dm_password
+        self.suffix = ipautil.realm_to_suffix(self.realm)
+        self.subject_base = DN(
+            subject_base or installutils.default_subject_base(self.realm))
+        self.ca_subject = DN(
+            ca_subject or installutils.default_ca_subject_dn(
+                self.subject_base))
+        self.replica = bool(replica)
+        self.ra_only = bool(ra_only)
+        self.standalone = bool(standalone)
+        self.master_host = master_host
+        self.master_replication_port = master_replication_port
+        self.random_serial_numbers = random_serial_numbers
+        if ca_type is not None:
+            self.ca_type = ca_type
+        self.external_ca_profile = external_ca_profile
+        self.hsm_token_name = token_name or None
+        if self.hsm_token_name == INTERNAL_TOKEN:
+            self.hsm_token_name = None
+        self.token_library_path = token_library_path
+        self.token_password = token_password
+
+        # Determine if we are installing as an externally-signed CA and
+        # what stage we're in.
+        if csr_file is not None:
+            self.csr_file = csr_file
+            self.external = 1
+        elif cert_file is not None:
+            self.cert_file = cert_file
+            self.cert_chain_file = cert_chain_file
+            self.external = 2
+
+        self.override = PKIIniLoader.load_pki_config_override(
+            pki_config_override)
+        self._resolve_key_settings(ca_key_type, ca_signing_algorithm)
+        if not self.replica:
+            self.dogtag_timezone = (
+                _explicit_timezone() or _host_timezone() or 'UTC')
+
+        if not api.Backend.ldap2.isconnected():
+            api.Backend.ldap2.connect()
+
+        if self.ra_only:
+            if not os.path.exists(paths.RA_AGENT_PEM):
+                self.step("configure certmonger for renewals",
+                          configure_certmonger_renewal_helpers)
+                self.step("Importing RA key", self._import_ra_key)
+        elif self.replica:
+            self._add_replica_steps()
+        else:
+            self._add_first_master_steps()
+
+        if self.ra_only:
+            runtime = None
+        elif self.hsm_token_name:
+            runtime = "HSM dependent"
+        else:
+            runtime = 60
+
+        try:
+            self.start_creation(runtime=runtime)
+        finally:
+            self._close_runtime()
+
+    def _resolve_key_settings(self, ca_key_type, ca_signing_algorithm):
+        """CA key, CA certificate and issuance algorithms: command line
+        options first, then ``--pki-config-override``, then defaults."""
+        from ipaserver.install.certs import get_key_type_and_strength
+        from ipaserver.install.dogtaginstance import KeySpec
+        override = self.override
+        ca_key_type = getattr(ca_key_type, 'value', ca_key_type)
+        ca_signing_algorithm = getattr(ca_signing_algorithm, 'value',
+                                       ca_signing_algorithm)
+        if ca_key_type and not override.is_overridden('ca_key'):
+            key_type, size = get_key_type_and_strength(ca_key_type, True)
+            if key_type != 'rsa':
+                raise RuntimeError(
+                    "The IPA CA cannot generate {} CA keys".format(
+                        ca_key_type))
+            self.ca_key = KeySpec('rsa', key_size=int(size))
+        else:
+            self.ca_key = override.ca_key
+        if self.ca_key.key_type == 'ec':
+            default = {'P-256': 'SHA256withEC', 'P-384': 'SHA384withEC',
+                       'P-521': 'SHA512withEC'}[self.ca_key.curve]
+        else:
+            default = 'SHA256withRSA'
+        if ca_signing_algorithm:
+            self.ca_cert_signing_algorithm = ca_signing_algorithm
+            self.signing_algorithm = ca_signing_algorithm
+        elif self.replica:
+            # the shared CA key is imported, not generated: sign like the
+            # existing CA servers
+            self.ca_cert_signing_algorithm = None
+            self.signing_algorithm = self._replica_signing_algorithm()
+        else:
+            self.ca_cert_signing_algorithm = (
+                override.ca_cert_signing_algorithm
+                if override.is_overridden('ca_cert_signing_algorithm')
+                else default)
+            self.signing_algorithm = (
+                override.ca_signing_algorithm
+                if override.is_overridden('ca_signing_algorithm')
+                else default)
+        self.system_keys = dict(override.ca_keys)
+
+    def _replica_signing_algorithm(self):
+        """Signing algorithm of the CA certificate (``/etc/ipa/ca.crt``)
+        or None (the CA default for the key)."""
+        try:
+            certs = x509.load_certificate_list_from_file(paths.IPA_CA_CRT)
+        except (OSError, ValueError) as e:
+            logger.debug("Cannot read %s: %s", paths.IPA_CA_CRT, e)
+            return None
+        for cert in certs:
+            if DN(cert.subject) == self.ca_subject:
+                return _SIGNATURE_ALGORITHMS.get(
+                    cert.signature_algorithm_oid.dotted_string)
+        return None
+
+    def _add_first_master_steps(self):
+        self.step("recording the CA installation state",
+                  self._backup_state_installed)
+        self.step("writing the CA configuration", self._write_config)
+        self.step("creating the CA key token", self._create_token)
+        self.step("configure certmonger for renewals",
+                  configure_certmonger_renewal_helpers)
+        self.step("creating the ipa-ca service principal",
+                  self._create_principal)
+        self.step("publishing the Custodia keys of ipa-ca",
+                  self._setup_custodia_keys)
+        self.step("generating the CA signing key", self._generate_ca_key)
+        if self.external == 1:
+            self.step("creating the CA certificate signing request",
+                      self._create_ca_csr)
+            return
+        if self.external == 2:
+            self.step("importing the externally signed CA certificate",
+                      self._import_external_ca_certificate)
+        else:
+            self.step("creating the self-signed CA certificate",
+                      self._create_self_signed_ca)
+        self.step("creating the o=ipaca database", self._create_backend)
+        self.step("installing the CA schema", self._install_schema)
+        self.step("creating the o=ipaca tree", self._create_dit)
+        self.step("indexing the o=ipaca database", self._create_indexes)
+        self.step("creating the host authority", self._create_host_authority)
+        self.step("importing the CA system profiles",
+                  self._import_system_profiles)
+        self.step("issuing the CA system certificates",
+                  self._issue_system_certificates)
+        self.step("requesting RA certificate from CA",
+                  self._issue_ra_certificate)
+        self.step("adding RA agent as a trusted user", self._create_ra_agent)
+        self.step("setting up ACME", self._setup_acme)
+        self._add_common_steps()
+        self.step("publishing the CA certificate", self._export_ca_chain)
+        self.step("updating IPA configuration", update_ipa_conf)
+        self._add_renewal_steps()
+        self.step("importing IPA certificate profiles",
+                  import_included_profiles)
+        self.step("adding default CA ACL", ensure_default_caacl)
+        self.step("adding 'ipa' CA entry", ensure_ipa_authority_entry)
+        self.step("Recording random serial number state",
+                  self._store_random_serial_number_state)
+        if self.hsm_token_name:
+            self.step("Recording HSM configuration state",
+                      self._store_hsm_configuration_state)
+        else:
+            self.step("backing up the CA keys", self._backup_ca_keys)
+        self.step("setting SELinux contexts", self._restore_file_contexts)
+
+    def _add_replica_steps(self):
+        self.step("recording the CA installation state",
+                  self._backup_state_installed)
+        self.step("creating the o=ipaca database", self._create_backend)
+        # byte-identical Dogtag schema; usually replicated already
+        self.step("installing the CA schema", self._install_schema)
+        self.step("ignore time skew for initial replication",
+                  self.replica_ignore_initial_time_skew)
+        self.step("setting up initial replication", self._setup_replication)
+        self.step("revert time skew after initial replication",
+                  self.replica_revert_time_skew)
+        self.step("creating the o=ipaca tree", self._create_dit)
+        self.step("indexing the o=ipaca database", self._create_indexes)
+        self.step("setting up ACME", self._setup_acme)
+        self.step("detecting the time zone of the CA records",
+                  self._detect_timezone)
+        self.step("writing the CA configuration", self._write_config)
+        self.step("creating the CA key token", self._create_token)
+        self.step("configure certmonger for renewals",
+                  configure_certmonger_renewal_helpers)
+        self.step("creating the ipa-ca service principal",
+                  self._create_principal)
+        self.step("publishing the Custodia keys of ipa-ca",
+                  self._setup_custodia_keys)
+        self.step("importing the shared CA keys", self._import_replica_keys)
+        self.step("checking the host authority", self._create_host_authority)
+        if not os.path.exists(paths.RA_AGENT_PEM):
+            self.step("Importing RA key", self._import_ra_key)
+        self._add_common_steps()
+        self.step("updating IPA configuration", update_ipa_conf)
+        self._add_renewal_steps()
+        self.step("importing IPA certificate profiles",
+                  import_included_profiles)
+        self.step("Finalize replication settings",
+                  self._finalize_replication)
+        self.step("setting SELinux contexts", self._restore_file_contexts)
+
+    def _add_common_steps(self):
+        self.step("configuring the LDAPI autobind of ipa-ca",
+                  self._configure_autobind)
+        self.step("adding the ipa-ca access rules",
+                  self._install_service_acis)
+        self.step("registering in the security domain",
+                  self._register_security_domain)
+        self.step("enabling CA instance", self._enable_instance)
+        self.step("setting up CRL publishing", self._setup_crl_publish_dir)
+
+    def _add_renewal_steps(self):
+        if self.hsm_token_name:
+            self.step("registering the HSM for certmonger",
+                      self._configure_hsm_nssdb)
+        self.step("configure certificate renewals", self.configure_renewal)
+        self.step("Configure HTTP to serve the CA", self._configure_httpd)
+
+    # -- runtime -------------------------------------------------------
+
+    def _get_runtime(self):
+        if self._runtime is None:
+            if self._config is None:
+                self._config = load_ca_config()
+            self._runtime = ca_runtime(self._config)
+        return self._runtime
+
+    def _close_runtime(self):
+        if self._runtime is not None:
+            try:
+                self._runtime.close()
+            finally:
+                self._runtime = None
+
+    # -- steps ---------------------------------------------------------
+
+    def _backup_state_installed(self):
+        self.backup_state('installed', True)
+
+    def _write_config(self):
+        from ipaserver.ca import install as ca_install
+        values = {
+            'global': {
+                'realm': self.realm,
+                'domain': api.env.domain,
+                'host': self.fqdn,
+                'basedn': str(self.suffix),
+                'dogtag_timezone': self.dogtag_timezone,
+            },
+        }
+        ca_values = {}
+        if self.signing_algorithm:
+            ca_values['signing_algorithm'] = self.signing_algorithm
+        if self.override.default_ocsp_uri:
+            ca_values['default_ocsp_uri'] = self.override.default_ocsp_uri
+        if ca_values:
+            values['ca'] = ca_values
+        if self.hsm_token_name:
+            values['token'] = {
+                'type': 'pkcs11',
+                'module': self.token_library_path,
+                'token_name': self.hsm_token_name,
+            }
+        self._close_runtime()
+        self._config = ca_install.write_config(values, path=paths.IPA_CA_CONF)
+
+    def _create_token(self):
+        from ipaserver.ca import install as ca_install
+        try:
+            pin = token_pin(INTERNAL_TOKEN)
+        except FileNotFoundError:
+            pin = None
+        if pin is None:
+            # a PIN that is valid for an NSS database in FIPS mode
+            pin = ipautil.ipa_generate_password()
+        hsm_pin = self.token_password if self.hsm_token_name else None
+        ca_install.create_token(self._config, pin, hsm_pin=hsm_pin)
+
+    def _create_principal(self):
+        """``ipa-ca/<fqdn>`` service principal and its keytab (the LDAPI
+        autobind identity and the Custodia client of ipa-ca)."""
+        principal = self.principal
+        dn = self.get_principal_dn(principal)
+        try:
+            api.Backend.ldap2.get_entry(dn, ['krbprincipalname'])
+        except errors.NotFound:
+            installutils.kadmin_addprinc(principal)
+            self.move_service(principal)
+        installutils.create_keytab(paths.IPA_CA_KEYTAB, principal)
+        _chown_ipaca(paths.IPA_CA_KEYTAB, 0o600)
+
+    def _setup_custodia_keys(self):
+        """KEM keys of ``ipa-ca/<fqdn>`` below ``cn=ipa-ca,cn=custodia``."""
+        custodia_basedn = DN(
+            ('cn', 'custodia'), ('cn', 'ipa'), ('cn', 'etc'), api.env.basedn)
+        ensure_entry(
+            custodia_basedn,
+            objectclass=['top', 'nsContainer'],
+            cn=['custodia'],
+        )
+        ensure_entry(
+            DN(('cn', SERVICE_NAME), custodia_basedn),
+            objectclass=['top', 'nsContainer'],
+            cn=[SERVICE_NAME],
+        )
+        keystore = IPAKEMKeys({'server_keys': paths.IPA_CA_CUSTODIA_KEYS})
+        keystore.generate_keys(SERVICE_NAME)
+        _chown_ipaca(paths.IPA_CA_CUSTODIA_KEYS, 0o600)
+
+    def _generate_ca_key(self):
+        from ipaserver.ca import install as ca_install
+        token = self._get_runtime().token
+        spec = self.ca_key
+        ca_install.generate_ca_key(
+            token, key_type=spec.key_type,
+            key_size=spec.key_size or 3072, curve=spec.curve)
+
+    def _ms_template(self):
+        if self.ca_type == x509.ExternalCAType.MS_CS.value:
+            if self.external_ca_profile is not None:
+                return self.external_ca_profile
+            # default template name
+            return x509.MSCSTemplateV1("SubCA")
+        return None
+
+    def _create_ca_csr(self):
+        """External CA step 1: write the CSR, keep the token key, stop."""
+        from ipaserver.ca import install as ca_install
+        token = self._get_runtime().token
+        csr_der = ca_install.create_ca_csr(
+            token, ca_constants.CA_SIGNING_NICKNAME, self.ca_subject,
+            self.ca_cert_signing_algorithm, ms_template=self._ms_template())
+        csr = crypto_x509.load_der_x509_csr(csr_der)
+        data = csr.public_bytes(serialization.Encoding.PEM)
+        fd = os.open(self.csr_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC,
+                     0o644)
+        with os.fdopen(fd, 'wb') as f:
+            f.write(data)
+        os.chmod(self.csr_file, 0o644)
+        self.backup_state(EXTERNAL_CA_STEP, '1')
+        self._close_runtime()
+        print("The next step is to get %s signed by your CA and re-run %s as:"
+              % (self.csr_file, sys.argv[0]))
+        print("%s --external-cert-file=/path/to/signed_certificate "
+              "--external-cert-file=/path/to/external_ca_certificate"
+              % sys.argv[0])
+        sys.exit(0)
+
+    def _import_external_ca_certificate(self):
+        """External CA step 2: validate and import the CA certificate."""
+        from ipaserver.ca import install as ca_install
+        from ipaserver.ca import errors as ca_errors
+        cert = x509.load_certificate_from_file(self.cert_file)
+        chain = []
+        if self.cert_chain_file:
+            chain = x509.load_certificate_list_from_file(
+                self.cert_chain_file)
+        cert_der = cert.public_bytes(x509.Encoding.DER)
+        chain_der = [c.public_bytes(x509.Encoding.DER) for c in chain
+                     if c.public_bytes(x509.Encoding.DER) != cert_der]
+        token = self._get_runtime().token
+        try:
+            ca_install.import_ca_certificate(token, cert_der, chain_der)
+        except ca_errors.CAError as e:
+            raise RuntimeError(
+                "The external CA certificate cannot be used: {}".format(e))
+        self.delete_state(EXTERNAL_CA_STEP)
+
+    def _create_self_signed_ca(self):
+        from ipaserver.ca import install as ca_install
+        token = self._get_runtime().token
+        cert_der = ca_install.create_self_signed_ca(
+            token, ca_constants.CA_SIGNING_NICKNAME, self.ca_subject,
+            self.ca_cert_signing_algorithm)
+        ca_install.import_ca_certificate(token, cert_der)
+
+    def _create_backend(self):
+        from ipaserver.install import dsinstance
+        dsinstance.ensure_ipaca_backend(api.Backend.ldap2)
+
+    def _setup_replication(self):
+        repl = replication.CAReplicationManager(self.realm, self.fqdn)
+        repl.setup_cs_replication(self.master_host)
+        self._update_topology()
+
+    def _update_topology(self):
+        """Activate the topology management of the o=ipaca segments."""
+        self._ldap_update([paths.CA_TOPOLOGY_ULDIF], basedir=None)
+
+    def _finalize_replication(self):
+        repl = replication.CAReplicationManager(self.realm, self.fqdn)
+        repl.finalize_replica_config(self.master_host)
+
+    def _install_schema(self):
+        from ipaserver.ca import install as ca_install
+        ca_install.install_schema(api.Backend.ldap2)
+
+    def _create_dit(self):
+        """``o=ipaca`` containers, default groups and the ACL resources.
+
+        On a replica this runs after the replication of ``o=ipaca`` was
+        initialised and only adds what is missing (no replication
+        conflicts).
+        """
+        from ipaserver.ca import config as ca_config
+        from ipaserver.ca import install as ca_install
+        conn = api.Backend.ldap2
+        config = self._config
+        if config is None:
+            # replica: ipa-ca.conf is written after the time zone of the
+            # replicated records is known; the defaults serve create_dit
+            config = ca_config.load_config(None)
+        ca_install.create_dit(conn, config)
+        ca_install.create_default_groups(conn)
+        ca_install.add_acl_resources(conn)
+
+    def _create_indexes(self):
+        from ipaserver.ca import install as ca_install
+        ca_install.create_indexes(api.Backend.ldap2)
+
+    def _setup_acme(self):
+        from ipaserver.ca import install as ca_install
+        ca_install.setup_acme(api.Backend.ldap2, self.fqdn)
+
+    def _detect_timezone(self):
+        """R-T1: the zone of the stored Dogtag dates decides
+        ``[global] dogtag_timezone``."""
+        from ipaserver.ca import install as ca_install
+        from ipaserver.ca import errors as ca_errors
+        host_zone = _host_timezone()
+        try:
+            detected = ca_install.detect_dogtag_timezone(
+                api.Backend.ldap2, host_zone=host_zone)
+        except ca_errors.CAError as e:
+            if _explicit_timezone() is None:
+                raise RuntimeError(
+                    "{} Run the installation again with {}=<IANA zone> "
+                    "in the environment.".format(e, TIMEZONE_ENV))
+            detected = None
+        self.dogtag_timezone = choose_dogtag_timezone(
+            detected, host_zone, _explicit_timezone())
+        logger.debug("dogtag_timezone: %s (detected %s, host %s)",
+                     self.dogtag_timezone, detected, host_zone)
+
+    def _import_replica_keys(self):
+        from ipaserver.ca import install as ca_install
+        from ipaserver.ca import errors as ca_errors
+        if self._custodia is None:
+            raise RuntimeError("A Custodia peer is required to install a "
+                               "CA replica")
+        runtime = self._get_runtime()
+        try:
+            imported = ca_install.install_replica_keys(
+                self._config, runtime.token, self._custodia.fetch_ca_key)
+        except ca_errors.NotSupported as e:
+            raise RuntimeError(str(e))
+        logger.debug("Imported the shared keys %s", imported)
+        # the keys were written by pk12util: open the token again
+        self._close_runtime()
+
+    def _create_host_authority(self):
+        from ipaserver.ca import install as ca_install
+        ca_install.create_host_authority(self._get_runtime())
+
+    def _import_system_profiles(self):
+        from ipaserver.ca import install as ca_install
+        ca_install.import_profiles(self._get_runtime(),
+                                   ca_install.NG_PROFILE_DIR, None)
+
+    def _issue_system_certificates(self):
+        from ipaserver.ca import install as ca_install
+        runtime = self._get_runtime()
+        token = runtime.token
+        # keys of an individual type or size (--pki-config-override) are
+        # generated first; issue_system_certificates reuses them
+        for nickname, spec in self.system_keys.items():
+            ca_install.generate_ca_key(
+                token, key_type=spec.key_type,
+                key_size=spec.key_size or 2048, curve=spec.curve,
+                nickname=nickname)
+        ca_install.issue_system_certificates(runtime, self.subject_base)
+
+    def _issue_ra_certificate(self):
+        from ipaserver.ca import install as ca_install
+        from ipaserver.install.certs import get_key_type_and_strength
+        keytype, keysize = get_key_type_and_strength(api.env.key_type_size)
+        if keytype == 'rsa':
+            key_size = int(keysize)
+        else:
+            logger.info("The RA key is an RSA-2048 key (the CA does not "
+                        "generate %s keys)", keytype)
+            key_size = 2048
+        cert_der = ca_install.issue_ra_agent_certificate(
+            self._get_runtime(), self.subject_base, key_size=key_size)
+        self.ra_cert = x509.load_der_x509_certificate(cert_der)
+        self._set_ra_cert_perms()
+
+    def _create_ra_agent(self):
+        """``uid=ipara,ou=people,o=ipaca`` with the RA certificate."""
+        from ipaserver.ca import install as ca_install
+        ca_install.create_agent(
+            api.Backend.ldap2, ca_constants.RA_AGENT_UID,
+            self.ra_cert.public_bytes(x509.Encoding.DER),
+            ca_install.RA_AGENT_GROUPS)
+
+    def _import_ra_key(self):
+        import_ra_key(self._custodia)
+
+    def _configure_autobind(self):
+        from ipaserver.ca import install as ca_install
+        uid, gid = _ipaca_ids()
+        principal_dn = ca_constants.service_principal_dn(
+            self.fqdn, self.realm, self.suffix)
+        ca_install.configure_ldapi_autobind(api.Backend.ldap2, uid, gid,
+                                            principal_dn)
+
+    def _install_service_acis(self):
+        from ipaserver.ca import install as ca_install
+        ca_install.install_service_acis(api.Backend.ldap2, self.suffix,
+                                        self.realm)
+
+    def _register_security_domain(self):
+        from ipaserver.ca import install as ca_install
+        ca_install.register_security_domain(
+            self._get_runtime(), self.fqdn, 'CA', domain_manager=True)
+
+    def _enable_instance(self):
+        """``cn=CA,cn=<fqdn>,cn=masters`` with the ``ngCA`` marker; the
+        first CA is renewal master and CRL generation master."""
+        from ipaserver.ca import install as ca_install
+        self.backup_state('enabled', self.is_enabled())
+        if self.replica:
+            config = []
+        else:
+            config = [CA_RENEWAL_MASTER, CRL_GENERATION_MASTER]
+        self.ldap_configure('CA', self.fqdn, None, self.suffix, config)
+        ca_install.mark_ng_server(api.Backend.ldap2, self.suffix, self.fqdn,
+                                  (ca_constants.SERVICE_CA,))
+        if not self.replica:
+            self._update_topology()
+
+    def _setup_crl_publish_dir(self):
+        from ipaserver.ca import install as ca_install
+        ca_install.setup_crl_publish_dir(paths.PKI_CA_PUBLISH_DIR)
+
+    def _export_ca_chain(self):
+        """Write the CA certificate (and an external chain) to
+        ``/etc/ipa/ca.crt`` and the client bundles; certificates already
+        in ``/etc/ipa/ca.crt`` are kept."""
+        token = self._get_runtime().token
+        ca_der = token.get_certificate(ca_constants.CA_SIGNING_NICKNAME)
+        certlist = [x509.load_der_x509_certificate(ca_der)]
+        if self.external == 2 and self.cert_chain_file:
+            certlist.extend(
+                x509.load_certificate_list_from_file(self.cert_chain_file))
+        if os.path.isfile(paths.IPA_CA_CRT):
+            certlist.extend(
+                x509.load_certificate_list_from_file(paths.IPA_CA_CRT))
+        unique = []
+        seen = set()
+        for cert in certlist:
+            der = cert.public_bytes(x509.Encoding.DER)
+            if der in seen:
+                continue
+            seen.add(der)
+            unique.append(cert)
+        for path in [paths.IPA_CA_CRT,
+                     paths.KDC_CA_BUNDLE_PEM,
+                     paths.CA_BUNDLE_PEM]:
+            x509.write_certificate_list(unique, path, mode=0o644)
+
+    def _configure_hsm_nssdb(self):
+        configure_hsm_nssdb(self.hsm_token_name, self.token_library_path)
+
+    def _configure_httpd(self):
+        from ipaserver.install import httpinstance
+        httpinstance.configure_ipa_ca_httpd(
+            self.fqdn, crl_generator=not self.replica)
+
+    def _store_random_serial_number_state(self):
+        """
+        Save the Random Serial Number (RSN) version.
+
+        The native CA issues random (RSNv3) serial numbers only.
+        """
+        if not self.random_serial_numbers:
+            logger.info("The IPA CA always issues random serial numbers")
+        value = 3
+        dn = DN(('cn', ipalib.constants.IPA_CA_CN), api.env.container_ca,
+                api.env.basedn)
+        entry_attrs = api.Backend.ldap2.get_entry(dn)
+        version = entry_attrs.single_value.get(
+            "ipaCaRandomSerialNumberVersion", "-"
+        )
+        if str(version) == str(value):
+            return
+        entry_attrs['ipaCaRandomSerialNumberVersion'] = value
+        api.Backend.ldap2.update_entry(entry_attrs)
+
+    def _store_hsm_configuration_state(self):
+        """
+        Save the HSM token configuration.
+
+        This data is used during replica install to determine whether
+        the remote server uses an HSM.
+        """
+        if not self.hsm_token_name:
+            return
+        dn = DN(('cn', ipalib.constants.IPA_CA_CN), api.env.container_ca,
+                api.env.basedn)
+        entry_attrs = api.Backend.ldap2.get_entry(dn)
+        entry_attrs['ipaCaHSMConfiguration'] = '{};{}'.format(
+            self.hsm_token_name, self.token_library_path)
+        api.Backend.ldap2.update_entry(entry_attrs)
+
+    def _backup_ca_keys(self):
+        if not self.override.backup_keys:
+            logger.info("The CA keys are not backed up "
+                        "(pki_backup_keys=False)")
+            return
+        password = self.override.backup_password or self.dm_password
+        self._close_runtime()
+        write_ca_key_backup(paths.CACERT_P12, password)
+
+    def _restore_file_contexts(self):
+        for top in (paths.IPA_CA_CONF_DIR, paths.IPA_CA_STATE_DIR):
+            if not os.path.isdir(top):
+                continue
+            tasks.restore_context(top)
+            for root, dirs, files in os.walk(top):
+                for name in dirs + files:
+                    tasks.restore_context(os.path.join(root, name))
+
+    # -- uninstallation ------------------------------------------------
+
+    def uninstall(self):
+        """Remove the CA configuration, the token and the CRL files.
+
+        The caller stops certmonger tracking first
+        (:meth:`stop_tracking_certificates`) and removes the RA files.
+        """
+        from ipaserver.install import httpinstance
+
+        if self.is_configured():
+            self.print_msg("Unconfiguring CA")
+
+        if self.is_installed():
+            try:
+                self.stop()
+            except Exception as e:
+                logger.debug("Stopping %s failed: %s", SERVICE_NAME, e)
+
+        # just eat state
+        self.restore_state("enabled")
+        self.restore_state(EXTERNAL_CA_STEP)
+        # the KRA shares the CA module (krainstance); it cannot outlive
+        # the CA
+        self.restore_state("kra_installed")
+        self.restore_state("installed")
+
+        try:
+            remove_certmonger_renewal_helpers()
+        except Exception as e:
+            logger.warning("Failed to remove the certmonger CAs: %s", e)
+
+        httpinstance.unconfigure_ipa_ca_httpd()
+
+        # remove CRL files
+        logger.debug("Remove old CRL files")
+        try:
+            for f in get_crl_files():
+                logger.debug("Remove %s", f)
+                ipautil.remove_file(f)
+        except OSError as e:
+            logger.warning("Error while removing old CRL files: %s", e)
+
+        # remove CRL directory
+        logger.debug("Remove CRL directory")
+        if os.path.exists(paths.PKI_CA_PUBLISH_DIR):
+            try:
+                shutil.rmtree(paths.PKI_CA_PUBLISH_DIR)
+            except OSError as e:
+                logger.warning("Error while removing CRL publish "
+                               "directory: %s", e)
+
+        for directory in (paths.IPA_CA_CONF_DIR, paths.IPA_CA_STATE_DIR):
+            if os.path.lexists(directory):
+                ipautil.rmtree(directory)
+        if os.path.isdir(paths.IPA_CA_LOG_DIR):
+            for name in os.listdir(paths.IPA_CA_LOG_DIR):
+                path = os.path.join(paths.IPA_CA_LOG_DIR, name)
+                if os.path.isdir(path) and not os.path.islink(path):
+                    ipautil.rmtree(path)
+                else:
+                    ipautil.remove_file(path)
+
+        ipautil.remove_file(paths.CACERT_P12)
