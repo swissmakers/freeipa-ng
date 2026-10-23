@@ -1,0 +1,5 @@
+default realm = CORP.EXAMPLE (external)
+CORP.EXAMPLE:
+	kdc = ipa1.corp.example
+	Realm Flags = 0x0No Realm Flags
+	Mapping all users (*) to a local account by the same name (*).

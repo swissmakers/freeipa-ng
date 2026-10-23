@@ -1,0 +1,9 @@
+# freeipa-ng Windows agent build outputs
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+artifacts/
+*.binlog

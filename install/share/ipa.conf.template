@@ -1,5 +1,5 @@
 #
-# VERSION 41 - DO NOT REMOVE THIS LINE
+# VERSION 42 - DO NOT REMOVE THIS LINE
 #
 # This file may be overwritten on upgrades.
 #
@@ -159,6 +159,12 @@ Alias /ipa/session/cookie "/usr/share/ipa/gssapi.login"
 </Location>
 
 <Location "/ipa/session/sync_token">
+  Satisfy Any
+  Require all granted
+</Location>
+
+# freeipa-ng Windows agent enrollment (OTP / enrollment token)
+<Location "/ipa/session/winjoin">
   Satisfy Any
   Require all granted
 </Location>

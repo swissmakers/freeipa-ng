@@ -1,0 +1,53 @@
+{
+ "items": [
+  {
+   "name": "Audit Credential Validation",
+   "origin": "bundle:Machine/Microsoft/Windows NT/Audit/audit.csv",
+   "scope": "machine",
+   "setting": "success_and_failure",
+   "subcategory": "{0CCE923F-69AE-11D9-BED3-505054503030}",
+   "type": "audit"
+  },
+  {
+   "name": "Audit Logon",
+   "origin": "bundle:Machine/Microsoft/Windows NT/Audit/audit.csv",
+   "scope": "machine",
+   "setting": "success_and_failure",
+   "subcategory": "{0CCE9215-69AE-11D9-BED3-505054503030}",
+   "type": "audit"
+  },
+  {
+   "name": "Audit Logoff",
+   "origin": "bundle:Machine/Microsoft/Windows NT/Audit/audit.csv",
+   "scope": "machine",
+   "setting": "success",
+   "subcategory": "{0CCE9216-69AE-11D9-BED3-505054503030}",
+   "type": "audit"
+  },
+  {
+   "name": "Audit Account Lockout",
+   "origin": "bundle:Machine/Microsoft/Windows NT/Audit/audit.csv",
+   "scope": "machine",
+   "setting": "failure",
+   "subcategory": "{0CCE9217-69AE-11D9-BED3-505054503030}",
+   "type": "audit"
+  },
+  {
+   "name": "Audit Other Logon/Logoff Events",
+   "origin": "bundle:Machine/Microsoft/Windows NT/Audit/audit.csv",
+   "scope": "machine",
+   "setting": "none",
+   "subcategory": "{0CCE921C-69AE-11D9-BED3-505054503030}",
+   "type": "audit"
+  },
+  {
+   "name": "Audit Security Group Management",
+   "origin": "bundle:Machine/Microsoft/Windows NT/Audit/audit.csv",
+   "scope": "machine",
+   "setting": "success",
+   "subcategory": "{0CCE9237-69AE-11D9-BED3-505054503030}",
+   "type": "audit"
+  }
+ ],
+ "warnings": []
+}

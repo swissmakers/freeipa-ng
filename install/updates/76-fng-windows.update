@@ -1,0 +1,307 @@
+# freeipa-ng Windows integration: DIT, HBAC services, enrollment service
+# identity, privileges and roles, indexes, referential integrity, raw deny
+# ACIs and per-server capability markers.
+#
+# Design: doc/ng/windows-design.md, section 5. Schema: 75fngwindows.ldif.
+#
+# Ordering (ipa-ldap-updater applies the update files sorted by name, and
+# loads the schema before the first update file):
+#
+# * after 05-pre_upgrade_plugins.update (update_referint converts the
+#   referential integrity plugin to the new-style configuration that is
+#   extended below)
+# * after 20-indices.update and 25-referint.update (same entries are extended)
+# * after 45-roles.update / delegation.ldif ("Host Administrators" and "Host
+#   Group Administrators" exist)
+# * before 90-post_upgrade_plugins.update: update_managed_permissions creates
+#   the win* managed permissions and grants them to the privileges named in
+#   their default_privileges, so those privileges must already exist
+# * the grant of the existing managed permission "System: Modify Hostgroup
+#   Membership" is in 91-fng-windows-post.update, because that permission is
+#   only created by update_managed_permissions (90) on a fresh install
+#
+# Within this file, members are created before the groups that reference
+# them (sysaccount -> roles -> privileges), so that the memberOf plugin
+# computes memberOf on every entry at write time.
+
+# Configuration singleton and containers (section 5.1). The configuration
+# defaults use "default:", so values changed by an administrator survive
+# upgrades.
+dn: cn=windows,cn=etc,$SUFFIX
+default: objectClass: top
+default: objectClass: nsContainer
+default: objectClass: fngWindowsConfig
+default: cn: windows
+default: fngWinHbacEnforce: TRUE
+default: fngWinMachinePwdMaxAge: 30
+default: fngWinCheckinInterval: 900
+default: fngWinEnctypes: aes256-cts-hmac-sha1-96
+default: fngWinEnctypes: aes128-cts-hmac-sha1-96
+default: fngWinDefaultLogonDomain: $REALM
+default: fngWinMaxLocalAccounts: 500
+default: fngWinAccountGraceDays: 30
+default: fngWinLapsEnabled: TRUE
+default: fngWinLapsMaxAge: 30
+default: fngWinLapsPostRevealRotation: 8
+default: fngWinBitLockerEscrow: TRUE
+default: fngWinEscrowMode: server
+default: fngWinTokenMaxLifetime: 720
+default: fngWinUpdateDns: FALSE
+
+dn: cn=policies,cn=windows,cn=etc,$SUFFIX
+default: objectClass: top
+default: objectClass: nsContainer
+default: cn: policies
+
+dn: cn=localgroupmaps,cn=windows,cn=etc,$SUFFIX
+default: objectClass: top
+default: objectClass: nsContainer
+default: cn: localgroupmaps
+
+dn: cn=enrolltokens,cn=windows,cn=etc,$SUFFIX
+default: objectClass: top
+default: objectClass: nsContainer
+default: cn: enrolltokens
+
+dn: cn=keys,cn=windows,cn=etc,$SUFFIX
+default: objectClass: top
+default: objectClass: nsContainer
+default: cn: keys
+
+# Windows enrollment service identity (section 5.3). It has no userPassword
+# and no keytab; the ipaapi process reaches it only through the LDAPI
+# autobind map that the update_fng_windows plugin creates on every server.
+dn: uid=fng-winenroll,cn=sysaccounts,cn=etc,$SUFFIX
+default: objectClass: top
+default: objectClass: account
+default: objectClass: nsMemberOf
+default: uid: fng-winenroll
+default: description: freeipa-ng Windows enrollment service (LDAPI autobind only)
+
+# HBAC services and service group (section 5.2)
+dn: cn=windows-logon,cn=hbacservices,cn=hbac,$SUFFIX
+default: objectclass: ipahbacservice
+default: objectclass: ipaobject
+default: cn: windows-logon
+default: description: Windows interactive logon
+default: ipauniqueid: autogenerate
+
+dn: cn=windows-rdp,cn=hbacservices,cn=hbac,$SUFFIX
+default: objectclass: ipahbacservice
+default: objectclass: ipaobject
+default: cn: windows-rdp
+default: description: Windows Remote Desktop (CredSSP/NLA)
+default: ipauniqueid: autogenerate
+
+dn: cn=windows-smb,cn=hbacservices,cn=hbac,$SUFFIX
+default: objectclass: ipahbacservice
+default: objectclass: ipaobject
+default: cn: windows-smb
+default: description: Windows SMB server
+default: ipauniqueid: autogenerate
+
+dn: cn=windows-http,cn=hbacservices,cn=hbac,$SUFFIX
+default: objectclass: ipahbacservice
+default: objectclass: ipaobject
+default: cn: windows-http
+default: description: HTTP services on Windows (IIS, WinRM over the HTTP SPN)
+default: ipauniqueid: autogenerate
+
+dn: cn=windows-winrm,cn=hbacservices,cn=hbac,$SUFFIX
+default: objectclass: ipahbacservice
+default: objectclass: ipaobject
+default: cn: windows-winrm
+default: description: WinRM with the WSMAN SPN
+default: ipauniqueid: autogenerate
+
+dn: cn=windows,cn=hbacservicegroups,cn=hbac,$SUFFIX
+default: objectClass: ipaobject
+default: objectClass: ipahbacservicegroup
+default: objectClass: nestedGroup
+default: objectClass: groupOfNames
+default: objectClass: top
+default: cn: windows
+default: ipauniqueid: autogenerate
+default: description: Windows integration services
+default: member: cn=windows-logon,cn=hbacservices,cn=hbac,$SUFFIX
+default: member: cn=windows-rdp,cn=hbacservices,cn=hbac,$SUFFIX
+default: member: cn=windows-smb,cn=hbacservices,cn=hbac,$SUFFIX
+default: member: cn=windows-http,cn=hbacservices,cn=hbac,$SUFFIX
+default: member: cn=windows-winrm,cn=hbacservices,cn=hbac,$SUFFIX
+
+# Roles (section 5.5). Roles carry no default members except the internal
+# Windows Enrollment Service role.
+dn: cn=Windows Administrator,cn=roles,cn=accounts,$SUFFIX
+default: objectClass: groupofnames
+default: objectClass: nestedgroup
+default: objectClass: top
+default: cn: Windows Administrator
+default: description: Manage Windows hosts, policies, local group maps, enrollment tokens and the Windows configuration
+
+dn: cn=Windows Helpdesk,cn=roles,cn=accounts,$SUFFIX
+default: objectClass: groupofnames
+default: objectClass: nestedgroup
+default: objectClass: top
+default: cn: Windows Helpdesk
+default: description: Reveal Windows LAPS passwords and BitLocker recovery passwords
+
+dn: cn=Windows Enrollment Service,cn=roles,cn=accounts,$SUFFIX
+default: objectClass: groupofnames
+default: objectClass: nestedgroup
+default: objectClass: top
+default: cn: Windows Enrollment Service
+default: description: Internal role of the freeipa-ng Windows enrollment service identity
+add: member: uid=fng-winenroll,cn=sysaccounts,cn=etc,$SUFFIX
+
+# Privileges (section 5.5). The names are referenced by default_privileges of
+# the win* managed permissions. Following 91-admins-privileges.update, the
+# admins group is a member of every Windows privilege that managed
+# permissions grant to administrators, so that privilege-based operation
+# enforcement (BaseLDAPCommand.enforce_managed_permissions) keeps full
+# administrators in control. "Windows Enrollment Agent" is internal and is
+# granted only to uid=fng-winenroll; "Windows Policy Administrators
+# (Unrestricted)" is deliberately in no role.
+dn: cn=Windows Host Administrators,cn=privileges,cn=pbac,$SUFFIX
+default: objectClass: top
+default: objectClass: groupofnames
+default: objectClass: nestedgroup
+default: cn: Windows Host Administrators
+default: description: Create, modify, delete and disable Windows hosts; read check-in data
+add: member: cn=Windows Administrator,cn=roles,cn=accounts,$SUFFIX
+add: member: cn=admins,cn=groups,cn=accounts,$SUFFIX
+
+dn: cn=Windows Policy Administrators,cn=privileges,cn=pbac,$SUFFIX
+default: objectClass: top
+default: objectClass: groupofnames
+default: objectClass: nestedgroup
+default: cn: Windows Policy Administrators
+default: description: Manage restricted Windows policies
+add: member: cn=Windows Administrator,cn=roles,cn=accounts,$SUFFIX
+add: member: cn=admins,cn=groups,cn=accounts,$SUFFIX
+
+dn: cn=Windows Policy Administrators (Unrestricted),cn=privileges,cn=pbac,$SUFFIX
+default: objectClass: top
+default: objectClass: groupofnames
+default: objectClass: nestedgroup
+default: cn: Windows Policy Administrators (Unrestricted)
+default: description: Manage unrestricted Windows policies and set the unrestricted flag
+add: member: cn=admins,cn=groups,cn=accounts,$SUFFIX
+
+dn: cn=Windows Local Group Administrators,cn=privileges,cn=pbac,$SUFFIX
+default: objectClass: top
+default: objectClass: groupofnames
+default: objectClass: nestedgroup
+default: cn: Windows Local Group Administrators
+default: description: Manage Windows local group maps
+add: member: cn=Windows Administrator,cn=roles,cn=accounts,$SUFFIX
+add: member: cn=admins,cn=groups,cn=accounts,$SUFFIX
+
+dn: cn=Windows Enrollment Administrators,cn=privileges,cn=pbac,$SUFFIX
+default: objectClass: top
+default: objectClass: groupofnames
+default: objectClass: nestedgroup
+default: cn: Windows Enrollment Administrators
+default: description: Mint, read and revoke Windows enrollment tokens; rotate the enrollment signing key
+add: member: cn=Windows Administrator,cn=roles,cn=accounts,$SUFFIX
+add: member: cn=admins,cn=groups,cn=accounts,$SUFFIX
+
+dn: cn=Windows Configuration Administrators,cn=privileges,cn=pbac,$SUFFIX
+default: objectClass: top
+default: objectClass: groupofnames
+default: objectClass: nestedgroup
+default: cn: Windows Configuration Administrators
+default: description: Modify the Windows configuration; rotate the escrow key; switch the escrow mode
+add: member: cn=Windows Administrator,cn=roles,cn=accounts,$SUFFIX
+add: member: cn=admins,cn=groups,cn=accounts,$SUFFIX
+
+dn: cn=Windows LAPS Readers,cn=privileges,cn=pbac,$SUFFIX
+default: objectClass: top
+default: objectClass: groupofnames
+default: objectClass: nestedgroup
+default: cn: Windows LAPS Readers
+default: description: Reveal Windows LAPS passwords; request LAPS rotation
+add: member: cn=Windows Helpdesk,cn=roles,cn=accounts,$SUFFIX
+add: member: cn=admins,cn=groups,cn=accounts,$SUFFIX
+
+dn: cn=Windows BitLocker Recovery Readers,cn=privileges,cn=pbac,$SUFFIX
+default: objectClass: top
+default: objectClass: groupofnames
+default: objectClass: nestedgroup
+default: cn: Windows BitLocker Recovery Readers
+default: description: Reveal Windows BitLocker recovery passwords
+add: member: cn=Windows Helpdesk,cn=roles,cn=accounts,$SUFFIX
+add: member: cn=admins,cn=groups,cn=accounts,$SUFFIX
+
+dn: cn=Windows Enrollment Agent,cn=privileges,cn=pbac,$SUFFIX
+default: objectClass: top
+default: objectClass: groupofnames
+default: objectClass: nestedgroup
+default: cn: Windows Enrollment Agent
+default: description: Internal; granted only to the Windows enrollment service identity
+add: member: cn=Windows Enrollment Service,cn=roles,cn=accounts,$SUFFIX
+
+# The Windows Administrator role also holds the existing host and host group
+# privileges (as in 45-roles.update).
+dn: cn=Host Administrators,cn=privileges,cn=pbac,$SUFFIX
+add: member: cn=Windows Administrator,cn=roles,cn=accounts,$SUFFIX
+
+dn: cn=Host Group Administrators,cn=privileges,cn=pbac,$SUFFIX
+add: member: cn=Windows Administrator,cn=roles,cn=accounts,$SUFFIX
+
+# Indexes (section 5.6; format of 20-indices.update). The eq/pres index on
+# fngWinEnrollTokenHostgroup is required by the referential integrity plugin
+# (see the note in 25-referint.update); without it every entry deletion
+# would trigger an unindexed search.
+dn: cn=fngWinDeviceId,cn=index,cn=userRoot,cn=ldbm database,cn=plugins,cn=config
+only: cn: fngWinDeviceId
+default: objectClass: top
+default: objectClass: nsIndex
+default: nsSystemIndex: false
+add: nsIndexType: eq
+
+dn: cn=fngWinNetbiosName,cn=index,cn=userRoot,cn=ldbm database,cn=plugins,cn=config
+only: cn: fngWinNetbiosName
+default: objectClass: top
+default: objectClass: nsIndex
+default: nsSystemIndex: false
+add: nsIndexType: eq
+
+dn: cn=fngWinEnrollTokenHostgroup,cn=index,cn=userRoot,cn=ldbm database,cn=plugins,cn=config
+only: cn: fngWinEnrollTokenHostgroup
+default: objectClass: top
+default: objectClass: nsIndex
+default: nsSystemIndex: false
+add: nsIndexType: eq
+add: nsIndexType: pres
+
+# Referential integrity for token host groups (section 5.6; additive, as in
+# 25-referint.update)
+dn: cn=referential integrity postoperation,cn=plugins,cn=config
+add: referint-membership-attr: fngwinenrolltokenhostgroup
+
+# Raw ACIs A1-A4 (section 5.7). Managed permissions cannot express deny rules
+# or bind rules on a fixed DN. Deny rules take precedence over every allow
+# rule, including "Admin can manage any entry"; Directory Manager and
+# replication are not subject to ACIs.
+dn: $SUFFIX
+add: aci: (targetattr = "fngWinKeyPrivate")(version 3.0; acl "Only the Windows enrollment service can access Windows private keys"; deny (read, search, compare, write) userdn != "ldap:///uid=fng-winenroll,cn=sysaccounts,cn=etc,$SUFFIX";)
+add: aci: (target = "ldap:///cn=*,cn=keys,cn=windows,cn=etc,$SUFFIX")(version 3.0; acl "Only the Windows enrollment service can create or delete Windows keys"; deny (add, delete) userdn != "ldap:///uid=fng-winenroll,cn=sysaccounts,cn=etc,$SUFFIX";)
+add: aci: (targetattr = "fngWinEscrowAudit")(version 3.0; acl "Only the Windows enrollment service can write the Windows escrow audit trail"; deny (write) userdn != "ldap:///uid=fng-winenroll,cn=sysaccounts,cn=etc,$SUFFIX";)
+add: aci: (targetattr = "fngWinCheckinData || fngWinLapsBlob || fngWinBitLockerBlob || fngWinEscrowAudit || fngWinEnrollTokenDigest || fngWinKeyPrivate || fngWinPolicyItem || fngWinPolicyBundle")(version 3.0; acl "Deny read of Windows integration data for anonymous binds"; deny absolute (read, search, compare) userdn != "ldap:///all";)
+
+# Capability markers of this server in cn=masters (section 5.4). Every
+# freeipa-ng >= 5.0 server gets them, 4.x servers never do; agents use only
+# KDCs with fngWindowsHbac and API servers with fngWindowsApi. The values are
+# added only to the existing service entries (addifexist): the updates run
+# after the KDC and HTTP services were configured on install, replica
+# install and upgrade, and creating a bare service entry here would leave it
+# without the startOrder that ldap_configure() adds only on creation.
+dn: cn=KDC,cn=$FQDN,cn=masters,cn=ipa,cn=etc,$SUFFIX
+addifexist: ipaConfigString: fngWindowsHbac
+
+dn: cn=HTTP,cn=$FQDN,cn=masters,cn=ipa,cn=etc,$SUFFIX
+addifexist: ipaConfigString: fngWindowsApi
+
+# Per-server LDAPI autobind map for uid=fng-winenroll and the initial realm
+# keys (section 5.3). Must stay the last statement of this file.
+plugin: update_fng_windows

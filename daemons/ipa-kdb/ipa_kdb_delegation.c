@@ -290,6 +290,15 @@ krb5_error_code ipadb_check_allowed_to_delegate(krb5_context kcontext,
             kerr = has_gcd_rules ? 0 : KRB5KDC_ERR_BADOPTION;
     } else if (client) {
         kerr = ipadb_match_acl(kcontext, ldap_gcd_acl, client, proxy);
+
+        /* freeipa-ng: the impersonated client must pass Windows HBAC for
+         * the requested target (windows-design.md sec. 11.1).  Delegation to
+         * the requesting service itself (server == proxy, accepted above)
+         * is not checked, like S4U2Self. */
+        if (kerr == 0 && ipadb_is_windows_host_entry(proxy_entry)) {
+            kerr = ipadb_winhbac_check(kcontext, IPADB_WINHBAC_HOOK_S4U2PROXY,
+                                       client, NULL, proxy, proxy_entry, NULL);
+        }
     } else {
         /* client and/or proxy is missing */
         kerr = KRB5KDC_ERR_BADOPTION;
@@ -343,6 +352,15 @@ krb5_error_code ipadb_allowed_to_delegate_from(krb5_context context,
             }
             krb5_free_principal(context, acl);
         }
+    }
+
+    /* freeipa-ng: the impersonated client must pass Windows HBAC for the
+     * target (windows-design.md sec. 11.1).  This hook does not receive the
+     * requested SPN and proxy->princ is the canonical host/ name, so the
+     * service is unknown here and only serviceCategory=all rules match. */
+    if (kerr == 0 && ipadb_is_windows_host_entry(proxy)) {
+        kerr = ipadb_winhbac_check(context, IPADB_WINHBAC_HOOK_RBCD,
+                                   client, NULL, NULL, proxy, NULL);
     }
 
     return kerr;

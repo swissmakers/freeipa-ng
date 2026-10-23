@@ -1,0 +1,2 @@
+default realm = WORKGROUP (NT Domain)
+No kerberos realms configured.

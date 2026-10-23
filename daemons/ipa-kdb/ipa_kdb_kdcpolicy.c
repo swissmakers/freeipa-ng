@@ -211,6 +211,19 @@ ipa_kdcpolicy_check_as(krb5_context context, krb5_kdcpolicy_moddata moddata,
     }
 
 done:
+    /* freeipa-ng: a service ticket for a Windows host requested directly by
+     * AS-REQ (e.g. kinit -S cifs/winsrv) must pass Windows HBAC as well,
+     * otherwise the TGS check could be bypassed (windows-design.md
+     * sec. 11.1). */
+    if (kerr == 0 && ipadb_is_windows_host_entry(server)) {
+        const krb5_db_entry *centry = client_actual ? client_actual : client;
+
+        kerr = ipadb_winhbac_check(context, IPADB_WINHBAC_HOOK_AS,
+                                   centry->princ ? centry->princ
+                                                 : request->client,
+                                   centry, request->server, server, status);
+    }
+
     ipadb_free_principal(context, client_actual);
 
     return kerr;
@@ -236,6 +249,30 @@ ipa_kdcpolicy_check_tgs(krb5_context context, krb5_kdcpolicy_moddata moddata,
     *status = NULL;
     *lifetime_out = 0;
     *renew_lifetime_out = 0;
+
+    /* freeipa-ng Windows HBAC (windows-design.md sec. 11.1).  The trigger is
+     * the requested server entry, not the header ticket (which is the TGT
+     * for ordinary requests and the service ticket itself for renewals), so
+     * this runs before the is_tgs early return below.  S4U2Proxy is checked by
+     * the delegation hooks with the impersonated client; S4U2Self issues a
+     * ticket to the requester itself. */
+    if (ipadb_is_windows_host_entry(server) &&
+        !(request->kdc_options & KDC_OPT_CNAME_IN_ADDL_TKT)) {
+        krb5_const_principal header_client = NULL;
+
+        if (ticket->enc_part2 != NULL) {
+            header_client = ticket->enc_part2->client;
+        }
+        if (!ipadb_winhbac_skip_s4u2self(context, request, header_client,
+                                         server)) {
+            kerr = ipadb_winhbac_check(context, IPADB_WINHBAC_HOOK_TGS,
+                                       header_client, NULL, request->server,
+                                       server, status);
+            if (kerr) {
+                goto end;
+            }
+        }
+    }
 
     /* Check if this is a TGS principal */
     is_tgs = ipadb_is_tgs_princ(context, ticket->server);

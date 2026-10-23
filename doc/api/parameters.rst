@@ -54,11 +54,13 @@ IPA API Parameter types
    NXTRecord.md
    Number.md
    OTPTokenKey.md
+   OpaqueStr.md
    PTRRecord.md
    Password.md
    Principal.md
    RPRecord.md
    RRSIGRecord.md
+   ReportDict.md
    SIGRecord.md
    SPFRecord.md
    SRVRecord.md

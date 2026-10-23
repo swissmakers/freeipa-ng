@@ -1,0 +1,8 @@
+default realm = CORP.EXAMPLE (external)
+CORP.EXAMPLE:
+	kdc = ipa1.corp.example
+	kdc = ipa2.corp.example
+	kpasswd = ipa1.corp.example
+	Realm Flags = 0x2 tcpsupported
+	Mapping jdoe@CORP.EXAMPLE to jdoe.
+Mapping .corp.example to CORP.EXAMPLE.

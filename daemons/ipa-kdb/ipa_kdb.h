@@ -137,6 +137,15 @@ enum ipadb_user_auth_idx {
   IPADB_USER_AUTH_IDX_MAX,
 };
 
+/* freeipa-ng Windows HBAC mode, from fngWinHbacEnforce in
+ * cn=windows,cn=etc,$SUFFIX (doc/ng/windows-design.md sec. 11.6).  The zero
+ * value is ENFORCE so that an unset or unreadable configuration fails
+ * closed. */
+enum ipadb_winhbac_mode {
+    IPADB_WINHBAC_ENFORCE = 0,
+    IPADB_WINHBAC_AUDIT,
+};
+
 struct ipadb_global_config {
 	time_t last_update;
 	bool disable_last_success;
@@ -144,7 +153,10 @@ struct ipadb_global_config {
 	char **authz_data;
 	enum ipadb_user_auth user_auth;
     bool disable_preauth_for_spns;
+    enum ipadb_winhbac_mode winhbac_mode;
 };
+
+struct ipadb_winhbac_cache;
 
 enum ipadb_tristate_option {
 	IPADB_TRISTATE_FALSE = FALSE,
@@ -178,6 +190,9 @@ struct ipadb_context {
     struct ipadb_global_config config;
 
     krb5_principal local_tgs;
+
+    /* Windows HBAC rule cache, loaded lazily (ipa_kdb_winhbac.c) */
+    struct ipadb_winhbac_cache *winhbac;
 };
 
 struct ipadb_e_pol_limits {
@@ -204,6 +219,10 @@ struct ipadb_e_data {
     struct ipadb_e_pol_limits pol_limits[IPADB_USER_AUTH_IDX_MAX];
     bool has_sid;
     struct dom_sid *sid;
+    /* objectClass contains ipaUser or posixAccount (an HBAC subject) */
+    bool is_user_object;
+    /* objectClass contains fngWindowsHost (freeipa-ng Windows host) */
+    bool is_windows_host;
 };
 
 inline static krb5_error_code
@@ -470,3 +489,182 @@ void alloc_sid(struct dom_sid **sid);
 void free_sid(struct dom_sid **sid);
 bool dom_sid_check(const struct dom_sid *sid1, const struct dom_sid *sid2, bool exact_check);
 bool ipadb_is_tgs_princ(krb5_context kcontext, krb5_const_principal princ);
+
+/* WINDOWS HOSTS (freeipa-ng, doc/ng/windows-design.md sec. 11) */
+
+#define IPA_WINDOWS_HOST_OC "fngWindowsHost"
+
+/* Seconds between freshness checks of the rule cache (sec. 11.5). */
+#define IPADB_WINHBAC_CACHE_TIME 60
+/* A cache that cannot be refreshed is used for at most this long. */
+#define IPADB_WINHBAC_MAX_STALE 600
+/* Full reload interval even when the directory lastUSN is unchanged. */
+#define IPADB_WINHBAC_FULL_RELOAD 600
+
+#define IPADB_WINHBAC_STATUS_DENIED "WINDOWS_HBAC_DENIED"
+#define IPADB_WINHBAC_STATUS_ERROR "WINDOWS_HBAC_ERROR"
+#define IPADB_WINHBAC_STATUS_UNKNOWN_CLIENT "WINDOWS_HBAC_UNKNOWN_CLIENT"
+
+#define IPADB_WINDOWS_SESSION_ENCTYPES \
+    "aes256-cts-hmac-sha1-96 aes128-cts-hmac-sha1-96"
+
+/* HBAC services of the Windows integration (sec. 5.2, sec. 11.3) */
+enum ipadb_winhbac_svc {
+    IPADB_WINHBAC_SVC_NONE = -1,
+    IPADB_WINHBAC_SVC_LOGON = 0,
+    IPADB_WINHBAC_SVC_RDP,
+    IPADB_WINHBAC_SVC_SMB,
+    IPADB_WINHBAC_SVC_HTTP,
+    IPADB_WINHBAC_SVC_WINRM,
+    IPADB_WINHBAC_SVC_COUNT,
+};
+
+/* KDC hook that asks for a decision (sec. 11.1) */
+enum ipadb_winhbac_hook {
+    IPADB_WINHBAC_HOOK_AS,
+    IPADB_WINHBAC_HOOK_TGS,
+    IPADB_WINHBAC_HOOK_S4U2PROXY,
+    IPADB_WINHBAC_HOOK_RBCD,
+};
+
+/* Client classification (sec. 11.4) */
+enum ipadb_winhbac_client {
+    IPADB_WINHBAC_CLIENT_USER,      /* local user: evaluate the rules */
+    IPADB_WINHBAC_CLIENT_FOREIGN,   /* other realm: userCategory=all only */
+    IPADB_WINHBAC_CLIENT_NONUSER,   /* host or service principal: bypass */
+    IPADB_WINHBAC_CLIENT_UNKNOWN,   /* no such local principal: deny */
+    IPADB_WINHBAC_CLIENT_ERROR,     /* lookup failed */
+};
+
+enum ipadb_winhbac_result {
+    IPADB_WINHBAC_RESULT_ALLOW,
+    IPADB_WINHBAC_RESULT_BYPASS,
+    IPADB_WINHBAC_RESULT_DENY,
+    IPADB_WINHBAC_RESULT_UNKNOWN_CLIENT,
+    IPADB_WINHBAC_RESULT_ERROR,
+};
+
+enum ipadb_winhbac_refresh {
+    IPADB_WINHBAC_REFRESH_NONE,     /* the cache is fresh */
+    IPADB_WINHBAC_REFRESH_PROBE,    /* compare lastUSN, reload if changed */
+    IPADB_WINHBAC_REFRESH_LOAD,     /* full reload */
+};
+
+/* One enabled allow rule that can apply to a Windows service.  All DNs are
+ * canonical (ipadb_winhbac_dn_canon()); lists are NULL-terminated or NULL. */
+struct ipadb_winhbac_rule {
+    char *name;
+    bool user_all;
+    bool host_all;
+    bool service_all;
+    char **users;
+    char **hosts;
+    char **services;
+};
+
+/* Raw attribute values of an ipaHBACRule entry, as read from LDAP. */
+struct ipadb_winhbac_rule_attrs {
+    const char *name;
+    const char *enabled;            /* ipaEnabledFlag */
+    const char *access_type;        /* accessRuleType */
+    const char *user_category;
+    const char *host_category;
+    const char *service_category;
+    char **member_user;
+    char **member_host;
+    char **member_service;
+};
+
+struct ipadb_winhbac_service {
+    char *dn;                       /* canonical */
+    char **memberof;                /* canonical service group DNs */
+};
+
+struct ipadb_winhbac_cache {
+    time_t loaded;                  /* last successful full load */
+    time_t validated;               /* last successful freshness check */
+    char *usn;                      /* lastUSN fingerprint taken at load */
+    struct ipadb_winhbac_service services[IPADB_WINHBAC_SVC_COUNT];
+    struct ipadb_winhbac_rule *rules;
+    size_t nrules;
+    size_t rules_alloc;
+};
+
+/* Pure helpers (no LDAP; unit tested in tests/ipa_kdb_winhbac_tests.c) */
+const char *ipadb_winhbac_service_name(enum ipadb_winhbac_svc svc);
+enum ipadb_winhbac_svc ipadb_winhbac_service_by_name(const char *hbac_name);
+enum ipadb_winhbac_svc ipadb_winhbac_map_service(const char *krb_service,
+                                                 size_t len);
+enum ipadb_winhbac_svc ipadb_winhbac_map_principal(krb5_context kcontext,
+                                                   krb5_const_principal princ);
+enum ipadb_winhbac_mode ipadb_winhbac_parse_mode(const char *value);
+bool ipadb_winhbac_is_s4u2self(krb5_pa_data *const *padata);
+bool ipadb_winhbac_skip_s4u2self(krb5_context kcontext,
+                                 const krb5_kdc_req *request,
+                                 krb5_const_principal header_client,
+                                 const krb5_db_entry *server);
+krb5_error_code ipadb_winhbac_dn_canon(const char *dn, char **out);
+krb5_error_code ipadb_winhbac_canon_list(char *const *in, char ***out);
+void ipadb_winhbac_free_list(char **list);
+
+/* returns true if allowed; *matched = cn of the first matching rule or NULL.
+ * All DNs must be canonical. */
+bool ipadb_winhbac_eval(const struct ipadb_winhbac_rule *rules, size_t nrules,
+                        bool foreign_client, const char *user_dn,
+                        char **user_memberof,
+                        const char *host_dn, char **host_memberof,
+                        const char *svc_dn, char **svc_memberof,
+                        const char **matched);
+/* false if no rule can match whatever the memberships of the client and the
+ * host are; used to decide without per-request LDAP searches */
+bool ipadb_winhbac_may_match(const struct ipadb_winhbac_rule *rules,
+                             size_t nrules, bool foreign_client,
+                             const char *svc_dn, char **svc_memberof);
+
+struct ipadb_winhbac_cache *ipadb_winhbac_cache_new(void);
+void ipadb_winhbac_cache_free(struct ipadb_winhbac_cache *cache);
+krb5_error_code
+ipadb_winhbac_cache_set_service(struct ipadb_winhbac_cache *cache,
+                                enum ipadb_winhbac_svc svc, const char *dn,
+                                char *const *memberof);
+krb5_error_code
+ipadb_winhbac_cache_add_rule(struct ipadb_winhbac_cache *cache,
+                             const struct ipadb_winhbac_rule_attrs *attrs,
+                             bool *added);
+enum ipadb_winhbac_refresh
+ipadb_winhbac_refresh_needed(const struct ipadb_winhbac_cache *cache,
+                             time_t now);
+bool ipadb_winhbac_usn_current(const struct ipadb_winhbac_cache *cache,
+                               const char *usn);
+bool ipadb_winhbac_cache_usable(const struct ipadb_winhbac_cache *cache,
+                                time_t now);
+
+enum ipadb_winhbac_client
+ipadb_winhbac_classify_entry(krb5_error_code lookup_err,
+                             const krb5_db_entry *entry);
+krb5_error_code ipadb_winhbac_decision(enum ipadb_winhbac_result result,
+                                       enum ipadb_winhbac_mode mode,
+                                       bool delegation, const char **status);
+
+/* Removes in place every key whose enctype is not aes256-cts-hmac-sha1-96 or
+ * aes128-cts-hmac-sha1-96 (DW-9, sec. 11.8).  Dropped keys are wiped and freed.
+ * Up to max_dropped distinct dropped enctypes are stored in dropped.
+ * Returns the number of keys kept. */
+int ipadb_windows_filter_keys(krb5_key_data *keys, int n_keys,
+                              krb5_enctype *dropped, int max_dropped,
+                              int *n_dropped);
+
+/* KDC glue */
+bool ipadb_is_windows_host_entry(const krb5_db_entry *entry);
+krb5_error_code ipadb_load_winhbac_mode(struct ipadb_context *ipactx,
+                                        enum ipadb_winhbac_mode *mode);
+/* Returns 0 when the request may proceed (allowed, not applicable, or audit
+ * mode), KRB5KDC_ERR_POLICY on denial, or KRB5KDC_ERR_BADOPTION on denial in
+ * the delegation hooks.  *status is set to a string literal on denial. */
+krb5_error_code ipadb_winhbac_check(krb5_context kcontext,
+                                    enum ipadb_winhbac_hook hook,
+                                    krb5_const_principal client,
+                                    const krb5_db_entry *client_entry,
+                                    krb5_const_principal requested,
+                                    const krb5_db_entry *server,
+                                    const char **status);

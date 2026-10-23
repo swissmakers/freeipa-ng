@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  FreeIPA-ng Windows Agent: per-machine MSI (design §13.15). Separate x64 and arm64 packages share one
+  UpgradeCode; downgrades are blocked. Silent install:
+
+    msiexec /i fng-agent-1.0.0-x64.msi /qn ENROLL_URL=https://ipa1.corp.example ENROLL_TOKEN_FILE=C:\token.jws
+            CA_SHA256=<64 hex> [DOMAIN=corp.example] [REBOOT_POLICY=defer|auto|now] [PUBLISHER_SHA256=<hex>;<hex>]
+
+  ENROLL_TOKEN and ENROLL_OTP are hidden properties (never written to the MSI log). [VERIFY T-16]
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="FreeIPA-ng Windows Agent"
+           Manufacturer="freeipa-ng"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="3AE02815-D930-4034-BD75-41A0D24FA29F"
+           Scope="perMachine"
+           Compressed="yes"
+           InstallerVersion="500"
+           Language="1033">
+    <SummaryInformation Description="FreeIPA-ng Windows Agent (Kerberos realm member, accounts, policy, LAPS, BitLocker escrow)" />
+
+    <MajorUpgrade Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Windows 10 / Server 2016 kernel or later (VersionNT 603 is reported without a manifest). -->
+    <Launch Condition="Installed OR VersionNT64 &gt;= 603" Message="[ProductName] requires 64-bit Windows 10, Windows 11 or Windows Server 2019 or later." />
+
+    <!-- Enrollment bootstrap (design §13.4 New, §13.15). -->
+    <Property Id="ENROLL_URL" Secure="yes" />
+    <Property Id="ENROLL_TOKEN" Secure="yes" Hidden="yes" />
+    <Property Id="ENROLL_TOKEN_FILE" Secure="yes" />
+    <Property Id="ENROLL_OTP" Secure="yes" Hidden="yes" />
+    <Property Id="CA_SHA256" Secure="yes" />
+    <Property Id="DOMAIN" Secure="yes" />
+    <Property Id="REBOOT_POLICY" Secure="yes" Value="defer" />
+    <Property Id="PUBLISHER_SHA256" Secure="yes" />
+    <Property Id="MsiHiddenProperties" Value="ENROLL_TOKEN;ENROLL_OTP" />
+
+    <!-- Keep the local publisher pins across upgrades (self-update passes no properties). -->
+    <Property Id="PUBLISHER_SHA256_EXISTING" Secure="yes">
+      <RegistrySearch Id="ExistingPublisherPins" Root="HKLM" Key="SOFTWARE\FreeIPA-ng\Agent" Name="PublisherThumbprints" Type="raw" Bitness="always64" />
+    </Property>
+    <SetProperty Id="PUBLISHER_SHA256" Value="[PUBLISHER_SHA256_EXISTING]" Before="CostInitialize" Sequence="both"
+                 Condition="NOT PUBLISHER_SHA256 AND PUBLISHER_SHA256_EXISTING" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="FreeIpaNgFolder" Name="FreeIPA-ng">
+        <Directory Id="INSTALLFOLDER" Name="Agent" />
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Agent" Title="FreeIPA-ng Windows Agent" Level="1" AllowAbsent="no">
+      <ComponentGroupRef Id="AgentService" />
+      <ComponentGroupRef Id="AgentEventLog" />
+      <ComponentGroupRef Id="AgentBootstrap" />
+    </Feature>
+
+    <!--
+      Uninstall (design §13.15): unjoin before the files are removed. Not on upgrades. Failures are ignored;
+      the agent logs them in the FreeIPA-ng event log.
+    -->
+    <CustomAction Id="FngUnjoinOnUninstall"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="&quot;[INSTALLFOLDER]fng-agent.exe&quot; unjoin --uninstall --quiet"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="FngUnjoinOnUninstall" After="StopServices" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

@@ -1,0 +1,99 @@
+{
+  "cases": [
+    {
+      "fng": {
+        "acct": "fngadmin",
+        "host": "ws042.corp.example",
+        "huid": "8a3e2c10-1d6f-11f1-9c2b-525400a1b2c3",
+        "seq": 18,
+        "ts": "2026-10-23T10:00:00Z",
+        "typ": "laps",
+        "v": 1
+      },
+      "jwe": "eyJhbGciOiJFQ0RILUVTIiwiY3R5IjoiYXBwbGljYXRpb24vdm5kLmZyZWVpcGEtbmcuZXNjcm93K2pzb24iLCJlbmMiOiJBMjU2R0NNIiwiZXBrIjp7ImNydiI6IlAtMzg0Iiwia3R5IjoiRUMiLCJ4IjoiWUdYc2drd3ptb184SXlYTndKNHNzeHczU2o0TmJuendnazNjMEpya1M2ekNZVXNOX3NHVF95Q2RMRm5PQWVtNSIsInkiOiJNa1RWZkZuZmlRTk51VzFXUV9ZVHJOSVc0Nnd5NDhsQzc3WDFrVGRhdlVqUUFtY1N5TFB4MnkzcXdCRlBDU3FBIn0sImZuZyI6eyJhY2N0IjoiZm5nYWRtaW4iLCJob3N0Ijoid3MwNDIuY29ycC5leGFtcGxlIiwiaHVpZCI6IjhhM2UyYzEwLTFkNmYtMTFmMS05YzJiLTUyNTQwMGExYjJjMyIsInNlcSI6MTgsInRzIjoiMjAyNi0xMC0yM1QxMDowMDowMFoiLCJ0eXAiOiJsYXBzIiwidiI6MX0sImtpZCI6ImtSMC1vbnE1VWFaWVNxQU1pTFRLNzlUdWpMdmh6Z2xmVmloblZHN2hRaDgifQ..O4uxHyHMSHJN6sB4.55ge1PjeNRQq4qkcEr233ISAN_P76k7MYH0njEDaEFvcf3TDWju1Ft9ibD4_jCNpVzCT22uhmeYR.kGxfnox1fEJC7wCo_Tl2FA",
+      "plaintext": {
+        "acct": "fngadmin",
+        "password": "Xk7pQ2mZr9TbW4hNc3Vd8sLy"
+      },
+      "private_jwk": {
+        "crv": "P-384",
+        "d": "p0JschP5In4JOOHEgRQq1L10UHWLaMAMGGd693VegVw7MKCFpWtZxy5AV4nqQbKw",
+        "kid": "kR0-onq5UaZYSqAMiLTK79TujLvhzglfVihnVG7hQh8",
+        "kty": "EC",
+        "x": "SDCeA2cSJfvNzPQJBWG3O6uF23ivALBJMMHwlSA8bb9g1U_GPB7RFptWx4kxM7km",
+        "y": "IDX8NWvMyX05B6uFtTsVNx7SzSJIcbzToKrO__DFXsr3NlsqAqyK7IZmaefRGc3r"
+      },
+      "public_jwk": {
+        "crv": "P-384",
+        "kid": "kR0-onq5UaZYSqAMiLTK79TujLvhzglfVihnVG7hQh8",
+        "kty": "EC",
+        "x": "SDCeA2cSJfvNzPQJBWG3O6uF23ivALBJMMHwlSA8bb9g1U_GPB7RFptWx4kxM7km",
+        "y": "IDX8NWvMyX05B6uFtTsVNx7SzSJIcbzToKrO__DFXsr3NlsqAqyK7IZmaefRGc3r"
+      }
+    },
+    {
+      "fng": {
+        "drive": "C:",
+        "host": "ws042.corp.example",
+        "huid": "8a3e2c10-1d6f-11f1-9c2b-525400a1b2c3",
+        "pid": "{0E2D4C6B-8A9F-4B1D-A3C5-E7F90B1D3F5A}",
+        "ts": "2026-10-23T10:00:00Z",
+        "typ": "bitlocker",
+        "v": 1,
+        "vol": "{5D1C8E9A-0B6F-4E27-9F31-2A4C6B8D0E1F}"
+      },
+      "jwe": "eyJhbGciOiJFQ0RILUVTIiwiY3R5IjoiYXBwbGljYXRpb24vdm5kLmZyZWVpcGEtbmcuZXNjcm93K2pzb24iLCJlbmMiOiJBMjU2R0NNIiwiZXBrIjp7ImNydiI6IlAtMzg0Iiwia3R5IjoiRUMiLCJ4IjoiS2xYMzJhZV8wa3A5a3Q2aHFtcU9Lalh3T0trRk9Oek1QT080RGhlNmJCeVpPcFNZZzBwbFM0MEgyd3diSGVVbiIsInkiOiI0ajdOUVRFVWROekVyYVBjZDJQMGhkWVRLeEUyNTNtVzY3NVR1aDkzVGluMHJZLUxLQ0dadDllTXlyWXdIQlNRIn0sImZuZyI6eyJkcml2ZSI6IkM6IiwiaG9zdCI6IndzMDQyLmNvcnAuZXhhbXBsZSIsImh1aWQiOiI4YTNlMmMxMC0xZDZmLTExZjEtOWMyYi01MjU0MDBhMWIyYzMiLCJwaWQiOiJ7MEUyRDRDNkItOEE5Ri00QjFELUEzQzUtRTdGOTBCMUQzRjVBfSIsInRzIjoiMjAyNi0xMC0yM1QxMDowMDowMFoiLCJ0eXAiOiJiaXRsb2NrZXIiLCJ2IjoxLCJ2b2wiOiJ7NUQxQzhFOUEtMEI2Ri00RTI3LTlGMzEtMkE0QzZCOEQwRTFGfSJ9LCJraWQiOiJrUjAtb25xNVVhWllTcUFNaUxUSzc5VHVqTHZoemdsZlZpaG5WRzdoUWg4In0..7qi-KxcT113J1tQA.63QIEWMHictFr1aLj7kAy4J1_hu7tVeuhB-S3O4sgcWEYCZL-8sqnGP5SZZaqmU-Bqjw34q0bxZef1EI3qtpCI5w54O0pIMfmjh0GdhvwJWnIOYpvEC71fHjhK2WURj6YgcSyuw37Zbcd4fN4JAVVVzg0ylyj34rXeJX9HPy.smhYZYaRj4FlYpPZBoS27Q",
+      "plaintext": {
+        "pid": "{0E2D4C6B-8A9F-4B1D-A3C5-E7F90B1D3F5A}",
+        "recovery_password": "123456-234567-345678-456789-567890-678901-789012-890123"
+      },
+      "private_jwk": {
+        "crv": "P-384",
+        "d": "p0JschP5In4JOOHEgRQq1L10UHWLaMAMGGd693VegVw7MKCFpWtZxy5AV4nqQbKw",
+        "kid": "kR0-onq5UaZYSqAMiLTK79TujLvhzglfVihnVG7hQh8",
+        "kty": "EC",
+        "x": "SDCeA2cSJfvNzPQJBWG3O6uF23ivALBJMMHwlSA8bb9g1U_GPB7RFptWx4kxM7km",
+        "y": "IDX8NWvMyX05B6uFtTsVNx7SzSJIcbzToKrO__DFXsr3NlsqAqyK7IZmaefRGc3r"
+      },
+      "public_jwk": {
+        "crv": "P-384",
+        "kid": "kR0-onq5UaZYSqAMiLTK79TujLvhzglfVihnVG7hQh8",
+        "kty": "EC",
+        "x": "SDCeA2cSJfvNzPQJBWG3O6uF23ivALBJMMHwlSA8bb9g1U_GPB7RFptWx4kxM7km",
+        "y": "IDX8NWvMyX05B6uFtTsVNx7SzSJIcbzToKrO__DFXsr3NlsqAqyK7IZmaefRGc3r"
+      }
+    },
+    {
+      "fng": {
+        "acct": "administrateur-é",
+        "host": "ws042.corp.example",
+        "huid": "8a3e2c10-1d6f-11f1-9c2b-525400a1b2c3",
+        "seq": 19,
+        "ts": "2026-10-23T10:00:00Z",
+        "typ": "laps",
+        "v": 1
+      },
+      "jwe": "eyJhbGciOiJFQ0RILUVTIiwiY3R5IjoiYXBwbGljYXRpb24vdm5kLmZyZWVpcGEtbmcuZXNjcm93K2pzb24iLCJlbmMiOiJBMjU2R0NNIiwiZXBrIjp7ImNydiI6IlAtMzg0Iiwia3R5IjoiRUMiLCJ4IjoidGl4WmNmb1l5dXhkeEdQX25YM2dITHJwWjdncktOckJDRmtWckpiZ1k5REF6dkpHdUthS3I0UGd4YU5HSDR4SSIsInkiOiJXdy1ZTC1hRkQ0SS0way1qLUI3Z295amt0d3pjUUtoUFAxVVZJMDJRTGtYZVRzRWlXLXdKdmJnZS1VNXQ4aEJ5In0sImZuZyI6eyJhY2N0IjoiYWRtaW5pc3RyYXRldXItXHUwMGU5IiwiaG9zdCI6IndzMDQyLmNvcnAuZXhhbXBsZSIsImh1aWQiOiI4YTNlMmMxMC0xZDZmLTExZjEtOWMyYi01MjU0MDBhMWIyYzMiLCJzZXEiOjE5LCJ0cyI6IjIwMjYtMTAtMjNUMTA6MDA6MDBaIiwidHlwIjoibGFwcyIsInYiOjF9LCJraWQiOiJrUjAtb25xNVVhWllTcUFNaUxUSzc5VHVqTHZoemdsZlZpaG5WRzdoUWg4In0..BsAX8RgpTFF3L4z7.RUrdhJStH9CiGCqL2WItByspQvIO540n2nwa0x3PLPdwByFd2O6quZb2RcqBuQ47V7DwXi_7NPpR8vUzeA.w2GwTqKUsMCmwZsBW6ul7A",
+      "plaintext": {
+        "acct": "administrateur-é",
+        "password": "pässwörd-€-🔑"
+      },
+      "private_jwk": {
+        "crv": "P-384",
+        "d": "p0JschP5In4JOOHEgRQq1L10UHWLaMAMGGd693VegVw7MKCFpWtZxy5AV4nqQbKw",
+        "kid": "kR0-onq5UaZYSqAMiLTK79TujLvhzglfVihnVG7hQh8",
+        "kty": "EC",
+        "x": "SDCeA2cSJfvNzPQJBWG3O6uF23ivALBJMMHwlSA8bb9g1U_GPB7RFptWx4kxM7km",
+        "y": "IDX8NWvMyX05B6uFtTsVNx7SzSJIcbzToKrO__DFXsr3NlsqAqyK7IZmaefRGc3r"
+      },
+      "public_jwk": {
+        "crv": "P-384",
+        "kid": "kR0-onq5UaZYSqAMiLTK79TujLvhzglfVihnVG7hQh8",
+        "kty": "EC",
+        "x": "SDCeA2cSJfvNzPQJBWG3O6uF23ivALBJMMHwlSA8bb9g1U_GPB7RFptWx4kxM7km",
+        "y": "IDX8NWvMyX05B6uFtTsVNx7SzSJIcbzToKrO__DFXsr3NlsqAqyK7IZmaefRGc3r"
+      }
+    }
+  ],
+  "generator": "python3-jwcrypto (EL10 builder)"
+}

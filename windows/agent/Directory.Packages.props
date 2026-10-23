@@ -1,0 +1,25 @@
+<Project>
+  <!-- Central package versions: exact pins only (design §13.1). Licenses: MIT / Apache-2.0 / BSD only. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Runtime -->
+    <PackageVersion Include="Kerberos.NET" Version="[4.6.168]" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="[10.0.13]" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="[10.0.13]" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="[10.0.13]" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.EventLog" Version="[10.0.13]" />
+    <PackageVersion Include="System.Management" Version="[10.0.13]" />
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="[10.0.13]" />
+    <!-- Transitive pin: Kerberos.NET 4.6.168 references 8.0.1, which has published advisories. -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="[10.0.13]" />
+    <!-- Build-time analyzers -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="[3.3.4]" />
+    <!-- Tests -->
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="[17.14.1]" />
+    <PackageVersion Include="xunit" Version="[2.9.3]" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="[3.1.5]" />
+  </ItemGroup>
+</Project>

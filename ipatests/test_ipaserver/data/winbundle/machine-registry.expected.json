@@ -1,0 +1,186 @@
+{
+ "items": [
+  {
+   "action": "set",
+   "data": "CORP.EXAMPLE",
+   "key": "Software\\Policies\\Microsoft\\Windows\\System",
+   "name": "DefaultLogonDomain",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry",
+   "vtype": "REG_SZ"
+  },
+  {
+   "action": "set",
+   "data": "%SystemDrive%\\Profiles",
+   "key": "Software\\Policies\\Microsoft\\Windows\\System",
+   "name": "ProfileRoot",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry",
+   "vtype": "REG_EXPAND_SZ"
+  },
+  {
+   "action": "set",
+   "data": "*.corp.example,corp.example",
+   "key": "Software\\Policies\\Microsoft\\Edge",
+   "name": "AuthServerAllowlist",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry",
+   "vtype": "REG_SZ"
+  },
+  {
+   "action": "delete_all_values",
+   "key": "Software\\Policies\\Microsoft\\Edge\\URLBlocklist",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry"
+  },
+  {
+   "action": "set",
+   "data": "javascript://*",
+   "key": "Software\\Policies\\Microsoft\\Edge\\URLBlocklist",
+   "name": "1",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry",
+   "vtype": "REG_SZ"
+  },
+  {
+   "action": "set",
+   "data": 0,
+   "key": "Software\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+   "name": "NoAutoUpdate",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry",
+   "vtype": "REG_DWORD"
+  },
+  {
+   "action": "delete",
+   "key": "Software\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+   "name": "AUOptions",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry"
+  },
+  {
+   "action": "delete",
+   "key": "Software\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+   "name": "WUServer",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry"
+  },
+  {
+   "action": "delete",
+   "key": "Software\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+   "name": "WUStatusServer",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry"
+  },
+  {
+   "action": "delete_key",
+   "key": "Software\\Policies\\Microsoft\\Windows\\WindowsUpdate\\Legacy",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry"
+  },
+  {
+   "action": "set_if_absent",
+   "data": "C:\\Windows\\Web\\lock.jpg",
+   "key": "Software\\Policies\\Microsoft\\Windows\\Personalization",
+   "name": "LockScreenImage",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry",
+   "vtype": "REG_SZ"
+  },
+  {
+   "action": "create_key",
+   "key": "Software\\Policies\\Contoso\\App",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry"
+  },
+  {
+   "action": "set",
+   "data": "default value",
+   "key": "Software\\Policies\\Contoso\\App",
+   "name": "",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry",
+   "vtype": "REG_SZ"
+  },
+  {
+   "action": "set",
+   "data": [
+    "a.corp.example",
+    "b.corp.example"
+   ],
+   "key": "Software\\Policies\\Contoso\\App",
+   "name": "Servers",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry",
+   "vtype": "REG_MULTI_SZ"
+  },
+  {
+   "action": "set",
+   "data": 1099511627776,
+   "key": "Software\\Policies\\Contoso\\App",
+   "name": "Quota",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry",
+   "vtype": "REG_QWORD"
+  },
+  {
+   "action": "set",
+   "data": "AAH+/w==",
+   "key": "Software\\Policies\\Contoso\\App",
+   "name": "Blob",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry",
+   "vtype": "REG_BINARY"
+  },
+  {
+   "action": "set",
+   "data": 16909060,
+   "key": "Software\\Policies\\Contoso\\App",
+   "name": "BigEndian",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry",
+   "vtype": "REG_DWORD"
+  },
+  {
+   "action": "set",
+   "data": 900,
+   "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+   "name": "InactivityTimeoutSecs",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry",
+   "vtype": "REG_DWORD"
+  },
+  {
+   "action": "set",
+   "data": 2,
+   "key": "Software\\Policies\\Microsoft\\Windows\\System",
+   "name": "EnableSmartScreen",
+   "origin": "bundle:Machine/Registry.pol",
+   "scope": "machine",
+   "type": "registry",
+   "vtype": "REG_DWORD"
+  }
+ ],
+ "warnings": [
+  "Machine/Registry.pol: offset 1864: **SecureKey for Software\\Policies\\Microsoft\\Windows\\Personalization is ignored",
+  "Machine/Registry.pol: offset 2848: duplicate setting reg|machine|software\\policies\\microsoft\\windows\\system|enablesmartscreen; the last one wins"
+ ]
+}

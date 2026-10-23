@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The fng-agent service and the bootstrap registry key (design §13.15).
+  Restart-on-failure uses the MSI-native MsiServiceConfigFailureActions table (no WiX custom action, so no
+  MS-RL binary is embedded in the package).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Fragment>
+    <ComponentGroup Id="AgentService" Directory="INSTALLFOLDER">
+      <Component Id="FngAgentExe" Bitness="always64">
+        <!-- Self-contained single-file publish output; debug symbols are embedded, not shipped separately. -->
+        <File Id="FngAgentExe" Source="$(var.PublishDir)fng-agent.exe" KeyPath="yes" />
+        <ServiceInstall Id="FngAgentService"
+                        Name="fng-agent"
+                        DisplayName="FreeIPA-ng Agent"
+                        Description="FreeIPA-ng Windows integration: Kerberos realm membership, local accounts and groups, policy, LAPS and BitLocker escrow."
+                        Type="ownProcess"
+                        Start="auto"
+                        Account="LocalSystem"
+                        ErrorControl="normal"
+                        Arguments="service"
+                        Vital="yes">
+          <ServiceConfig DelayedAutoStart="yes" OnInstall="yes" OnReinstall="yes" />
+          <ServiceConfigFailureActions OnInstall="yes" OnReinstall="yes" ResetPeriod="86400">
+            <Failure Action="restartService" Delay="60000" />
+            <Failure Action="restartService" Delay="60000" />
+            <Failure Action="restartService" Delay="60000" />
+          </ServiceConfigFailureActions>
+        </ServiceInstall>
+        <ServiceControl Id="FngAgentControl" Name="fng-agent" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+      </Component>
+
+      <!-- Local publisher pins for self-update; the server can never add pins (design §13.14). -->
+      <Component Id="PublisherPins" Bitness="always64" Condition="PUBLISHER_SHA256">
+        <RegistryValue Root="HKLM" Key="SOFTWARE\FreeIPA-ng\Agent" Name="PublisherThumbprints" Type="string" Value="[PUBLISHER_SHA256]" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!--
+      HKLM\SOFTWARE\FreeIPA-ng\Agent\Bootstrap, readable by SYSTEM and Administrators only (protected DACL).
+      The service moves the secret values into DPAPI state and deletes them (design §13.4 New).
+    -->
+    <ComponentGroup Id="AgentBootstrap" Directory="INSTALLFOLDER">
+      <Component Id="BootstrapKey" Bitness="always64" Condition="ENROLL_URL">
+        <RegistryKey Root="HKLM" Key="SOFTWARE\FreeIPA-ng\Agent\Bootstrap">
+          <PermissionEx Sddl="D:P(A;OICI;KA;;;SY)(A;OICI;KA;;;BA)" />
+          <RegistryValue Name="ENROLL_URL" Type="string" Value="[ENROLL_URL]" KeyPath="yes" />
+          <RegistryValue Name="REBOOT_POLICY" Type="string" Value="[REBOOT_POLICY]" />
+        </RegistryKey>
+      </Component>
+      <Component Id="BootstrapToken" Bitness="always64" Condition="ENROLL_URL AND ENROLL_TOKEN">
+        <RegistryValue Root="HKLM" Key="SOFTWARE\FreeIPA-ng\Agent\Bootstrap" Name="ENROLL_TOKEN" Type="string" Value="[ENROLL_TOKEN]" KeyPath="yes" />
+      </Component>
+      <Component Id="BootstrapTokenFile" Bitness="always64" Condition="ENROLL_URL AND ENROLL_TOKEN_FILE">
+        <RegistryValue Root="HKLM" Key="SOFTWARE\FreeIPA-ng\Agent\Bootstrap" Name="ENROLL_TOKEN_FILE" Type="string" Value="[ENROLL_TOKEN_FILE]" KeyPath="yes" />
+      </Component>
+      <Component Id="BootstrapOtp" Bitness="always64" Condition="ENROLL_URL AND ENROLL_OTP">
+        <RegistryValue Root="HKLM" Key="SOFTWARE\FreeIPA-ng\Agent\Bootstrap" Name="ENROLL_OTP" Type="string" Value="[ENROLL_OTP]" KeyPath="yes" />
+      </Component>
+      <Component Id="BootstrapCaPin" Bitness="always64" Condition="ENROLL_URL AND CA_SHA256">
+        <RegistryValue Root="HKLM" Key="SOFTWARE\FreeIPA-ng\Agent\Bootstrap" Name="CA_SHA256" Type="string" Value="[CA_SHA256]" KeyPath="yes" />
+      </Component>
+      <Component Id="BootstrapDomain" Bitness="always64" Condition="ENROLL_URL AND DOMAIN">
+        <RegistryValue Root="HKLM" Key="SOFTWARE\FreeIPA-ng\Agent\Bootstrap" Name="DOMAIN" Type="string" Value="[DOMAIN]" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

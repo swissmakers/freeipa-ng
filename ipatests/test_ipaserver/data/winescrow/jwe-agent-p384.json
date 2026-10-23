@@ -1,0 +1,68 @@
+{
+  "generator": "fng-agent JweEncryptor (.NET)",
+  "cases": [
+    {
+      "private_jwk": {
+        "crv": "P-384",
+        "d": "p0JschP5In4JOOHEgRQq1L10UHWLaMAMGGd693VegVw7MKCFpWtZxy5AV4nqQbKw",
+        "kid": "kR0-onq5UaZYSqAMiLTK79TujLvhzglfVihnVG7hQh8",
+        "kty": "EC",
+        "x": "SDCeA2cSJfvNzPQJBWG3O6uF23ivALBJMMHwlSA8bb9g1U_GPB7RFptWx4kxM7km",
+        "y": "IDX8NWvMyX05B6uFtTsVNx7SzSJIcbzToKrO__DFXsr3NlsqAqyK7IZmaefRGc3r"
+      },
+      "public_jwk": {
+        "crv": "P-384",
+        "kid": "kR0-onq5UaZYSqAMiLTK79TujLvhzglfVihnVG7hQh8",
+        "kty": "EC",
+        "x": "SDCeA2cSJfvNzPQJBWG3O6uF23ivALBJMMHwlSA8bb9g1U_GPB7RFptWx4kxM7km",
+        "y": "IDX8NWvMyX05B6uFtTsVNx7SzSJIcbzToKrO__DFXsr3NlsqAqyK7IZmaefRGc3r"
+      },
+      "fng": {
+        "v": 1,
+        "typ": "laps",
+        "host": "ws042.corp.example",
+        "huid": "8a3e2c10-1d6f-11f1-9c2b-525400a1b2c3",
+        "ts": "2026-10-23T10:00:00Z",
+        "acct": "fngadmin",
+        "seq": 21
+      },
+      "plaintext": {
+        "acct": "fngadmin",
+        "password": "Pq3mZr9TbW4hNc3Vd8sLyXk7"
+      },
+      "jwe": "eyJhbGciOiJFQ0RILUVTIiwiY3R5IjoiYXBwbGljYXRpb24vdm5kLmZyZWVpcGEtbmcuZXNjcm93K2pzb24iLCJlbmMiOiJBMjU2R0NNIiwiZXBrIjp7ImNydiI6IlAtMzg0Iiwia3R5IjoiRUMiLCJ4IjoiNmJKZG5jZW52Szh2ZzMzY21KaTBEY2Z3SmU2c0xqbDZCb1ZYZVdqejJmYzM2MGdFVVVObG5sS0V2NW11Sy03ZSIsInkiOiJ4bEs2Q0pwMGQxZHgyMDZSd3FubWpaTkMwNVA2M3ZNZDl2WVVOOWM0dXNHd1EwQzNndjJpWDQxVk5ONHp6U09NIn0sImZuZyI6eyJhY2N0IjoiZm5nYWRtaW4iLCJob3N0Ijoid3MwNDIuY29ycC5leGFtcGxlIiwiaHVpZCI6IjhhM2UyYzEwLTFkNmYtMTFmMS05YzJiLTUyNTQwMGExYjJjMyIsInNlcSI6MjEsInRzIjoiMjAyNi0xMC0yM1QxMDowMDowMFoiLCJ0eXAiOiJsYXBzIiwidiI6MX0sImtpZCI6ImtSMC1vbnE1VWFaWVNxQU1pTFRLNzlUdWpMdmh6Z2xmVmloblZHN2hRaDgifQ..ZYCPTiL0MixPaL9D.pDaumCeaJSt7SphpFgArCC2h0CreZZTd_6twqAUtZeXl8sxj4hLN1E9Y_IMPMEsiai1l0-w5t4_8.T2SbU--fk2rPpKdwFyGjgA"
+    },
+    {
+      "private_jwk": {
+        "crv": "P-384",
+        "d": "p0JschP5In4JOOHEgRQq1L10UHWLaMAMGGd693VegVw7MKCFpWtZxy5AV4nqQbKw",
+        "kid": "kR0-onq5UaZYSqAMiLTK79TujLvhzglfVihnVG7hQh8",
+        "kty": "EC",
+        "x": "SDCeA2cSJfvNzPQJBWG3O6uF23ivALBJMMHwlSA8bb9g1U_GPB7RFptWx4kxM7km",
+        "y": "IDX8NWvMyX05B6uFtTsVNx7SzSJIcbzToKrO__DFXsr3NlsqAqyK7IZmaefRGc3r"
+      },
+      "public_jwk": {
+        "crv": "P-384",
+        "kid": "kR0-onq5UaZYSqAMiLTK79TujLvhzglfVihnVG7hQh8",
+        "kty": "EC",
+        "x": "SDCeA2cSJfvNzPQJBWG3O6uF23ivALBJMMHwlSA8bb9g1U_GPB7RFptWx4kxM7km",
+        "y": "IDX8NWvMyX05B6uFtTsVNx7SzSJIcbzToKrO__DFXsr3NlsqAqyK7IZmaefRGc3r"
+      },
+      "fng": {
+        "v": 1,
+        "typ": "bitlocker",
+        "host": "ws042.corp.example",
+        "huid": "8a3e2c10-1d6f-11f1-9c2b-525400a1b2c3",
+        "ts": "2026-10-23T10:00:00Z",
+        "vol": "{5D1C8E9A-0B6F-4E27-9F31-2A4C6B8D0E1F}",
+        "drive": "C:",
+        "pid": "{0E2D4C6B-8A9F-4B1D-A3C5-E7F90B1D3F5A}"
+      },
+      "plaintext": {
+        "pid": "{0E2D4C6B-8A9F-4B1D-A3C5-E7F90B1D3F5A}",
+        "recovery_password": "111111-222222-333333-444444-555555-666666-777777-888888"
+      },
+      "jwe": "eyJhbGciOiJFQ0RILUVTIiwiY3R5IjoiYXBwbGljYXRpb24vdm5kLmZyZWVpcGEtbmcuZXNjcm93K2pzb24iLCJlbmMiOiJBMjU2R0NNIiwiZXBrIjp7ImNydiI6IlAtMzg0Iiwia3R5IjoiRUMiLCJ4IjoicXJway1Leldhc2E4Smw4VDRQNXdEUUFCTVpmTzlNSElqTDMxQlFkdVRDMHBtWmFWTDNDNmtGSDBGWDhPakRFOSIsInkiOiJNeVpFN2ljamMtSFZmc3NlMm5JVnRXbW5QYV9FTmdyaG9qVDVWY01ONlM1RDc3LVNWVWFNT3VSc3N5YUo2aWE2In0sImZuZyI6eyJkcml2ZSI6IkM6IiwiaG9zdCI6IndzMDQyLmNvcnAuZXhhbXBsZSIsImh1aWQiOiI4YTNlMmMxMC0xZDZmLTExZjEtOWMyYi01MjU0MDBhMWIyYzMiLCJwaWQiOiJ7MEUyRDRDNkItOEE5Ri00QjFELUEzQzUtRTdGOTBCMUQzRjVBfSIsInRzIjoiMjAyNi0xMC0yM1QxMDowMDowMFoiLCJ0eXAiOiJiaXRsb2NrZXIiLCJ2IjoxLCJ2b2wiOiJ7NUQxQzhFOUEtMEI2Ri00RTI3LTlGMzEtMkE0QzZCOEQwRTFGfSJ9LCJraWQiOiJrUjAtb25xNVVhWllTcUFNaUxUSzc5VHVqTHZoemdsZlZpaG5WRzdoUWg4In0..PeKZAyKHeaugoz42.imR2dgHMyZVrrKy4WeqM7dIaxHSN7SzB80rVA70XLC-4mgBRq5zOxHfLJmj5WIL4INflfyXkiU5vUqtQy5sGw3oOnJO3doaDin6b64zcQW7K0g9uPlFF8tbGvikT8HKlmW_VQUfIYvHcX0bsTxESKY8_AvDyyQNt3u6MDbGG.dAfjM9NkHKkAu00jXWBjxw"
+    }
+  ]
+}

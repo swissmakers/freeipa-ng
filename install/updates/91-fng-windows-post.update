@@ -1,0 +1,15 @@
+# freeipa-ng Windows integration: grants on existing managed permissions.
+#
+# Design: doc/ng/windows-design.md, section 5.5. Token redemption adds the
+# redeemed host to the host groups named in the token, as the Windows
+# enrollment service identity (uid=fng-winenroll, through the Windows
+# Enrollment Agent privilege).
+#
+# This file must sort after 90-post_upgrade_plugins.update: the permission
+# below is a managed permission that update_managed_permissions creates there
+# on a fresh install, so it does not exist yet when 76-fng-windows.update
+# runs. update_managed_permissions sets member only when it creates a
+# permission, so the grant survives later upgrades. The permission's target
+# filter (!(cn=ipaservers)) keeps the ipaservers host group out of reach.
+dn: cn=System: Modify Hostgroup Membership,cn=permissions,cn=pbac,$SUFFIX
+addifexist: member: cn=Windows Enrollment Agent,cn=privileges,cn=pbac,$SUFFIX

@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FreeIpaNg.Agent.Core/FreeIpaNg.Agent.Core.csproj" />
+    <Project Path="src/FreeIpaNg.Agent.Kerberos/FreeIpaNg.Agent.Kerberos.csproj" />
+    <Project Path="src/FreeIpaNg.Agent.Platform.Windows/FreeIpaNg.Agent.Platform.Windows.csproj" />
+    <Project Path="src/FreeIpaNg.Agent.Service/FreeIpaNg.Agent.Service.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FreeIpaNg.Agent.Core.Tests/FreeIpaNg.Agent.Core.Tests.csproj" />
+    <Project Path="tests/FreeIpaNg.Agent.Kerberos.Tests/FreeIpaNg.Agent.Kerberos.Tests.csproj" />
+    <Project Path="tests/FreeIpaNg.Agent.Platform.Windows.Tests/FreeIpaNg.Agent.Platform.Windows.Tests.csproj" />
+  </Folder>
+</Solution>
