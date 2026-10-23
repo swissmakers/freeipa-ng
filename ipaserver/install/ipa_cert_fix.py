@@ -293,11 +293,16 @@ def print_cert_info(context, desc, cert):
 
 def stop_ca_service():
     """``ipa-ca cert-fix`` and ``offline-sign`` refuse to run while
-    ipa-ca.service runs (the CA key is used offline)."""
+    ipa-ca.service runs (the CA key is used offline).
+
+    Stopped unconditionally: ``is_running()`` is the readiness check
+    (unit active and getStatus ``running``), which fails exactly when
+    the certificates have expired or httpd is down, while the unit still
+    runs.
+    """
     ca_service = services.knownservices.ipa_ca
-    if ca_service.is_running():
-        print("Stopping %s" % ca_service.service_name)
-        ca_service.stop()
+    print("Stopping %s" % ca_service.service_name)
+    ca_service.stop()
 
 
 def cert_fix_args(certs, extra_certs):

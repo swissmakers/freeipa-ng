@@ -675,9 +675,11 @@ class TestCertFix:
             knownservices=types.SimpleNamespace(ipa_ca=service)))
         ipa_cert_fix.stop_ca_service()
         assert events == ['stop']
+        # the readiness check fails with expired certificates while the
+        # unit still runs: stop anyway
         service.is_running = lambda: False
         ipa_cert_fix.stop_ca_service()
-        assert events == ['stop']
+        assert events == ['stop', 'stop']
 
     def test_profiles(self):
         assert ipa_cert_fix.OFFLINE_SIGN_PROFILES == {
@@ -749,6 +751,23 @@ class TestBackup:
         assert backup.required_dirs == ['/var/log/ipa-ca']
         # class attributes are not modified
         assert '/etc/ipa/ca' not in ipa_backup.Backup.dirs
+
+    def test_conversion_backups_are_excluded(self, tmp_path, monkeypatch):
+        """/var/lib/ipa/ng-migration (a copy of the Dogtag keys and PIN
+        for the rollback of an unfinished conversion) is not backed up."""
+        backup = make_tool(ipa_backup.Backup)
+        backup.dir = str(tmp_path)
+        backup.required_dirs = [str(tmp_path)]
+        calls = []
+        monkeypatch.setattr(
+            ipa_backup, 'run',
+            lambda args, raiseonerr=True: calls.append(args) or
+            types.SimpleNamespace(returncode=0, error_log=''))
+        backup.file_backup(types.SimpleNamespace(logs=False))
+        assert len(calls) == 2
+        for args in calls:
+            assert '--exclude=%s' % paths.IPA_NG_MIGRATION_DIR in args
+            assert paths.IPA_NG_MIGRATION_DIR == '/var/lib/ipa/ng-migration'
 
 
 class TestRestore:

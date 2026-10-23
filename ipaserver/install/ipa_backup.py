@@ -129,7 +129,6 @@ class Backup(admintool.AdminTool):
         paths.SSSD_CONF,
         paths.OPENLDAP_LDAP_CONF,
         paths.LIMITS_CONF,
-        paths.HTTPD_PASSWORD_CONF,
         paths.HTTP_KEYTAB,
         paths.HTTPD_IPA_KDCPROXY_CONF,
         paths.HTTPD_IPA_REWRITE_CONF,
@@ -635,6 +634,10 @@ class Backup(admintool.AdminTool):
         logger.info("Backing up files")
         args = ['tar',
                 '--exclude=%s' % paths.IPA_BACKUP_DIR,
+                # the conversion backups only serve the rollback of an
+                # unfinished Dogtag conversion (a committed one cannot be
+                # rolled back) and hold another copy of the CA keys
+                '--exclude=%s' % paths.IPA_NG_MIGRATION_DIR,
                 '--xattrs',
                 '--selinux',
                 '-cf',
@@ -660,6 +663,7 @@ class Backup(admintool.AdminTool):
         if missing_directories:
             args = ['tar',
                     '--exclude=%s' % paths.IPA_BACKUP_DIR,
+                    '--exclude=%s' % paths.IPA_NG_MIGRATION_DIR,
                     '--xattrs',
                     '--selinux',
                     '--no-recursion',
