@@ -4,9 +4,6 @@
 
 
 import enum
-import pki.acme
-import pki.util
-import pki.subsystem
 import logging
 
 from ipalib import api, x509
@@ -16,6 +13,8 @@ from ipapython.admintool import AdminTool
 from ipapython import dogtag, config
 from ipapython.ipautil import run, log_level_override
 from ipapython.certdb import NSSDatabase, EXTERNAL_CA_TRUST_FLAGS
+from ipaserver.ca import client as ca_client
+from ipaserver.ca.errors import CAError
 from ipaserver.install import cainstance
 from ipaserver.install.ca import lookup_random_serial_number_version
 
@@ -82,20 +81,30 @@ def validate_range(val, min, max):
 
 
 class acme_state(APIClient):
+    """Enable or disable the ACME service of the local Dogtag CA.
+
+    ``POST /acme/enable`` and ``/acme/disable`` need the RA agent
+    certificate, which httpd does not request on ``/acme``; the local
+    Dogtag instance is therefore reached on its Tomcat port.
+    """
 
     def __enter__(self):
         self.override_port = 8443
         with log_level_override():
             super().__enter__()
-        self.client = pki.acme.ACMEClient(self.pki_client)
-
         return self
 
+    def _call(self, operation):
+        try:
+            getattr(self.client, operation)()
+        except CAError as e:
+            raise ca_client.ipa_error(e, operation) from None
+
     def enable(self):
-        self.client.enable()
+        self._call('acme_enable')
 
     def disable(self):
-        self.client.disable()
+        self._call('acme_disable')
 
 
 class Command(enum.Enum):
@@ -293,13 +302,8 @@ class IPAACMEManage(AdminTool):
                 logger.debug(args)
                 run(args, stdin='y')
 
-        pki_version = pki.util.Version(pki.specification_version())
-        if pki_version < pki.util.Version("11.3.0"):
-            raise RuntimeError(
-                'Certificate pruning is not supported in PKI version %s'
-                % pki_version
-            )
-
+        # Every supported CA (Dogtag 11.9 on EL10, the native CA) supports
+        # pruning; it only needs random serial numbers.
         if lookup_random_serial_number_version(api) == 0:
             raise RuntimeError(
                 'Certificate pruning requires random serial numbers'

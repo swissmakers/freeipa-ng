@@ -13,8 +13,6 @@ import logging
 import os.path
 import tempfile
 
-import pki.util
-
 from ipalib.constants import IPA_CA_CN
 from ipalib.install import certstore
 from ipalib.install.service import enroll_only, master_install_only, replica_install_only
@@ -32,6 +30,7 @@ from ipaserver.install import installutils, certs
 from ipaserver.install.replication import replica_conn_check
 from ipalib import api, errors, x509
 from ipapython.dn import DN
+from ipaserver.ca import __version__ as NATIVE_CA_VERSION
 
 from . import conncheck, dogtag, cainstance
 
@@ -70,21 +69,24 @@ def subject_validator(valid_attrs, value):
 
 
 def random_serial_numbers_version(enabled):
-    """Return True if  PKI supports RSNv3
+    """Return True if the CA supports RSNv3
+
+       Every CA freeipa-ng installs or joins (the native CA, Dogtag 11.9
+       on EL10) supports RSNv3; the native CA issues nothing else. The
+       second value is the CA version used in error messages.
 
        The caller is responsible for raising the exception.
     """
     if not enabled:
         return None, None
-    pki_version = pki.util.Version(pki.specification_version())
-    return pki_version >= pki.util.Version("11.2.0"), pki_version
+    return True, NATIVE_CA_VERSION
 
 
 def random_serial_numbers_validator(enabled):
     val, pki_version = random_serial_numbers_version(enabled)
     if val is False:
         raise ValueError(
-            "Random Serial Numbers are not supported in PKI version %s"
+            "Random Serial Numbers are not supported in CA version %s"
             % pki_version
         )
 
@@ -157,12 +159,15 @@ def lookup_hsm_configuration(api):
 
 
 def hsm_version():
-    """Return True if PKI supports working HSM code
+    """Return True if the CA supports working HSM code
+
+       The native CA keeps its keys in any PKCS#11 token, HSMs included
+       (``ipaCaHSMConfiguration``). The second value is the CA version
+       used in error messages.
 
        The caller is responsible for raising the exception.
     """
-    pki_version = pki.util.Version(pki.specification_version())
-    return pki_version >= pki.util.Version("11.5.0"), pki_version
+    return True, NATIVE_CA_VERSION
 
 
 def hsm_validator(token_name, token_library, token_password):
@@ -183,7 +188,7 @@ def hsm_validator(token_name, token_library, token_password):
     val, pki_version = hsm_version()
     if val is False:
         raise ValueError(
-            "HSM is not supported in PKI version %s" % pki_version
+            "HSM is not supported in CA version %s" % pki_version
         )
     if ':' in token_name or ';' in token_name:
         raise ValueError(

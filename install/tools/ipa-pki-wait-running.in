@@ -12,20 +12,19 @@ import os
 import logging
 import sys
 import time
-from xml.etree import ElementTree
-import json
 
 from ipalib import api
 from ipaplatform.paths import paths
 
-from pki.client import PKIConnection
-from pki.system import SystemStatusClient
-from requests.exceptions import ConnectionError, Timeout, RequestException
+from ipaserver.ca.client import DogtagClient, ResponseError
+from ipaserver.ca.errors import CAConnectionError, CAError
 
 logger = logging.getLogger('ipa-pki-wait-running')
 
 # check the CA subsystem. All pki-tomcatd instances in IPA have a CA
 SUBSYSTEM = 'ca'
+# Tomcat's HTTPS port; httpd may not proxy yet while pki-tomcatd starts
+TOMCAT_HTTPS_PORT = 8443
 # time out for TCP connection attempts
 CONNECTION_TIMEOUT = 1.0
 
@@ -56,36 +55,33 @@ def check_installed(subsystem):
 
 
 def get_client(hostname):
-    """Create a connection object
+    """Create a client of the subsystem's getStatus servlet
     """
-    conn = PKIConnection(
-        hostname=hostname,
-        cert_paths=paths.IPA_CA_CRT
+    client = DogtagClient(
+        hostname,
+        port=TOMCAT_HTTPS_PORT,
+        ca_bundle=paths.IPA_CA_CRT,
+        client_cert=False,
+        timeout=CONNECTION_TIMEOUT,
     )
-    client = SystemStatusClient(conn, subsystem=SUBSYSTEM)
     logger.info(
-        "Created connection %s%s",
-        client.connection.serverURI, client.get_status_url
+        "Created connection %s/%s/admin/%s/getStatus",
+        client.base_url, SUBSYSTEM, SUBSYSTEM
     )
     return client
 
 
-def get_status(client, timeout):
+def get_status(client):
     """Get status from subsystem and return parsed (status, error)
+
+    A response without a status (JSON or XML ``Error``) is an error.
     """
-    response = client.get_status(timeout=timeout)
     status = None
     error = None
     try:
-        json_response = json.loads(response)
-        status = json_response['Response']['Status']
-    except KeyError as e:
-        error = repr(e)
-    except json.JSONDecodeError:
-        logger.debug("Response is not valid JSON, try XML")
-        root = ElementTree.fromstring(response)
-        status = root.findtext("Status")
-        error = root.findtext("Error")
+        status = client.get_status(SUBSYSTEM)
+    except ResponseError as e:
+        error = str(e)
     logger.debug("Got status '%s', error '%s'", status, error)
     return status, error
 
@@ -105,10 +101,10 @@ def main():
     end = curtime() + timeout
     while curtime() < end:
         try:
-            status, error = get_status(client, CONNECTION_TIMEOUT)
-        except (ConnectionError, Timeout) as e:
+            status, error = get_status(client)
+        except CAConnectionError as e:
             logger.info("Connection failed: %s", e)
-        except RequestException as e:
+        except CAError as e:
             logger.error("Request failed unexpectedly, %s ", e)
         else:
             if status == 'running':
