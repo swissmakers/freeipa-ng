@@ -341,6 +341,50 @@ def test_replica_steps(recorded_steps):
     assert ca.replica
 
 
+def test_principal_joins_the_ca_servers_group(ng_paths, monkeypatch):
+    """SEC2-1: the service ACIs grant their rights to the members of the
+    CA servers group; the principal joins it as soon as it exists, which
+    on a replica is before the shared keys are fetched."""
+    calls = []
+
+    class PrincipalLDAP(FakeLDAP):
+        def get_entry(self, dn, attrs_list=None):
+            calls.append(('get_entry', dn))
+            raise errors.NotFound(reason='no principal')
+
+    fake_api = FakeAPI(PrincipalLDAP())
+    monkeypatch.setattr(cainstance, 'api', fake_api)
+    monkeypatch.setattr(installutils, 'kadmin_addprinc',
+                        lambda principal: calls.append(('addprinc',
+                                                        principal)))
+    monkeypatch.setattr(installutils, 'create_keytab',
+                        lambda path, principal: calls.append(('keytab',
+                                                              principal)))
+    monkeypatch.setattr(cainstance.CAInstance, 'move_service',
+                        lambda self, principal: calls.append(('move',
+                                                              principal)))
+    monkeypatch.setattr(cainstance, '_chown_ipaca', lambda path, mode: None)
+
+    def add_member(conn, basedn, realm, fqdn):
+        calls.append(('member', conn, DN(basedn), realm, fqdn))
+        return True
+
+    monkeypatch.setattr(ca_install, 'add_ca_server_principal', add_member)
+    ca = _new_instance(ng_paths)
+    ca._create_principal()
+    principal = 'ipa-ca/%s@%s' % (FQDN, REALM)
+    assert [c[0] for c in calls] == ['get_entry', 'addprinc', 'move',
+                                     'keytab', 'member']
+    assert calls[1][1] == principal
+    assert calls[-1] == ('member', fake_api.Backend.ldap2, DN(BASEDN),
+                         REALM, FQDN)
+
+
+def test_replica_joins_the_group_before_fetching_keys(recorded_steps):
+    _ca, steps = recorded_steps(replica=True, master_host='ng1.ipa.test')
+    assert _before(steps, '_create_principal', '_import_replica_keys')
+
+
 def test_replica_with_ra_key_skips_the_import(recorded_steps, ng_paths):
     (ng_paths / 'ra-agent.pem').write_text('cert')
     _ca, steps = recorded_steps(replica=True, master_host='ng1.ipa.test')

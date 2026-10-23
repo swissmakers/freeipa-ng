@@ -206,6 +206,23 @@ def test_normalisation_keeps_set_values():
     assert options.token_name is None
 
 
+def test_normalisation_skips_knobs_removed_for_the_mode():
+    """ipa-server-install: skip_schema_check is replica-only, the installer
+    class replaces it with a read-only property that raises."""
+    from ipalib.install.service import installs_master
+
+    master = installs_master(ca.CAInstallInterface)
+    options = object.__new__(master)
+    with pytest.raises(AttributeError):
+        options.skip_schema_check  # pylint: disable=pointless-statement
+    for name, value in vars(AnsibleOptions()).items():
+        setattr(options, name, value)
+    ca._normalize_options(options)
+    assert not hasattr(options, 'skip_schema_check')
+    assert options.ca_key_type is None
+    assert options.random_serial_numbers is False
+
+
 @pytest.mark.parametrize('kwargs', [
     dict(ca_key_type='mldsa'),
     dict(ca_key_type='mldsa:65'),

@@ -1557,6 +1557,7 @@ def lookup_key_type(api):
 
     Returns a tuple of (type, size) or (None, None)
     """
+    ret = None
     try:
         ret = api.Command['config_show']()
     except errors.PublicError as e:

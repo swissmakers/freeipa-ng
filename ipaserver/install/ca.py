@@ -72,8 +72,16 @@ def _normalize_options(options):
     cache of the external CA install read.
     """
     for name, default in _OPTIONAL_KNOBS:
-        if not hasattr(options, name):
+        if hasattr(options, name):
+            continue
+        try:
             setattr(options, name, default)
+        except AttributeError:
+            # the installer class removed the knob for its mode (a
+            # read-only property, ipalib.install.service, such as the
+            # replica-only skip_schema_check of ipa-server-install); the
+            # code paths of that mode never read it
+            logger.debug("Knob %s is not available here", name)
 
 
 def _knob_value(value):

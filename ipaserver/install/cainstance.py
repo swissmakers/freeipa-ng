@@ -1822,7 +1822,14 @@ class CAInstance(service.Service):
 
     def _create_principal(self):
         """``ipa-ca/<fqdn>`` service principal and its keytab (the LDAPI
-        autobind identity and the Custodia client of ipa-ca)."""
+        autobind identity and the Custodia client of ipa-ca).
+
+        The principal joins the CA servers group, which the service ACIs
+        grant their rights to (SEC2-1, ca-design 8.14); on a replica this
+        must happen before the shared keys are fetched, because the
+        Custodia client reads ``cn=custodia`` as that principal.
+        """
+        from ipaserver.ca import install as ca_install
         principal = self.principal
         dn = self.get_principal_dn(principal)
         try:
@@ -1832,6 +1839,8 @@ class CAInstance(service.Service):
             self.move_service(principal)
         installutils.create_keytab(paths.IPA_CA_KEYTAB, principal)
         _chown_ipaca(paths.IPA_CA_KEYTAB, 0o600)
+        ca_install.add_ca_server_principal(api.Backend.ldap2, self.suffix,
+                                           self.realm, self.fqdn)
 
     def _setup_custodia_keys(self):
         """KEM keys of ``ipa-ca/<fqdn>`` below ``cn=ipa-ca,cn=custodia``."""
