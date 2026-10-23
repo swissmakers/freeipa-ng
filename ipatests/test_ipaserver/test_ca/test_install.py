@@ -1246,3 +1246,208 @@ def test_update_people_and_renewal_entries(first_master, ca_keypair_factory):
     with pytest.raises(errors.CAValueError):
         install.store_renewal_certificate(pool, BASEDN, 'a,b', old)
     shutil.rmtree(first_master.config.paths.publish_dir, ignore_errors=True)
+
+
+# ---------------------------------------------------------------------------
+# system certificate key types (after every first-master test: the
+# fixtures below reset the directory)
+# ---------------------------------------------------------------------------
+
+#: the profiles of the CA and KRA system certificates
+SYSTEM_PROFILE_IDS = sorted({p for _n, p, _c in install.CA_SYSTEM_CERTS +
+                             install.KRA_SYSTEM_CERTS})
+SYSTEM_NICKNAMES = [n for n, _p, _c in install.CA_SYSTEM_CERTS +
+                    install.KRA_SYSTEM_CERTS]
+
+
+def _public_spki(public_key):
+    return public_key.public_bytes(
+        serialization.Encoding.DER,
+        serialization.PublicFormat.SubjectPublicKeyInfo)
+
+
+def system_runtime(ipaca_conn, ipaca_config_factory, ca, profile_ids=None,
+                   profile_dir=None):
+    """Runtime on a SoftToken holding the host CA *ca*, with the shipped
+    system profiles imported."""
+    from ipaserver.ca.token.softtoken import SoftToken
+    require_tree()
+    token = SoftToken.from_keys({constants.CA_SIGNING_NICKNAME:
+                                 (ca.private_key, ca.der)})
+    runtime = sup.make_runtime(sup.make_config(ipaca_config_factory),
+                               ipaca_conn, token, FixedClock(NOW))
+    install.create_host_authority(runtime)
+    install.import_profiles(runtime, profile_dir or NG_PROFILE_DIR, None,
+                            profile_ids=profile_ids or SYSTEM_PROFILE_IDS)
+    return runtime, token
+
+
+def assert_untouched(token):
+    """Only the CA key and certificate are on the token."""
+    assert token.list_private_keys() == [constants.CA_SIGNING_NICKNAME]
+    assert [n for n, _der in token.list_certificates()] == [
+        constants.CA_SIGNING_NICKNAME]
+
+
+@pytest.mark.ldapserver
+@pytest.mark.parametrize('ca_curve, curve, name', [
+    ('secp256r1', 'P-256', 'secp256r1'),
+    ('secp384r1', 'P-384', 'secp384r1'),
+    ('secp256r1', 'P-521', 'secp521r1')])
+def test_system_certificates_with_ec_keys(ipaca_conn, ipaca_config_factory,
+                                          ca_keypair_factory, ca_curve,
+                                          curve, name):
+    """CRYPTO-3: ``key_type='ec'`` gives the OCSP and audit signing
+    certificates EC keys and the RSA-only ones (subsystem, KRA transport
+    and storage) RSA keys of *key_size* under an EC host CA."""
+    ca = ca_keypair_factory('ec', curve=ca_curve)
+    runtime, token = system_runtime(ipaca_conn, ipaca_config_factory, ca)
+    system = install.issue_system_certificates(
+        runtime, SUBJECT_BASE, key_type='ec', curve=curve, kra=True)
+    assert sorted(system) == sorted(SYSTEM_NICKNAMES)
+    assert token.list_private_keys() == sorted(
+        SYSTEM_NICKNAMES + [constants.CA_SIGNING_NICKNAME])
+    for nickname in SYSTEM_NICKNAMES:
+        cert = crypto_x509.load_der_x509_certificate(system[nickname])
+        cert.verify_directly_issued_by(ca.certificate)
+        public = cert.public_key()
+        assert _public_spki(public) == _public_spki(
+            token.get_private_key(nickname).public_key)
+        assert token.get_certificate(nickname) == system[nickname]
+        if nickname in install.RSA_SYSTEM_NICKNAMES:
+            assert public.key_size == 2048, nickname
+        else:
+            assert public.curve.name == name, nickname
+    assert install.RSA_SYSTEM_NICKNAMES == {
+        constants.SUBSYSTEM_NICKNAME, constants.KRA_TRANSPORT_NICKNAME,
+        constants.KRA_STORAGE_NICKNAME}
+    # idempotent
+    assert install.issue_system_certificates(
+        runtime, SUBJECT_BASE, key_type='ec', curve=curve,
+        kra=True) == system
+
+
+@pytest.mark.ldapserver
+@pytest.mark.parametrize('kwargs, message', [
+    ({'key_type': 'ml-dsa'}, 'RSA or EC'),
+    ({'key_type': 'dsa'}, 'unsupported key type'),
+    ({'key_type': 'ec', 'curve': 'P-192'}, 'curve'),
+    ({'key_size': 1024}, 'RSA key size'),
+    # every profile caps RSA at 4096 bits (keyParameters)
+    ({'key_size': 8192}, 'profile caOCSPCert does not accept the RSA-8192'),
+    # the EC OCSP and audit keys would be accepted; the RSA-only
+    # subsystem key is checked before the OCSP key is generated
+    ({'key_type': 'ec', 'curve': 'P-256', 'key_size': 8192},
+     'profile caSubsystemCert does not accept the RSA-8192'),
+])
+def test_system_certificates_checked_before_any_key(
+        ipaca_conn, ipaca_config_factory, ca_keypair_factory, kwargs,
+        message):
+    """CRYPTO-3: unsupported parameters raise CAValueError before a key
+    is generated or a request is stored."""
+    ca = ca_keypair_factory('ec', curve='secp256r1')
+    runtime, token = system_runtime(ipaca_conn, ipaca_config_factory, ca)
+    with pytest.raises(errors.CAValueError, match=message):
+        install.issue_system_certificates(runtime, SUBJECT_BASE, kra=True,
+                                          **kwargs)
+    assert_untouched(token)
+    assert runtime.repositories.requests.find(size=10) == []
+
+
+@pytest.mark.ldapserver
+def test_system_certificates_follow_the_stored_profile(
+        ipaca_conn, ipaca_config_factory, ca_keypair_factory, ca_tmpdir):
+    """CRYPTO-3: the key constraints of the stored profiles are checked
+    for every certificate before the first key is generated."""
+    with open(os.path.join(NG_PROFILE_DIR, 'caSignedLogCert.cfg')) as f:
+        text = f.read()
+    prefix = 'policyset.caLogSigningSet.3.constraint.params.'
+    assert prefix + 'keyType=-\n' in text
+    text = text.replace(prefix + 'keyType=-\n', prefix + 'keyType=EC\n')
+    text = text.replace(
+        prefix + 'keyParameters=1024,2048,3072,4096,nistp256,nistp521\n',
+        prefix + 'keyParameters=nistp521\n')
+    with open(os.path.join(ca_tmpdir, 'caSignedLogCert.cfg'), 'w') as f:
+        f.write(text)
+    ca = ca_keypair_factory('ec', curve='secp256r1')
+    runtime, token = system_runtime(
+        ipaca_conn, ipaca_config_factory, ca,
+        profile_ids=[p for p in SYSTEM_PROFILE_IDS
+                     if p != 'caSignedLogCert'])
+    install.import_profiles(runtime, ca_tmpdir, None)
+    # caOCSPCert (first) accepts P-256, caSignedLogCert (third) does not
+    with pytest.raises(errors.CAValueError,
+                       match='caSignedLogCert does not accept the EC P-256'):
+        install.issue_system_certificates(runtime, SUBJECT_BASE,
+                                          key_type='ec', curve='P-256')
+    assert_untouched(token)
+    system = install.issue_system_certificates(
+        runtime, SUBJECT_BASE, key_type='ec', curve='P-521')
+    audit = crypto_x509.load_der_x509_certificate(
+        system[constants.CA_AUDIT_SIGNING_NICKNAME])
+    assert audit.public_key().curve.name == 'secp521r1'
+
+
+@pytest.mark.ldapserver
+def test_system_certificates_existing_keys(ipaca_conn, ipaca_config_factory,
+                                           ca_keypair_factory):
+    """CRYPTO-3: a key without certificate is reused only with the
+    planned type; an EC subsystem key (left by an earlier build) is
+    refused before another key is generated."""
+    ca = ca_keypair_factory('ec', curve='secp256r1')
+    runtime, token = system_runtime(ipaca_conn, ipaca_config_factory, ca)
+    token.generate_key_pair(constants.SUBSYSTEM_NICKNAME, 'EC',
+                            curve='P-256', extractable=True)
+    with pytest.raises(errors.CAValueError,
+                       match="'subsystemCert cert-pki-ca' exists without "
+                             "certificate with type EC, not RSA"):
+        install.issue_system_certificates(runtime, SUBJECT_BASE,
+                                          key_type='ec')
+    assert token.list_private_keys() == sorted(
+        [constants.CA_SIGNING_NICKNAME, constants.SUBSYSTEM_NICKNAME])
+    token.delete_private_key(constants.SUBSYSTEM_NICKNAME)
+    # an interrupted run left an RSA-3072 OCSP key: it is reused
+    ocsp_key = token.generate_key_pair(constants.OCSP_SIGNING_NICKNAME,
+                                       'RSA', key_size=3072,
+                                       extractable=True)
+    system = install.issue_system_certificates(runtime, SUBJECT_BASE)
+    ocsp = crypto_x509.load_der_x509_certificate(
+        system[constants.OCSP_SIGNING_NICKNAME])
+    assert _public_spki(ocsp.public_key()) == _public_spki(
+        ocsp_key.public_key)
+    subsystem = crypto_x509.load_der_x509_certificate(
+        system[constants.SUBSYSTEM_NICKNAME])
+    assert subsystem.public_key().key_size == 2048
+
+
+@pytest.mark.ldapserver
+def test_system_certificates_discard_key_of_failed_issuance(
+        ipaca_conn, ipaca_config_factory, ca_keypair_factory, monkeypatch):
+    """CRYPTO-3: a key generated for a certificate that cannot be issued
+    is deleted; the certificates issued before it are kept and reused."""
+    ca = ca_keypair_factory('ec', curve='secp256r1')
+    runtime, token = system_runtime(ipaca_conn, ipaca_config_factory, ca)
+    engine = runtime.ca
+    issue_direct = engine.issue_direct
+
+    def failing(profile_id, csr, **kwargs):
+        if profile_id == constants.PROFILE_SUBSYSTEM_CERT:
+            raise errors.PolicyRejected('injected failure')
+        return issue_direct(profile_id, csr, **kwargs)
+
+    monkeypatch.setattr(engine, 'issue_direct', failing)
+    with pytest.raises(errors.PolicyRejected, match='injected failure'):
+        install.issue_system_certificates(runtime, SUBJECT_BASE,
+                                          key_type='ec')
+    assert token.list_private_keys() == sorted(
+        [constants.CA_SIGNING_NICKNAME, constants.OCSP_SIGNING_NICKNAME])
+    ocsp_der = token.get_certificate(constants.OCSP_SIGNING_NICKNAME)
+    with pytest.raises(errors.KeyNotFound):
+        token.get_certificate(constants.SUBSYSTEM_NICKNAME)
+    monkeypatch.undo()
+    system = install.issue_system_certificates(runtime, SUBJECT_BASE,
+                                               key_type='ec')
+    assert system[constants.OCSP_SIGNING_NICKNAME] == ocsp_der
+    assert token.list_private_keys() == sorted(
+        [constants.CA_SIGNING_NICKNAME] +
+        [n for n, _p, _c in install.CA_SYSTEM_CERTS])

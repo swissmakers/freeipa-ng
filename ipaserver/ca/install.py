@@ -65,7 +65,7 @@ from ldap.controls.libldap import SimplePagedResultsControl
 
 from cryptography import x509 as crypto_x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 
 from ipalib import constants as ipa_constants
 from ipaplatform.paths import paths
@@ -228,6 +228,14 @@ KRA_SYSTEM_CERTS = (
     (constants.KRA_AUDIT_SIGNING_NICKNAME,
      constants.PROFILE_KRA_AUDIT_SIGNING_CERT, constants.KRA_AUDIT_CN),
 )
+#: system certificates whose key is RSA whatever key type
+#: :func:`issue_system_certificates` is asked for: ``caSubsystemCert``,
+#: ``caTransportCert`` and ``caStorageCert`` have ``keyType=RSA`` (as on
+#: Dogtag, where IPA's pkispawn configuration makes every system key RSA)
+#: and the KRA wraps with the transport and storage keys (RSA only)
+RSA_SYSTEM_NICKNAMES = frozenset((
+    constants.SUBSYSTEM_NICKNAME, constants.KRA_TRANSPORT_NICKNAME,
+    constants.KRA_STORAGE_NICKNAME))
 
 #: ``caCert.profile`` / ``caCACert``: 20 years
 DEFAULT_CA_VALIDITY_DAYS = 7305
@@ -1546,6 +1554,138 @@ def _issue_for_key(runtime, token, nickname, profile_id, subject):
     return record.certificate
 
 
+def _system_key_parameters(key_type, key_size, curve):
+    """Resolve the key parameters of :func:`issue_system_certificates`.
+
+    :returns: ``(wanted type, {key type: (key_type, key_size,
+        curve_oid)})``: always RSA with *key_size* and, for an EC
+        *key_type*, EC with *curve* (default P-256)
+    :raises CAValueError: for an unsupported type, size or curve
+    """
+    from ipaserver.ca.token import token as token_mod
+    wanted = _key_type_name(key_type)
+    if wanted not in (token_mod.KEY_RSA, token_mod.KEY_EC):
+        raise errors.CAValueError("system keys are RSA or EC keys, not %s"
+                                  % wanted)
+    parameters = {token_mod.KEY_RSA: token_mod.resolve_key_parameters(
+        token_mod.KEY_RSA, key_size)}
+    if wanted == token_mod.KEY_EC:
+        parameters[wanted] = token_mod.resolve_key_parameters(
+            wanted, None, curve)
+    return wanted, parameters
+
+
+def _describe_key(parameters):
+    key_type, key_size, curve_oid = parameters
+    if curve_oid is None:
+        return '%s-%d' % (key_type, key_size)
+    return '%s %s' % (key_type, algorithms.CURVE_NAMES[curve_oid][-1])
+
+
+def _probe_spki(parameters):
+    """SubjectPublicKeyInfo with the type, size and curve of
+    *parameters* for :func:`_check_profile_key`.
+
+    No key is generated: the RSA modulus is a placeholder of the right
+    size and the EC point is the generator of the curve.
+    """
+    key_type, key_size, curve_oid = parameters
+    if key_type == algorithms.KEY_RSA:
+        public_key = rsa.RSAPublicNumbers(
+            65537, (1 << (key_size - 1)) | 1).public_key()
+    else:
+        public_key = ec.derive_private_key(
+            1, algorithms.cryptography_curve(curve_oid)).public_key()
+    return _spki(public_key)
+
+
+def _check_profile_key(runtime, profile_id, nickname, spki, what):
+    """Raise unless *profile_id* is enabled and every key constraint
+    (``keyConstraintImpl``) of its first policy set, the one of
+    :meth:`~ipaserver.ca.engine.CertificateAuthority.issue_direct`,
+    accepts *spki*.
+
+    :raises CAValueError: the profile does not accept the key
+    :raises CAError: the profile is not enabled
+    :raises ProfileNotFoundException: the profile is not installed
+    """
+    from ipaserver.ca.profile.constraints import KeyConstraint
+    definition = runtime.profiles.load(profile_id)
+    if not definition.enabled:
+        raise errors.CAError("profile %s is not enabled" % profile_id)
+    compiled = runtime.profiles.compile(definition)
+    probe = _KeyProbe(spki)
+    policy_set = definition.policy_set_for(0)
+    for policy in compiled.policy_sets[policy_set.set_id]:
+        if not isinstance(policy.constraint, KeyConstraint):
+            continue
+        try:
+            policy.constraint.validate(probe)
+        except errors.PolicyRejected as e:
+            raise errors.CAValueError(
+                "profile %s does not accept the %s key of %r: %s"
+                % (profile_id, what, nickname, e)) from None
+
+
+class _KeyProbe:
+    """Enrollment context of :func:`_check_profile_key`: the key
+    constraint reads ``ctx.certinfo.public_key_info`` only."""
+
+    __slots__ = ('certinfo',)
+
+    def __init__(self, spki):
+        self.certinfo = CertInfo(public_key_info=spki)
+
+
+def _plan_system_keys(runtime, token, specs, wanted, parameters):
+    """Check every missing system certificate before a key is generated.
+
+    :returns: ``(present, plan)``: ``{nickname: DER}`` of the present
+        certificates and ``[(nickname, profile, cn, parameters)]`` of the
+        missing ones (*parameters* None: the existing key is reused)
+    :raises CAValueError: an existing key of another type, or a key its
+        profile does not accept
+    """
+    present = {}
+    plan = []
+    for nickname, profile_id, cn in specs:
+        if _token_has(token, nickname):
+            present[nickname] = token.get_certificate(nickname)
+            continue
+        key_type = algorithms.KEY_RSA \
+            if nickname in RSA_SYSTEM_NICKNAMES else wanted
+        planned = parameters[key_type]
+        if token.has_private_key(nickname):
+            key = token.get_private_key(nickname)
+            if key.key_type != key_type:
+                raise errors.CAValueError(
+                    "token key %r exists without certificate with type "
+                    "%s, not %s; delete it and run the installation "
+                    "again" % (nickname, key.key_type, key_type))
+            _check_profile_key(runtime, profile_id, nickname,
+                               _spki(key.public_key), 'existing %s-%s'
+                               % (key.key_type, key.key_size))
+            plan.append((nickname, profile_id, cn, None))
+            continue
+        _check_profile_key(runtime, profile_id, nickname,
+                           _probe_spki(planned), _describe_key(planned))
+        plan.append((nickname, profile_id, cn, planned))
+    return present, plan
+
+
+def _discard_system_key(token, nickname):
+    """Delete the key generated for *nickname* (its certificate could not
+    be issued or imported); a failure is logged, never raised."""
+    try:
+        token.delete_private_key(nickname)
+    except Exception as e:
+        logger.error("cannot delete the key %r after the failed "
+                     "issuance: %s", nickname, e)
+    else:
+        logger.info("deleted the key %r after the failed issuance",
+                    nickname)
+
+
 def issue_system_certificates(runtime, subject_base, key_type='rsa',
                               key_size=2048, kra=False, curve=None):
     """Issue the OCSP signing, subsystem and CA audit (and with *kra* the
@@ -1557,34 +1697,52 @@ def issue_system_certificates(runtime, subject_base, key_type='rsa',
     ``caSignedLogCert``, ``caTransportCert``, ``caStorageCert``,
     ``caAuditSigningCert``), imported under the Dogtag nicknames and get
     pkispawn's NSS trust flags. No ``Server-Cert cert-pki-ca``
-    (D-CA-10). Idempotent: present certificates are kept, a key without
-    certificate (interrupted run) is reused.
+    (D-CA-10).
+
+    The subsystem, KRA transport and KRA storage keys are always RSA
+    with *key_size* (:data:`RSA_SYSTEM_NICKNAMES`); the OCSP and audit
+    signing keys follow *key_type* (EC: *curve*, default P-256). Before
+    the first key is generated every missing certificate is checked: its
+    profile must be enabled and its key constraints must accept the
+    planned key.
+
+    Idempotent: present certificates are kept, a key without certificate
+    (interrupted run) is reused when it has the planned type and its
+    profile accepts it. A key generated here is deleted again when its
+    certificate cannot be issued or imported.
 
     :returns: ``{nickname: DER}``
+    :raises CAValueError: unsupported key parameters, an existing key of
+        another type, or a key a profile does not accept (no key has been
+        generated)
     """
     from ipaserver.ca.token import default_extractable
     token = runtime.token
-    wanted = _key_type_name(key_type)
+    wanted, parameters = _system_key_parameters(key_type, key_size, curve)
     specs = list(CA_SYSTEM_CERTS)
     if kra:
         specs += list(KRA_SYSTEM_CERTS)
-    result = {}
-    for nickname, profile_id, cn in specs:
-        if _token_has(token, nickname):
-            result[nickname] = token.get_certificate(nickname)
-            continue
-        if not token.has_private_key(nickname):
-            if wanted == 'RSA':
+    result, plan = _plan_system_keys(runtime, token, specs, wanted,
+                                     parameters)
+    for nickname, profile_id, cn, planned in plan:
+        if planned is not None:
+            planned_type, planned_size, planned_curve = planned
+            if planned_type == algorithms.KEY_RSA:
                 token.generate_key_pair(
-                    nickname, wanted, key_size=key_size,
+                    nickname, planned_type, key_size=planned_size,
                     extractable=default_extractable(token))
             else:
                 token.generate_key_pair(
-                    nickname, wanted, curve=curve,
+                    nickname, planned_type, curve=planned_curve,
                     extractable=default_extractable(token))
-        cert_der = _issue_for_key(runtime, token, nickname, profile_id,
-                                  _system_subject(cn, subject_base))
-        token.import_certificate(nickname, cert_der)
+        try:
+            cert_der = _issue_for_key(runtime, token, nickname, profile_id,
+                                      _system_subject(cn, subject_base))
+            token.import_certificate(nickname, cert_der)
+        except BaseException:
+            if planned is not None:
+                _discard_system_key(token, nickname)
+            raise
         set_system_trust(token, nickname)
         result[nickname] = cert_der
         logger.info("issued %r through %s", nickname, profile_id)
