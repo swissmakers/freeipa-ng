@@ -963,6 +963,48 @@ class TestSecrets:
         assert set(failures) == {(errors.DecryptionError,
                                   DECRYPTION_FAILED)}
 
+    def test_unwrapped_secret_length_enforced(self, any_token):
+        """A wrapped secret of the wrong length never becomes a session
+        key of another size where the token reveals the length (design
+        10.5(b)). SoftHSM 2.6 refuses ``CKA_VALUE_LEN`` in the template
+        and reports 0 for unwrapped keys: there the length cannot be
+        checked and only a later cipher failure shows it (KRA, 18.6)."""
+        key = any_token.generate_key_pair('len', 'RSA', 2048)
+        public = key.public_key
+
+        def secret_count():
+            return len(any_token._run(lambda s: s.find_objects(
+                {p11.CKA_CLASS: p11.CKO_SECRET_KEY}, limit=1000)))
+
+        # warm up: SoftHSM 2.6 leaves a session object behind when it
+        # refuses CKA_VALUE_LEN in the first (capability-probing) unwrap
+        with any_token.rsa_unwrap_secret(
+                key, public.encrypt(os.urandom(16), padding.PKCS1v15()),
+                'pkcs1v15', key_type='AES', length=16):
+            pass
+        before = secret_count()
+        for size in (32, 24, 8):
+            wrapped = public.encrypt(os.urandom(size), padding.PKCS1v15())
+            try:
+                unwrapped = any_token.rsa_unwrap_secret(
+                    key, wrapped, 'pkcs1v15', key_type='AES', length=16)
+            except errors.DecryptionError as e:
+                assert str(e) == DECRYPTION_FAILED
+                continue
+            with unwrapped:
+                attrs = any_token._run(lambda s: s.get_attributes(
+                    unwrapped.handle, (p11.CKA_VALUE_LEN,)))
+                if isinstance(any_token, nss.NSSSoftToken):
+                    # NSC_UnwrapKey truncates a longer value to the
+                    # template length; never another size
+                    assert size > 16
+                    assert attrs[p11.CKA_VALUE_LEN] == 16
+                else:
+                    assert not attrs[p11.CKA_VALUE_LEN]
+        assert secret_count() == before
+        if isinstance(any_token, HSMToken):
+            assert any_token._unwrap_value_len is False
+
     def test_secret_validation(self, any_token):
         for args in (('AES', 15), ('AES', 64), ('DES3', 16), ('RC4', 16)):
             with pytest.raises(errors.CAValueError):

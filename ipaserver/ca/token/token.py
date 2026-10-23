@@ -428,6 +428,39 @@ class Token(abc.ABC):
         return frozenset((self.label,))
 
 
+def _check_secret_length(session, handle, length):
+    """Check the length of an unwrapped secret.
+
+    The template cannot always carry ``CKA_VALUE_LEN`` (SoftHSM 2.6
+    refuses it; DES3 templates never have it) and tokens differ in how
+    they treat a shorter or longer plaintext. ``CKA_VALUE_LEN`` is
+    readable even for sensitive keys: a wrong length (for instance the
+    random-length result of PKCS#1 v1.5 implicit rejection) destroys the
+    key and fails uniformly (design 10.5(b)). A token that does not reveal
+    the length (no value, or 0 as SoftHSM 2.6 reports for every unwrapped
+    key) cannot be checked here; its callers must treat a later cipher
+    failure of the secret as a failed unwrap (the KRA does, design 18.6).
+
+    :raises DecryptionError:
+    """
+    try:
+        actual = session.get_attributes(
+            handle, [p11.CKA_VALUE_LEN]).get(p11.CKA_VALUE_LEN)
+    except errors.CAError as e:
+        logger.debug("cannot read the unwrapped key length: %s",
+                     p11.rv_name(p11.error_rv(e) or 0))
+        actual = -1
+    if not actual or actual == length:
+        return
+    logger.debug("unwrapped secret has length %s, expected %d", actual,
+                 length)
+    try:
+        session.destroy_object(handle)
+    except errors.CAError:
+        logger.debug("cannot destroy an unwrapped secret of wrong length")
+    raise errors.DecryptionError(DECRYPTION_FAILED)
+
+
 def _public_key_from_attributes(key_type, attrs):
     """Build a cryptography public key from RSA or EC attributes."""
     if key_type == KEY_RSA:
@@ -1123,13 +1156,18 @@ class PKCS11Token(Token):
         template[p11.CKA_WRAP] = False
         wrapped = _check_bytes(wrapped, 'wrapped key', MAX_WRAPPED)
 
+        def unwrap(session, unwrapping):
+            handle = session.unwrap_key(mechanism, unwrapping, wrapped,
+                                        template)
+            _check_secret_length(session, handle, length)
+            return handle
+
         def op(session):
             unwrapping = self._private_handle(session, key)
             if not self._unwrap_value_len:
                 template.pop(p11.CKA_VALUE_LEN, None)
             try:
-                return session.unwrap_key(mechanism, unwrapping, wrapped,
-                                          template)
+                return unwrap(session, unwrapping)
             except errors.PKCS11Error as e:
                 if e.rv != p11.CKR_ATTRIBUTE_READ_ONLY or \
                         p11.CKA_VALUE_LEN not in template:
@@ -1138,8 +1176,7 @@ class PKCS11Token(Token):
             # 2.6); a token capability, detected once
             self._unwrap_value_len = False
             template.pop(p11.CKA_VALUE_LEN, None)
-            return session.unwrap_key(mechanism, unwrapping, wrapped,
-                                      template)
+            return unwrap(session, unwrapping)
         try:
             handle = self._run(op, owner=True, keys=(key,))
         except errors.TokenNotReady:

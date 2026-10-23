@@ -6,7 +6,8 @@
 ``doc/ng/ca-design.md`` 14.10; ``CRLIssuingPoint.generateFullCRL`` and
 ``getRequiredEntryExtensions:2210``. The layout reproduces the oracle's
 ``MasterCRL`` (``GOLD/crl/``): version v2, CRL extensions
-AuthorityKeyIdentifier (keyIdentifier only) then CRLNumber, entry
+AuthorityKeyIdentifier (keyIdentifier, or Dogtag's issuer name and serial
+form for a CA certificate without SKI) then CRLNumber, entry
 extensions CRLReason (only for reason codes > 0) then InvalidityDate
 (GeneralizedTime), all non-critical. ng sorts the entries by serial
 (Dogtag emits them in cache order). The TBS is produced with
@@ -76,6 +77,43 @@ def _invalidity_extension(when):
         der.encode_generalized_time(when))
 
 
+def authority_key_identifier_der(authority_key_identifier):
+    """Return the DER value of a CRL AuthorityKeyIdentifier.
+
+    :param authority_key_identifier: keyIdentifier bytes (the SKI of the
+        CA certificate), or ``(name, serial)`` for Dogtag's form when the
+        CA certificate has no SubjectKeyIdentifier
+        (``CMSAuthorityKeyIdentifierExtension.getCRLExtension``:
+        authorityCertIssuer = the CA's own name as directoryName,
+        authorityCertSerialNumber = the CA certificate's serial)
+    """
+    aki = authority_key_identifier
+    if isinstance(aki, (bytes, bytearray)):
+        if not aki:
+            raise errors.CAValueError("authority key identifier must be "
+                                      "non-empty bytes")
+        return der.encode_sequence([der.encode_implicit(0, bytes(aki))])
+    if isinstance(aki, tuple) and len(aki) == 2:
+        name, serial = aki
+        name = names.name_der(name)
+        if isinstance(serial, bool) or not isinstance(serial, int) or \
+                not 0 < serial < (1 << 160):
+            raise errors.CAValueError("invalid authority certificate "
+                                      "serial number")
+        integer = der.encode_integer(serial)
+        content = der.read_single(integer, der.TAG_INTEGER).content(
+            integer)
+        return der.encode_sequence([
+            # [1] IMPLICIT GeneralNames { [4] directoryName Name }
+            der.encode_implicit(1, der.encode_explicit(4, name),
+                                constructed=True),
+            # [2] IMPLICIT CertificateSerialNumber
+            der.encode_implicit(2, content),
+        ])
+    raise errors.CAValueError("authority key identifier must be bytes or "
+                              "(name, serial)")
+
+
 class CRLAssembler:
     """Builds and signs v2 CRLs. Thread-safe."""
 
@@ -113,9 +151,10 @@ class CRLAssembler:
         """Return the TBSCertList DER (see :meth:`assemble`)."""
         issuer = names.name_der(issuer)
         this_update = _aware(this_update, 'thisUpdate')
-        next_update = _aware(next_update, 'nextUpdate')
-        if next_update < this_update:
-            raise errors.CAValueError("nextUpdate is before thisUpdate")
+        if next_update is not None:
+            next_update = _aware(next_update, 'nextUpdate')
+            if next_update < this_update:
+                raise errors.CAValueError("nextUpdate is before thisUpdate")
         entries = list(entries)
         serials = set()
         for entry in entries:
@@ -134,15 +173,14 @@ class CRLAssembler:
             crypto_x509.CertificateRevocationListBuilder()
             .issuer_name(cert_mod.PLACEHOLDER_NAME)
             .last_update(this_update)
-            .next_update(next_update)
+            # cryptography always writes nextUpdate; a CRL without one
+            # (Dogtag with neither daily nor interval updates) drops the
+            # placeholder below
+            .next_update(next_update if next_update is not None
+                         else this_update)
         )
         if include_aki:
-            if not isinstance(authority_key_identifier, (bytes, bytearray)) \
-                    or not authority_key_identifier:
-                raise errors.CAValueError("authority key identifier must "
-                                          "be non-empty bytes")
-            aki = der.encode_sequence([der.encode_implicit(
-                0, bytes(authority_key_identifier))])
+            aki = authority_key_identifier_der(authority_key_identifier)
             builder = builder.add_extension(
                 crypto_x509.UnrecognizedExtension(
                     ObjectIdentifier(constants.OID_AUTHORITY_KEY_IDENTIFIER),
@@ -179,10 +217,14 @@ class CRLAssembler:
             raise errors.CAValueError("cannot build CRL: %s" % e)
         fields = der.split_sequence(ephemeral.tbs_certlist_bytes)
         # version, signature, issuer, thisUpdate, nextUpdate, entries?, [0]
-        if fields[0] != der.encode_integer(1):
+        if fields[0] != der.encode_integer(1) or len(fields) < 5 or \
+                fields[4][0] not in (der.TAG_UTC_TIME,
+                                     der.TAG_GENERALIZED_TIME):
             raise errors.CAError("unexpected TBSCertList layout")
         fields[1] = algorithm.algorithm_identifier
         fields[2] = issuer
+        if next_update is None:
+            del fields[4]
         return der.encode_sequence(fields)
 
     def assemble(self, issuer, this_update, next_update, entries,
@@ -193,9 +235,12 @@ class CRLAssembler:
         """Return the DER CRL (verified).
 
         :param issuer: DER Name copied from the CA certificate
+        :param next_update: aware datetime, or None for a CRL without
+            nextUpdate (Dogtag when no update is scheduled)
         :param entries: iterable of :class:`RevokedEntry`
         :param authority_key_identifier: keyIdentifier bytes (SKI of the
-            CA certificate)
+            CA certificate) or ``(name, serial)``, see
+            :func:`authority_key_identifier_der`
         :param signer: token signer of the CA key
         :param issuing_distribution_point: DER value of the
             IssuingDistributionPoint (critical) or an Extension

@@ -177,6 +177,60 @@ def test_options_and_idp(golden_signer):
                 '2.5.29.20', False, b'\x02\x01\x01'))
 
 
+def test_without_next_update(golden_signer, ca_tmpdir):
+    """Dogtag without daily or interval updates: no nextUpdate field."""
+    signer, ca_cert = golden_signer
+    entries = [RevokedEntry(10, FIXED_NOW, 1)]
+    out = CRLAssembler().assemble(
+        ca_cert.subject.public_bytes(), FIXED_NOW, None, entries, 7,
+        b'\x01' * 20, signer)
+    crl = x509.load_der_x509_crl(out)
+    assert crl.next_update_utc is None
+    assert crl.last_update_utc == FIXED_NOW
+    assert [r.serial_number for r in crl] == [10]
+    tbs = der.split_sequence(verify.split_signed(out)[0])
+    # version, signature, issuer, thisUpdate, revokedCertificates, [0]
+    assert len(tbs) == 6
+    assert tbs[3][:1] == b'\x17' and tbs[4][:1] == b'\x30'
+    with_next = CRLAssembler().tbs_der(
+        ca_cert.subject.public_bytes(), FIXED_NOW, FIXED_NOW, entries, 7,
+        b'\x01' * 20, signer.algorithm)
+    fields = der.split_sequence(with_next)
+    del fields[4]
+    assert der.encode_sequence(fields) == verify.split_signed(out)[0]
+    path = os.path.join(ca_tmpdir, 'no-next-update.crl')
+    with open(path, 'wb') as f:
+        f.write(out)
+    result = openssl('crl', '-inform', 'DER', '-in', path, '-CAfile',
+                     pem_file(ca_tmpdir, 'ca.pem', ca_cert.public_bytes(
+                         serialization.Encoding.DER)), '-noout')
+    assert b'verify OK' in result.stderr + result.stdout, result.stderr
+
+
+def test_aki_issuer_and_serial(golden_signer):
+    """Dogtag's AKI for a CA certificate without SKI: the CA's own name
+    (directoryName) and the CA certificate's serial number
+    (CMSAuthorityKeyIdentifierExtension)."""
+    signer, ca_cert = golden_signer
+    name = ca_cert.subject.public_bytes()
+    serial = (1 << 127) | 0x1234
+    out = CRLAssembler().assemble(
+        name, FIXED_NOW, FIXED_NOW, [], 3, (name, serial), signer)
+    crl = x509.load_der_x509_crl(out)
+    aki = crl.extensions.get_extension_for_class(
+        x509.AuthorityKeyIdentifier)
+    assert not aki.critical
+    assert aki.value.key_identifier is None
+    assert aki.value.authority_cert_issuer == [
+        x509.DirectoryName(ca_cert.subject)]
+    assert aki.value.authority_cert_serial_number == serial
+    for bad in ((name,), (name, 0), (name, True), (b'junk', 1),
+                (name, 1 << 160), [name, 1]):
+        with pytest.raises(errors.CAValueError):
+            CRLAssembler().assemble(name, FIXED_NOW, FIXED_NOW, [], 3, bad,
+                                    signer)
+
+
 @pytest.mark.parametrize('kwargs', [
     {'entries': [RevokedEntry(1, FIXED_NOW, 7)]},
     {'entries': [RevokedEntry(1, FIXED_NOW, True)]},
