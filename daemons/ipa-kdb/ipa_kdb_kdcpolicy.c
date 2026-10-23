@@ -60,11 +60,6 @@ ipa_kdcpolicy_check_as(krb5_context context, krb5_kdcpolicy_moddata moddata,
     bool passwordless_auth = false;
     krb5_db_entry *client_actual = NULL;
 
-#ifdef KRB5_KDB_FLAG_ALIAS_OK
-    flags = KRB5_KDB_FLAG_ALIAS_OK;
-#endif
-
-
     *status = NULL;
     *lifetime_out = 0;
     *renew_lifetime_out = 0;

@@ -292,10 +292,6 @@ static krb5_error_code ipa_certauth_authorize(krb5_context context,
     krb5_error_code kerr;
     LDAPMessage *lentry;
 
-#ifdef KRB5_KDB_FLAG_ALIAS_OK
-    flags = KRB5_KDB_FLAG_ALIAS_OK;
-#endif
-
     if (moddata == NULL) {
         return KRB5_PLUGIN_NO_HANDLE;
     }

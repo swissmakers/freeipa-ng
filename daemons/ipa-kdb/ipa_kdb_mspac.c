@@ -1723,12 +1723,8 @@ static krb5_error_code check_logon_info_consistent(krb5_context context,
     bool result;
     bool is_from_trusted_domain = false;
     struct ipadb_e_data *ied = NULL;
-    int flags = 0;
     struct dom_sid client_sid;
     const char *stmsg = NULL;
-#ifdef KRB5_KDB_FLAG_ALIAS_OK
-    flags = KRB5_KDB_FLAG_ALIAS_OK;
-#endif
 
     ipactx = ipadb_get_context(context);
     if (!ipactx) {
@@ -2179,155 +2175,6 @@ done:
     return kerr;
 }
 
-static krb5_error_code get_delegation_info(krb5_context context,
-                                TALLOC_CTX *memctx, krb5_data *pac_blob,
-                                struct PAC_CONSTRAINED_DELEGATION_CTR *info)
-{
-    DATA_BLOB pac_data;
-    enum ndr_err_code ndr_err;
-
-    pac_data.length = pac_blob->length;
-    pac_data.data = (uint8_t *)pac_blob->data;
-
-    ndr_err = ndr_pull_union_blob(&pac_data, memctx, info,
-                                  PAC_TYPE_CONSTRAINED_DELEGATION,
-                                  (ndr_pull_flags_fn_t)ndr_pull_PAC_INFO);
-    if (!NDR_ERR_CODE_IS_SUCCESS(ndr_err)) {
-        return KRB5_KDB_INTERNAL_ERROR;
-    }
-
-    return 0;
-}
-
-static krb5_error_code save_delegation_info(krb5_context context,
-                                TALLOC_CTX *memctx,
-                                struct PAC_CONSTRAINED_DELEGATION_CTR *info,
-                                krb5_data *pac_blob)
-{
-    DATA_BLOB pac_data;
-    enum ndr_err_code ndr_err;
-
-    ndr_err = ndr_push_union_blob(&pac_data, memctx, info,
-                                  PAC_TYPE_CONSTRAINED_DELEGATION,
-                                  (ndr_push_flags_fn_t)ndr_push_PAC_INFO);
-    if (!NDR_ERR_CODE_IS_SUCCESS(ndr_err)) {
-        return KRB5_KDB_INTERNAL_ERROR;
-    }
-
-    free(pac_blob->data);
-    pac_blob->data = malloc(pac_data.length);
-    if (pac_blob->data == NULL) {
-        pac_blob->length = 0;
-        return ENOMEM;
-    }
-    memcpy(pac_blob->data, pac_data.data, pac_data.length);
-    pac_blob->length = pac_data.length;
-
-    return 0;
-}
-
-static krb5_error_code ipadb_add_transited_service(krb5_context context,
-                                                   krb5_db_entry *proxy,
-                                                   krb5_db_entry *server,
-                                                   krb5_pac old_pac,
-                                                   krb5_pac new_pac)
-{
-    struct PAC_CONSTRAINED_DELEGATION_CTR info;
-    krb5_data pac_blob = { 0 , 0, NULL };
-    krb5_error_code kerr;
-    TALLOC_CTX *tmpctx;
-    uint32_t i;
-    char *tmpstr;
-
-    /* When proxy is NULL, authdata flag on the service principal was cleared
-     * by an admin. We don't generate MS-PAC in this case */
-    if (proxy == NULL) {
-        return 0;
-    }
-
-    tmpctx = talloc_new(NULL);
-    if (!tmpctx) {
-        kerr = ENOMEM;
-        goto done;
-    }
-
-    kerr = krb5_pac_get_buffer(context, old_pac,
-                               KRB5_PAC_DELEGATION_INFO, &pac_blob);
-    if (kerr != 0 && kerr != ENOENT) {
-        goto done;
-    }
-
-    if (pac_blob.length != 0) {
-        kerr = get_delegation_info(context, tmpctx, &pac_blob, &info);
-        if (kerr != 0) {
-            goto done;
-        }
-    } else {
-        info.info = talloc_zero(tmpctx, struct PAC_CONSTRAINED_DELEGATION);
-        if (!info.info) {
-            kerr = ENOMEM;
-            goto done;
-        }
-    }
-
-    krb5_free_data_contents(context, &pac_blob);
-    memset(&pac_blob, 0, sizeof(krb5_data));
-
-    kerr = krb5_unparse_name_flags(context, proxy->princ,
-                                   KRB5_PRINCIPAL_UNPARSE_NO_REALM |
-                                   KRB5_PRINCIPAL_UNPARSE_DISPLAY,
-                                   &tmpstr);
-    if (kerr != 0) {
-        goto done;
-    }
-
-    info.info->proxy_target.string = talloc_strdup(tmpctx, tmpstr);
-    krb5_free_unparsed_name(context, tmpstr);
-    if (!info.info->proxy_target.string) {
-        kerr = ENOMEM;
-        goto done;
-    }
-
-    i = info.info->num_transited_services;
-
-    info.info->transited_services = talloc_realloc(tmpctx,
-                                                info.info->transited_services,
-                                                struct lsa_String, i + 1);
-    if (!info.info->transited_services) {
-        kerr = ENOMEM;
-        goto done;
-    }
-
-    kerr = krb5_unparse_name(context, server->princ, &tmpstr);
-    if (kerr != 0) {
-        goto done;
-    }
-
-    info.info->transited_services[i].string = talloc_strdup(tmpctx, tmpstr);
-    krb5_free_unparsed_name(context, tmpstr);
-    if (!info.info->transited_services[i].string) {
-        kerr = ENOMEM;
-        goto done;
-    }
-    info.info->num_transited_services = i + 1;
-
-    kerr = save_delegation_info(context, tmpctx, &info, &pac_blob);
-    if (kerr != 0) {
-        goto done;
-    }
-
-    kerr = krb5_pac_add_buffer(context, new_pac,
-                               KRB5_PAC_DELEGATION_INFO, &pac_blob);
-    if (kerr) {
-        goto done;
-    }
-
-done:
-    krb5_free_data_contents(context, &pac_blob);
-    talloc_free(tmpctx);
-    return kerr;
-}
-
 krb5_error_code ipadb_common_verify_pac(krb5_context context,
                                         unsigned int flags,
                                         krb5_db_entry *client,
@@ -2472,25 +2319,6 @@ krb5_error_code ipadb_common_verify_pac(krb5_context context,
             goto done;
         }
     }
-
-#if !defined(KRB5_KDB_FLAG_CLIENT)
-    if (flags & KRB5_KDB_FLAG_CONSTRAINED_DELEGATION) {
-        if (client == NULL) {
-            if (new_pac != *pac) {
-                krb5_pac_free(context, new_pac);
-            }
-            *pac = NULL;
-            kerr = 0;
-            goto done;
-        }
-
-        kerr = ipadb_add_transited_service(context, client, server,
-                                           old_pac, new_pac);
-        if (kerr) {
-            goto done;
-        }
-    }
-#endif
 
     *pac = new_pac;
 

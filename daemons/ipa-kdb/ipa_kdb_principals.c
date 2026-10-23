@@ -36,11 +36,6 @@
                                           "(krbprincipalname:caseIgnoreIA5Match:=%s))" \
                                          "%s)"
 
-#define PRINC_SEARCH_FILTER_EXTRA "(&(|(objectclass=krbprincipalaux)" \
-                                      "(objectclass=krbprincipal))" \
-                                    "(krbprincipalname=%s)" \
-                                    "%s)"
-
 #define PRINC_TGS_SEARCH_FILTER_WILD_EXTRA "(&(|(objectclass=krbprincipalaux)" \
                                                "(objectclass=krbprincipal)" \
                                                "(objectclass=ipakrbprincipal))" \
@@ -1284,25 +1279,16 @@ ipadb_fetch_principals_with_extra_filter(struct ipadb_context *ipactx,
     len = strlen(esc_original_princ);
 
     /* Starting in DAL 8.0, aliases are always okay. */
-#ifdef KRB5_KDB_FLAG_ALIAS_OK
-    if (!(flags & KRB5_KDB_FLAG_ALIAS_OK)) {
-        ret = asprintf(&src_filter, PRINC_SEARCH_FILTER_EXTRA,
-                       esc_original_princ,
+    /* In case we've got a principal name as '*', we don't need to specify
+     * the principal itself, use pre-defined filter for a wild-card search.
+     */
+    if ((len == 1) && (esc_original_princ[0] == '*')) {
+        ret = asprintf(&src_filter, PRINC_TGS_SEARCH_FILTER_WILD_EXTRA,
                        filter ? filter : "");
-    } else
-#endif
-    {
-        /* In case we've got a principal name as '*', we don't need to specify
-         * the principal itself, use pre-defined filter for a wild-card search.
-         */
-        if ((len == 1) && (esc_original_princ[0] == '*')) {
-            ret = asprintf(&src_filter, PRINC_TGS_SEARCH_FILTER_WILD_EXTRA,
-                           filter ? filter : "");
-        } else {
-            ret = asprintf(&src_filter, PRINC_TGS_SEARCH_FILTER_EXTRA,
-                           esc_original_princ, esc_original_princ,
-                           filter ? filter : "");
-        }
+    } else {
+        ret = asprintf(&src_filter, PRINC_TGS_SEARCH_FILTER_EXTRA,
+                       esc_original_princ, esc_original_princ,
+                       filter ? filter : "");
     }
 
     if (ret == -1) {
@@ -1357,17 +1343,6 @@ krb5_error_code ipadb_find_principal(krb5_context kcontext,
         /* We need to check for a strict match as a '*' in the name may have
          * caused the ldap server to return multiple entries. */
         for (int i = 0; vals[i]; i++) {
-#ifdef KRB5_KDB_FLAG_ALIAS_OK
-            if ((flags & KRB5_KDB_FLAG_ALIAS_OK) == 0) {
-                found = ((vals[i]->bv_len == princ_len) &&
-                         strncmp(vals[i]->bv_val, *principal, vals[i]->bv_len) == 0);
-                if (found)
-                    break;
-
-                continue;
-            }
-#endif
-
             /* The KDC will accept aliases when doing TGT lookup
              * (ref_tgt_again in do_tgs_req.c), so use case-insensitive
              * comparison. */
@@ -1403,20 +1378,6 @@ krb5_error_code ipadb_find_principal(krb5_context kcontext,
         vals = ldap_get_values_len(ipactx->lcontext, le, "krbcanonicalname");
         if (vals == NULL)
             break;
-
-#ifdef KRB5_KDB_FLAG_ALIAS_OK
-        /* If aliases aren't accepted by the KDC, use case-sensitive
-         * comparison. */
-        if ((flags & KRB5_KDB_FLAG_ALIAS_OK) == 0) {
-            found = ((vals[0]->bv_len == strlen(*principal)) &&
-                     strncmp(vals[0]->bv_val, *principal, vals[0]->bv_len) == 0);
-            if (!found) {
-                ldap_value_free_len(vals);
-		vals = NULL;
-                continue;
-            }
-        }
-#endif
 
         free(*principal);
         *principal = strndup(vals[0]->bv_val, vals[0]->bv_len);
@@ -1747,12 +1708,7 @@ static krb5_error_code dbget_princ(krb5_context kcontext,
     krb5_boolean check = FALSE;
 
 
-#if defined(KRB5_KDB_FLAG_CLIENT)
     check = flags & KRB5_KDB_FLAG_CLIENT;
-#else
-    check = (flags & KRB5_KDB_FLAG_CLIENT_REFERRALS_ONLY) &&
-            (flags & KRB5_KDB_FLAG_CANONICALIZE);
-#endif
 
     if (check) {
         /* AS_REQ with canonicalization*/
@@ -1820,14 +1776,6 @@ done:
 
     return kerr;
 }
-
-/* For krb5 1.19, there is no KRB5_KDB_FLAG_REFERRAL_OK, emulate it
- * See krb5 commit a441fbe329ebbd7775eb5d4ccc4a05eef370f08b */
-#ifndef KRB5_KDB_FLAG_REFERRAL_OK
-#ifdef KRB5_KDB_FLAG_CANONICALIZE
-#define KRB5_KDB_FLAG_REFERRAL_OK KRB5_KDB_FLAG_CANONICALIZE
-#endif
-#endif
 
 static krb5_error_code dbget_alias(krb5_context kcontext,
                                    struct ipadb_context *ipactx,
@@ -1915,13 +1863,8 @@ static krb5_error_code dbget_alias(krb5_context kcontext,
      * both client and server referrals. But it is more useful to ignore it
      * like Windows KDC does for client referrals.
      */
-#if defined(KRB5_KDB_FLAG_CLIENT)
     check = ((flags & KRB5_KDB_FLAG_CLIENT) == 0) &&
             ((flags & KRB5_KDB_FLAG_REFERRAL_OK) == 0);
-#else
-    check = ((flags & KRB5_KDB_FLAG_CLIENT_REFERRALS_ONLY) == 0) &&
-            ((flags & KRB5_KDB_FLAG_CANONICALIZE) == 0);
-#endif
     if (check) {
         kerr = KRB5_KDB_NOENTRY;
         goto done;
@@ -1980,13 +1923,7 @@ static krb5_error_code dbget_alias(krb5_context kcontext,
 
     /* This is a known trusted realm. Issue a referral depending on whether this
      * is client or server referral request */
-#if defined(KRB5_KDB_FLAG_CLIENT)
     check = (flags & KRB5_KDB_FLAG_CLIENT) && (flags & KRB5_KDB_FLAG_REFERRAL_OK);
-#else
-    check = (flags & KRB5_KDB_FLAG_CLIENT_REFERRALS_ONLY) &&
-            ((flags & KRB5_KDB_FLAG_CANONICALIZE) ||
-              search_for->type == KRB5_NT_ENTERPRISE_PRINCIPAL);
-#endif
 
     if (check) {
         /* client referral out of realm, set next realm. */
@@ -2007,11 +1944,7 @@ static krb5_error_code dbget_alias(krb5_context kcontext,
         goto done;
     }
 
-#if defined(KRB5_KDB_FLAG_CLIENT)
     check = flags & KRB5_KDB_FLAG_CLIENT;
-#else
-    check = flags & KRB5_KDB_FLAG_INCLUDE_PAC;
-#endif
     if (check) {
         /* TGS request where KDC wants to generate PAC
          * but the principal is out of our realm */
@@ -3514,9 +3447,6 @@ krb5_error_code ipadb_delete_principal(krb5_context kcontext,
         goto done;
     }
 
-#ifdef KRB5_KDB_FLAG_ALIAS_OK
-    flags = KRB5_KDB_FLAG_ALIAS_OK;
-#endif
     kerr = ipadb_find_principal(kcontext, flags, res, &canonicalized, &lentry);
     if (kerr != 0) {
         goto done;

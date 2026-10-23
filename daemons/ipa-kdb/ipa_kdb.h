@@ -49,20 +49,9 @@
 #include "ipa_krb5.h"
 #include "ipa_pwd.h"
 
-/* Difference between krb5 1.20 and previous versions. From
- * krb5 commit a441fbe329ebbd7775eb5d4ccc4a05eef370f08b:
- *   Combine the KRB5_KDB_FLAG_ISSUE_PAC and
- *   KRB5_FLAG_CLIENT_REFERRALS_ONLY flags into KRB5_KDB_FLAG_CLIENT.
- *
- *   Rename the KRB5_KDB_FLAG_CANONICALIZE flag to
- *   KRB5_KDB_FLAG_REFERRAL_OK, and only pass it to get_principal() for
- *   lookup operations that can use a realm referral.
- * */
-#if defined(KRB5_KDB_FLAG_CLIENT)
+/* krb5 1.20 renamed KRB5_KDB_FLAG_CANONICALIZE to KRB5_KDB_FLAG_REFERRAL_OK
+ * (krb5 commit a441fbe329ebbd7775eb5d4ccc4a05eef370f08b). */
 #define CLIENT_REFERRALS_FLAGS (KRB5_KDB_FLAG_REFERRAL_OK)
-#else
-#define CLIENT_REFERRALS_FLAGS (KRB5_KDB_FLAG_CLIENT_REFERRALS_ONLY)
-#endif
 
 
 /* easier to copy the defines here than to mess with kadm5/admin.h
