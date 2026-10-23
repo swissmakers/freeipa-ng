@@ -562,22 +562,7 @@ static krb5_error_code ipadb_fill_info3(struct ipadb_context *ipactx,
 
 /* TODO: is krbPrinciplaExpiration what we want to use in kickoff_time ?
  * Needs more investigation */
-#if 0
-    ret = ipadb_ldap_attr_to_time_t(lcontext, lentry,
-                                    "krbPrincipalExpiration", &timeres);
-    switch (ret) {
-    case 0:
-        unix_to_nt_time(&info3->base.acct_expiry, timeres);
-        break;
-    case ENOENT:
-        info3->base.acct_expiry = -1;
-        break;
-    default:
-        return ret;
-    }
-#else
     info3->base.kickoff_time = INT64_MAX;
-#endif
 
     ret = ipadb_ldap_attr_to_time_t(ipactx->lcontext, lentry,
                                     "krbLastPwdChange", &timeres);

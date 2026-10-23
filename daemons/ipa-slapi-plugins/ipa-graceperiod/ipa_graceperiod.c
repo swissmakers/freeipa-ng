@@ -79,10 +79,6 @@ static void *_PluginID = NULL;
 
 static int g_plugin_started = 0;
 
-#if 0
-static struct ipa_context *global_ipactx = NULL;
-#endif
-
 static char *ipa_global_policy = NULL;
 
 int ipagraceperiod_getpolicy(Slapi_Entry *target_entry, Slapi_Entry **policy_entry,

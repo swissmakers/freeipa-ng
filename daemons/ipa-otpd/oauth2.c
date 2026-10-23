@@ -493,12 +493,6 @@ int oauth2(struct otpd_queue_item **item, enum oauth2_state oauth2_state)
         args[args_idx++] = "--libcurl-debug";
     }
 
-#if 0
-    for (int i = 0; args[i]; i++) {
-        otpd_log_req((*item)->req, "oidc_child exec: %s", args[i]);
-    }
-#endif
-
     ret = pipe(pipefd_from_child);
     if (ret == -1) {
         ret = errno;

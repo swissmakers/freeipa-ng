@@ -530,11 +530,7 @@ join_krb5_xmlrpc(const char *ipaserver, const char *hostname, char **hostdn, con
 
     xmlrpc_client_setup_global_const(&env);
 
-#if 1
     ret = asprintf(&url, "https://%s:443/ipa/xml", ipaserver);
-#else
-    ret = asprintf(&url, "http://%s:8888/", ipaserver);
-#endif
     if (ret == -1)
     {
         fprintf(stderr, _("Out of memory!\n"));
@@ -1057,11 +1053,7 @@ xmlrpc_unenroll_host(const char *ipaserver, const char *host, bool quiet)
 
     xmlrpc_client_setup_global_const(&env);
 
-#if 1
     ret = asprintf(&url, "https://%s:443/ipa/xml", ipaserver);
-#else
-    ret = asprintf(&url, "http://%s:8888/", ipaserver);
-#endif
     if (ret == -1)
     {
         fprintf(stderr, _("Out of memory!\n"));

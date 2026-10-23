@@ -61,14 +61,6 @@ _get_fqdn(char *fqdn)
         errno = ENAMETOOLONG;
         goto error;
     }
-#if 0
-    /* refuse non-qualified short names and localhost */
-    if ((strchr(canonname, '.') == NULL) ||
-            (strcasecmp(canonname, "localhost.localdomain") == 0)) {
-        errno = EINVAL;
-        goto error;
-    }
-#endif
 
     strncpy(fqdn, canonname, IPA_HOST_FQDN_LEN);
     /* Make double sure it is terminated */
