@@ -164,6 +164,15 @@ DEFAULT_CONFIG = (
     ('container_subids', DN(('cn', 'subids'), ('cn', 'accounts'))),
     ('container_idp', DN(('cn', 'idp'))),
     ('container_passkey', DN(('cn', 'passkeyconfig'), ('cn', 'etc'))),
+    ('container_windows', DN(('cn', 'windows'), ('cn', 'etc'))),
+    ('container_winpolicy',
+        DN(('cn', 'policies'), ('cn', 'windows'), ('cn', 'etc'))),
+    ('container_winlocalgroupmap',
+        DN(('cn', 'localgroupmaps'), ('cn', 'windows'), ('cn', 'etc'))),
+    ('container_winenrolltoken',
+        DN(('cn', 'enrolltokens'), ('cn', 'windows'), ('cn', 'etc'))),
+    ('container_winkeys',
+        DN(('cn', 'keys'), ('cn', 'windows'), ('cn', 'etc'))),
 
     # Ports, hosts, and URIs:
     # Following values do not have any reasonable default.
