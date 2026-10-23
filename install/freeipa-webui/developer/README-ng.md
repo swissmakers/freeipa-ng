@@ -91,7 +91,16 @@ Environment overrides: `NG_E2E_SERVER_CONTAINER`, `NG_E2E_SERVER_HOST`,
 
 Several agents share `webui1`: test data of concurrent runs can collide,
 and the last deploy wins. Prefer running only your own features and use
-unique object names in `@seed` steps.
+unique object names in `@seed` steps. The `cy.ipa()` steps use root's
+Kerberos ticket inside `webui1` (`kinit admin` once per spec): never run
+`kdestroy` in the container while a run is in progress.
+
+Baseline of the upstream suite on `webui1` (FreeIPA 4.13.4, before the
+freeipa-ng changes): 68 specs, 950 scenarios, 923 passed, 18 failed,
+9 pending. The failures are environment specific: `id_ranges` (the
+feature's base IDs collide with the ranges of this realm), the DNS
+forwarder removal step of `dns_servers_settings`, and two flaky
+"editors" member searches.
 
 Disk: keep more than 10 GB free on `/home` (`df -h /home`); remove the
 runner image with `podman rmi localhost/freeipa-ng-e2e:<version>` when done.
