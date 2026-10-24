@@ -99,6 +99,9 @@ ipa_kdb_tests_SOURCES += ipa_kdb_kdcpolicy.c
 endif
 
 ipa_kdb_tests_CFLAGS = $(CMOCKA_CFLAGS)
+if BUILD_IPA_KDCPOLICY_PLUGIN
+ipa_kdb_tests_CFLAGS += -DIPA_KDB_TEST_KDCPOLICY
+endif
 # samba private libraries: the directory found by configure (pkg-config
 # samba-util), not $(libdir)/samba, so that the default prefix works too
 ipa_kdb_tests_LDFLAGS = $(SAMBA40EXTRA_LIBPATH)

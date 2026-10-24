@@ -188,7 +188,9 @@ ipa_kdcpolicy_check_as(krb5_context context, krb5_kdcpolicy_moddata moddata,
                 goto done;
             }
 
-            if (now > ied->pw_expiration) {
+            /* krb5_timestamp is a signed 32-bit value whose negative range
+             * stands for 2038-2106: compare it unsigned, as the KDC does. */
+            if (krb5_ts_after(now, ied->pw_expiration)) {
                 *status = "CLIENT KEY EXPIRED";
                 kerr = KRB5KDC_ERR_KEY_EXP;
                 goto done;

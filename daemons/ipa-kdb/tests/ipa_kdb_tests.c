@@ -33,8 +33,19 @@
 #include "gen_ndr/ndr_krb5pac.h"
 #include "gen_ndr/netlogon.h"
 
+#include <kadm5/kadm_err.h>
+
 #include "ipa_kdb.h"
 #include "ipa_kdb_mspac_private.h"
+#include "ipa_pwd.h"
+
+#ifdef IPA_KDB_TEST_KDCPOLICY
+#include <krb5/kdcpolicy_plugin.h>
+
+krb5_error_code kdcpolicy_ipakdb_initvt(krb5_context context,
+                                        int maj_ver, int min_ver,
+                                        krb5_plugin_vtable vtable);
+#endif
 
 #define NFS_PRINC_STRING "nfs/fully.qualified.host.name@REALM.NAME"
 #define NON_NFS_PRINC_STRING "abcdef/fully.qualified.host.name@REALM.NAME"
@@ -524,6 +535,163 @@ static void test_check_trusted_realms(void **state)
     assert_int_equal(kerr, KRB5_KDB_NOENTRY);
 }
 
+/* Times on both sides of 2038-01-19, the end of the positive range of the
+ * signed 32-bit krb5_timestamp.  Later times are stored in its negative
+ * range and must be compared and converted as unsigned values. */
+#define T_2020 UINT32_C(1577836800) /* 2020-01-01T00:00:00Z */
+#define T_2039 UINT32_C(2177452800) /* 2039-01-01T00:00:00Z */
+#define T_2040 UINT32_C(2208988800) /* 2040-01-01T00:00:00Z */
+#define T_2099 UINT32_C(4070908800) /* 2099-01-01T00:00:00Z */
+
+static krb5_timestamp ts(uint32_t t)
+{
+    return (krb5_timestamp)t;
+}
+
+#ifdef IPA_KDB_TEST_KDCPOLICY
+static krb5_error_code pw_exp_check_as(krb5_context ctx,
+                                       krb5_kdcpolicy_vtable vt,
+                                       struct ipadb_e_data *ied,
+                                       krb5_flags server_attrs,
+                                       const char *const *indicators,
+                                       const char **status)
+{
+    krb5_db_entry client = { 0 };
+    krb5_db_entry server = { 0 };
+    krb5_kdc_req req = { 0 };
+    krb5_deltat life = 0, rlife = 0;
+
+    client.e_data = (krb5_octet *)ied;
+    server.attributes = server_attrs;
+    *status = NULL;
+
+    return vt->check_as(ctx, NULL, &req, &client, &server, indicators,
+                        status, &life, &rlife);
+}
+
+/* T5-R3-F1: the deferred password expiration check of the kdcpolicy AS hook
+ * must treat krb5_timestamp as unsigned (2038-2106), like the KDC does */
+static void test_kdcpolicy_pw_expiration(void **state)
+{
+    struct krb5_kdcpolicy_vtable_st vts = { 0 };
+    krb5_kdcpolicy_vtable vt = &vts;
+    const char *const no_indicators[] = { NULL };
+    const char *const pkinit[] = { "pkinit", NULL };
+    struct ipadb_e_data ied = { 0 };
+    const char *status = NULL;
+    krb5_context ctx;
+
+    (void)state;
+
+    assert_int_equal(krb5_init_context(&ctx), 0);
+    assert_int_equal(kdcpolicy_ipakdb_initvt(ctx, 1, 0,
+                                             (krb5_plugin_vtable)vt), 0);
+
+    ied.magic = IPA_E_DATA_MAGIC;
+    ied.user_auth = IPADB_USER_AUTH_PASSWORD | IPADB_USER_AUTH_PKINIT;
+
+    /* the current time (before 2038) */
+    ied.pw_expiration = ts(T_2099);
+    assert_int_equal(pw_exp_check_as(ctx, vt, &ied, 0, no_indicators,
+                                     &status), 0);
+    assert_null(status);
+
+    ied.pw_expiration = ts(T_2020);
+    assert_int_equal(pw_exp_check_as(ctx, vt, &ied, 0, no_indicators,
+                                     &status), KRB5KDC_ERR_KEY_EXP);
+    assert_string_equal(status, "CLIENT KEY EXPIRED");
+
+    ied.pw_expiration = 0;
+    assert_int_equal(pw_exp_check_as(ctx, vt, &ied, 0, no_indicators,
+                                     &status), 0);
+    assert_null(status);
+
+    /* the KDC clock after 2038 */
+    assert_int_equal(krb5_set_real_time(ctx, ts(T_2040), 0), 0);
+
+    ied.pw_expiration = ts(T_2099);
+    assert_int_equal(pw_exp_check_as(ctx, vt, &ied, 0, no_indicators,
+                                     &status), 0);
+    assert_null(status);
+
+    ied.pw_expiration = ts(T_2039);
+    assert_int_equal(pw_exp_check_as(ctx, vt, &ied, 0, no_indicators,
+                                     &status), KRB5KDC_ERR_KEY_EXP);
+    assert_string_equal(status, "CLIENT KEY EXPIRED");
+
+    ied.pw_expiration = ts(T_2020);
+    assert_int_equal(pw_exp_check_as(ctx, vt, &ied, 0, no_indicators,
+                                     &status), KRB5KDC_ERR_KEY_EXP);
+    assert_string_equal(status, "CLIENT KEY EXPIRED");
+
+    /* exemptions still apply to an expired password */
+    assert_int_equal(pw_exp_check_as(ctx, vt, &ied,
+                                     KRB5_KDB_PWCHANGE_SERVICE,
+                                     no_indicators, &status), 0);
+    assert_null(status);
+
+    assert_int_equal(pw_exp_check_as(ctx, vt, &ied, 0, pkinit,
+                                     &status), 0);
+    assert_null(status);
+
+    krb5_free_context(ctx);
+}
+#endif /* IPA_KDB_TEST_KDCPOLICY */
+
+/* T5-R3-F1: the password change policy check must convert the account and
+ * password expiration with krb5_ts2tt(), not sign-extend them to time_t */
+static void test_check_pw_policy_y2038(void **state)
+{
+    struct ipapwd_policy pol = { 0 };
+    struct ipadb_e_data ied = { 0 };
+    krb5_db_entry entry = { 0 };
+    char user[] = "jdoe";
+    char passwd[] = "Secret123";
+    krb5_context ctx;
+
+    (void)state;
+
+    assert_int_equal(krb5_init_context(&ctx), 0);
+
+    ied.magic = IPA_E_DATA_MAGIC;
+    ied.user = user;
+    ied.pol = &pol;
+    entry.e_data = (krb5_octet *)&ied;
+
+    /* account expiration after 2038 does not mean "expired" */
+    entry.expiration = ts(T_2099);
+    assert_int_equal(ipadb_check_pw_policy_at(ctx, passwd, &entry,
+                                              (time_t)T_2020), 0);
+    assert_int_equal(ipadb_check_pw_policy_at(ctx, passwd, &entry,
+                                              (time_t)T_2040), 0);
+
+    entry.expiration = ts(T_2039);
+    assert_int_equal(ipadb_check_pw_policy_at(ctx, passwd, &entry,
+                                              (time_t)T_2040),
+                     KADM5_BAD_PRINCIPAL);
+    entry.expiration = ts(T_2020);
+    assert_int_equal(ipadb_check_pw_policy_at(ctx, passwd, &entry,
+                                              (time_t)T_2040),
+                     KADM5_BAD_PRINCIPAL);
+    entry.expiration = 0;
+
+    /* an admin reset after 2038 (pw_expiration == last_pwd_change) still
+     * bypasses the minimum password life */
+    pol.min_pwd_life = 3600;
+    ied.pw_expiration = ts(T_2040 - 60);
+    ied.last_pwd_change = krb5_ts2tt(ts(T_2040 - 60));
+    assert_int_equal(ipadb_check_pw_policy_at(ctx, passwd, &entry,
+                                              (time_t)T_2040), 0);
+
+    /* a user change after 2038 does not */
+    ied.pw_expiration = ts(T_2099);
+    assert_int_equal(ipadb_check_pw_policy_at(ctx, passwd, &entry,
+                                              (time_t)T_2040),
+                     KADM5_PASS_TOOSOON);
+
+    krb5_free_context(ctx);
+}
+
 int main(int argc, const char *argv[])
 {
     const struct CMUnitTest tests[] = {
@@ -536,6 +704,10 @@ int main(int argc, const char *argv[])
                                         setup, teardown),
         cmocka_unit_test_setup_teardown(test_check_trusted_realms,
                                         setup, teardown),
+#ifdef IPA_KDB_TEST_KDCPOLICY
+        cmocka_unit_test(test_kdcpolicy_pw_expiration),
+#endif
+        cmocka_unit_test(test_check_pw_policy_y2038),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);

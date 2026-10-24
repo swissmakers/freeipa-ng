@@ -85,6 +85,38 @@ static krb5_error_code ipapwd_error_to_kerr(krb5_context context,
     return kerr;
 }
 
+/* Check passwd against the policy already loaded in the entry's e_data
+ * (ied->pol) at time now. */
+krb5_error_code ipadb_check_pw_policy_at(krb5_context context,
+                                         char *passwd,
+                                         krb5_db_entry *db_entry,
+                                         time_t now)
+{
+    struct ipadb_e_data *ied;
+    int ret;
+
+    ied = (struct ipadb_e_data *)db_entry->e_data;
+    if (ied == NULL || ied->magic != IPA_E_DATA_MAGIC) {
+        return EINVAL;
+    }
+
+    /* Use ied->pw_expiration rather than db_entry->pw_expiration because
+     * ipadb_parse_ldap_entry() clears the latter to 0 for users with
+     * passwordless auth methods.  ipapwd_check_policy() needs the real
+     * value to detect admin password resets (where pw_expiration equals
+     * last_pwd_change) and bypass the min_pwd_life check.
+     *
+     * krb5_timestamp is signed 32-bit and its negative range stands for
+     * 2038-2106: convert it with krb5_ts2tt(), as ied->last_pwd_change
+     * is, instead of sign-extending it to time_t. */
+    ret = ipapwd_check_policy(ied->pol, passwd, ied->user, now,
+                              krb5_ts2tt(db_entry->expiration),
+                              krb5_ts2tt(ied->pw_expiration),
+                              ied->last_pwd_change,
+                              ied->pw_history);
+    return ipapwd_error_to_kerr(context, ret);
+}
+
 static krb5_error_code ipadb_check_pw_policy(krb5_context context,
                                              char *passwd,
                                              krb5_db_entry *db_entry)
@@ -92,7 +124,6 @@ static krb5_error_code ipadb_check_pw_policy(krb5_context context,
     krb5_error_code kerr;
     struct ipadb_e_data *ied;
     struct ipadb_context *ipactx;
-    int ret;
 
     ipactx = ipadb_get_context(context);
     if (!ipactx) {
@@ -119,17 +150,8 @@ static krb5_error_code ipadb_check_pw_policy(krb5_context context,
     if (kerr != 0) {
         return kerr;
     }
-    /* Use ied->pw_expiration rather than db_entry->pw_expiration because
-     * ipadb_parse_ldap_entry() clears the latter to 0 for users with
-     * passwordless auth methods.  ipapwd_check_policy() needs the real
-     * value to detect admin password resets (where pw_expiration equals
-     * last_pwd_change) and bypass the min_pwd_life check. */
-    ret = ipapwd_check_policy(ied->pol, passwd, ied->user, time(NULL),
-                              db_entry->expiration,
-                              ied->pw_expiration,
-                              ied->last_pwd_change,
-                              ied->pw_history);
-    return ipapwd_error_to_kerr(context, ret);
+
+    return ipadb_check_pw_policy_at(context, passwd, db_entry, time(NULL));
 }
 
 krb5_error_code ipadb_change_pwd(krb5_context context,
