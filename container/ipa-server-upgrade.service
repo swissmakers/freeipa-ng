@@ -1,12 +1,26 @@
 [Unit]
 Description=Upgrade IPA server upon subsequent runs
 Before=ipa.service
-Requires=systemd-tmpfiles-setup.service systemd-journald.service dbus.service
+# Wants= and a check in ExecStartPre=, not Requires=: when a required unit
+# fails to start (dbus-broker when the host user has run out of inotify
+# instances, fs.inotify.max_user_instances), the start job of this unit
+# fails with result 'dependency', the unit never enters the failed state,
+# neither FailureAction= nor OnFailure= fire and the container hangs in
+# 'starting' for ever. With the check the unit itself fails and
+# FailureAction=poweroff stops the container with exit code 16.
+Wants=systemd-tmpfiles-setup.service systemd-journald.service dbus.service
 After=systemd-tmpfiles-setup.service systemd-journald.service dbus.service
 AllowIsolate=yes
 
 [Service]
 Type=oneshot
+ExecStartPre=/bin/sh -c 'for unit in systemd-tmpfiles-setup.service systemd-journald.service dbus.service ; do \
+	systemctl is-active --quiet "$$unit" && continue ; \
+	echo "$$(date) $$unit did not start, the IPA server cannot run: the container stops (exit code 16)." \
+		"When the journal shows Too many open files, raise fs.inotify.max_user_instances on the host (container/README-ng.md)." \
+		| tee -a /var/log/ipa-server-configure-first.log >&2 ; \
+	mkdir -p /run/ipa ; echo 16 > /run/ipa/exit_code ; exit 16 ; \
+	done'
 ExecStart=/usr/sbin/ipa-server-configure-first upgrade
 FailureAction=poweroff
 

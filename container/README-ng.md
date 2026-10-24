@@ -103,7 +103,8 @@ changed.
   (`/data`, and the tmpfs `/run` and `/tmp`) is written.
 * Rootless podman: the volume directory must belong to the subuid that
   maps to root in the container; replicas need a common network (a
-  podman network, or published ports on host addresses).
+  podman network, or published ports on host addresses). See also the
+  [host requirements](#host-requirements).
 * Publishing ports on a host address: add `--ip-address=<host address>`
   to the installer options, `--add-host <fqdn>:<host address>` and
   `-e IPA_SERVER_IP=no-update` (the server keeps that address in DNS).
@@ -116,6 +117,61 @@ changed.
   runs without a JVM.
 * The container stops cleanly with `podman stop -t 300` (the directory
   server needs the time).
+* `--dns`: podman writes `/etc/resolv.conf` from `--dns` on every start of
+  the container, over what the installer configured. A server with DNS
+  must point at itself (`--dns 127.0.0.1` or its own address); see
+  [Cluster bootstrap](#cluster-bootstrap) for replicas. podman also
+  copies the search domains of the host; `--dns-search <ipa domain>`
+  keeps them out.
+
+### Host requirements
+
+* inotify instances: every server container takes up to about ten
+  inotify instances (systemd, dbus-broker, sssd, ...) from the host user
+  that runs it, in a user namespace too, and `fs.inotify.max_user_instances`
+  (128 by default on EL and Fedora) limits them per user across all of
+  its containers. When they run out, systemd fails with "Failed to
+  create control group inotify object: Too many open files" (the
+  container exits 255) or dbus-broker with "dirwatch_new ... Too many
+  open files" (the container exits 16, or the installation fails). The
+  entrypoint warns when the limit is below 512. For several servers
+  (replicas, test setups) of one user raise it on the host, as root:
+
+      echo 'fs.inotify.max_user_instances = 1024' > /etc/sysctl.d/90-ipa-containers.conf
+      sysctl -p /etc/sysctl.d/90-ipa-containers.conf
+
+* Rootless subordinate ids: a rootless container maps only the
+  subordinate uid and gid range of the user (`/etc/subuid`, usually
+  65536 ids). The server itself needs only the static ids of the image,
+  but IPA users and groups get ids from the ID range of the realm (a
+  random multiple of 200000), which a rootless client container cannot
+  map: files of those users (a home directory from `mkhomedir`, `chown`)
+  fail with "Invalid argument". For client containers with real IPA
+  users run rootful, give the user a larger subordinate range, or create
+  the test users with low `--uid`/`--gidnumber` inside the mapped range.
+
+### Client containers
+
+A FreeIPA client in a container (tests, jump hosts) needs a systemd
+image (`quay.io/rockylinux/rockylinux:10-ubi-init` with `ipa-client`)
+and:
+
+    podman run -d --name cl1 -h cl1.ipa.example.com --network <ipa network> \
+        --dns <ipa server address> --cap-add DAC_READ_SEARCH <client image>
+    podman exec cl1 ipa-client-install -U --principal admin -W \
+        --no-ntp --no-nisdomain [--mkhomedir]
+
+* `--cap-add DAC_READ_SEARCH`: sssd runs its helpers (`ldap_child`,
+  `krb5_child`) with this capability to read `/etc/krb5.keytab`; without
+  it sssd fails with "krb5_kt_start_seq_get failed: Permission denied"
+  and `ipa-client-install` reports "SSSD service restart was
+  unsuccessful".
+* `--no-nisdomain`: `nis-domainname.service` cannot set the NIS domain
+  name without `CAP_SYS_ADMIN`, and the installation fails at "Configuring
+  ... as NIS domain".
+* `--no-ntp`: the clock of an unprivileged container cannot be set.
+* IPA users with ids outside the subordinate range of a rootless user:
+  see the [host requirements](#host-requirements).
 
 ## Podman quadlets
 
@@ -134,10 +190,19 @@ directory, `systemctl daemon-reload` and start the unit.
    renewal master and the CRL generation master.
 2. Replicas: `ipa-replica-install -U --principal admin --setup-ca
    --setup-dns ...` with `PASSWORD_FILE`, the container DNS pointing at
-   an existing server for the installation (`--dns <ipa1 address>`; set
-   it to `127.0.0.1` afterwards). Run the CA on at least two servers, and
-   the KRA (`--setup-kra`, or `ipa-kra-install` later) on at least two
-   when vaults are used.
+   an existing server for the installation (`--dns <ipa1 address>`).
+   podman cannot change the DNS of a container, and it rewrites
+   `/etc/resolv.conf` from `--dns` on every start: after the installation
+   recreate the container on the same volume with `--dns 127.0.0.1` (or
+   its own address) and otherwise the same options. Do this at the
+   latest before the server it pointed at is removed (with migration
+   path A: before `ipa server-del` of the last FreeIPA 4.x server);
+   otherwise the next restart cannot resolve its own name,
+   `ipa-server-update-self-ip-address.service` fails ("Unable to resolve
+   ... Is --dns=127.0.0.1 set for the container?"), the system is
+   `degraded` and the `ready` probe fails. Run the CA on at least two
+   servers, and the KRA (`--setup-kra`, or `ipa-kra-install` later) on at
+   least two when vaults are used.
 3. Topology: `ipa topologysegment-find domain` and `... ca`; at most four
    replication agreements per server, every server reachable over two
    paths (`ipa topologysegment-add`).
@@ -227,7 +292,8 @@ pointed at the files on the volume), `ipa-ccache-sweep.timer` and
    `ipa-healthcheck --failures-only`.
 
 A failed upgrade or conversion fails `ipa-server-upgrade.service`, the
-container stops with the error and the next start retries (the build-id
+container stops with the error (also when dbus or another unit it needs
+did not start: exit code 16) and the next start retries (the build-id
 of the volume is updated only after a successful upgrade). A failed
 conversion is rolled back on the volume, but the freeipa-ng image has no
 Dogtag to run it with: fix the reported finding (`/var/log/ipaupgrade.log`,
@@ -249,7 +315,7 @@ changing anything (doc/ng/migration.md section 4.2).
 
 | Path | What | Where |
 |---|---|---|
-| A | add freeipa-ng replicas to the 4.13.4 topology (hidden first), validate, unhide, move the renewal and CRL roles, remove the 4.x servers | doc/ng/migration.md section 3 |
+| A | add freeipa-ng replicas to the 4.13.4 topology (hidden first), validate, unhide, move the renewal and CRL roles, remove the 4.x servers (recreate the freeipa-ng containers with `--dns` pointing at themselves first, see [Cluster bootstrap](#cluster-bootstrap)) | doc/ng/migration.md section 3 |
 | B | in-place conversion of a 4.13.4 container by image swap (above) | doc/ng/migration.md section 4 |
 | C | `ipa-migrate` into a new freeipa-ng realm (new CA, re-enrollment) | doc/ng/migration.md section 5 |
 
@@ -316,6 +382,8 @@ Exit codes:
 | 11 | already configured |
 | 13 | migration of the `/data` volume failed (also: a Dogtag file of the volume cannot be linked) |
 | 15 | no fully-qualified hostname and no `IPA_SERVER_HOSTNAME` |
+| 16 | a unit the IPA services need (dbus, journald, systemd-tmpfiles-setup) did not start before the upgrade or service start; with "Too many open files" in the journal see the [host requirements](#host-requirements) |
+| 255 | systemd could not start (for example "Failed to allocate manager object": no inotify instance left) |
 | other | exit code of the installer |
 
 Troubleshooting: `podman logs`, `/data/var/log/ipa-server-configure-first.log`,
@@ -354,6 +422,7 @@ Troubleshooting: `podman logs`, `/data/var/log/ipa-server-configure-first.log`,
 |---|---|
 | shellcheck, syntax, Containerfile sources, volume lists, YAML, quadlets | `container/tests/ng/static-checks.sh` |
 | entrypoint and library unit tests (in throwaway containers) | `container/tests/ng/run-unit-tests.sh` |
+| boot of `ipa-server-upgrade.service`: the container stops (exit code 16) instead of hanging when dbus fails | `container/tests/ng/test-boot-failure.sh [IMAGE]` |
 | build guard self-test | `container/tests/ng/guard-selftest.sh` |
 | a built image (labels, guard, ids, templates, timers, links) | `container/tests/ng/image-checks.sh [IMAGE]` |
 | servers: first master read-only, replica, conversion of a 4.13.4 volume | `contrib/ng/acceptance/p10-container.sh` |

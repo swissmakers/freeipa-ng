@@ -97,7 +97,10 @@ if [ -n "$rpms" ] ; then
 		echo "--rpms and --rpm-repo exclude each other." >&2
 		exit 2
 	fi
-	server_rpm=$(ls "$rpms"/ipa-server-[0-9]*.rpm 2> /dev/null | head -n 1)
+	server_rpm=
+	for candidate in "$rpms"/ipa-server-[0-9]*.rpm ; do
+		[ -e "$candidate" ] && server_rpm=$candidate && break
+	done
 	if [ -z "$server_rpm" ] || ! [ -d "$rpms/repodata" ] ; then
 		echo "$rpms is no dnf repository with the ipa-server RPM." >&2
 		exit 1

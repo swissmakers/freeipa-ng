@@ -44,6 +44,23 @@ NG_LIBEXEC=/usr/libexec/ipa-ng/container
 # shellcheck source=ipa-ng-lib.sh
 . $NG_LIBEXEC/lib.sh
 
+# A server container takes up to about ten inotify instances (systemd,
+# dbus-broker, sssd, ...) from the host user that runs it, also in a user
+# namespace. With the default limit of 128 a dozen containers of one
+# (rootless) user exhaust it: systemd or dbus-broker then fail with "Too
+# many open files" and the container stops (exit code 16 or 255).
+INOTIFY_INSTANCES=$( cat /proc/sys/fs/inotify/max_user_instances 2> /dev/null ) || :
+case "$INOTIFY_INSTANCES" in
+	''|*[!0-9]*)
+		:
+	;;
+	*)
+		if [ "$INOTIFY_INSTANCES" -lt 512 ] ; then
+			echo "Warning: fs.inotify.max_user_instances is $INOTIFY_INSTANCES; for several containers of one user raise it on the host to 1024 (container/README-ng.md)." >&2
+		fi
+esac
+unset INOTIFY_INSTANCES
+
 for i in /run/* /tmp/var/tmp/* /tmp/* ; do
 	if [ "$i" == '/run/secrets' ] ; then
 		:

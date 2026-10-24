@@ -44,7 +44,7 @@ strict_scripts=(
 	utils/extract-rpm-upgrade-scriptlets utils/fix-logrotate-paths
 	utils/prepare-migration-links
 	tests/ng/assert.sh tests/ng/test-lib.sh tests/ng/test-entrypoint.sh tests/ng/test-configure-first.sh
-	tests/ng/run-unit-tests.sh tests/ng/guard-selftest.sh
+	tests/ng/run-unit-tests.sh tests/ng/guard-selftest.sh tests/ng/test-boot-failure.sh
 	tests/ng/static-checks.sh tests/ng/image-checks.sh
 )
 harness_scripts=(
