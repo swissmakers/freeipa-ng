@@ -275,11 +275,11 @@ class AddressPolicy:
     def from_config(cls, config):
         """Build from ``[acme] validation_*_networks``.
 
-        This server's own addresses are refused unless allow-listed
-        (``validation_deny_self``, default true, when the option exists).
+        With ``validation_deny_self`` (default false, Dogtag parity) this
+        server's own addresses are refused as well unless allow-listed.
         """
         section = _acme_section(config)
-        deny_self = section.get('validation_deny_self', True)
+        deny_self = section.get('validation_deny_self', False)
         return cls(section.validation_deny_networks,
                    section.validation_allow_networks,
                    deny_local=config_mod.parse_bool(deny_self))
@@ -645,15 +645,13 @@ def _target_url(target):
 
 
 def _server_names(config):
+    """Names of this server for ``validation_deny_self``: ``[global]
+    host`` only. ``<ca_record>.<domain>`` and the ``[acme] base_url``
+    host name every CA server (or a load balancer); denying them refused
+    http-01 for the other IPA servers' names (T3-F2)."""
     if not isinstance(config, config_mod.CAConfig):
         return ()
-    general = config.general
-    names = [general.host]
-    if general.ca_record and general.domain:
-        names.append('%s.%s' % (general.ca_record, general.domain))
-    base_host = urllib.parse.urlsplit(config.acme_base_url).hostname
-    if base_host:
-        names.append(base_host)
+    names = [config.general.host]
     result = []
     for name in names:
         try:

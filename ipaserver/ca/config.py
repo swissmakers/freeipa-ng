@@ -452,7 +452,11 @@ SCHEMA = {
         'next_update': _O(_duration_range(0, 86400 * 31), '0'),
         'cache_ttl': _O(_duration_range(0, 86400), '0'),
         'cache_size': _O(_int_range(1, 1000000), '10000'),
-        'max_concurrent': _O(_int_range(1, 256), '8'),
+        # one slot per mod_wsgi thread of the ipa-ca daemon (16, design
+        # 9.9): a burst waits up to queue_timeout for a slot before the
+        # answer is tryLater (T9-F1: 8 slots answered tryLater at once)
+        'max_concurrent': _O(_int_range(1, 256), '16'),
+        'queue_timeout': _O(_duration_range(0, 60), '2'),
         'reject_algorithms': _O(parse_list, ''),
         'http_cache_headers': _O(parse_bool, 'false'),
     },
@@ -484,7 +488,10 @@ SCHEMA = {
         'max_concurrent_validations': _O(_int_range(1, 64), '4'),
         'validation_deny_networks': _O(parse_networks, _DENY_NETWORKS),
         'validation_allow_networks': _O(parse_networks, ''),
-        'validation_deny_self': _O(parse_bool, 'true'),
+        # Dogtag validated http-01 against the CA server itself (certbot
+        # on an IPA server); loopback, link-local and unspecified
+        # addresses stay refused by validation_deny_networks (T4-F2)
+        'validation_deny_self': _O(parse_bool, 'false'),
         'maintenance_interval': _O(_duration_range(10, 86400), '5m'),
     },
     'kra': {

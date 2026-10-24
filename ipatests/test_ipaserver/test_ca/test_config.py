@@ -42,11 +42,12 @@ def test_defaults(ca_config):
     assert cfg.general.timezone_check == 'enforce'
     assert cfg.ca.revoke_ca_endpoint is True
     assert cfg.crl.takeover_quiet_period == 86400
-    assert cfg.ocsp.max_concurrent == 8
+    assert cfg.ocsp.max_concurrent == 16
+    assert cfg.ocsp.queue_timeout == 2
     assert cfg.acme.max_nonces == 100000
     assert cfg.acme.dogtag_compatible_keys == 'auto'
     assert cfg.acme.dns01_nameservers == ()
-    assert cfg.acme.validation_deny_self is True
+    assert cfg.acme.validation_deny_self is False
     assert cfg.acme.max_concurrent_validations == 4
     assert cfg.worker.orphan_key_grace == 600
     assert cfg.kra.ephemeral_requests is True
@@ -63,8 +64,8 @@ def test_kra_ephemeral_requests_true_only(ca_config_factory):
 
 
 def test_validation_deny_self(ca_config_factory):
-    cfg = ca_config_factory({'acme': {'validation_deny_self': 'false'}})
-    assert cfg.acme.validation_deny_self is False
+    cfg = ca_config_factory({'acme': {'validation_deny_self': 'true'}})
+    assert cfg.acme.validation_deny_self is True
     with pytest.raises(ConfigError):
         ca_config_factory({'acme': {'validation_deny_self': 'maybe'}})
 

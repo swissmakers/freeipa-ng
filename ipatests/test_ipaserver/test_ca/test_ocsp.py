@@ -14,6 +14,8 @@ import datetime
 import hashlib
 import logging
 import os
+import threading
+import time
 import urllib.parse
 
 import pytest
@@ -446,7 +448,7 @@ def test_disabled(make_env):
 
 
 def test_try_later(make_env):
-    env = make_env(ocsp={'max_concurrent': '1'})
+    env = make_env(ocsp={'max_concurrent': '1', 'queue_timeout': '0'})
     env.issue(0xC01)
     request = x509_ocsp.build_request([env.cert_id(0xC01)])
     assert env.responder._slots.acquire(blocking=False)
@@ -455,6 +457,40 @@ def test_try_later(make_env):
     finally:
         env.responder._slots.release()
     assert _statuses(_load(env.responder.respond(request))) == ['good']
+
+
+def test_burst_waits_for_a_slot(make_env):
+    """T9-F1: a request that finds every slot busy waits up to [ocsp]
+    queue_timeout instead of answering tryLater at once."""
+    env = make_env(ocsp={'max_concurrent': '1', 'queue_timeout': '5'})
+    env.issue(0xC02)
+    request = x509_ocsp.build_request([env.cert_id(0xC02)])
+    assert env.responder._slots.acquire(blocking=False)
+    releaser = threading.Timer(0.3, env.responder._slots.release)
+    releaser.start()
+    try:
+        start = time.monotonic()
+        response = env.responder.respond(request)
+        waited = time.monotonic() - start
+    finally:
+        releaser.join()
+    assert _statuses(_load(response)) == ['good']
+    assert waited >= 0.2
+    # still bounded: a slot that is not freed in time gives tryLater
+    env = make_env(ocsp={'max_concurrent': '1', 'queue_timeout': '1'})
+    assert env.responder._slots.acquire(blocking=False)
+    try:
+        start = time.monotonic()
+        assert env.responder.respond(request) == TRY_LATER
+        assert 0.9 <= time.monotonic() - start < 5
+    finally:
+        env.responder._slots.release()
+
+
+def test_default_slots_cover_the_wsgi_threads(make_env):
+    env = make_env()
+    assert env.runtime.config.ocsp.max_concurrent >= 16
+    assert env.runtime.config.ocsp.queue_timeout > 0
 
 
 def test_storage_errors(env, monkeypatch):

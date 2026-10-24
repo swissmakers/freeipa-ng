@@ -824,24 +824,56 @@ class TestHTTP01SSRF:
         assert second['address'] == ipaddress.ip_address(PUBLIC_V6)
 
     def test_server_itself_refused(self, acme_config):
+        """validation_deny_self (opt-in) refuses this server's own
+        addresses: its [global] host and the locally assigned ones."""
+        config = acme_config(validation_deny_self='true')
         resolver = FakeResolver({IDENTIFIER: ['192.0.2.99'],
                                  'ca1.ipa.test': ['192.0.2.99'],
                                  'ipa-ca.ipa.test': ['192.0.2.98']})
         connector = FakeConnector(ok_response())
-        result = http01(acme_config(), resolver, connector).validate(
+        result = http01(config, resolver, connector).validate(
             IDENTIFIER, TOKEN, KEY_AUTHORIZATION)
         assert isinstance(result.error, errors.Unauthorized)
         assert connector.calls == []
-        # redirect to the ipa-ca name of the CA servers is refused too
+        # ... a redirect to this server's name as well
         resolver = FakeResolver({IDENTIFIER: [PUBLIC_V4],
-                                 'ca1.ipa.test': ['192.0.2.99'],
-                                 'ipa-ca.ipa.test': ['192.0.2.98']})
-        connector = FakeConnector(redirect('http://ipa-ca.ipa.test/'),
+                                 'ca1.ipa.test': ['192.0.2.99']})
+        connector = FakeConnector(redirect('http://ca1.ipa.test/'),
                                   ok_response())
-        result = http01(acme_config(), resolver, connector).validate(
+        result = http01(config, resolver, connector).validate(
             IDENTIFIER, TOKEN, KEY_AUTHORIZATION)
         assert isinstance(result.error, errors.Unauthorized)
         assert len(connector.calls) == 1
+
+    def test_other_ca_servers_allowed_with_deny_self(self, acme_config):
+        """T3-F2: <ca_record>.<domain> resolves to every CA server; the
+        other servers' addresses (and names) must stay valid targets."""
+        config = acme_config(validation_deny_self='true')
+        resolver = FakeResolver({'ca2.ipa.test': ['192.0.2.98'],
+                                 'ca1.ipa.test': ['192.0.2.99'],
+                                 'ipa-ca.ipa.test': ['192.0.2.98',
+                                                     '192.0.2.99']})
+        connector = FakeConnector(ok_response())
+        validator = http01(config, resolver, connector)
+        assert validator.validate('ca2.ipa.test', TOKEN,
+                                  KEY_AUTHORIZATION).valid
+        assert resolver.count('ipa-ca.ipa.test') == 0
+        assert validator.server_names == ('ca1.ipa.test',)
+
+    def test_server_itself_allowed_by_default(self, acme_config):
+        """T4-F2: Dogtag validated http-01 against itself (certbot on an
+        IPA server); loopback stays refused by validation_deny_networks."""
+        resolver = FakeResolver({'ca1.ipa.test': ['192.0.2.99'],
+                                 'loop.ipa.test': ['127.0.0.1']})
+        connector = FakeConnector(ok_response())
+        config = acme_config()
+        assert config.acme.validation_deny_self is False
+        assert http01(config, resolver, connector).validate(
+            'ca1.ipa.test', TOKEN, KEY_AUTHORIZATION).valid
+        result = http01(config, resolver, connector).validate(
+            'loop.ipa.test', TOKEN, KEY_AUTHORIZATION)
+        assert isinstance(result.error, errors.Unauthorized)
+        assert not validators.AddressPolicy.from_config(config).deny_local
 
     def test_server_itself_allowed_when_configured(self, acme_config):
         resolver = FakeResolver({IDENTIFIER: ['192.0.2.99'],
@@ -858,11 +890,12 @@ class TestHTTP01SSRF:
                       policy=no_self).validate(
             IDENTIFIER, TOKEN, KEY_AUTHORIZATION).valid
 
-    def test_server_addresses_cached(self, ca_config):
+    def test_server_addresses_cached(self, acme_config):
         resolver = FakeResolver({IDENTIFIER: [PUBLIC_V4],
                                  'ca1.ipa.test': ['192.0.2.99'],
                                  'ipa-ca.ipa.test': ['192.0.2.99']})
-        validator = http01(ca_config, resolver, FakeConnector(ok_response()))
+        validator = http01(acme_config(validation_deny_self='true'),
+                           resolver, FakeConnector(ok_response()))
         for _i in range(3):
             assert validator.validate(IDENTIFIER, TOKEN,
                                       KEY_AUTHORIZATION).valid

@@ -154,7 +154,8 @@ def test_raw_create_bad_class_is_400(golden, engine):
         engine.create_raw(exchange['request']['body'].encode('utf-8'),
                           AGENT)
     assert e.value.message == \
-        'Unable to create profile: Unsupported profile class noSuchImpl'
+        'Unable to create profile: Invalid profile data: Unsupported ' \
+        'profile class noSuchImpl'
 
 
 @pytest.mark.parametrize('name,call', [
@@ -235,8 +236,24 @@ def test_import_rejects(engine, records, changes, message):
     with pytest.raises(errors.BadRequestException) as e:
         engine.create_raw(_profile_text(records, 'caIPAserviceCert',
                                         changes), AGENT)
-    assert e.value.message.startswith('Unable to create profile: ')
+    assert e.value.message.startswith(
+        'Unable to create profile: Invalid profile data: ')
     assert message in e.value.message
+
+
+def test_update_rejects_with_dogtag_wording(engine, records):
+    """T5-F2: Dogtag modifyProfileRaw answers 'Invalid profile data' for
+    a configuration that does not initialise (the web UI matches on it);
+    ng keeps that text and appends the reason."""
+    engine.set_enabled('caIPAserviceCert', False, AGENT)
+    text = _profile_text(records, 'caIPAserviceCert', {
+        'policyset.serverCertSet.1.constraint.class_id':
+        'noSuchConstraintImpl'})
+    with pytest.raises(errors.BadRequestException) as e:
+        engine.update_raw('caIPAserviceCert', text, AGENT)
+    assert e.value.message == (
+        'Invalid profile data: Profile caIPAserviceCert uses unsupported '
+        'class noSuchConstraintImpl (unknown)')
 
 
 def test_import_allowed_keys_requires_no_dogtag_peers(ca_config, records):

@@ -25,7 +25,8 @@ Reproduces ``OCSPServlet.process`` (request decoding),
 * Malformed requests get a ``malformedRequest`` OCSPResponse (Dogtag:
   HTTP 200 with an empty body, D-CA-25); exceptions ``internalError``;
   more than ``[ocsp] max_concurrent`` concurrent answers per process
-  ``tryLater``; ``[ocsp] enabled = false`` ``unauthorized``.
+  wait up to ``[ocsp] queue_timeout`` for a slot, then ``tryLater``;
+  ``[ocsp] enabled = false`` ``unauthorized``.
 """
 
 import base64
@@ -115,8 +116,9 @@ class OCSPResponder:
         Never raises: unparsable requests, requests above ``[ocsp]
         max_request_size``, nonces longer than 32 octets and rejected
         CertID hash algorithms give ``malformedRequest`` (D-CA-25); more
-        than ``[ocsp] max_concurrent`` concurrent answers give
-        ``tryLater``; unexpected errors ``internalError``.
+        than ``[ocsp] max_concurrent`` concurrent answers wait up to
+        ``[ocsp] queue_timeout`` and then give ``tryLater``; unexpected
+        errors ``internalError``.
         """
         try:
             return self._respond(request_der)
@@ -263,9 +265,10 @@ class OCSPResponder:
             cached = self._cache.get(cache_key)
             if cached is not None:
                 return cached
-        if not self._slots.acquire(blocking=False):
-            logger.warning("OCSP: %d answers in progress, tryLater",
-                           conf.max_concurrent)
+        if not self._acquire_slot(conf.queue_timeout):
+            logger.warning("OCSP: %d answers in progress for %d s, "
+                           "tryLater", conf.max_concurrent,
+                           conf.queue_timeout)
             return self._error(x509_ocsp.RESPONSE_TRY_LATER)
         try:
             response = self._answer(request)
@@ -274,6 +277,13 @@ class OCSPResponder:
         if cache_key is not None:
             self._cache.set(cache_key, response)
         return response
+
+    def _acquire_slot(self, timeout):
+        """Wait up to *timeout* seconds for one of ``[ocsp]
+        max_concurrent`` answer slots (0: do not wait)."""
+        if timeout > 0:
+            return self._slots.acquire(timeout=timeout)
+        return self._slots.acquire(blocking=False)
 
     # -- dispatch and status --------------------------------------------------
 

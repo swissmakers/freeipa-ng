@@ -56,6 +56,10 @@ MSG_INVALID_OPERATION = 'Invalid operation'
 MSG_EMPTY_KEY = 'Key is missing in the request. Check your profile policy.'
 PREFIX_CREATE = 'Unable to create profile: '
 PREFIX_MODIFY = 'Unable to modify profile: '
+#: Dogtag ``modifyProfileRaw`` answers exactly this for a configuration
+#: that does not initialise; clients (the web UI) match on it, ng appends
+#: the reason (T5-F2)
+MSG_INVALID_DATA = 'Invalid profile data'
 
 #: request keys of ``CertProcessor.populateRequests``
 REQ_SEQ_NUM = 'req_seq_num'
@@ -462,8 +466,13 @@ class ProfileEngine:
         ``allowedKeys`` syntax.
 
         :param dogtag_compatible: True/False, or None to ask the topology
-        :raises BadRequestException: ``<prefix><reason>``
+        :param prefix: :data:`PREFIX_CREATE` (Dogtag ``createProfileRaw``:
+            ``Unable to create profile: <reason>``) or an empty string
+            (``modifyProfileRaw``)
+        :raises BadRequestException: ``<prefix>Invalid profile data:
+            <reason>``
         """
+        prefix = '%s%s: ' % (prefix, MSG_INVALID_DATA)
         if class_id not in constants.PROFILE_CLASS_IDS:
             raise errors.BadRequestException(
                 '%sUnsupported profile class %s'
@@ -548,7 +557,7 @@ class ProfileEngine:
         raw = parser.parse_raw_profile(data, profile_id=profile_id)
         class_id = record.class_id or constants.PROFILE_DEFAULT_CLASS_ID
         self.validate_profile(profile_id, class_id, raw.properties,
-                              dogtag_compatible, prefix=PREFIX_MODIFY)
+                              dogtag_compatible, prefix='')
         properties = dict(raw.properties)
         properties[model.KEY_ENABLE] = 'false'
         try:
