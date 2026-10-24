@@ -419,10 +419,43 @@ class test_cert_find(XMLRPC_test):
     def test_0027_sizelimit_zero(self):
         """
         Search with a sizelimit of 0
+
+        sizelimit=0 means "unlimited". A plain cert_find() is capped at
+        the configured search records limit (ipasearchrecordslimit,
+        100 by default), so the two counts are only equal on a server
+        with fewer certificates than that limit. On a reused server
+        (more certificates than the limit) the old equality check
+        failed, on Dogtag and on the native CA alike. The CA sub-search
+        never reports truncation, so the default search's 'truncated'
+        flag cannot tell us whether it was capped: compare against the
+        limit instead.
         """
-        count_all = api.Command['cert_find']()['count']
+        default = api.Command['cert_find']()
         res = api.Command['cert_find'](sizelimit=0)
-        assert 'count' in res and res['count'] == count_all
+        assert 'count' in res
+        assert not res['truncated']
+
+        limit = api.Command['config_show']()['result'][
+            'ipasearchrecordslimit']
+        if isinstance(limit, (list, tuple)):
+            limit = limit[0]
+        limit = int(limit)
+
+        if 0 < limit <= default['count']:
+            # The default search was capped at the limit; the unlimited
+            # search returns at least as many certificates.
+            assert default['count'] == limit
+            assert res['count'] >= limit
+        else:
+            # Fewer certificates than the limit (or no limit at all):
+            # both searches return everything.
+            assert res['count'] == default['count']
+
+        # Every certificate of the default search is in the unlimited one.
+        def keys(r):
+            return {(str(e.get('issuer')), str(e['serial_number']))
+                    for e in r['result']}
+        assert keys(default) <= keys(res)
 
     def test_0028_find_negative_size(self):
         """
