@@ -30,7 +30,7 @@ from ipapython import ipautil
 from ipaclient.install import ipa_certupdate
 from ipaserver.install import installutils
 from ipaserver.install.installutils import check_creds, ReplicaConfig
-from ipaserver.install import dsinstance, ca
+from ipaserver.install import dsinstance, ca, dns
 from ipaserver.install import cainstance, service
 from ipaserver.install import custodiainstance
 from ipaserver.masters import find_providing_server
@@ -362,11 +362,18 @@ def main():
     # (hidden phase-in)
     cainstance.apply_ng_phase_in(api.env.host)
     api.Command.dns_update_system_records()
+    # bind-dyndb-ldap may miss the update while it reconnects after the
+    # 389-ds restart of the CA installer (R3-T2-1): reload named from LDAP
+    dns.resync_named(api)
     api.Backend.ldap2.disconnect()
 
     # execute ipactl to refresh services status
     ipautil.run([paths.IPACTL, 'start', '--ignore-service-failures'],
                 raiseonerr=False)
+
+    # import the sub-CA keys now instead of after the back-off of the
+    # first key sync of ipa-ca (R3-T2-2)
+    ca.sync_lwca_keys()
 
 
 fail_message = '''

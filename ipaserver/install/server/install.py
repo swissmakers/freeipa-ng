@@ -1061,6 +1061,9 @@ def install(installer):
     # Enable configured services and update DNS SRV records
     service.enable_services(host_name)
     api.Command.dns_update_system_records()
+    # bind-dyndb-ldap may miss the update while it reconnects after the
+    # SID generation restart of 389-ds (R3-T2-1): reload named from LDAP
+    dns.resync_named(api)
 
     if options.setup_adtrust:
         dns_help = adtrust.generate_dns_service_records_help(api)

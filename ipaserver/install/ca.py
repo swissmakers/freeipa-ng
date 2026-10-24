@@ -12,8 +12,10 @@ annotations, no keyword-only parameters). The CA itself is the native
 """
 
 import enum
+import json
 import logging
 import os.path
+import time
 
 from ipalib.constants import IPA_CA_CN, IPA_CA_NICKNAME
 from ipalib.install import certstore
@@ -27,7 +29,7 @@ from ipapython import ipaldap
 from ipapython.admintool import ScriptError
 from ipaplatform import services
 from ipaplatform.paths import paths
-from ipaserver.install import installutils, certs
+from ipaserver.install import installutils, certs, service
 from ipaserver.install.replication import replica_conn_check
 from ipalib import api, errors, x509
 from ipapython.dn import DN
@@ -49,6 +51,10 @@ logger = logging.getLogger(__name__)
 
 external_cert_file = None
 external_ca_file = None
+
+#: seconds ``sync_lwca_keys()`` retries ``ipa-ca lwca sync`` (R3-T2-2)
+LWCA_SYNC_TIMEOUT = 60
+LWCA_SYNC_INTERVAL = 5
 
 #: knobs a caller may leave out (ansible-freeipa builds its own options
 #: object without them, HAT 2.8.1); every entry point sets the default
@@ -722,6 +728,62 @@ def install_step_1(standalone, replica_config, options, custodia=None):
         if bindinstance.dns_container_exists(basedn):
             bind = bindinstance.BindInstance()
             bind.update_system_records()
+
+
+def _run_lwca_sync():
+    """Run ``ipa-ca lwca sync --json`` once (it drops root itself).
+
+    :returns: ``(failed, error)``: the ids of the LWCAs whose key is still
+        missing, and an error text when the command itself failed
+    """
+    result = ipautil.run([paths.IPA_CA_TOOL, 'lwca', 'sync', '--json'],
+                         raiseonerr=False, capture_output=True,
+                         capture_error=True)
+    try:
+        report = json.loads(result.output)
+        failed = list(report['failed'])
+    except (TypeError, ValueError, KeyError) as e:
+        return None, (result.error_output or '').strip() or str(e)
+    logger.debug("ipa-ca lwca sync: %s", report)
+    return failed, None
+
+
+def sync_lwca_keys(timeout=LWCA_SYNC_TIMEOUT, interval=LWCA_SYNC_INTERVAL):
+    """Import the lightweight CA signing keys before the install is done.
+
+    The ``lwca-key-sync`` job of ipa-ca.service runs as soon as the CA
+    starts. During ipa-replica-install that is before the local named
+    runs although resolv.conf already points at it, so the key retrieval
+    from the other key hosts fails and the job backs off for two sync
+    intervals: sub-CAs could not issue on the new CA server for about
+    two minutes after "configured" (R3-T2-2). ``ipa-ca lwca sync`` runs
+    the sync once in a new process, without the back-off of the service;
+    the service sees the imported keys on its next authority lookup.
+
+    Retries for *timeout* seconds while a key is missing (a peer CA that
+    is restarting); a key that stays missing is a warning, the job of the
+    service keeps retrying.
+
+    :returns: True when this server holds the key of every LWCA
+    """
+    service.print_msg("Synchronizing the keys of the lightweight CAs")
+    deadline = time.monotonic() + timeout
+    while True:
+        failed, error = _run_lwca_sync()
+        if failed == []:
+            return True
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(interval)
+    if error is not None:
+        logger.warning("ipa-ca lwca sync failed: %s", error)
+    else:
+        logger.warning("The keys of the lightweight CAs %s are not on this "
+                       "server yet", ', '.join(failed))
+    logger.warning("Sub-CAs without their key cannot issue on this server. "
+                   "Run 'ipa-ca lwca sync' and check 'ipa-ca lwca "
+                   "key-status' once the other CA servers are reachable.")
+    return False
 
 
 def uninstall():

@@ -1474,6 +1474,13 @@ def install(installer):
     # update DNS SRV records. Although it's only really necessary in
     # enabled-service case, also perform update in hidden replica case.
     api.Command.dns_update_system_records()
+    # bind-dyndb-ldap may miss the update while it reconnects after the
+    # SID generation restart of 389-ds (R3-T2-1): reload named from LDAP
+    dns.resync_named(api)
+    if cainstance.is_ca_installed_locally():
+        # the first key sync of ipa-ca ran before the local named did
+        # (R3-T2-2)
+        ca.sync_lwca_keys()
 
     if options.setup_adtrust:
         dns_help = adtrust.generate_dns_service_records_help(api)

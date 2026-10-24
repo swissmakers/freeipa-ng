@@ -10,12 +10,18 @@ from __future__ import absolute_import
 from __future__ import print_function
 
 import enum
+import ipaddress
 import logging
 import os
 import sys
+import time
 
 import six
 from subprocess import CalledProcessError
+
+import dns.exception
+import dns.rdatatype
+import dns.resolver
 
 from ipalib import api
 from ipalib import errors
@@ -56,6 +62,12 @@ logger = logging.getLogger(__name__)
 
 ip_addresses = []
 reverse_zones = []
+
+#: seconds ``resync_named()`` waits for named to serve ``ipa-ca`` from LDAP
+NAMED_RESYNC_TIMEOUT = 60
+#: local addresses of named that ``resync_named()`` queries
+NAMED_LOCAL_ADDRESSES = ('127.0.0.1', '::1')
+IPA_CA_RECORD = 'ipa-ca'
 
 
 def _find_dnssec_enabled_zones(conn):
@@ -533,6 +545,113 @@ def install(standalone, replica, options, api=api):
                "with policy '{}'.".format(policy)))
         print(("Unbound is configured to listen on 127.0.0.55:53 and "
                "forward to upstream DoT servers."))
+
+
+def _ipa_ca_ldap_addresses(api):
+    """The addresses of ``ipa-ca.<domain>`` in LDAP.
+
+    :returns: a set of normalized addresses (empty when the record does
+        not exist), or None when the IPA domain is not an active IPA DNS
+        zone
+    """
+    try:
+        zone = api.Command.dnszone_show(api.env.domain)['result']
+    except errors.NotFound:
+        return None
+    if zone.get('idnszoneactive', [True])[0] in (False, 'FALSE'):
+        return None
+    try:
+        result = api.Command.dnsrecord_show(api.env.domain, IPA_CA_RECORD)
+    except errors.NotFound:
+        return set()
+    record = result['result']
+    return {
+        str(ipaddress.ip_address(value))
+        for attr in ('arecord', 'aaaarecord')
+        for value in record.get(attr, ())
+    }
+
+
+def _ipa_ca_served_addresses(domain, nameservers=NAMED_LOCAL_ADDRESSES):
+    """The addresses that the local named serves for ``ipa-ca.<domain>``.
+
+    :returns: a set of normalized addresses (empty for NXDOMAIN or no
+        data), or None when named does not answer (yet)
+    """
+    resolver = dns.resolver.Resolver(configure=False)
+    resolver.nameservers = list(nameservers)
+    resolver.timeout = 2
+    resolver.lifetime = 5
+    qname = '%s.%s.' % (IPA_CA_RECORD, domain.rstrip('.'))
+    served = set()
+    for rdtype in (dns.rdatatype.A, dns.rdatatype.AAAA):
+        try:
+            answer = resolver.resolve(qname, rdtype, search=False)
+        except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+            continue
+        except dns.exception.DNSException as e:
+            # SERVFAIL while bind-dyndb-ldap loads the zones, timeout
+            logger.debug("named does not answer %s %s yet: %s", qname,
+                         dns.rdatatype.to_text(rdtype), e)
+            return None
+        served.update(str(ipaddress.ip_address(rdata.address))
+                      for rdata in answer)
+    return served
+
+
+def resync_named(api=api, timeout=NAMED_RESYNC_TIMEOUT):
+    """Restart the local named so it serves the DNS records of LDAP.
+
+    bind-dyndb-ldap loses changes that are made while it reconnects
+    after a restart of the directory server: after the SID generation
+    restart of ipa-replica-install or the restart of ipa-ca-install,
+    the final ``dns_update_system_records`` rewrites ``ipa-ca.<domain>``
+    and the local named keeps serving NXDOMAIN or the old RRset although
+    LDAP has the new one (R3-T2-1, T3-R3-N1). A restart of named loads
+    the zones from LDAP again. The installers call this as their last
+    DNS step, after every directory server restart.
+
+    Waits up to *timeout* seconds until named serves the ``ipa-ca``
+    addresses of LDAP; a mismatch is a warning, not an error (named
+    keeps retrying the LDAP synchronisation).
+
+    :returns: True when named serves the ``ipa-ca`` RRset of LDAP, False
+        when named is not configured on this server, the IPA domain is not
+        an IPA DNS zone or named did not catch up in time
+    """
+    if not bindinstance.named_conf_exists():
+        logger.debug("named is not configured on this server")
+        return False
+    named = services.knownservices.named
+    service.print_msg("Restarting named to resynchronize the DNS records")
+    try:
+        named.restart(capture_output=True)
+    except CalledProcessError as e:
+        logger.warning("named failed to restart: %s", e)
+        return False
+    expected = _ipa_ca_ldap_addresses(api)
+    if expected is None:
+        logger.debug("%s is not managed by IPA DNS", api.env.domain)
+        return False
+    deadline = time.monotonic() + timeout
+    served = None
+    while True:
+        served = _ipa_ca_served_addresses(api.env.domain)
+        if served == expected:
+            logger.debug("named serves %s.%s: %s", IPA_CA_RECORD,
+                         api.env.domain, sorted(served))
+            return True
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(1)
+    logger.warning(
+        "named on this server serves %s.%s as %s, LDAP has %s. Restart "
+        "named and check the record with 'dig %s.%s @127.0.0.1'.",
+        IPA_CA_RECORD, api.env.domain,
+        sorted(served) if served is not None else 'no answer',
+        sorted(expected) or 'no record',
+        IPA_CA_RECORD, api.env.domain)
+    return False
 
 
 def uninstall_check(options):
