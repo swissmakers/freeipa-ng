@@ -489,7 +489,12 @@ class server_del(LDAPDelete):
                     )
                 )
             else:
-                raise errors.ServerRemovalError(reason=msg)
+                # ServerRemovalError's format already ends the sentence;
+                # drop the message's own full stop to avoid "..".
+                reason = str(msg).rstrip()
+                if reason.endswith('.'):
+                    reason = reason[:-1]
+                raise errors.ServerRemovalError(reason=reason)
 
         ipa_config = self.api.Command.config_show()['result']
 
@@ -542,13 +547,21 @@ class server_del(LDAPDelete):
                     ignore_last_of_role)
 
             # The CRL generation master flag goes away with the server
-            # entry; nothing moves it, so the admin has to enable CRL
-            # generation on another CA server first (critic P1-8).
+            # entry; nothing moves it, so the admin has to move CRL
+            # generation to another CA server first (critic P1-8). The
+            # native CA keeps a single generator: 'ipa-crlgen-manage
+            # enable' refuses while another server still holds the flag,
+            # so the flag is released on this server first, or, when it
+            # is unreachable, removed together with the server entry.
             if is_crl_generation_master(self.api, hostname):
                 handler(
                     _("Deleting this server is not allowed as it is the CRL "
-                      "generation master. Run 'ipa-crlgen-manage enable' on "
-                      "another CA server first."),
+                      "generation master. Run 'ipa-crlgen-manage disable' "
+                      "on %(fqdn)s and then 'ipa-crlgen-manage enable' on "
+                      "another CA server first. If %(fqdn)s is no longer "
+                      "reachable, use 'ipa server-del --ignore-last-of-role' "
+                      "and then run 'ipa-crlgen-manage enable' on another "
+                      "CA server.") % dict(fqdn=hostname),
                     ignore_last_of_role)
 
             # change the renewal master if there is other master with CA

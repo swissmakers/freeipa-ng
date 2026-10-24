@@ -131,10 +131,29 @@ class TestServerDelCRLGenerationMaster:
         with pytest.raises(errors.ServerRemovalError) as e:
             cmd._ensure_last_of_role(IPA2)
         assert 'CRL generation master' in str(e.value)
-        assert "ipa-crlgen-manage enable" in str(e.value)
+        # the native CA keeps a single generator and 'ipa-crlgen-manage
+        # enable' refuses while another server holds the flag, so the
+        # advice is to release it on this server first (T2-F4)
+        assert ("Run 'ipa-crlgen-manage disable' on %s and then "
+                "'ipa-crlgen-manage enable' on another CA server first."
+                % IPA2) in str(e.value)
+        assert ("If %s is no longer reachable, use 'ipa server-del "
+                "--ignore-last-of-role'" % IPA2) in str(e.value)
+        assert '..' not in str(e.value)
+        assert str(e.value).endswith('on another CA server.')
         # the helper is called with the plugin's API and LDAP connection
         assert crl_flag.seen['api'] is fake
         assert crl_flag.seen['conn'] is fake.Backend.ldap2
+
+    def test_other_refusals_have_single_full_stop(self, crl_flag):
+        # ServerRemovalError's format appends the full stop (T2-F4)
+        config = dict(THREE_CA_CONFIG, ca_server_server=[IPA2])
+        cmd = _command(server_plugin.server_del, _api(FakeCommands(config)))
+        with pytest.raises(errors.ServerRemovalError) as e:
+            cmd._ensure_last_of_role(IPA2)
+        assert str(e.value) == (
+            'Server removal aborted: Deleting this server is not allowed '
+            'as it would leave your installation without a CA.')
 
     def test_flag_is_case_insensitive(self, crl_flag):
         crl_flag.append(IPA2.upper())
@@ -149,7 +168,8 @@ class TestServerDelCRLGenerationMaster:
         cmd = _command(server_plugin.server_del, _api(commands))
         cmd._ensure_last_of_role(IPA2, ignore_last_of_role=True)
         warnings = _warnings(cmd)
-        assert any('CRL generation master' in w for w in warnings)
+        assert any('CRL generation master' in w and w.endswith('.')
+                   for w in warnings)
         assert any('Ignoring these warnings' in w for w in warnings)
         # the renewal master is not touched (IPA1 stays)
         assert commands.calls == []
