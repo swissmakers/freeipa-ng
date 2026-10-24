@@ -441,6 +441,16 @@ def _crl_issuer_der(crl_der):
     return _tbs_cert_list_fields(crl_der)[1]
 
 
+def _same_dn(first, second):
+    """``issuerName`` equality as the directory compares it (DN rules,
+    case-insensitive); falls back to the plain strings for a value that
+    does not parse as a DN."""
+    try:
+        return DN(first) == DN(second)
+    except (ValueError, TypeError):
+        return first.lower() == second.lower()
+
+
 def _crl_times(crl_der):
     """``(thisUpdate, nextUpdate)`` of a DER CRL as aware UTC datetimes.
 
@@ -1277,14 +1287,21 @@ class CRLGenerator:
         ``pending`` (not an error), entries of certificates expired at
         thisUpdate as ``expired`` (``include_expired_certs`` off).
 
+        Listed serials whose certificate record names another issuer (a
+        lightweight sub-CA) are reported as ``other_issuer`` and are not
+        an error: Dogtag 11.9's ``RetrieveModificationsTask`` adds
+        replicated revocations to MasterCRL regardless of their issuer, so
+        a CRL a Dogtag server signed before the CRL takeover can carry them
+        (design 18; T3-F6). The ng generator lists the host CA only.
+
         :returns: ``{'ok', 'crl_number', 'this_update', 'checked',
-            'missing', 'reason_mismatch', 'unexpected', 'pending',
-            'expired', 'unknown'}`` (lists of serial numbers)
+            'missing', 'reason_mismatch', 'unexpected', 'other_issuer',
+            'pending', 'expired', 'unknown'}`` (lists of serial numbers)
         """
         report = {'ok': False, 'crl_number': None, 'this_update': None,
                   'checked': 0, 'missing': [], 'reason_mismatch': [],
-                  'unexpected': [], 'pending': [], 'expired': [],
-                  'unknown': []}
+                  'unexpected': [], 'other_issuer': [], 'pending': [],
+                  'expired': [], 'unknown': []}
         record = self.current()
         if record is None or not record.crl_der:
             report['error'] = "no CRL is stored"
@@ -1337,12 +1354,15 @@ class CRLGenerator:
             except errors.EntryNotFound:
                 report['unknown'].append(serial)
                 continue
+            if rec.issuer_name and not _same_dn(rec.issuer_name, issuer):
+                report['other_issuer'].append(serial)
+                continue
             if rec.modified is not None and rec.modified > this_update:
                 report['pending'].append(serial)
             else:
                 report['unexpected'].append(serial)
-        for key in ('missing', 'reason_mismatch', 'unexpected', 'pending',
-                    'expired', 'unknown'):
+        for key in ('missing', 'reason_mismatch', 'unexpected',
+                    'other_issuer', 'pending', 'expired', 'unknown'):
             report[key].sort()
         report['ok'] = not (report['missing'] or report['reason_mismatch']
                             or report['unexpected'])

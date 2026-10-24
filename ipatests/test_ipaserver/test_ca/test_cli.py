@@ -49,7 +49,8 @@ class FakeCRL:
         self.fail = None
         self.verify = {'ok': True, 'crl_number': 7, 'missing': [],
                        'reason_mismatch': [], 'unexpected': [],
-                       'pending': [], 'expired': [], 'unknown': []}
+                       'other_issuer': [], 'pending': [], 'expired': [],
+                       'unknown': []}
         self.state = {'crl_number': 7, 'foreign_writer': None,
                       'stale': False, 'this_update': NOW}
 
@@ -518,6 +519,10 @@ def test_crl_status_verify_release(run):
     assert 'missing: 0x1234' in run.stdout
     assert run('crl-verify', '--json') == 1
     assert run.json()['missing'] == [0x1234]
+    # T3-F6: sub-CA entries of a Dogtag-signed CRL are shown, not errors
+    run.runtime.crl.verify.update(ok=True, missing=[], other_issuer=[0xab])
+    assert run('crl-verify') == 0
+    assert 'other_issuer: 0xab' in run.stdout
     assert run('crl-release', '--mark-new') == 0
     assert run.runtime.crl.calls[-1] == ('release', True, cli.login_name())
     assert run('crl-release') == 0

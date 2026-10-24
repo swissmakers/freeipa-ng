@@ -388,22 +388,24 @@ def _rest_routes(routes, limits, revoke_ca):
             ca_rest.handle_update_profile_raw, AUTH_CMA, ca_base,
             name=name + 'profile-modify-raw')
         # rows 25-33
+        # authority reads are public data (metadata, certificates, chains)
+        # and anonymous on Dogtag 11.9 too (EE); writes stay CMA
         add('GET', p + '/authorities', ca_rest.handle_list_authorities,
-            AUTH_AGENT, ca_base, name=name + 'authorities')
+            AUTH_NONE, ca_base, name=name + 'authorities')
         add('POST', p + '/authorities', ca_rest.handle_create_authority,
             AUTH_CMA, ca_base, name=name + 'authority-create')
         add('GET', p + '/authorities/{aid}', ca_rest.handle_get_authority,
-            AUTH_AGENT, ca_base, name=name + 'authority')
+            AUTH_NONE, ca_base, name=name + 'authority')
         add('PUT', p + '/authorities/{aid}', ca_rest.handle_modify_authority,
             AUTH_CMA, ca_base, name=name + 'authority-modify')
         add('DELETE', p + '/authorities/{aid}',
             ca_rest.handle_delete_authority, AUTH_CMA, ca_base,
             name=name + 'authority-delete')
         add('GET', p + '/authorities/{aid}/cert',
-            ca_rest.handle_authority_cert, AUTH_AGENT, ca_base,
+            ca_rest.handle_authority_cert, AUTH_NONE, ca_base,
             name=name + 'authority-cert')
         add('GET', p + '/authorities/{aid}/chain',
-            ca_rest.handle_authority_chain, AUTH_AGENT, ca_base,
+            ca_rest.handle_authority_chain, AUTH_NONE, ca_base,
             name=name + 'authority-chain')
         add('POST', p + '/authorities/{aid}/enable',
             ca_rest.handle_authority_enable, AUTH_CMA,

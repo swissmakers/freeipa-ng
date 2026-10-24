@@ -1001,6 +1001,43 @@ def test_verify_published(env, ldap_server):
 
 
 @pytest.mark.ldapserver
+def test_verify_published_sub_ca_entry(env, ca_keypair_factory):
+    """T3-F6: a MasterCRL signed by Dogtag 11.9 can list revoked
+    certificates of a lightweight sub-CA (``RetrieveModificationsTask``
+    adds replicated revocations regardless of issuer). They are reported
+    as ``other_issuer``, not ``unexpected``, and the check passes."""
+    when = FIXED_NOW - datetime.timedelta(hours=1)
+    env.issue(0xE1)
+    env.revoke(0xE1, 1, when)
+    sub = ca_keypair_factory(key_type='ec', subject='CN=Sub One,O=IPA.TEST')
+    env.issue(0xE2, issuer=sub)
+    env.revoke(0xE2, 5, when)
+    env.generator.generate()
+    # what the Dogtag master published: host CA and sub-CA entries,
+    # signed by the host CA
+    entries = [x509_crl.RevokedEntry(0xE1, when, 1),
+               x509_crl.RevokedEntry(0xE2, when, 5)]
+    dogtag_crl = x509_crl.CRLAssembler().assemble(
+        env.authority.subject, FIXED_NOW, FIXED_NOW + datetime.timedelta(1),
+        entries, 4, verify.subject_key_identifier(env.ca.der),
+        env.token.signer(constants.CA_SIGNING_NICKNAME, 'SHA256withRSA'))
+    env.runtime.repositories.crl.store('MasterCRL', dogtag_crl, 4, 2,
+                                       FIXED_NOW, None, expected_number=1)
+    report = env.generator.verify_published()
+    assert report['ok'], report
+    assert report['other_issuer'] == [0xE2]
+    assert report['unexpected'] == [] and report['missing'] == []
+    assert report['checked'] == 1
+    # after the takeover the ng generator lists the host CA only
+    env.clock.advance(60)
+    env.generator.take_over()
+    env.generator.generate()
+    report = env.generator.verify_published()
+    assert report['ok'] and report['other_issuer'] == []
+    assert sorted(r.serial_number for r in env.crl()) == [0xE1]
+
+
+@pytest.mark.ldapserver
 def test_status_staleness(env):
     status = env.generator.status()
     assert status['crl_number'] is None and status['generation_master']

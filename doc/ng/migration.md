@@ -64,8 +64,13 @@ others as freeipa-ng replicas.
    = true` in `/etc/ipa/ca/ipa-ca.conf` additionally refuses this
    server's own addresses (those of `[global] host` and the locally
    assigned ones; other CA servers and `ipa-ca.<domain>` stay allowed)
-   unless they are listed in `validation_allow_networks`; restart
-   `ipa-ca` after changing it. When it is enabled, NGMIG-104 says so.
+   unless they are listed in `validation_allow_networks`. The ACME
+   service (the http-01 validator included) runs in the httpd mod_wsgi
+   daemon `ipa-ca`, which reads `[acme]` only when its processes start:
+   restart `httpd` after changing it (`systemctl restart httpd ipa-ca`
+   also restarts the background worker). Restarting only `ipa-ca` leaves
+   the old value in effect (T3-F7). When it is enabled, NGMIG-104 says
+   so.
 
 ## 2. Production inventory (before any migration)
 
@@ -148,7 +153,16 @@ steps are needed.
    the CRL over (`ipa-ca crl-generate --takeover`); the CRL number
    continues. Until the takeover, `ipa-crlgen-manage status` on the
    freeipa-ng server reports the last CRL as written by a foreign writer
-   (`uid=pkidbuser,...`); that is expected. Moving the role back to a
+   (`uid=pkidbuser,...`); that is expected. After the takeover MasterCRL
+   lists revoked host-CA certificates only: a Dogtag 11.9 CRL master can
+   also have listed revoked certificates of lightweight sub-CAs (its
+   `RetrieveModificationsTask` adds replicated revocations whatever their
+   issuer, not consistently), the native generator does not. Clients
+   cannot use MasterCRL for sub-CA certificates anyway (it is signed by
+   the host CA and their CRL distribution point does not match); OCSP
+   (`/ca/ocsp`) still answers for them. `ipa-ca crl-verify` reports such
+   entries of a Dogtag-signed CRL as `other_issuer` (not an error,
+   T3-F6). Moving the role back to a
    Dogtag server (R-C1) is `ipa-crlgen-manage disable` on freeipa-ng (it writes a final CRL and
    releases the role) followed by `ipa-crlgen-manage enable` on the 4.x
    server.

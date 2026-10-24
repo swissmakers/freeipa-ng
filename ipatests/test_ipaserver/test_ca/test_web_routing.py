@@ -98,20 +98,21 @@ TABLE = [
      'cma', {}),
     ('DELETE', '/ca/v2/profiles/x', ca_rest.handle_delete_profile, 'cma',
      {}),
-    ('GET', '/ca/v2/authorities', ca_rest.handle_list_authorities, 'agent',
+    # authority reads are anonymous as on Dogtag 11.9 (T7-R2-F1)
+    ('GET', '/ca/v2/authorities', ca_rest.handle_list_authorities, 'none',
      {}),
     ('POST', '/ca/v2/authorities', ca_rest.handle_create_authority, 'cma',
      {}),
     ('GET', '/ca/v2/authorities/host-authority',
-     ca_rest.handle_get_authority, 'agent', {'aid': 'host-authority'}),
+     ca_rest.handle_get_authority, 'none', {'aid': 'host-authority'}),
     ('PUT', '/ca/v2/authorities/a', ca_rest.handle_modify_authority, 'cma',
      {}),
     ('DELETE', '/ca/v2/authorities/a', ca_rest.handle_delete_authority,
      'cma', {}),
     ('GET', '/ca/v2/authorities/a/cert', ca_rest.handle_authority_cert,
-     'agent', {}),
+     'none', {}),
     ('GET', '/ca/v2/authorities/a/chain', ca_rest.handle_authority_chain,
-     'agent', {}),
+     'none', {}),
     ('POST', '/ca/v2/authorities/a/enable', ca_rest.handle_authority_enable,
      'cma', {'enabled': True}),
     ('POST', '/ca/v2/authorities/a/disable',
@@ -200,6 +201,29 @@ def test_route_table(router, method, path, handler, auth, expected):
     assert route.auth == auth
     for key, value in expected.items():
         assert params[key] == value, params
+
+
+@pytest.mark.parametrize('segment', ['v2', 'rest', 'v1'])
+def test_authority_reads_anonymous(router, segment):
+    """T7-R2-F1: Dogtag 11.9 serves the authority reads (metadata,
+    certificate, chain) to anonymous EE clients; they are public data, so
+    ng does too, in every API flavour.  The ACME side effects of
+    ``AUTH_NONE`` (``FLAG_ACME``) do not apply and the routes stay
+    TLS-only like the rest of the REST API; every write stays CMA."""
+    base = '/ca/%s/authorities' % segment
+    for path in (base, base + '/host-authority', base + '/a/cert',
+                 base + '/a/chain'):
+        route, _params = router.match('GET', path)
+        assert route.auth == routing.AUTH_NONE, path
+        assert route.flags == frozenset(), path
+        assert route.tls_only, path
+    for method, path in (('POST', base), ('PUT', base + '/a'),
+                         ('DELETE', base + '/a'),
+                         ('POST', base + '/a/enable'),
+                         ('POST', base + '/a/disable'),
+                         ('POST', base + '/a/renew')):
+        assert router.match(method, path)[0].auth == routing.AUTH_CMA, \
+            (method, path)
 
 
 @pytest.mark.parametrize('path', [

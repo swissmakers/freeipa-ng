@@ -863,7 +863,7 @@ class CRLVerifyCommand(Command):
         else:
             shown = dict(report)
             for key in ('missing', 'reason_mismatch', 'unexpected',
-                        'pending', 'expired', 'unknown'):
+                        'other_issuer', 'pending', 'expired', 'unknown'):
                 shown[key] = ['0x%x' % s for s in report.get(key, ())]
             self.out.fields(sorted(shown.items()))
         return EXIT_OK if report.get('ok') else EXIT_ERROR
