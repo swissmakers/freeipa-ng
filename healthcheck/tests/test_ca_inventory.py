@@ -95,7 +95,8 @@ NEW_CHECKS = {
         'WindowsConfigCheck', 'WindowsHBACServicesCheck',
         'WindowsCapabilityMarkerCheck', 'WindowsAutobindCheck',
         'WindowsKeysCheck', 'WindowsDenyACICheck', 'WindowsCheckinCheck',
-        'WindowsMachinePasswordCheck', 'WindowsKDCCapabilityCheck'],
+        'WindowsMachinePasswordCheck', 'WindowsKDCCapabilityCheck',
+        'WindowsRealmEnctypeCheck'],
 }
 
 #: registry entry point -> module of the registry object

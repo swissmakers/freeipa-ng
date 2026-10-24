@@ -139,6 +139,19 @@ def as_int(value, default):
         return default
 
 
+def realm_enctype_status(conn):
+    """``(supported, default)`` aes-sha1 state of the realm entry
+
+       See ipaserver.plugins.winbase.realm_enctype_status (read-only);
+       split out to make it easier to mock.
+    """
+    # deferred import for mock
+    # pylint: disable=import-outside-toplevel
+    from ipaserver.plugins import winbase
+    # pylint: enable=import-outside-toplevel
+    return winbase.realm_enctype_status(conn)
+
+
 class WindowsPlugin(IPAPlugin):
     """Base class of the Windows integration checks"""
     requires = ('dirsrv',)
@@ -560,3 +573,77 @@ class WindowsKDCCapabilityCheck(WindowsPlugin):
             yield Result(self, constants.SUCCESS,
                          key='windows_kdcs',
                          windows_hosts=True)
+
+
+@registry
+class WindowsRealmEnctypeCheck(WindowsPlugin):
+    """The realm allows the aes-sha1 keys Windows needs.
+
+       winjoin and the machine password rotation of the check-in set
+       aes256/aes128-cts-hmac-sha1-96 keys with the normal salt, so both
+       must be in krbSupportedEncSaltTypes of cn=<REALM>,cn=kerberos with
+       that salt. Windows logon of users needs aes-sha1 user keys, so both
+       must be in krbDefaultEncSaltTypes (any salt).
+    """
+
+    @duration
+    def check(self):
+        if self.get_config(('objectClass',)) is None:
+            logger.debug('No Windows configuration, see WindowsConfigCheck')
+            return
+        dn = str(DN(('cn', api.env.realm), ('cn', 'kerberos'),
+                    api.env.basedn))
+        supported, default = realm_enctype_status(self.conn)
+        if supported is None and default is None:
+            yield Result(self, constants.WARNING,
+                         key='realm_enctypes',
+                         dn=dn,
+                         msg='Cannot read the realm entry {dn} '
+                             '(krbSupportedEncSaltTypes, '
+                             'krbDefaultEncSaltTypes); the aes-sha1 '
+                             'enctypes Windows needs are not verified')
+            return
+        failed = False
+        if supported is False:
+            failed = True
+            yield Result(self, constants.ERROR,
+                         key='krbSupportedEncSaltTypes',
+                         dn=dn,
+                         msg='krbSupportedEncSaltTypes lacks '
+                             'aes256/aes128-cts-hmac-sha1-96:normal; '
+                             'winjoin and machine check-in fail. Add '
+                             'aes256-cts:normal and aes128-cts:normal back '
+                             'to krbSupportedEncSaltTypes of {dn}.')
+        elif supported is None:
+            failed = True
+            yield Result(self, constants.WARNING,
+                         key='krbSupportedEncSaltTypes',
+                         dn=dn,
+                         msg='{dn} has no krbSupportedEncSaltTypes; '
+                             'cannot verify that '
+                             'aes256/aes128-cts-hmac-sha1-96:normal, '
+                             'which winjoin and machine check-in need, '
+                             'are allowed')
+        if default is False:
+            failed = True
+            yield Result(self, constants.WARNING,
+                         key='krbDefaultEncSaltTypes',
+                         dn=dn,
+                         msg='krbDefaultEncSaltTypes of {dn} lacks '
+                             'aes256/aes128-cts-hmac-sha1-96; new user keys '
+                             'have no aes-sha1, so Windows logon fails for '
+                             'them. Add aes256-cts:special and '
+                             'aes128-cts:special back; affected users must '
+                             'then reset their password.')
+        elif default is None:
+            failed = True
+            yield Result(self, constants.WARNING,
+                         key='krbDefaultEncSaltTypes',
+                         dn=dn,
+                         msg='{dn} has no krbDefaultEncSaltTypes; cannot '
+                             'verify that new user keys include '
+                             'aes256/aes128-cts-hmac-sha1-96 for Windows '
+                             'logon')
+        if not failed:
+            yield Result(self, constants.SUCCESS,
+                         key='realm_enctypes')

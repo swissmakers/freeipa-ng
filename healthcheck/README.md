@@ -1065,6 +1065,7 @@ Windows integration of freeipa-ng.
 * WindowsCheckinCheck: enrolled Windows hosts checked in during the last 7 days.
 * WindowsMachinePasswordCheck: enrolled Windows hosts rotated their machine password (maximum age plus 7 days).
 * WindowsKDCCapabilityCheck: while Windows hosts exist, every KDC enforces Windows HBAC (a 4.x KDC does not).
+* WindowsRealmEnctypeCheck: `krbSupportedEncSaltTypes` of `cn=<REALM>,cn=kerberos` allows aes256/aes128-cts-hmac-sha1-96 with the normal salt (ERROR otherwise: winjoin and the machine check-in fail), and `krbDefaultEncSaltTypes` includes both aes-sha1 types (WARNING otherwise: new user keys cannot log on to Windows until the users reset their password).
 
 ## ipahealthcheck.meta.services
 

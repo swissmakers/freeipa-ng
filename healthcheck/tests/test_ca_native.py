@@ -167,6 +167,58 @@ class TestCAServiceStatus(CACheckTest):
         assert 'host_ca: the CA signing key is missing' in \
             result.kw['problems']
 
+    def test_host_ca_problems(self):
+        """T8-R2-F1: host_ca.problems (bundle/LDAP mismatch) is reported"""
+        bundle = ('/etc/ipa/ca.crt does not contain the token\'s CA '
+                  'certificate 0x1')
+        status = dict(HEALTHY_STATUS, healthy=False,
+                      host_ca=dict(HEALTHY_STATUS['host_ca'],
+                                   bundle_match=False, problems=[bundle]))
+        self.run_status(status=status)
+        result = self.by_key()['ipa_ca_status']
+        assert result.result == constants.CRITICAL
+        assert result.kw['problems'] == ['host_ca: ' + bundle]
+        assert bundle in result.kw['msg'].format(**result.kw)
+
+    def test_ra_agent_problem(self):
+        """T8-R2-F1: ra_agent.problem (unmapped RA certificate)"""
+        problem = ('no agent in ou=people,o=ipaca holds the RA '
+                   'certificate 0x7: the framework cannot log in to the '
+                   'CA; run ipa-cert-fix')
+        status = dict(HEALTHY_STATUS, healthy=False,
+                      ra_agent={'checked': True, 'serial': '0x7',
+                                'user': None, 'problem': problem})
+        self.run_status(status=status)
+        result = self.by_key()['ipa_ca_status']
+        assert result.result == constants.CRITICAL
+        assert result.kw['problems'] == ['ra_agent: ' + problem]
+
+    def test_ra_agent_probe_error(self):
+        status = dict(HEALTHY_STATUS, healthy=False,
+                      ra_agent={'error': 'LDAP timeout'})
+        self.run_status(status=status)
+        result = self.by_key()['ipa_ca_status']
+        assert result.kw['problems'] == ['ra_agent: LDAP timeout']
+
+    def test_unknown_probe_problems(self):
+        """Probes added later are covered by the generic walk"""
+        status = dict(HEALTHY_STATUS, healthy=False,
+                      future={'problems': ['one', 'two']})
+        self.run_status(status=status)
+        result = self.by_key()['ipa_ca_status']
+        assert result.kw['problems'] == ['future: one', 'future: two']
+
+    def test_unhealthy_without_reason(self):
+        """Not the last stdout line of the JSON ('}')"""
+        status = dict(HEALTHY_STATUS, healthy=False)
+        self.run_status(status=status)
+        result = self.by_key()['ipa_ca_status']
+        assert result.result == constants.CRITICAL
+        assert result.kw['problems'] == [
+            'ipa-ca status reports healthy=false; run ipa-ca status for '
+            'details']
+        assert '}' not in result.kw['problems']
+
     def test_tool_missing(self):
         self.run_status(status=None)
         result = self.by_key()['ipa_ca_status']

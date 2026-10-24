@@ -65,6 +65,53 @@ def expected_system_nicknames(realm):
     return nicknames
 
 
+#: problem text when ipa-ca status reports healthy=false without saying why
+UNHEALTHY_FALLBACK = ('ipa-ca status reports healthy=false; run ipa-ca '
+                      'status for details')
+
+
+def _texts(value):
+    """A problem value (text or list of texts) as a list of texts"""
+    if value is None or value == '' or value == []:
+        return []
+    if isinstance(value, (list, tuple)):
+        return [str(v) for v in value if v]
+    return [str(value)]
+
+
+def tool_status_problems(report):
+    """The problems an unhealthy ``ipa-ca status --json`` report names.
+
+       Every top-level probe (a dict) may carry ``error`` (the probe
+       failed), ``problem`` (one text, e.g. ``ra_agent``) or ``problems``
+       (a list, e.g. the host CA consistency of ``host_ca``); all of them
+       are reported as ``<probe>: <text>``, so later probes are covered
+       too. The host CA validity, key presence and the R-T1 time zone
+       state have no text of their own and are described here.
+    """
+    problems = []
+    # in the order of the report (ldap, host_ca, ra_agent, ...)
+    for probe, value in report.items():
+        if not isinstance(value, dict):
+            continue
+        for key in ('error', 'problem', 'problems'):
+            for text in _texts(value.get(key)):
+                problems.append('%s: %s' % (probe, text))
+    host_ca = report.get('host_ca')
+    if isinstance(host_ca, dict) and 'error' not in host_ca:
+        if not host_ca.get('valid'):
+            problems.append('host_ca: the CA certificate is not valid')
+        if not host_ca.get('key_present'):
+            problems.append('host_ca: the CA signing key is missing')
+    timezone_report = report.get('timezone')
+    if isinstance(timezone_report, dict) and \
+            'error' not in timezone_report and \
+            not timezone_report.get('ok'):
+        problems.append('timezone: the stored Dogtag dates do not '
+                        'match dogtag_timezone (see TimezoneCheck)')
+    return problems
+
+
 @registry
 class CAServiceStatusCheck(CAPlugin):
     """The native CA answers and its worker runs.
@@ -195,25 +242,10 @@ class CAServiceStatusCheck(CAPlugin):
             yield Result(self, constants.SUCCESS,
                          key='ipa_ca_status')
             return
-        problems = []
-        for probe in ('ldap', 'host_ca', 'timezone'):
-            value = report.get(probe)
-            if isinstance(value, dict) and value.get('error'):
-                problems.append('%s: %s' % (probe, value['error']))
-        host_ca = report.get('host_ca')
-        if isinstance(host_ca, dict) and 'error' not in host_ca:
-            if not host_ca.get('valid'):
-                problems.append('host_ca: the CA certificate is not valid')
-            if not host_ca.get('key_present'):
-                problems.append('host_ca: the CA signing key is missing')
-        timezone_report = report.get('timezone')
-        if isinstance(timezone_report, dict) and \
-                'error' not in timezone_report and \
-                not timezone_report.get('ok'):
-            problems.append('timezone: the stored Dogtag dates do not '
-                            'match dogtag_timezone (see TimezoneCheck)')
+        problems = tool_status_problems(report)
         if not problems:
-            problems.append(result.message)
+            # never the last stdout line: with --json that is just '}'
+            problems.append(UNHEALTHY_FALLBACK)
         yield Result(self, constants.CRITICAL,
                      key='ipa_ca_status',
                      problems=problems,

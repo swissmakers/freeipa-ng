@@ -22,6 +22,7 @@ from ipahealthcheck.ipa.windows import (
     WindowsKDCCapabilityCheck,
     WindowsKeysCheck,
     WindowsMachinePasswordCheck,
+    WindowsRealmEnctypeCheck,
     as_utc,
 )
 
@@ -495,6 +496,68 @@ class TestWindowsKDCs(WindowsTest):
         assert len(results) == 1
         assert results[0].result == constants.WARNING
         assert results[0].kw.get('servers') == ['replica.ipa.example']
+
+
+class TestWindowsRealmEnctypes(WindowsTest):
+    """T1-R2-02: a realm without aes-sha1 normal salt cannot join Windows
+    hosts; realm_enctype_status (winbase) is mocked so the tests do not
+    depend on how it parses cn=<REALM>,cn=kerberos."""
+
+    def run_enctypes(self, status, directory=None):
+        mock = Mock(return_value=status)
+        with patch('ipahealthcheck.ipa.windows.realm_enctype_status', mock):
+            results = self.run_check(WindowsRealmEnctypeCheck,
+                                     directory or realm())
+        return results, mock
+
+    def test_ok(self):
+        results, mock = self.run_enctypes((True, True))
+        self.assert_success(results, 'realm_enctypes')
+        assert mock.call_count == 1
+
+    def test_supported_lacks_normal_salt(self):
+        results, _mock = self.run_enctypes((False, True))
+        assert len(results) == 1
+        assert results[0].result == constants.ERROR
+        assert results[0].kw.get('key') == 'krbSupportedEncSaltTypes'
+        msg = results[0].kw['msg'].format(**results[0].kw)
+        assert 'aes256/aes128-cts-hmac-sha1-96:normal' in msg
+        assert 'winjoin and machine check-in fail' in msg
+        assert 'aes256-cts:normal and aes128-cts:normal' in msg
+        assert 'cn=%s,cn=kerberos,%s' % (m_api.env.realm, BASEDN) in msg
+
+    def test_default_lacks_aes_sha1(self):
+        results, _mock = self.run_enctypes((True, False))
+        assert len(results) == 1
+        assert results[0].result == constants.WARNING
+        assert results[0].kw.get('key') == 'krbDefaultEncSaltTypes'
+        assert 'reset their password' in results[0].kw['msg']
+
+    def test_both_missing(self):
+        results, _mock = self.run_enctypes((False, False))
+        assert sorted(r.result for r in results) == sorted(
+            [constants.ERROR, constants.WARNING])
+
+    def test_unreadable(self):
+        results, _mock = self.run_enctypes((None, None))
+        assert len(results) == 1
+        assert results[0].result == constants.WARNING
+        assert results[0].kw.get('key') == 'realm_enctypes'
+        assert 'Cannot read the realm entry' in results[0].kw['msg']
+
+    def test_supported_attribute_empty(self):
+        results, _mock = self.run_enctypes((None, True))
+        assert len(results) == 1
+        assert results[0].result == constants.WARNING
+        assert results[0].kw.get('key') == 'krbSupportedEncSaltTypes'
+
+    def test_windows_not_configured(self):
+        """No Windows configuration: skipped, see WindowsConfigCheck"""
+        d = realm()
+        d.remove(DN(('cn', 'windows'), ('cn', 'etc'), BASEDN))
+        results, mock = self.run_enctypes((False, False), d)
+        assert results == []
+        mock.assert_not_called()
 
 
 def test_as_utc():
