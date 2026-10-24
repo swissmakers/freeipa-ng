@@ -30,9 +30,10 @@ Exceptions of :meth:`ProfileEngine.process` and how Dogtag 11.9 reacts:
 Owner: W1-profile.
 """
 
+import collections
+import hashlib
 import logging
 import threading
-import time
 import types
 
 from ipaserver.ca import constants, errors
@@ -42,10 +43,8 @@ from ipaserver.ca.x509 import names
 
 logger = logging.getLogger(__name__)
 
-#: bound of the compiled profile cache
+#: bound of the parsed profile cache
 MAX_CACHED_PROFILES = 1024
-#: default ``[ca] profile_cache_ttl``
-DEFAULT_CACHE_TTL = 10
 
 MSG_PROFILE_EXISTS = 'Unable to create profile: Profile already exists'
 MSG_UPDATE_ENABLED = 'Cannot change profile data. Profile must be disabled'
@@ -193,35 +192,50 @@ class _LazyCompiled:
         return self._compiled
 
 
-class _ProfileCache:
-    """Bounded TTL cache ``profile_id -> (stamp, digest, _LazyCompiled)``.
+def _stored_digest(record):
+    """SHA-256 of what a profile entry stores (``classId`` and text).
 
-    An expired entry is revalidated against the stored text: an unchanged
-    digest keeps the compiled plugins.
+    Two reads of the entry with the same digest parse to the same
+    definition, so the parsed definition (and its compiled plugins) is
+    reused only for an unchanged entry.
+    """
+    digest = hashlib.sha256((record.class_id or '').encode('utf-8'))
+    digest.update(b'\x00')
+    digest.update(bytes(record.config or b''))
+    return digest.digest()
+
+
+class _ProfileCache:
+    """Bounded LRU ``profile_id -> (stored digest, _LazyCompiled)``.
+
+    The cache only saves parsing and plugin instantiation: every
+    :meth:`ProfileEngine.load` reads the profile entry and uses a cached
+    definition only when the stored ``classId`` and text are unchanged
+    (:func:`_stored_digest`). It never answers on its own, so changes
+    made by another process or server (``certprofile-mod``, ``-del``,
+    ``-import``, enable and disable) apply to the next request
+    (T1-R3-01, ``doc/ng/ca-design.md`` 11).
     """
 
-    def __init__(self, ttl, maxsize=MAX_CACHED_PROFILES):
-        self._ttl = ttl
+    def __init__(self, maxsize=MAX_CACHED_PROFILES):
         self._maxsize = maxsize
         self._lock = threading.Lock()
-        self._data = {}
+        self._data = collections.OrderedDict()
 
     def get(self, profile_id):
-        """Return ``(digest, lazy, expired)`` or None."""
+        """Return ``(stored digest, lazy)`` or None."""
         with self._lock:
             entry = self._data.get(profile_id)
-        if entry is None:
-            return None
-        stamp, digest, lazy = entry
-        return digest, lazy, time.monotonic() - stamp >= self._ttl
+            if entry is not None:
+                self._data.move_to_end(profile_id)
+        return entry
 
     def put(self, profile_id, digest, lazy):
         with self._lock:
-            if profile_id not in self._data and \
-                    len(self._data) >= self._maxsize:
-                oldest = min(self._data, key=lambda k: self._data[k][0])
-                del self._data[oldest]
-            self._data[profile_id] = (time.monotonic(), digest, lazy)
+            self._data[profile_id] = (digest, lazy)
+            self._data.move_to_end(profile_id)
+            while len(self._data) > self._maxsize:
+                self._data.popitem(last=False)
 
     def invalidate(self, profile_id=None):
         with self._lock:
@@ -241,14 +255,9 @@ class ProfileEngine:
 
     def __init__(self, runtime):
         self.runtime = runtime
-        try:
-            ttl = runtime.config.ca.profile_cache_ttl
-        except (AttributeError, KeyError, errors.ConfigError):
-            ttl = DEFAULT_CACHE_TTL
-        if isinstance(ttl, bool) or not isinstance(ttl, (int, float)) or \
-                ttl < 0:
-            ttl = DEFAULT_CACHE_TTL
-        self._cache = _ProfileCache(ttl)
+        # [ca] profile_cache_ttl is accepted for existing configurations
+        # but no longer used: profiles are read on every request
+        self._cache = _ProfileCache()
 
     # -- storage helpers ------------------------------------------------
 
@@ -281,22 +290,34 @@ class ProfileEngine:
     # -- loading ----------------------------------------------------------
 
     def _load_lazy(self, profile_id):
-        cached = self._cache.get(profile_id)
-        if cached is not None and not cached[2]:
+        try:
+            record = self._record(profile_id)
+        except errors.ProfileNotFoundException:
+            if isinstance(profile_id, str):
+                self._cache.invalidate(profile_id)
+            raise
+        digest = _stored_digest(record)
+        cached = self._cache.get(record.profile_id)
+        if cached is not None and cached[0] == digest:
             return cached[1]
-        record = self._record(profile_id)
-        definition = self._definition(record)
-        if cached is not None and cached[0] == definition.config_digest:
-            lazy = cached[1]
-        else:
-            lazy = _LazyCompiled(definition)
-        self._cache.put(profile_id, definition.config_digest, lazy)
+        try:
+            definition = self._definition(record)
+        except errors.ProfileError:
+            self._cache.invalidate(record.profile_id)
+            raise
+        lazy = _LazyCompiled(definition)
+        self._cache.put(record.profile_id, digest, lazy)
         return lazy
 
     def load(self, profile_id):
         """Return the parsed :class:`~.model.ProfileDefinition`.
 
-        Cached for ``[ca] profile_cache_ttl`` seconds and by digest.
+        The profile entry is read on every call (one base read): its
+        constraints, defaults and ``enable`` flag change in other
+        processes (mod_wsgi runs several, :meth:`invalidate` is per
+        process) and on other servers, and enrollment must apply what is
+        stored now. The parsed definition and its compiled plugins are
+        reused while the stored ``classId`` and text are unchanged.
 
         :raises ProfileNotFoundException:
         :raises ProfileError: for stored text that cannot be parsed
@@ -306,7 +327,9 @@ class ProfileEngine:
     def compile(self, definition):
         """Return the strict :class:`CompiledProfile` of *definition*.
 
-        Cached by digest when *definition* is the loaded one.
+        The compiled plugins of a definition returned by :meth:`load`
+        are reused (by class and canonical text, so never for another
+        version of the profile).
 
         :raises UnsupportedProfileClass:
         :raises ProfileSyntaxError: for invalid parameters
@@ -314,8 +337,12 @@ class ProfileEngine:
         if not isinstance(definition, model.ProfileDefinition):
             raise errors.CAValueError("expected a ProfileDefinition")
         cached = self._cache.get(definition.profile_id)
-        if cached is not None and cached[0] == definition.config_digest:
-            return cached[1].resolve()
+        if cached is not None:
+            loaded = cached[1].definition
+            if loaded is definition or (
+                    loaded.class_id == definition.class_id and
+                    loaded.config_digest == definition.config_digest):
+                return cached[1].resolve()
         return CompiledProfile(definition)
 
     # -- listing and description --------------------------------------

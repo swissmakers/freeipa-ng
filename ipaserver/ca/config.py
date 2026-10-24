@@ -416,7 +416,12 @@ SCHEMA = {
         'transit_page_size': _O(_int_range(1, 10000), '200'),
         'search_size_limit': _O(_int_range(1, 10000000), '100000'),
         'search_time_limit': _O(_duration_range(1, 3600), '30'),
-        'agent_cache_ttl': _O(_duration_range(0, 3600), '30'),
+        # 0: the agent's user entry and groups are read on every request
+        # like Dogtag, so userstate and group changes made by another
+        # process or server apply at once (T1-R3-01 review)
+        'agent_cache_ttl': _O(_duration_range(0, 3600), '0'),
+        # accepted for existing configurations, unused: every profile
+        # lookup reads the entry (T1-R3-01)
         'profile_cache_ttl': _O(_duration_range(0, 3600), '10'),
         'authority_cache_ttl': _O(_duration_range(0, 3600), '10'),
         'revoke_ca_endpoint': _O(parse_bool, 'true'),

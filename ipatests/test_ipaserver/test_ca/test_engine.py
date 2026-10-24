@@ -1220,3 +1220,90 @@ def test_system_token_approves_pending_request(env, make_csr):
     result = env.ca.approve_request(pending.request.request_id,
                                     SYSTEM_AUTH_TOKEN)
     assert result.certificate.issued_by == 'system'
+
+
+# ---------------------------------------------------------------------------
+# two mod_wsgi processes (or servers) on one 389-ds (T1-R3-01)
+# ---------------------------------------------------------------------------
+
+def _two_processes(ldap_server, ipaca_conn, ipaca_config_factory, keypair):
+    """Two runtimes on one LDAP: separate profile and authority caches.
+
+    ``profile_cache_ttl`` is long, so only a per-request read can make
+    B see what A changed.
+    """
+    config = sup.make_config(ipaca_config_factory,
+                             ca={'profile_cache_ttl': '3600'})
+    a = _make_env(ldap_server, ipaca_conn, config, keypair)
+    token = SoftToken.from_keys({
+        constants.CA_SIGNING_NICKNAME: (keypair.private_key, keypair.der)})
+    b = Env(sup.make_runtime(config, ipaca_conn, token, FixedClock(NOW)),
+            ldap_server, keypair, a.ra_cert)
+    assert a.runtime.profiles is not b.runtime.profiles
+    return a, b
+
+
+def _validity_days(result):
+    cert = result.certificate.x509
+    return (cert.not_valid_after_utc - cert.not_valid_before_utc).days
+
+
+@pytest.mark.ldapserver
+def test_profile_changes_of_another_process_apply_at_once(
+        ldap_server, ipaca_conn, ipaca_config_factory, ca_keypair,
+        make_csr):
+    """certprofile-mod/-del handled by one process, cert-request by the
+    other right after: B issues with what is stored, never with the
+    profile it parsed before (T1-R3-01)."""
+    a, b = _two_processes(ldap_server, ipaca_conn, ipaca_config_factory,
+                          ca_keypair)
+    pid = 'caIPAserviceCert'
+    # B has parsed and compiled the profile
+    assert _validity_days(_enroll(b, make_csr)) == 731
+    # disabled through A: B refuses at once
+    a.runtime.profiles.set_enabled(pid, False, 'admin')
+    with pytest.raises(errors.BadRequestException) as e:
+        _enroll(b, make_csr)
+    assert e.value.message == 'Bad request data: Profile %s not enabled' \
+        % pid
+    # new validity imported through A and enabled again: B uses it
+    raw = a.runtime.profiles.get_raw(pid)
+    assert b'policyset.serverCertSet.2.default.params.range=731' in raw
+    raw = raw.replace(b'policyset.serverCertSet.2.default.params.range=731',
+                      b'policyset.serverCertSet.2.default.params.range=30')
+    a.runtime.profiles.update_raw(pid, raw, 'admin',
+                                  dogtag_compatible=False)
+    a.runtime.profiles.set_enabled(pid, True, 'admin')
+    assert _validity_days(_enroll(b, make_csr)) == 30
+    # and A, which also holds the old parse, issues alike
+    assert _validity_days(_enroll(a, make_csr)) == 30
+    # disabled by B, deleted by A: B reports it unknown at once
+    b.runtime.profiles.set_enabled(pid, False, 'admin')
+    with pytest.raises(errors.BadRequestException):
+        _enroll(a, make_csr)
+    a.runtime.profiles.delete(pid, 'admin')
+    with pytest.raises(errors.BadRequestException) as e:
+        _enroll(b, make_csr)
+    assert e.value.message == 'Bad request data: Profile %s Not Found' % pid
+
+
+@pytest.mark.ldapserver
+def test_profile_enable_toggles_through_alternating_processes(
+        ldap_server, ipaca_conn, ipaca_config_factory, ca_keypair):
+    """certprofile enable/disable must never be refused as a no-op because
+    the handling process parsed the opposite state."""
+    a, b = _two_processes(ldap_server, ipaca_conn, ipaca_config_factory,
+                          ca_keypair)
+    pid = 'caServerCert'
+    envs = (a, b)
+    for env in envs:
+        assert env.runtime.profiles.load(pid).enabled
+    for i in range(6):
+        env = envs[i % 2]
+        enabled = bool(i % 2)
+        env.runtime.profiles.set_enabled(pid, enabled, 'admin')
+        other = envs[(i + 1) % 2]
+        assert other.runtime.profiles.load(pid).enabled is enabled
+        assert other.runtime.profiles.describe(pid)['enabled'] is enabled
+        with pytest.raises(errors.ConflictingOperationException):
+            other.runtime.profiles.set_enabled(pid, enabled, 'admin')

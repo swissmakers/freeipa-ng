@@ -269,14 +269,67 @@ def test_mapping_cache(ldap_server, ipaca_conn, ipaca_config_factory,
     assert env.call('GET', LOGIN).status == 200
 
 
-def test_mapping_cache_ttl(env):
+def test_mapping_cache_ttl(ldap_server, ipaca_conn, ipaca_config_factory,
+                           ca_keypair):
+    """An operator-set ``agent_cache_ttl`` delays group changes."""
+    config = sup.make_config(ipaca_config_factory,
+                             ca={'agent_cache_ttl': '30'})
+    env = web.make_web_env(ldap_server, ipaca_conn, config, ca_keypair)
     assert env.call('GET', AGENT_PATH).status == 404
     env.runtime.repositories.users.remove_member(
         constants.GROUP_CERT_MANAGER_AGENTS, constants.RA_AGENT_DN)
-    # still cached (default 30 s)
+    # still cached (30 s)
     assert env.call('GET', AGENT_PATH).status == 404
     env.app._components.authenticator.invalidate()
     assert_forbidden(env.call('GET', AGENT_PATH))
+
+
+def _agent_request(cert_der):
+    from ipaserver.ca.web.request import Request
+    return Request(conftest.make_wsgi_environ(client_cert_der=cert_der), 0)
+
+
+def test_mapping_read_per_request_by_default(env, ldap_server):
+    """Two processes (one authenticator each) on one 389-ds: user and
+    group changes made by one of them, or by another server, apply to
+    the next request of both (T1-R3-01 review, Dogtag reads them on
+    every request)."""
+    assert env.runtime.config.ca.agent_cache_ttl == 0
+    first = auth_mod.AgentAuthenticator(env.runtime)
+    second = auth_mod.AgentAuthenticator(env.runtime)
+    both = (first, second)
+    agents = constants.GROUP_CERT_MANAGER_AGENTS
+    for authenticator in both:
+        token = authenticator.authenticate(_agent_request(env.agent_der))
+        assert agents in token.groups
+    # removed from a group elsewhere
+    env.runtime.repositories.users.remove_member(agents,
+                                                 constants.RA_AGENT_DN)
+    for authenticator in both:
+        token = authenticator.authenticate(_agent_request(env.agent_der))
+        assert agents not in token.groups
+        with pytest.raises(errors.ForbiddenException):
+            authenticator.require(token, {agents})
+    # disabled elsewhere
+    with ldap_server.admin() as conn:
+        conn.modify_s(str(constants.RA_AGENT_DN),
+                      [(ldap.MOD_REPLACE, 'userstate', [b'0'])])
+    for authenticator in both:
+        with pytest.raises(auth_mod.AuthenticationRequired):
+            authenticator.authenticate(_agent_request(env.agent_der))
+    # a user created right after a failed mapping (an installer adding
+    # its agent) is mapped at once
+    cert_der = env.add_agent_certificate(subject='CN=New Agent,O=IPA.TEST')
+    for authenticator in both:
+        with pytest.raises(auth_mod.AuthenticationRequired):
+            authenticator.authenticate(_agent_request(cert_der))
+    users = env.runtime.repositories.users
+    user = users.add_user('newagent', constants.USER_TYPE_AGENT,
+                          cert_der=cert_der)
+    users.add_member(agents, user.dn)
+    for authenticator in both:
+        token = authenticator.authenticate(_agent_request(cert_der))
+        assert token.uid == 'newagent' and agents in token.groups
 
 
 def test_authenticator_api(env):

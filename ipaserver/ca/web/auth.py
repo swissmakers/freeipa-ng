@@ -21,8 +21,13 @@ agent certificates rejected, bounded cache):
 5. group memberships build the
    :class:`~ipaserver.ca.profile.context.AuthToken`.
 
-Steps 2, 3 and 5 are cached per process for ``[ca] agent_cache_ttl``
-seconds keyed by SHA-256 of the DER (positive and negative results).
+Steps 2, 3 and 5 are read on every request by default, like Dogtag's
+``CertUserDBAuthentication``: mod_wsgi runs several processes and the
+user entry and groups change in any of them or on another server
+(``userstate``, group removal, a user added by an installer after a
+failed mapping). An operator may cache them per process for
+``[ca] agent_cache_ttl`` seconds keyed by SHA-256 of the DER (positive
+and negative results); such changes then apply after that delay.
 Every outcome is written to the signed audit log (``AUTH``/``AUTHZ``).
 Owner: W3-web.
 """
@@ -198,9 +203,9 @@ class AgentAuthenticator:
         """Return an :class:`~ipaserver.ca.profile.context.AuthToken`.
 
         The certificate record status is read on every call (never
-        cached); the DER -> user/groups mapping is cached for
-        ``[ca] agent_cache_ttl`` (design 10.2). The mapped identity is
-        stored as ``request.agent``.
+        cached); the DER -> user/groups mapping only when
+        ``[ca] agent_cache_ttl`` is set (default 0, design 10.2). The
+        mapped identity is stored as ``request.agent``.
 
         :param subsystem: ``'ca'`` (o=ipaca) or ``'kra'`` (o=kra,o=ipaca)
         :raises AuthenticationRequired: no, unverified or unmapped

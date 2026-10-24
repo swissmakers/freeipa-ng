@@ -17,6 +17,7 @@ import uuid
 import pytest
 
 from cryptography import x509 as crypto_x509
+from cryptography.x509 import ocsp as crypto_ocsp
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 
 from ipapython.dn import DN
@@ -25,7 +26,7 @@ from ipaserver.ca import constants, custodia, errors, lwca
 from ipaserver.ca.clock import FixedClock
 from ipaserver.ca.profile.context import SYSTEM_AUTH_TOKEN
 from ipaserver.ca.token.softtoken import SoftToken
-from ipaserver.ca.x509 import verify
+from ipaserver.ca.x509 import ocsp as x509_ocsp, verify
 
 from ipatests.test_ipaserver.test_ca import test_engine_support as sup
 from ipatests.test_ipaserver.test_ca.conftest import make_ca_certificate
@@ -548,6 +549,56 @@ def test_toggles_through_alternating_processes_reach_ldap(
     b.manager.modify(aid, b.agent(), description='')
     assert a.manager.get(aid).description is None
     assert 'description' not in _entry(ldap_server, aid)
+
+
+def test_subject_lookups_see_other_processes(
+        ldap_server, ipaca_conn, ipaca_config_factory, ca_keypair):
+    """find_by_subject/find_by_name_hash (OCSP dispatch, agent issuer
+    check, certificate chains) report the stored state (T1-R3-01
+    review)."""
+    a, b, sub = _two_processes(ldap_server, ipaca_conn,
+                               ipaca_config_factory, ca_keypair)
+    aid = sub.authority_id
+    digest = hashlib.sha1(sub.subject).digest()
+    assert a.manager.find_by_subject(sub.subject).enabled
+    assert a.manager.find_by_name_hash('sha1', digest).enabled
+    b.manager.modify(aid, b.agent(), enabled=False)
+    assert not a.manager.find_by_subject(sub.subject).enabled
+    assert not a.manager.find_by_name_hash('sha1', digest).enabled
+    b.manager.delete(aid, b.agent())
+    assert a.manager.find_by_subject(sub.subject) is None
+    assert a.manager.find_by_name_hash('sha1', digest) is None
+    host = a.manager.host_authority()
+    assert a.manager.find_by_subject(host.subject) is host
+
+
+def test_ocsp_refuses_for_authority_disabled_elsewhere(
+        ldap_server, ipaca_conn, ipaca_config_factory, ca_keypair,
+        make_csr):
+    """ca-disable through B: A, which holds the LWCA key, stops answering
+    OCSP for it at once and answers again after ca-enable."""
+    a, b, sub = _two_processes(ldap_server, ipaca_conn,
+                               ipaca_config_factory, ca_keypair)
+    aid = sub.authority_id
+    csr_der, _key = make_csr('CN=web4.ipa.test,O=IPA.TEST',
+                             dns_names=('web4.ipa.test',))
+    inputs = {'cert_request_type': 'pkcs10',
+              'cert_request': sup.csr_pem(csr_der)}
+    (result,) = a.runtime.ca.enroll('caIPAserviceCert', inputs, a.agent(),
+                                    authority_id=aid)
+    request = x509_ocsp.build_request([x509_ocsp.make_cert_id(
+        sub.certificate, result.certificate.serial, 'sha1')])
+    successful = crypto_ocsp.OCSPResponseStatus.SUCCESSFUL
+
+    def status():
+        return crypto_ocsp.load_der_ocsp_response(
+            a.runtime.ocsp.respond(request)).response_status
+
+    assert status() == successful
+    b.manager.modify(aid, b.agent(), enabled=False)
+    assert status() == crypto_ocsp.OCSPResponseStatus.INTERNAL_ERROR
+    b.manager.modify(aid, b.agent(), enabled=True)
+    assert status() == successful
 
 
 def test_lookup_hit_costs_one_base_read(server, monkeypatch):

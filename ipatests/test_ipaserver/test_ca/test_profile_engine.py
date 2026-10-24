@@ -15,7 +15,7 @@ from cryptography import x509 as crypto_x509
 from cryptography.hazmat.primitives import serialization
 
 from ipaserver.ca import constants, errors
-from ipaserver.ca.profile import context, engine as engine_mod, parser
+from ipaserver.ca.profile import context, engine as engine_mod, model, parser
 from ipaserver.ca.profile.engine import ProfileEngine
 from ipaserver.ca.storage.profiles import ProfileRecord
 from ipaserver.ca.storage.requests import ExtData
@@ -542,37 +542,108 @@ def test_process_rejects_non_text_input(golden, ca_config, engine):
 # cache
 # ---------------------------------------------------------------------------
 
-def test_cache_ttl(ca_config_factory, records):
-    config = ca_config_factory({'ca': {'profile_cache_ttl': '3600'}})
-    repo = sup.FakeProfileRepository(records.values())
-    eng = ProfileEngine(sup.make_runtime(config, repo))
-    first = eng.load('caIPAserviceCert')
-    assert eng.load('caIPAserviceCert') is first
-    # an external writer (another server) is seen after the TTL only
-    props = parser.parse_stored_profile(records['caIPAserviceCert'].config)
-    props['name'] = 'changed elsewhere'
-    repo.update('caIPAserviceCert', parser.serialize_properties(props))
-    assert eng.load('caIPAserviceCert') is first
-    eng.invalidate('caIPAserviceCert')
-    assert eng.load('caIPAserviceCert').name == 'changed elsewhere'
+class _CountingRepository(sup.FakeProfileRepository):
+    """Fake repository that counts the reads of each profile."""
+
+    def __init__(self, records=()):
+        super().__init__(records)
+        self.reads = []
+
+    def get(self, profile_id):
+        self.reads.append(profile_id)
+        return super().get(profile_id)
 
 
-def test_cache_zero_ttl_reads_through(ca_config_factory, records):
-    config = ca_config_factory({'ca': {'profile_cache_ttl': '0'}})
-    repo = sup.FakeProfileRepository(records.values())
+def _changed(repo, profile_id, **changes):
+    """Rewrite the stored text as another process or server would."""
+    props = parser.parse_stored_profile(repo.get(profile_id).config)
+    props.update(changes)
+    repo.update(profile_id, parser.serialize_properties(props))
+
+
+RANGE_KEY = 'policyset.serverCertSet.2.default.params.range'
+
+
+@pytest.mark.parametrize('ttl', ['0', '10', '3600'])
+def test_profile_read_per_request(ca_config_factory, records, ttl):
+    """Every load reads the entry; ``[ca] profile_cache_ttl`` no longer
+    delays changes of another process or server (T1-R3-01)."""
+    config = ca_config_factory({'ca': {'profile_cache_ttl': ttl}})
+    repo = _CountingRepository(records.values())
     eng = ProfileEngine(sup.make_runtime(config, repo))
-    first = eng.load('caIPAserviceCert')
+    pid = 'caIPAserviceCert'
+    first = eng.load(pid)
     compiled = eng.compile(first)
-    # unchanged text keeps the compiled plugins
-    assert eng.compile(eng.load('caIPAserviceCert')) is compiled
-    props = parser.parse_stored_profile(records['caIPAserviceCert'].config)
-    props['name'] = 'changed'
-    repo.update('caIPAserviceCert', parser.serialize_properties(props))
-    assert eng.load('caIPAserviceCert').name == 'changed'
+    assert first.enabled
+    # an unchanged entry reuses the parsed definition and its plugins
+    assert eng.load(pid) is first
+    assert eng.compile(eng.load(pid)) is compiled
+    assert repo.reads.count(pid) == 3
+    # constraints changed by another writer apply to the next request
+    _changed(repo, pid, **{RANGE_KEY: '30'})
+    second = eng.load(pid)
+    assert second is not first
+    assert second.properties[RANGE_KEY] == '30'
+    assert eng.compile(second) is not compiled
+    assert eng.compile(eng.load(pid)) is eng.compile(second)
+    # the enable state is never cached
+    _changed(repo, pid, enable='false')
+    assert not eng.load(pid).enabled
+    _changed(repo, pid, enable='true')
+    assert eng.load(pid).enabled
+    # a deleted profile is gone at once
+    repo.delete(pid)
+    with pytest.raises(errors.ProfileNotFoundException):
+        eng.load(pid)
+    assert pid not in eng._cache._data
+
+
+def test_profile_class_change_is_not_reused(ca_config, records):
+    repo = sup.FakeProfileRepository(records.values())
+    eng = ProfileEngine(sup.make_runtime(ca_config, repo))
+    pid = 'caIPAserviceCert'
+    first = eng.load(pid)
+    repo.update(pid, repo.get(pid).config, class_id='caServerCertEnrollImpl')
+    second = eng.load(pid)
+    assert second is not first
+    assert second.class_id == 'caServerCertEnrollImpl'
+
+
+def test_profile_unparsable_entry_not_served_from_cache(ca_config, records):
+    """Stored text that no longer parses fails; the old definition is
+    not used for it."""
+    repo = sup.FakeProfileRepository(records.values())
+    eng = ProfileEngine(sup.make_runtime(ca_config, repo))
+    pid = 'caIPAserviceCert'
+    eng.load(pid)
+    _changed(repo, pid, **{'policyset.serverCertSet.list': '1,99'})
+    with pytest.raises(errors.ProfileError):
+        eng.load(pid)
+    assert pid not in eng._cache._data
+
+
+def test_compile_other_version_not_reused(ca_config, records):
+    repo = sup.FakeProfileRepository(records.values())
+    eng = ProfileEngine(sup.make_runtime(ca_config, repo))
+    pid = 'caIPAserviceCert'
+    compiled = eng.compile(eng.load(pid))
+    props = parser.parse_stored_profile(records[pid].config)
+    props[RANGE_KEY] = '30'
+    other = model.ProfileDefinition.from_properties(
+        pid, records[pid].class_id, props)
+    assert eng.compile(other) is not compiled
+    # the same text parsed elsewhere shares the compiled plugins
+    same = model.ProfileDefinition.from_text(
+        pid, records[pid].class_id, records[pid].config)
+    assert eng.compile(same) is compiled
 
 
 def test_cache_is_bounded():
-    cache = engine_mod._ProfileCache(60, maxsize=3)
+    cache = engine_mod._ProfileCache(maxsize=3)
     for index in range(10):
-        cache.put('p%d' % index, 'digest', object())
-    assert len(cache._data) == 3
+        cache.put('p%d' % index, b'digest', object())
+    assert list(cache._data) == ['p7', 'p8', 'p9']
+    # the least recently used entry goes first
+    cache.get('p7')
+    cache.put('p10', b'digest', object())
+    assert list(cache._data) == ['p9', 'p7', 'p10']

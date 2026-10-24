@@ -607,19 +607,48 @@ class AuthorityManager:
         except errors.CAValueError:
             raise errors.BadRequestException('Invalid DN: %s' % text[:64])
 
-    def find_by_subject(self, subject_der):
-        """Return the authority with this subject or None."""
-        if not isinstance(subject_der, (bytes, bytearray)):
-            raise errors.CAValueError("subject must be DER bytes")
-        subject_der = bytes(subject_der)
+    def _current(self, select):
+        """``select(state)`` checked against the stored authority entries.
+
+        Every authority *select* returns (an authority, a list of them or
+        None) is checked like a :meth:`lookup` hit (one base read each);
+        when one changed or vanished the snapshot is reloaded and
+        *select* runs again on it.
+        """
+        found = select(self._state())
+        if found is None:
+            return None
+        for authority in found if isinstance(found, list) else [found]:
+            if self._validated(authority) is not authority:
+                return select(self._state())
+        return found
+
+    @staticmethod
+    def _subject_candidates(state, subject_der):
         candidates = []
-        for authority in self._state().ordered:
+        for authority in state.ordered:
             subject = authority.subject
             if subject is None:
                 continue
             if subject == subject_der or \
                     names.names_equal(subject, subject_der):
                 candidates.append(authority)
+        return candidates or None
+
+    def find_by_subject(self, subject_der):
+        """Return the authority with this subject or None.
+
+        The candidates are checked against their entries (see
+        :meth:`_current`): OCSP refuses to answer for a disabled
+        authority and agent authentication requires the issuer to be an
+        authority of this CA, so ``ca-disable``, ``ca-enable`` and
+        ``ca-del`` in another process or on another server apply at once.
+        """
+        if not isinstance(subject_der, (bytes, bytearray)):
+            raise errors.CAValueError("subject must be DER bytes")
+        subject_der = bytes(subject_der)
+        candidates = self._current(
+            lambda state: self._subject_candidates(state, subject_der))
         if not candidates:
             return None
         for authority in candidates:
@@ -630,6 +659,8 @@ class AuthorityManager:
     def find_by_name_hash(self, hash_algorithm, name_hash):
         """Return the authority whose subject hashes to *name_hash*.
 
+        Checked against its entry like :meth:`find_by_subject`.
+
         :param hash_algorithm: hash name (``sha1``) or dotted OID
         """
         name = constants.HASH_NAMES_BY_OID.get(hash_algorithm,
@@ -639,14 +670,19 @@ class AuthorityManager:
                                       % (hash_algorithm,))
         if not isinstance(name_hash, (bytes, bytearray)):
             raise errors.CAValueError("name hash must be bytes")
-        for authority in self._state().ordered:
-            subject = authority.subject
-            if subject is None:
-                continue
-            digest = hashlib.new(name, subject).digest()
-            if hmac.compare_digest(digest, bytes(name_hash)):
-                return authority
-        return None
+        name_hash = bytes(name_hash)
+
+        def select(state):
+            for authority in state.ordered:
+                subject = authority.subject
+                if subject is None:
+                    continue
+                digest = hashlib.new(name, subject).digest()
+                if hmac.compare_digest(digest, name_hash):
+                    return authority
+            return None
+
+        return self._current(select)
 
     # -- lifecycle ------------------------------------------------------
 
