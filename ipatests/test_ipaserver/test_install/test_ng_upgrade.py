@@ -591,6 +591,20 @@ class TestServerUpgradeOptions:
     def test_force(self, validate):
         assert validate('--force').skip_version_check is True
 
+    def test_keep_dogtag_startable(self, monkeypatch, caplog):
+        """T4-F5: the drop-in is repaired before the upgrade steps run."""
+        calls = []
+        monkeypatch.setattr(migrate, 'repair_dogtag_dropin',
+                            lambda: calls.append('repair') or True)
+        ipa_server_upgrade.ServerUpgrade.keep_dogtag_startable()
+        assert calls == ['repair']
+
+        def broken():
+            raise OSError('read-only file system')
+        monkeypatch.setattr(migrate, 'repair_dogtag_dropin', broken)
+        ipa_server_upgrade.ServerUpgrade.keep_dogtag_startable()
+        assert 'read-only file system' in caplog.text
+
 
 class TestRenewalMasterPlugin:
     @pytest.fixture

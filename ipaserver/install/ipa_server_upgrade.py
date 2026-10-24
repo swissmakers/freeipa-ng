@@ -77,6 +77,7 @@ class ServerUpgrade(admintool.AdminTool):
                 check_dogtag_conversion)
             return check_dogtag_conversion(self.options)
 
+        self.keep_dogtag_startable()
         try:
             server.upgrade_check(self.options)
             server.upgrade(self.options)
@@ -84,6 +85,19 @@ class ServerUpgrade(admintool.AdminTool):
             raise admintool.ScriptError(str(e))
 
         return None
+
+    @staticmethod
+    def keep_dogtag_startable():
+        """Repair the pki-tomcatd drop-in of a Dogtag CA that is not
+        converted yet before anything else of the upgrade runs (T4-F5):
+        the conversion repairs it as well, but an upgrade that fails
+        before its CA step must not leave a Dogtag CA that cannot start.
+        """
+        from ipaserver.ca import migrate
+        try:
+            migrate.repair_dogtag_dropin()
+        except Exception as e:
+            logger.warning("Cannot check the pki-tomcatd drop-in: %s", e)
 
     def handle_error(self, exception):
         if not isinstance(exception, SystemExit):

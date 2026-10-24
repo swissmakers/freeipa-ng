@@ -23,7 +23,10 @@ server can exist any more (freeipa-ng 5.1).
 Steps 2-9 are undone by :func:`rollback` from the backup written to
 ``/var/lib/ipa/ng-migration/<UTC yyyymmddTHHMMSSZ>/``; step 10 is the
 commit point. :func:`plan` and ``convert(..., dry_run=True)`` change
-nothing (``ipa-server-upgrade --check-dogtag-conversion``).
+nothing (``ipa-server-upgrade --check-dogtag-conversion``), with one
+exception: :func:`repair_dogtag_dropin` removes the ``ExecStartPost`` of
+the 4.13 ``pki-tomcatd`` drop-in that runs a program freeipa-ng no longer
+ships, so that a Dogtag CA waiting for its conversion stays startable.
 
 Side effects go through two small interfaces, :class:`SystemOperations`
 (services, certmonger, Kerberos, NSS tools, ``ipa-ca``) and
@@ -172,6 +175,7 @@ NGMIG_LWCA_KEYS = 'NGMIG-206'
 NGMIG_AUDIT = 'NGMIG-207'
 NGMIG_RENEWAL_MASTER = 'NGMIG-208'
 NGMIG_KRA = 'NGMIG-209'
+NGMIG_DROPIN_REPAIRED = 'NGMIG-210'
 
 #: the 4.x RewriteRule of ``ipa-pki-proxy.conf`` that redirects the CRL
 #: of a non-generating server (``cainstance.crl_rewrite_pattern``)
@@ -404,8 +408,14 @@ class ConversionPlan(collections.namedtuple(
             lines.append('Findings: none')
         lines.append('')
         if self.blocked:
-            lines.append('The conversion is blocked by the errors above; '
-                         'nothing was changed.')
+            if any(f.code == NGMIG_DROPIN_REPAIRED for f in self.findings):
+                lines.append('The conversion is blocked by the errors '
+                             'above; nothing was changed except the '
+                             'pki-tomcatd drop-in (%s).'
+                             % NGMIG_DROPIN_REPAIRED)
+            else:
+                lines.append('The conversion is blocked by the errors '
+                             'above; nothing was changed.')
             lines.append('')
         for number, title, details in self.steps:
             lines.append('%2d. %s' % (number, title))
@@ -1518,11 +1528,17 @@ def _ldap_findings(api, state, analysis):
     analysis.findings.append(_info(
         NGMIG_RENEWAL_MASTER, "CA renewal master: %s" % (master or 'none')))
     if facts.acme_enabled:
-        analysis.findings.append(_warning(
-            NGMIG_ACME_ENABLED,
-            "ACME is enabled; the native ACME service takes over the "
-            "existing accounts and orders (new accounts are limited to "
-            "RS256/ES256 keys while Dogtag servers exist)"))
+        message = ("ACME is enabled; the native ACME service takes over the "
+                   "existing accounts and orders (new accounts are limited "
+                   "to RS256/ES256 keys while Dogtag servers exist)")
+        if _acme_denies_self():
+            # T4-F2: Dogtag validated http-01 against its own addresses
+            message += (
+                "; unlike Dogtag it refuses http-01 challenges for names "
+                "that resolve to this server's own addresses (ACME clients "
+                "on the server): allow them with [acme] "
+                "validation_allow_networks in %s" % paths.IPA_CA_CONF)
+        analysis.findings.append(_warning(NGMIG_ACME_ENABLED, message))
     if state.token_name:
         analysis.findings.append(_warning(
             NGMIG_HSM_MODULE,
@@ -1533,6 +1549,15 @@ def _ldap_findings(api, state, analysis):
             NGMIG_RA_PLUGIN,
             "ra_plugin=%s in default.conf is none of %s"
             % (api.env.ra_plugin, ', '.join(RA_PLUGINS))))
+
+
+def _acme_denies_self():
+    """Default of ``[acme] validation_deny_self`` (the conversion does
+    not write it, Dogtag has no such setting)."""
+    option = config_mod.SCHEMA.get('acme', {}).get('validation_deny_self')
+    if option is None:
+        return False
+    return bool(config_mod.parse_bool(option.default))
 
 
 def _analyse(api, state, timezone, ops):
@@ -1827,6 +1852,42 @@ def _strip_removed_programs(path):
         return False
     with open(path, 'w', encoding='utf-8') as f:
         f.writelines(kept)
+    return True
+
+
+def repair_dogtag_dropin(ops=None):
+    """Keep a Dogtag CA that waits for its conversion startable (T4-F5).
+
+    The freeipa-ng packages remove ``/usr/libexec/ipa/ipa-pki-wait-running``
+    while the 4.13 drop-in of ``pki-tomcatd@pki-tomcat`` still runs it as
+    ``ExecStartPost``: until the conversion commits (it removes the
+    drop-in), every start of Dogtag would fail with 203/EXEC, also when the
+    conversion is blocked by a preflight error or ``ipa-server-upgrade``
+    fails before its CA step. The dead ``Exec*=`` lines are removed with
+    :func:`_strip_removed_programs` and systemd is reloaded. This is the
+    only change made before the conversion (also by the dry run); it is
+    idempotent and does nothing while the 4.x program exists.
+
+    :returns: True when the drop-in changed
+    """
+    layout = current_layout()
+    if (_converted(layout) or not os.path.isfile(layout.ca_cs_cfg)
+            or not os.path.isfile(layout.pki_dropin)):
+        return False
+    try:
+        changed = _strip_removed_programs(layout.pki_dropin)
+    except OSError as e:
+        logger.warning("cannot repair %s: %s", layout.pki_dropin, e)
+        return False
+    if not changed:
+        return False
+    logger.info("removed the programs freeipa-ng does not ship from %s "
+                "so that pki-tomcatd stays startable until the conversion",
+                layout.pki_dropin)
+    try:
+        (ops or system_operations()).daemon_reload()
+    except Exception as e:
+        logger.warning("systemctl daemon-reload failed: %s", e)
     return True
 
 
@@ -2331,16 +2392,30 @@ def convert(api, fstore, sstore, timezone=None, dry_run=False):
     if state is None:
         return None
     ops = system_operations()
+    # before the preflight: a blocked conversion must not leave a Dogtag
+    # CA behind that cannot start (T4-F5)
+    repaired = repair_dogtag_dropin(ops)
     analysis = _analyse(api, state, timezone, ops)
+    extra = []
     if interrupted:
-        analysis.findings = sort_findings(analysis.findings + [_warning(
+        extra.append(_warning(
             NGMIG_INTERRUPTED,
             "the interrupted conversion in %s is rolled back first"
-            % ', '.join(interrupted))])
+            % ', '.join(interrupted)))
+    if repaired:
+        extra.append(_info(
+            NGMIG_DROPIN_REPAIRED,
+            "removed %s from %s so that pki-tomcatd stays startable "
+            "until the conversion commits"
+            % (', '.join(REMOVED_4X_PROGRAMS), state.layout.pki_dropin)))
+    if extra:
+        analysis.findings = sort_findings(analysis.findings + extra)
     conversion_plan = _plan_from(api, state, analysis)
     report = conversion_plan.render()
+    # the callers print the report on stdout; the log file keeps a copy
+    # (logging it at info level showed it twice on the console, T4-F6)
     for line in report.splitlines():
-        logger.info("%s", line)
+        logger.debug("%s", line)
     blocking = [f for f in analysis.findings if f.blocking]
     if blocking:
         raise ConversionError(blocking, report=report)

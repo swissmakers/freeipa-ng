@@ -1,6 +1,7 @@
 # Migrating a FreeIPA 4.13 topology with Dogtag to freeipa-ng
 
-Status: operator guide for freeipa-ng 5.0.0 (wave 4, 2026-10-23).
+Status: operator guide for freeipa-ng 5.0.0 (wave 4, 2026-10-23; e2e
+round 1 corrections 2026-10-24).
 Binding inputs: `doc/ng/adr-0001-architecture.md` §4.8,
 `doc/ng/ca-design.md` (R-T1, R-C1..R-C4), `doc/ng/integration-plan.md`
 D-INT-8, D-INT-9, D-INT-13, D-INT-16.
@@ -53,6 +54,18 @@ others as freeipa-ng replicas.
    crlGenerationMaster` on `cn=CA,cn=<fqdn>,cn=masters,cn=ipa,cn=etc`. A
    Dogtag CRL generator keeps generating until the role is moved
    explicitly with `ipa-crlgen-manage` (R-C1, R-C2).
+7. **ACME http-01 against IPA servers.** As with Dogtag, the native ACME
+   service validates http-01 challenges whose identifier resolves to an
+   IPA server, so an ACME client (for example certbot) on an IPA server
+   keeps working after a conversion (path B) and on a freeipa-ng server
+   in a mixed topology (path A). Only loopback, link-local and
+   unspecified addresses are refused (`[acme] validation_deny_networks`,
+   `doc/ng/ca-design.md` §10.6). The opt-in `[acme] validation_deny_self
+   = true` in `/etc/ipa/ca/ipa-ca.conf` additionally refuses this
+   server's own addresses (those of `[global] host` and the locally
+   assigned ones; other CA servers and `ipa-ca.<domain>` stay allowed)
+   unless they are listed in `validation_allow_networks`; restart
+   `ipa-ca` after changing it. When it is enabled, NGMIG-104 says so.
 
 ## 2. Production inventory (before any migration)
 
@@ -80,8 +93,8 @@ steps are needed.
 1. **Install freeipa-ng replicas.** Install a freeipa-ng server as a
    replica of a 4.13.4 master, with or without the CA:
 
-        ipa-replica-install -U --setup-ca [--setup-kra] --principal admin \
-            --admin-password ...
+        ipa-replica-install -U --setup-ca [--setup-kra] [--setup-dns] \
+            --principal admin --admin-password ...
 
    While the topology contains a Dogtag CA server, the installer leaves
    the new `cn=CA` and `cn=KRA` service entries **hidden** (D-INT-8): 4.x
@@ -94,6 +107,15 @@ steps are needed.
    through Custodia, exactly like a Dogtag clone, and reads the
    replicated `o=ipaca`. The Dogtag time zone is detected from the stored
    dates (rule 4).
+
+   `--setup-kra` needs a KRA server in the topology (`ipa
+   server-role-find --role "KRA server"`); without one, leave it out and run `ipa-kra-install` on the freeipa-ng server
+   later. In containers the replica is created with `--dns <4.x server
+   address>` for the installation (`container/README-ng.md`, "Cluster
+   bootstrap"); with `--setup-dns` it becomes its own DNS server, but
+   podman rewrites `/etc/resolv.conf` from `--dns` on every start, so the
+   container must be recreated with `--dns <own address>` (or
+   `127.0.0.1`) before the 4.x server is retired (step 7).
 2. **Validate the hidden replica.**
 
         ipa-healthcheck --failures-only
@@ -114,23 +136,57 @@ steps are needed.
 
    then on the freeipa-ng server:
 
-        ipa-crlgen-manage enable
+        ipa-crlgen-manage enable --force
 
-   The freeipa-ng tool asks for confirmation that the Dogtag generator was
-   disabled and takes the CRL over (`ipa-ca crl-generate --takeover`); the
-   CRL number continues. Moving the role back to a Dogtag server (R-C1) is
-   `ipa-crlgen-manage disable` on freeipa-ng (it writes a final CRL and
+   While Dogtag CA servers are in the topology the freeipa-ng tool needs
+   a confirmation that CRL generation was disabled on every one of them:
+   interactively it asks (`Is CRL generation disabled on every Dogtag CA
+   server?`), without a terminal (scripts, `podman exec` without `-t`) it
+   fails with `Confirm the takeover with --force once CRL generation is
+   disabled on the Dogtag CA servers.` `--force` is that confirmation;
+   give it only after the `disable` above succeeded. The tool then takes
+   the CRL over (`ipa-ca crl-generate --takeover`); the CRL number
+   continues. Until the takeover, `ipa-crlgen-manage status` on the
+   freeipa-ng server reports the last CRL as written by a foreign writer
+   (`uid=pkidbuser,...`); that is expected. Moving the role back to a
+   Dogtag server (R-C1) is `ipa-crlgen-manage disable` on freeipa-ng (it writes a final CRL and
    releases the role) followed by `ipa-crlgen-manage enable` on the 4.x
    server.
 6. **KRA.** Install `--setup-kra` on at least two freeipa-ng servers. Vaults
    archived through any server are readable on all of them.
-7. **Decommission the 4.x servers** one by one:
+7. **Decommission the 4.x servers** one by one.
+
+   Before the first one: every freeipa-ng server must resolve through an
+   IPA DNS server that stays. In containers, recreate each freeipa-ng
+   container that was created with `--dns <4.x server address>` with
+   `--dns <own address>` (or `127.0.0.1`) on the same volume, with the
+   same options (`container/README-ng.md`, "Cluster bootstrap" step 2);
+   otherwise the next restart leaves it without DNS and
+   `ipa-server-update-self-ip-address.service` fails. On RPM hosts, check
+   `/etc/resolv.conf` and the NetworkManager DNS settings the same way.
+   Then:
 
         ipa server-del <4x-fqdn>
         ipa-replica-manage clean-dangling-ruv
 
    `server_del` refuses to delete the CRL generation master without
    `--ignore-last-of-role`; move the role first.
+
+   With integrated DNS, repair the records that still name the removed
+   server (when it was the first server, it is the SOA primary of every
+   zone it created):
+
+        ipa dns-update-system-records
+        ipa dnszone-find | grep -iE 'zone name|authoritative nameserver'
+        ipa dnszone-mod <zone> --name-server=<ng-fqdn>.   # every zone naming the 4.x server, reverse zones too
+        ipa dnsrecord-show <zone> @                       # NS records
+        ipa dnsrecord-del <zone> @ --ns-rec=<4x-fqdn>.    # when still listed
+        ipa dns-update-system-records --dry-run           # must name only remaining servers
+
+   `dns-update-system-records` rewrites the `_kerberos`, `_kpasswd`,
+   `_ldap` SRV/URI records and `ipa-ca`; `--name-server` only sets the
+   SOA MNAME (the warning about its changed semantic is expected). Remove
+   the A/AAAA and PTR records of the 4.x host if `server-del` left them.
 8. When no Dogtag server is left, the `dogtag/<fqdn>` principals, the
    `cn=dogtag,cn=custodia` keys and the Dogtag ACLs in `o=ipaca` are no
    longer used (freeipa-ng 5.1 removes them).
@@ -151,6 +207,26 @@ and the sysrestore module `pki-tomcatd`) and it was not converted before
 * `ipactl start` runs `ipa-server-upgrade` when the installed version is
   newer than the data.
 
+**RPM path: Dogtag between the package upgrade and the conversion.** The
+freeipa-ng packages remove `/usr/libexec/ipa/ipa-pki-wait-running`, which
+the 4.13 drop-in of `pki-tomcatd@pki-tomcat` (`ipa.conf` in
+`/etc/systemd/system/pki-tomcatd@pki-tomcat.service.d/`) runs as
+`ExecStartPost`. Between the package installation and the first
+`ipa-server-upgrade` run, `pki-tomcatd@pki-tomcat` therefore cannot be
+(re)started (`Unable to locate executable ... 203/EXEC`): avoid
+restarting Dogtag in that window. `ipa-server-upgrade` repairs the
+drop-in first, before any upgrade step, and the conversion and its dry run
+do it again before the preflight (finding NGMIG-210), so a conversion
+that is blocked by an error still leaves a Dogtag CA that starts. If
+`%posttrans` did not run (`dnf --setopt=tsflags=noscripts`, an
+interrupted transaction) or `ipa-server-upgrade` failed before its CA
+step, run `ipa-server-upgrade --check-dogtag-conversion` (or
+`ipa-server-upgrade`) before restarting Dogtag. Without scriptlets the
+`ipaca` account is missing too (`systemd-sysusers`, then NGMIG-010
+clears) and the directories `/var/lib/ipa/ca` and `/var/log/ipa-ca`
+keep the owner root; reinstall the package with scriptlets instead of
+repairing that by hand.
+
 It is the first CA step of the configuration upgrade and runs after the
 LDAP data updates (which add the ACIs of the `ipa-ca/*` principals and
 `cn=ipa-ca,cn=custodia`).
@@ -161,8 +237,13 @@ LDAP data updates (which add the ACIs of the `ipa-ca/*` principals and
 
 prints the preflight findings and the plan (backup content, the
 `ipa-ca.conf` values, the certmonger requests that are replaced, the LDAP
-changes) and changes nothing. The exit status is 1 when a blocking
-finding prevents the conversion. On an RPM server, install the freeipa-ng
+changes) on standard output, once (the log file
+`/var/log/ipaupgrade.log` keeps a copy at debug level). It changes
+nothing, with one exception: the dead `ExecStartPost` of the Dogtag
+drop-in is removed (§4.1, NGMIG-210), which keeps Dogtag startable and
+is harmless while the 4.x program is installed (then nothing is
+removed). The exit status is 1 when a blocking finding prevents the
+conversion. On an RPM server, install the freeipa-ng
 packages on a test copy first; in containers start the image on a copy
 (snapshot) of the volume.
 
@@ -170,7 +251,7 @@ packages on a test copy first; in containers start the image on a copy
 
 | Step | Action |
 |---|---|
-| 1 | preflight (findings, §4.5); stop on errors or in the dry run |
+| 1 | repair the Dogtag drop-in (§4.1, NGMIG-210); preflight (findings, §4.5); stop on errors or in the dry run |
 | 2 | backup to `/var/lib/ipa/ng-migration/<UTC yyyymmddTHHMMSSZ>/` (0700 root): CS.cfg of CA and KRA, `password.conf`, the NSS database, `server.xml`, the ACME configuration, `ipa-pki-proxy.conf`, the systemd drop-in, the certmonger requests and CA definitions, `sysrestore.state`; `plan.txt` |
 | 3 | stop `pki-tomcatd@pki-tomcat`; stop the certmonger requests of `/etc/pki/pki-tomcat/alias` (system certificates, `Server-Cert cert-pki-ca`, LWCA certificates) |
 | 4 | copy the NSS database to `/var/lib/ipa/ca/alias` and the PINs (`internal=`, `hardware-<token>=`) to `/var/lib/ipa/ca/password.conf`; delete `Server-Cert cert-pki-ca` from the copy; set the system certificate trust flags |
@@ -213,8 +294,8 @@ warning NGMIG-103 that names the key and its value.
 
 ### 4.5 Findings
 
-Errors block the conversion (nothing is changed); fix them and run
-`ipa-server-upgrade` again.
+Errors block the conversion (nothing is changed except the drop-in
+repair of NGMIG-210); fix them and run `ipa-server-upgrade` again.
 
 | Code | Severity | Meaning and remedy |
 |---|---|---|
@@ -235,7 +316,7 @@ Errors block the conversion (nothing is changed); fix them and run
 | NGMIG-101 | warning | sequential serial numbers (rule 5) |
 | NGMIG-102 | warning | Dogtag CA servers remain; the freeze rule applies |
 | NGMIG-103 | warning | a CS.cfg setting differs from the IPA default and is not carried over |
-| NGMIG-104 | warning | ACME is enabled; the native ACME service takes over accounts and orders |
+| NGMIG-104 | warning | ACME is enabled; the native ACME service takes over accounts and orders. http-01 for IPA server names behaves as on Dogtag unless `validation_deny_self` is enabled (rule 7) |
 | NGMIG-105 | warning | the Dogtag pruning job is enabled without RSNv3; native pruning stays off |
 | NGMIG-106 | warning | Dogtag published CRLs to another directory than `/var/lib/ipa/pki-ca/publish` |
 | NGMIG-107 | warning | the explicit time zone does not match the stored dates; `ipa-ca` refuses to serve while R-T1 fails |
@@ -245,6 +326,7 @@ Errors block the conversion (nothing is changed); fix them and run
 | NGMIG-112 | warning | HSM in use: the PKCS#11 module must be readable by `ipaca` |
 | NGMIG-113 | warning | native CA files of an interrupted conversion are moved into the backup |
 | NGMIG-114 | warning | an interrupted conversion is rolled back before the new attempt |
+| NGMIG-210 | info | the `ExecStartPost` of the removed `ipa-pki-wait-running` was dropped from the `pki-tomcatd` drop-in and systemd reloaded (§4.1) |
 | NGMIG-2xx | info | RSN mode, CRL role, time zone, `Server-Cert`, request count, LWCA keys, audit signing, renewal master, KRA |
 
 ### 4.6 Rollback
@@ -281,7 +363,8 @@ not obsolete them, D-INT-13):
 and remove the backup directory once the CA was validated: it contains a
 copy of the CA keys and the NSS PIN. When Dogtag CA servers remain in the
 topology, the freeze rule applies and the CRL generator role stays where
-it is until it is moved (§3 step 5).
+it is until it is moved (§3 step 5). ACME clients on the server itself
+keep renewing (rule 7).
 
 ## 5. Path C: `ipa-migrate`
 

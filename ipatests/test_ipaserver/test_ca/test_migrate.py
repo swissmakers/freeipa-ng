@@ -842,6 +842,28 @@ class TestPreflight:
         assert env.ops.mutating_calls == []
         assert env.ldap.writes == []
 
+    def test_acme_warning_names_deny_self(self, env, monkeypatch):
+        """T4-F2: Dogtag validated http-01 against its own addresses; the
+        native default refuses them, the warning says how to allow it."""
+        def acme_warning():
+            findings = migrate.preflight(env.api, migrate.detect())
+            return [f.message for f in findings
+                    if f.code == 'NGMIG-104'][0]
+        option = config_mod.SCHEMA['acme']['validation_deny_self']
+        message = acme_warning()
+        if config_mod.parse_bool(option.default):
+            assert 'validation_allow_networks' in message
+        else:
+            assert 'validation_allow_networks' not in message
+        monkeypatch.setitem(config_mod.SCHEMA['acme'],
+                            'validation_deny_self',
+                            config_mod.Option(config_mod.parse_bool, 'true'))
+        assert 'validation_allow_networks' in acme_warning()
+        monkeypatch.setitem(config_mod.SCHEMA['acme'],
+                            'validation_deny_self',
+                            config_mod.Option(config_mod.parse_bool, 'false'))
+        assert 'validation_allow_networks' not in acme_warning()
+
     def test_findings_are_sorted(self, env):
         env.ldap.rsn = None
         findings = migrate.preflight(env.api, migrate.detect())
@@ -1089,6 +1111,94 @@ class TestConvert:
         assert 'blocked' in excinfo.value.report
         assert env.snapshot() == before
         assert env.ops.mutating_calls == []
+
+    @staticmethod
+    def _removed_program(env, monkeypatch):
+        """Let the drop-in of *env* run a removed 4.x program (T4-F5: the
+        RPM upgrade deleted ipa-pki-wait-running before the conversion)."""
+        program = os.path.join(env.root, 'libexec', 'ipa-pki-wait-running')
+        monkeypatch.setattr(migrate, 'REMOVED_4X_PROGRAMS', (program,))
+        with open(env.layout.pki_dropin, 'w') as f:
+            f.write('[Service]\nEnvironment=LC_ALL=C.UTF-8\n'
+                    'ExecStartPost=%s\nTimeoutStartSec=90\n' % program)
+        return program
+
+    def test_blocked_conversion_repairs_dropin(self, env, monkeypatch):
+        """T4-F5: a conversion blocked by the preflight leaves a Dogtag CA
+        that still starts; the drop-in is the only change and the plan
+        says so."""
+        program = self._removed_program(env, monkeypatch)
+        env.ldap.timezone = 'Asia/Tokyo'
+        before = env.snapshot()
+        with pytest.raises(migrate.ConversionError) as excinfo:
+            env.convert()
+        assert codes(excinfo.value.findings) == ['NGMIG-007']
+        report = excinfo.value.report
+        assert migrate.NGMIG_DROPIN_REPAIRED in report
+        assert 'nothing was changed except the pki-tomcatd drop-in' in report
+        with open(env.layout.pki_dropin) as f:
+            text = f.read()
+        assert program not in text
+        assert text == ('[Service]\nEnvironment=LC_ALL=C.UTF-8\n'
+                        'TimeoutStartSec=90\n')
+        assert env.ops.mutating_calls == [('daemon_reload',)]
+        after = env.snapshot()
+        relative = os.path.relpath(env.layout.pki_dropin, env.root)
+        changed = {k for k in set(before['files']) | set(after['files'])
+                   if before['files'].get(k) != after['files'].get(k)}
+        assert changed == {relative}
+        before['files'].pop(relative)
+        after['files'].pop(relative)
+        assert after == before
+        # idempotent: the next attempt changes nothing
+        with pytest.raises(migrate.ConversionError) as excinfo:
+            env.convert()
+        assert migrate.NGMIG_DROPIN_REPAIRED not in excinfo.value.report
+        assert env.ops.mutating_calls == [('daemon_reload',)]
+
+    def test_dry_run_repairs_dropin(self, env, monkeypatch):
+        program = self._removed_program(env, monkeypatch)
+        result = env.convert(dry_run=True)
+        assert 'NGMIG-210' in result.report
+        with open(env.layout.pki_dropin) as f:
+            assert program not in f.read()
+        assert env.ops.mutating_calls == [('daemon_reload',)]
+        assert not os.path.exists(env.layout.migration_dir)
+
+    def test_repair_keeps_existing_program(self, env, monkeypatch):
+        program = self._removed_program(env, monkeypatch)
+        os.makedirs(os.path.dirname(program))
+        with open(program, 'w') as f:
+            f.write('#!/bin/sh\n')
+        assert migrate.repair_dogtag_dropin(env.ops) is False
+        with open(env.layout.pki_dropin) as f:
+            assert program in f.read()
+        assert env.ops.mutating_calls == []
+
+    def test_repair_skips_converted_server(self, env, monkeypatch):
+        program = self._removed_program(env, monkeypatch)
+        store = sysrestore.StateFile(env.layout.sysupgrade_dir,
+                                     'sysupgrade.state')
+        store.backup_state('ng_ca', 'dogtag_converted', True)
+        assert migrate.repair_dogtag_dropin(env.ops) is False
+        with open(env.layout.pki_dropin) as f:
+            assert program in f.read()
+        os.unlink(env.layout.pki_dropin)
+        store.delete_state('ng_ca', 'dogtag_converted')
+        assert migrate.repair_dogtag_dropin(env.ops) is False
+
+    def test_plan_is_not_logged_to_the_console(self, env, caplog):
+        """T4-F6: the callers print the plan on stdout; at info level the
+        console handler of ipa-server-upgrade printed it a second time on
+        stderr. The log file (debug) keeps it."""
+        caplog.set_level('DEBUG', logger=migrate.logger.name)
+        result = env.convert(dry_run=True)
+        plan_lines = set(result.report.splitlines()) - {''}
+        records = [r for r in caplog.records
+                   if r.name == migrate.logger.name
+                   and r.getMessage() in plan_lines]
+        assert records
+        assert {r.levelname for r in records} == {'DEBUG'}
 
     def test_conversion(self, env):
         dogtag_files = {
