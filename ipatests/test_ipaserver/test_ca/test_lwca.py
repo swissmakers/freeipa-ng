@@ -470,6 +470,100 @@ def test_lookup_finds_an_authority_created_after_the_snapshot(
     assert b.manager._loaded_at == loaded
 
 
+def _two_processes(ldap_server, ipaca_conn, ipaca_config_factory,
+                   ca_keypair):
+    """Two mod_wsgi processes of one server: one LDAP, separate caches."""
+    sup.load_profiles(ldap_server)
+    config = sup.make_config(ipaca_config_factory)
+    a = _server(ldap_server, ipaca_conn, config, ca_keypair)
+    b = _server(ldap_server, ipaca_conn, config, ca_keypair, ensure=False)
+    sub = _create(a)
+    # B holds a snapshot with the new (enabled) authority
+    assert b.manager.get(sub.authority_id).enabled
+    assert b.manager._cache.ttl >= 10
+    return a, b, sub
+
+
+def test_disable_in_one_process_delete_in_another(
+        ldap_server, ipaca_conn, ipaca_config_factory, ca_keypair):
+    """ca-disable handled by one process, ca-del right after by the other
+    (T1-F1): the deletion sees the stored authorityEnabled."""
+    a, b, sub = _two_processes(ldap_server, ipaca_conn,
+                               ipaca_config_factory, ca_keypair)
+    aid = sub.authority_id
+    assert not a.manager.modify(aid, a.agent(), enabled=False).enabled
+    assert not b.manager.get(aid).enabled
+    assert not [x.enabled for x in b.manager.list(authority_id=aid)][0]
+    b.manager.delete(aid, b.agent())
+    assert _entry(ldap_server, aid) is None
+    # and A, whose snapshot still lists it, reports it gone at once
+    with pytest.raises(errors.ResourceNotFoundException):
+        a.manager.get(aid)
+    assert [x.authority_id for x in a.manager.list()] == \
+        [a.manager.host_authority().authority_id]
+
+
+def test_disabled_in_one_process_refuses_issuance_in_another(
+        ldap_server, ipaca_conn, ipaca_config_factory, ca_keypair,
+        make_csr):
+    a, b, sub = _two_processes(ldap_server, ipaca_conn,
+                               ipaca_config_factory, ca_keypair)
+    aid = sub.authority_id
+    a.manager.modify(aid, a.agent(), enabled=False)
+    csr_der, _key = make_csr('CN=web3.ipa.test,O=IPA.TEST')
+    inputs = {'cert_request_type': 'pkcs10',
+              'cert_request': sup.csr_pem(csr_der)}
+    with pytest.raises(errors.ConflictingOperationException) as e:
+        b.runtime.ca.enroll('caIPAserviceCert', inputs, b.agent(),
+                            authority_id=aid)
+    assert e.value.message == 'CA not enabled: %s' % aid
+    # enabled again through B: A (which holds the key) issues at once
+    b.manager.modify(aid, b.agent(), enabled=True)
+    (result,) = a.runtime.ca.enroll('caIPAserviceCert', inputs, a.agent(),
+                                    authority_id=aid)
+    assert result.certificate is not None
+
+
+def test_toggles_through_alternating_processes_reach_ldap(
+        ldap_server, ipaca_conn, ipaca_config_factory, ca_keypair):
+    """ca-disable/ca-enable must never be dropped as a no-op because the
+    handling process cached the opposite state (T7-F1)."""
+    a, b, sub = _two_processes(ldap_server, ipaca_conn,
+                               ipaca_config_factory, ca_keypair)
+    aid = sub.authority_id
+    # both processes hold the authority as enabled
+    assert a.manager.get(aid).enabled and b.manager.get(aid).enabled
+    managers = (a, b)
+    for i in range(6):
+        srv = managers[i % 2]
+        enabled = bool(i % 2)
+        assert srv.manager.modify(aid, srv.agent(),
+                                  enabled=enabled).enabled is enabled
+        assert _entry(ldap_server, aid)['authorityEnabled'] == \
+            [b'TRUE' if enabled else b'FALSE']
+        other = managers[(i + 1) % 2]
+        assert other.manager.get(aid).enabled is enabled
+    a.manager.modify(aid, a.agent(), description='changed by A')
+    assert b.manager.get(aid).description == 'changed by A'
+    b.manager.modify(aid, b.agent(), description='')
+    assert a.manager.get(aid).description is None
+    assert 'description' not in _entry(ldap_server, aid)
+
+
+def test_lookup_hit_costs_one_base_read(server, monkeypatch):
+    """A validated hit reuses the snapshot (no token reload)."""
+    sub = _create(server)
+    server.manager.get(sub.authority_id)
+    loads = []
+    original = server.manager._load_state
+    monkeypatch.setattr(server.manager, '_load_state',
+                        lambda: loads.append(1) or original())
+    for _i in range(3):
+        assert server.manager.get(sub.authority_id).ready
+    assert server.manager.list()
+    assert loads == []
+
+
 def test_sync_keys_between_servers(ldap_server, ipaca_conn,
                                    ipaca_config_factory, ca_keypair,
                                    make_csr):

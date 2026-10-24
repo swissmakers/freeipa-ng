@@ -95,6 +95,13 @@ def _csr_pem(csr_der):
             '-----END CERTIFICATE REQUEST-----')
 
 
+def _record_state(record):
+    """Mutable attributes of an authority entry, for staleness checks."""
+    return (bool(record.enabled), record.description or None,
+            record.serial, tuple(sorted(h.lower() for h in record.key_hosts)),
+            record.dn, record.parent_id, record.key_nickname)
+
+
 def _check_text(value, what, limit):
     if not isinstance(value, str):
         raise errors.BadRequestException('Invalid %s' % what)
@@ -242,12 +249,14 @@ class Authority:
 class _State:
     """Immutable snapshot of every authority."""
 
-    __slots__ = ('host', 'by_id', 'ordered')
+    __slots__ = ('host', 'by_id', 'ordered', 'records')
 
-    def __init__(self, host, by_id, ordered):
+    def __init__(self, host, by_id, ordered, records=()):
         self.host = host
         self.by_id = by_id
         self.ordered = ordered
+        #: the authority entries the snapshot was built from
+        self.records = tuple(records)
 
 
 class AuthorityManager:
@@ -439,7 +448,7 @@ class AuthorityManager:
             if authority is not host:
                 authority.chain = self._chain(authority, built)
         by_id = {a.authority_id: a for a in order if a.authority_id}
-        return _State(host, by_id, order)
+        return _State(host, by_id, order, records)
 
     @staticmethod
     def _chain(authority, built):
@@ -463,6 +472,21 @@ class AuthorityManager:
             self.invalidate()
         return self._cache.get_or_load(_STATE_KEY, self._load_state)
 
+    def _current_state(self):
+        """The snapshot, reloaded when an authority entry changed.
+
+        One one-level search of ``ou=authorities``: the REST list (what
+        ``ca-find`` shows) must not report an ``authorityEnabled`` that
+        another process or server has changed (see :meth:`lookup`).
+        """
+        state = self._state()
+        stored = {r.authority_id: _record_state(r)
+                  for r in self._repos.authorities.list()}
+        cached = {r.authority_id: _record_state(r) for r in state.records}
+        if stored != cached:
+            state = self._state(fresh=True)
+        return state
+
     # -- lookups --------------------------------------------------------
 
     def host_authority(self):
@@ -483,14 +507,40 @@ class AuthorityManager:
         (an authority created right after this process loaded its
         snapshot, as ``ca-add`` does: create in one process, read back
         in the next).
+
+        A hit is checked against the authority entry (one base-scope
+        read): ``authorityEnabled``, ``description`` and
+        ``authoritySerial`` change in other processes (mod_wsgi runs
+        several, :meth:`invalidate` is per process) and on other servers,
+        and every decision taken on them (``ca-disable`` no-op, deletion
+        of a disabled CA, issuance refused by a disabled CA, what
+        ``ca-show`` reports) must see the stored state at once, not after
+        ``[ca] authority_cache_ttl``. A changed entry reloads the
+        snapshot; a vanished one is a miss.
         """
         state = self._state()
         authority = state.by_id.get(authority_id)
-        if authority is None and (
-                time.monotonic() - self._loaded_at > MISS_RELOAD_INTERVAL
-                or self._stored(authority_id)):
-            authority = self._state(fresh=True).by_id.get(authority_id)
-        return authority
+        if authority is None:
+            if time.monotonic() - self._loaded_at > MISS_RELOAD_INTERVAL \
+                    or self._stored(authority_id):
+                authority = self._state(fresh=True).by_id.get(authority_id)
+            return authority
+        return self._validated(authority)
+
+    def _validated(self, authority):
+        """Return *authority* as stored in LDAP now (None if deleted)."""
+        if authority.authority_id is None:
+            return authority
+        try:
+            record = self._repos.authorities.get(authority.authority_id)
+        except errors.EntryNotFound:
+            self.invalidate()
+            return None
+        if _record_state(record) == _record_state(authority.record):
+            return authority
+        logger.debug("authority %s changed in LDAP; reloading the snapshot",
+                     authority.authority_id)
+        return self._state(fresh=True).by_id.get(authority.authority_id)
 
     def _stored(self, authority_id):
         """True when the authority entry exists in LDAP."""
@@ -528,7 +578,7 @@ class AuthorityManager:
         subject = self._name(dn) if dn else None
         issuer = self._name(issuer_dn) if issuer_dn else None
         result = []
-        for authority in self._state().ordered:
+        for authority in self._current_state().ordered:
             if aid is not None and authority.authority_id != aid:
                 continue
             if pid is not None and authority.parent_id != pid:
