@@ -14,6 +14,18 @@ from ipaserver.install import server
 logger = logging.getLogger(__name__)
 
 
+class DogtagConversionBlocked(admintool.ScriptError):
+    """``--check-dogtag-conversion`` found blocking errors (T4R2-F1).
+
+    The plan with the findings is on stdout; the command fails with the
+    exit code of the check instead of reporting success.
+    """
+    def __init__(self, rval=1):
+        super(DogtagConversionBlocked, self).__init__(
+            'The Dogtag conversion is blocked by the errors listed above',
+            rval=rval)
+
+
 class ServerUpgrade(admintool.AdminTool):
     log_file_name = paths.IPAUPGRADE_LOG
     command_name = 'ipa-server-upgrade'
@@ -75,7 +87,12 @@ class ServerUpgrade(admintool.AdminTool):
         if self.options.check_dogtag_conversion:
             from ipaserver.install.server.upgrade import (
                 check_dogtag_conversion)
-            return check_dogtag_conversion(self.options)
+            rc = check_dogtag_conversion(self.options)
+            if rc:
+                # AdminTool logs success for every return value; a blocked
+                # conversion must end with an error and the exit code 1
+                raise DogtagConversionBlocked(rval=rc)
+            return rc
 
         self.keep_dogtag_startable()
         try:
@@ -100,8 +117,9 @@ class ServerUpgrade(admintool.AdminTool):
             logger.warning("Cannot check the pki-tomcatd drop-in: %s", e)
 
     def handle_error(self, exception):
-        if not isinstance(exception, SystemExit):
-            # do not log this message when ipa is not installed
+        # do not log this message when ipa is not installed, nor for the
+        # dry run of the conversion: it changed nothing
+        if not isinstance(exception, (SystemExit, DogtagConversionBlocked)):
             logger.error("IPA server upgrade failed: Inspect "
                          "/var/log/ipaupgrade.log and run command "
                          "ipa-server-upgrade manually.")

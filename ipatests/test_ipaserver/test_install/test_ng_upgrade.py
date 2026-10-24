@@ -606,6 +606,124 @@ class TestServerUpgradeOptions:
         assert 'read-only file system' in caplog.text
 
 
+class TestCheckDogtagConversionExit:
+    """T4R2-F1: a blocked ``--check-dogtag-conversion`` fails the command
+    (AdminTool logs success for every return value of run())."""
+
+    @pytest.fixture
+    def execute(self, monkeypatch):
+        tool_cls = ipa_server_upgrade.ServerUpgrade
+        tool_cls.make_parser()
+        monkeypatch.setattr(tool_cls, '_setup_logging',
+                            lambda self, *a, **kw: None)
+        monkeypatch.setattr(tool_cls, 'setup_logging', lambda self: None)
+        monkeypatch.setattr(tool_cls, 'validate_options', lambda self: None)
+        monkeypatch.setattr(ipa_server_upgrade.admintool.AdminTool, 'run',
+                            lambda self: None)
+        fake = types.SimpleNamespace(bootstrap=lambda **kw: None,
+                                     finalize=lambda: None)
+        monkeypatch.setattr(ipa_server_upgrade, 'api', fake)
+        monkeypatch.setattr(
+            ipa_server_upgrade.ServerUpgrade, 'keep_dogtag_startable',
+            staticmethod(lambda: pytest.fail('the check must not upgrade')))
+
+        def run(rc):
+            monkeypatch.setattr(upgrade, 'check_dogtag_conversion',
+                                lambda options: rc)
+            options, args = tool_cls.option_parser.parse_args(
+                ['--check-dogtag-conversion'])
+            return tool_cls(options, args)
+        return run
+
+    def test_blocked_raises(self, execute):
+        tool = execute(1)
+        with pytest.raises(ipa_server_upgrade.admintool.ScriptError) as e:
+            tool.run()
+        assert e.value.rval == 1
+        assert 'blocked' in e.value.msg
+
+    def test_blocked_fails_the_command(self, execute, caplog):
+        caplog.set_level('DEBUG')
+        assert execute(1).execute() == 1
+        assert 'was successful' not in caplog.text
+        assert 'The Dogtag conversion is blocked' in caplog.text
+        assert 'The ipa-server-upgrade command failed' in caplog.text
+        # nothing was upgraded: no hint to rerun the upgrade
+        assert 'IPA server upgrade failed' not in caplog.text
+
+    def test_clean_check_succeeds(self, execute, caplog):
+        caplog.set_level('INFO')
+        assert execute(0).execute() == 0
+        assert 'The ipa-server-upgrade command was successful' in caplog.text
+
+
+class FakeCAService:
+    def __init__(self, configured=True, running=True):
+        self.configured = configured
+        self.running = running
+        self.calls = []
+
+    def is_configured(self):
+        return self.configured
+
+    def is_running(self):
+        return self.running
+
+    def start(self):
+        self.calls.append('start')
+        self.running = True
+
+    def stop(self):
+        self.calls.append('stop')
+        self.running = False
+
+    def restart(self):
+        self.calls.append('restart')
+        self.running = True
+
+
+class TestRestoreCAState:
+    """T4R2-F2: ipa-ca kept running while the upgrade stopped and started
+    dirsrv; its worker jobs back off after "LDAP server unavailable", so a
+    CA that ran before the upgrade is restarted at its end (Dogtag: the
+    upgrade restarted pki-tomcatd)."""
+
+    def test_running_ca_is_restarted(self, caplog):
+        caplog.set_level('INFO')
+        ca = FakeCAService(running=True)
+        upgrade.restore_ca_state(ca, ca_running=True)
+        assert ca.calls == ['restart']
+        assert ('[Restarting ipa-ca after the directory server upgrade]'
+                in caplog.text)
+
+    def test_stopped_meanwhile_is_started_by_the_restart(self):
+        ca = FakeCAService(running=False)
+        upgrade.restore_ca_state(ca, ca_running=True)
+        assert ca.calls == ['restart']
+        assert ca.running
+
+    def test_not_running_before_is_stopped(self):
+        ca = FakeCAService(running=True)
+        upgrade.restore_ca_state(ca, ca_running=False)
+        assert ca.calls == ['stop']
+
+    def test_not_running_stays_stopped(self):
+        ca = FakeCAService(running=False)
+        upgrade.restore_ca_state(ca, ca_running=False)
+        assert ca.calls == []
+
+    def test_ca_less(self):
+        ca = FakeCAService(configured=False)
+        upgrade.restore_ca_state(ca, ca_running=True)
+        assert ca.calls == []
+
+    def test_last_step_of_the_configuration_upgrade(self):
+        source = inspect.getsource(upgrade.upgrade_configuration)
+        last = source.index('restore_ca_state(ca, ca_running)')
+        assert last > source.index('service.sync_services_state(fqdn)')
+        assert last > source.index('ds.stop(ds.serverid)\n    fix_schema')
+
+
 class TestRenewalMasterPlugin:
     @pytest.fixture
     def plugin(self, monkeypatch):
