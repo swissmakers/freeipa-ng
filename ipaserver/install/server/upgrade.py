@@ -1628,10 +1628,13 @@ def upgrade_configuration(options=None):
     # started after upgrade, rendering the system non-functioning
     service.sync_services_state(fqdn)
 
+    # ipa-ca needs LDAP to become ready: restore its state while the
+    # directory server still runs, and stop the directory server last
+    # (T4R3-F1)
+    restore_ca_state(ca, ca_running)
+
     if not ds_running:
         ds.stop(ds.serverid)
-
-    restore_ca_state(ca, ca_running)
 
 
 def restore_ca_state(ca, ca_running):
@@ -1644,7 +1647,13 @@ def restore_ca_state(ca, ca_running):
     restart resets them, as the restart of pki-tomcatd did for the Dogtag
     CA, so a healthcheck right after the upgrade or the conversion is
     clean (T4R2-F2). The restart waits until the CA is ready, as the
-    start does.
+    start does, so it must run while the directory server is up.
+
+    A CA that did not run (the upgrade started it for its CA steps) is
+    stopped unconditionally: ``ca.is_running()`` waits up to
+    ``startup_timeout`` for a CA that is still starting, and stopping an
+    inactive unit does nothing (T4R3-F1). ``ipactl start`` then starts
+    it after the directory server, with fresh worker jobs.
     """
     if not ca.is_configured():
         return
@@ -1652,7 +1661,7 @@ def restore_ca_state(ca, ca_running):
         logger.info('[Restarting ipa-ca after the directory server upgrade]')
         # systemctl restart starts a stopped unit as well
         ca.restart()
-    elif ca.is_running():
+    else:
         ca.stop()
 
 

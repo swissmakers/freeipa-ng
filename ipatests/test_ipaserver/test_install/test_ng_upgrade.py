@@ -667,6 +667,9 @@ class FakeCAService:
         return self.configured
 
     def is_running(self):
+        # CAInstance.is_running() waits up to startup_timeout for a CA
+        # that is starting (T4R3-F1: 90 s against a stopped LDAP)
+        self.calls.append('is_running')
         return self.running
 
     def start(self):
@@ -707,10 +710,13 @@ class TestRestoreCAState:
         upgrade.restore_ca_state(ca, ca_running=False)
         assert ca.calls == ['stop']
 
-    def test_not_running_stays_stopped(self):
+    def test_not_running_is_stopped_without_waiting(self):
+        """T4R3-F1: is_running() waited 90 s for a CA that could not
+        become ready; stopping an inactive unit does nothing."""
         ca = FakeCAService(running=False)
         upgrade.restore_ca_state(ca, ca_running=False)
-        assert ca.calls == []
+        assert ca.calls == ['stop']
+        assert not ca.running
 
     def test_ca_less(self):
         ca = FakeCAService(configured=False)
@@ -722,6 +728,17 @@ class TestRestoreCAState:
         last = source.index('restore_ca_state(ca, ca_running)')
         assert last > source.index('service.sync_services_state(fqdn)')
         assert last > source.index('ds.stop(ds.serverid)\n    fix_schema')
+
+    def test_before_the_final_directory_server_stop(self):
+        """T4R3-F1: an upgrade entered with dirsrv stopped (container
+        start, RPM %posttrans) stops it again at the end; the CA restart
+        needs LDAP, so it comes first."""
+        source = inspect.getsource(upgrade.upgrade_configuration)
+        restore = source.index('restore_ca_state(ca, ca_running)')
+        final_stop = source.index(
+            'if not ds_running:\n        ds.stop(ds.serverid)')
+        assert restore < final_stop
+        assert source.count('ds.stop(ds.serverid)') == 2
 
 
 class TestRenewalMasterPlugin:
