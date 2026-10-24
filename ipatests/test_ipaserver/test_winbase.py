@@ -641,7 +641,20 @@ class TestConfigAndRealm:
             'aes256-cts-hmac-sha1-96:normal', 'aes128-cts-hmac-sha1-96:normal',
             'aes256-cts-hmac-sha384-192:normal'],
             krbdefaultencsalttypes=['aes256-cts-hmac-sha384-192:normal'])
+        # no aes-sha1 in the default key set: users get no aes-sha1 keys
         assert winbase.realm_enctype_status(conn) == (True, False)
+
+    def test_realm_enctype_status_default_partial(self):
+        """Only one aes-sha1 type in krbDefaultEncSaltTypes is not
+        enough; a supported list with only special salts is not enough for
+        winjoin machine keys."""
+        conn = FakeLDAP()
+        dn = DN(('cn', REALM), ('cn', 'kerberos'), BASEDN)
+        conn.add(dn, krbsupportedencsalttypes=[
+            'aes256-cts:special', 'aes128-cts:special'],
+            krbdefaultencsalttypes=['aes256-sha2:special',
+                                    'aes256-cts:special'])
+        assert winbase.realm_enctype_status(conn) == (False, False)
 
     def test_realm_enctype_status_krb5_aliases(self):
         """Regression: ipa-server-install stores the MIT short aliases
@@ -658,7 +671,11 @@ class TestConfigAndRealm:
             krbdefaultencsalttypes=[
             'aes256-sha2:special', 'aes128-sha2:special',
             'aes256-cts:special', 'aes128-cts:special'])
-        assert winbase.realm_enctype_status(conn) == (True, False)
+        # Regression (T1-R2-01): the default list holds aes*-cts:special.
+        # The KDC serves that salt in ETYPE-INFO2 and Windows logon accepts
+        # it, so users do get usable aes-sha1 keys; only the supported list
+        # (winjoin machine keys) needs the normal salt.
+        assert winbase.realm_enctype_status(conn) == (True, True)
 
     @pytest.mark.parametrize('value, expected', [
         ('aes256-cts:normal', (18, 'normal')),
@@ -676,6 +693,13 @@ class TestConfigAndRealm:
         assert winbase.normal_salt_enctypes(
             ['aes256-cts:normal', 'aes128-cts:special']) == {18}
         assert winbase.normal_salt_enctypes([]) == set()
+
+    def test_aes_sha1_enctypes(self):
+        assert winbase.aes_sha1_enctypes(
+            ['aes256-cts:special', 'aes128-cts:normal',
+             'aes256-sha2:special', b'aes128-cts-hmac-sha1-96:v4']) == {17, 18}
+        assert winbase.aes_sha1_enctypes(['aes256-sha2:normal']) == set()
+        assert winbase.aes_sha1_enctypes(None) == set()
 
     def test_ca_chain_pem_and_pin(self):
         certs = [(b'\x01\x02', 'a'), (b'\x03', 'b')]

@@ -895,10 +895,29 @@ def normal_salt_enctypes(values):
     return out
 
 
+def aes_sha1_enctypes(values):
+    """Set of aes-sha1 enctype numbers in *values* (krb5 ``enctype:salt``
+    strings), whatever their salt type."""
+    out = set()
+    for value in values or ():
+        number, _salt = parse_enc_salt_type(value)
+        if number is not None:
+            out.add(number)
+    return out
+
+
 def realm_enctype_status(conn):
-    """Return ``(supported, default)`` booleans (or None if unreadable):
-    whether both aes-sha1 types with normal salt are in the realm's
-    krbSupportedEncSaltTypes / krbDefaultEncSaltTypes."""
+    """Return ``(supported, default)`` booleans (None if unreadable).
+
+    *supported*: both aes-sha1 types are in the realm's
+    krbSupportedEncSaltTypes with the normal salt.  winjoin and the
+    check-in rotation set normal-salt machine keys, so the normal salt is
+    required here.
+
+    *default*: both aes-sha1 types are in krbDefaultEncSaltTypes, with any
+    salt, so users get aes-sha1 keys when they set a password.  The default
+    realm list holds ``aes*-cts:special``; the KDC sends that salt in
+    ETYPE-INFO2 and Windows logon accepts it, so the salt is not checked."""
     dn = DN(('cn', api.env.realm), ('cn', 'kerberos'), api.env.basedn)
     try:
         entry = conn.get_entry(dn, ['krbsupportedencsalttypes',
@@ -907,10 +926,10 @@ def realm_enctype_status(conn):
         return None, None
     wanted = {ENCTYPE_NUMBERS[e] for e in AES_SHA1_ENCTYPES}
     result = []
-    for attr in ('krbsupportedencsalttypes', 'krbdefaultencsalttypes'):
+    for attr, present in (('krbsupportedencsalttypes', normal_salt_enctypes),
+                          ('krbdefaultencsalttypes', aes_sha1_enctypes)):
         values = entry.get(attr, [])
-        result.append(wanted <= normal_salt_enctypes(values)
-                      if values else None)
+        result.append(wanted <= present(values) if values else None)
     return tuple(result)
 
 

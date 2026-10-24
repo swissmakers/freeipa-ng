@@ -44,6 +44,9 @@ class TestWinConfig(XMLRPC_test):
         assert api.env.host in result.get('api_servers', [])
         assert api.env.host in result.get('effective_kdcs', [])
         assert result.get('realm_aes_sha1_supported') is True
+        # the default realm (krbDefaultEncSaltTypes aes*-cts:special) gives
+        # users aes-sha1 keys (T1-R2-01)
+        assert result.get('realm_aes_sha1_default') is True
 
     def test_mod_and_validation(self, winconfig):
         winconfig.update({'fngwincheckininterval': 600},

@@ -412,7 +412,7 @@ winconfig_output_params = (
     Bool('realm_aes_sha1_supported',
          label=_('Realm supports AES-SHA1 keys')),
     Bool('realm_aes_sha1_default',
-         label=_('Realm default includes AES-SHA1 keys')),
+         label=_('New user keys include AES-SHA1')),
     Str('escrow_key', label=_('Escrow public key')),
     Str('enroll_key_kid', label=_('Enrollment key ID')),
 )
