@@ -62,9 +62,19 @@ others as freeipa-ng replicas.
    unspecified addresses are refused (`[acme] validation_deny_networks`,
    `doc/ng/ca-design.md` §10.6). The opt-in `[acme] validation_deny_self
    = true` in `/etc/ipa/ca/ipa-ca.conf` additionally refuses this
-   server's own addresses (those of `[global] host` and the locally
-   assigned ones; other CA servers and `ipa-ca.<domain>` stay allowed)
-   unless they are listed in `validation_allow_networks`. The ACME
+   server's own addresses (the locally assigned ones and those that
+   `[global] host` resolves to) unless they are listed in
+   `validation_allow_networks`. The check applies to the addresses, not
+   to names: every address an identifier resolves to is checked, and one
+   refused address fails the challenge. Identifiers that resolve only to
+   other servers (for example another IPA server's host name) stay
+   allowed. An identifier that also resolves to this server is refused.
+   This includes `ipa-ca.<domain>` (and any other name with a record for
+   every CA server) whenever this server is one of its records
+   (T3-R3-F1). To validate such names, leave the setting at its default
+   (false), or list this server's addresses in
+   `validation_allow_networks`. That second option turns the protection
+   off for those addresses. The ACME
    service (the http-01 validator included) runs in the httpd mod_wsgi
    daemon `ipa-ca`, which reads `[acme]` only when its processes start:
    restart `httpd` after changing it (`systemctl restart httpd ipa-ca`

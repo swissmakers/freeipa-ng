@@ -19,6 +19,7 @@ CA to the native CA (doc/ng/migration.md, path B).
 * [Kubernetes](#kubernetes)
 * [Health checks](#health-checks)
 * [Upgrade and the Dogtag conversion](#upgrade-and-the-dogtag-conversion)
+* [Backup and restore](#backup-and-restore)
 * [Migration paths](#migration-paths)
 * [Secrets](#secrets)
 * [Reference: environment, arguments, files, exit codes](#reference)
@@ -310,6 +311,81 @@ volume in an isolated network (no route to the other IPA servers: a copy
 of a replica must never replicate with the topology). On RPM test hosts
 `ipa-server-upgrade --check-dogtag-conversion` prints the plan without
 changing anything (doc/ng/migration.md section 4.2).
+
+## Backup and restore
+
+Two kinds of backup work for a freeipa-ng container, and production
+servers should have both:
+
+* **Volume snapshots** of `/data` (below), the simplest full backup and
+  the only way back from an image change.
+* **`ipa-backup` / `ipa-restore`** inside the container, full or
+  `--data`. Since the fix for T8-R3-F1, `ipa-backup` follows the links of the image into the volume
+  (`/var/lib/ipa -> /data/var/lib/ipa`, `/etc/ipa`, the certmonger
+  requests, ...) and stores their content under its real path
+  (`data/var/lib/ipa/ca/...`: the native CA token with the CA and sub-CA
+  keys, its PIN and the CA keytab). `ipa-restore` puts the files back
+  behind the links. On RPM hosts the archive is unchanged.
+
+  Full backups that older images wrote in a container hold
+  `/var/lib/ipa` and the other linked paths only as links, without the
+  CA token. `ipa-restore` refuses them before it changes anything
+  ("The backup is incomplete ..."); restore a volume snapshot instead,
+  or only the data with `--data`. The FreeIPA 4.13.4 image has the same
+  layout problem (`/etc/pki/pki-tomcat`).
+
+  In a container, a full `ipa-restore` logs `CRITICAL: Restoring files
+  failed` although it succeeded: tar cannot set SELinux contexts there
+  and cannot replace the `/etc/hosts` and `/etc/resolv.conf` that podman
+  bind-mounts. Check the result as for a snapshot restore (below). A
+  server restored onto another IP address still publishes the old
+  address in DNS until `ipa dns-update-system-records` runs.
+
+* Snapshot every server's volume on a schedule and before every image
+  change (also before the [upgrade](#upgrade-and-the-dogtag-conversion)
+  and each step of a rolling update). Stop the container first, so the
+  directory server and the CA files are consistent. A file system
+  snapshot of a running container is only crash consistent.
+
+      podman stop -t 300 ipa1
+      podman volume export ipa1-data -o ipa1-data-<date>.tar    # named volume
+      podman unshare tar --numeric-owner --xattrs --acls --selinux \
+          -C /srv/ipa1/data -cpf ipa1-data-<date>.tar .        # bind mount, rootless
+      podman start ipa1
+
+  Run the `tar` with `podman unshare` for a rootless container (the
+  files belong to subuids) and without it for a rootful one. LVM, ZFS,
+  btrfs or a Kubernetes `VolumeSnapshot` of the stopped server's volume
+  work as well.
+* Keep the snapshots outside the volume and protect them like the
+  server (see [Secrets](#secrets)). `/var/lib/ipa/backup` is on the
+  volume itself.
+* Data-only backups (`ipa-backup --data --online`, `ipa-restore --data
+  --online`: users, DNS, the CA database `o=ipaca`) contain neither the
+  CA keys nor the configuration. Use full backups or snapshots for
+  those.
+* Full `ipa-backup` archives are written to `/var/lib/ipa/backup` on the
+  volume and hold the CA keys: copy them off the server and protect them
+  like the snapshots. Restore one with `ipa-restore -U <dir>`, then run
+  the checks below and `getcert list` (every request `MONITORING`).
+* Restore of a snapshot: stop the container, replace the content of
+  the volume with the snapshot (`podman volume import` into a new, empty
+  volume, or extract the `tar` into an empty directory with the same
+  options and `-x` in place of `-c`) and start the image the snapshot
+  was taken with. A newer image upgrades the restored volume as usual.
+  Then check `healthcheck ready`, `ipa-ca status` and `ipa-healthcheck
+  --failures-only`.
+* With more than one server, the restored server starts with the data
+  of the snapshot. Changes that had not yet replicated from it to
+  another server are lost. Everything else replicates back from the
+  other servers as long as their changelogs still hold it. When the
+  snapshot is older than that, re-initialize the restored server from
+  a healthy one (`ipa topologysegment-reinitialize` for the `domain` and
+  the `ca` suffix).
+  When a server is lost and other CA servers remain, installing a new
+  replica is usually simpler than a restore.
+* Never start a copy of a volume next to the original in the same
+  topology. A rehearsal copy belongs in an isolated network.
 
 ## Migration paths
 
