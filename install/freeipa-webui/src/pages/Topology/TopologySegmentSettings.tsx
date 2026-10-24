@@ -51,6 +51,8 @@ import { useDirectionLabel } from "./topologyLabels";
 
 interface TopologySegmentSettingsProps {
   segment: TopologySegmentData;
+  /** When `segment` was fetched (`fulfilledTimeStamp` of the query). */
+  fetchedAt: number | undefined;
   rights: AttributeRights | undefined;
   isFetching: boolean;
   onRefresh: () => void;
@@ -75,7 +77,17 @@ const TopologySegmentSettings = (props: TopologySegmentSettingsProps) => {
   const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
   const [modSegment, { isLoading: isSaving }] = useTopologySegmentModMutation();
 
-  const segment = props.segment;
+  // The segment as saved (`topologysegment_mod` result), shown until it is
+  // fetched again: the query hook keeps returning the values from before
+  // the save while the refetch runs, and the edits are dropped on success.
+  const [saved, setSaved] = React.useState<{
+    entry: TopologySegmentData;
+    fetchedAt: number | undefined;
+  } | null>(null);
+  const segment =
+    saved !== null && saved.fetchedAt === props.fetchedAt
+      ? saved.entry
+      : props.segment;
   const valueOf = (attr: SegmentReplicationAttr) =>
     edits[attr] ?? segment[attr];
   const changes = SEGMENT_REPLICATION_ATTRS.reduce<Edits>((acc, attr) => {
@@ -97,12 +109,14 @@ const TopologySegmentSettings = (props: TopologySegmentSettingsProps) => {
   const onSave = async () => {
     if (!isModified || !isTimeoutValid) return;
     setError(null);
+    const fetchedAt = props.fetchedAt;
     try {
-      await modSegment({
+      const entry = await modSegment({
         suffix: segment.suffix,
         cn: segment.cn,
         changes,
       }).unwrap();
+      setSaved({ entry, fetchedAt });
       setEdits({});
       dispatch(
         addAlert({

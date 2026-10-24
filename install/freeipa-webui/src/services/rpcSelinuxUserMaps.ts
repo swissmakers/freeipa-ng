@@ -9,11 +9,12 @@ import {
 } from "./rpc";
 import {
   apiToSelinuxUserMapDetails,
+  SELINUX_MEMBER_ATTRIBUTE,
   SelinuxMemberType,
   SelinuxUserMapDetails,
   SelinuxUserMapForm,
 } from "src/utils/selinuxUserMapUtils";
-import { getBatchRpcErrors, IpaRpcError } from "./rpcErrors";
+import { getBatchRpcErrors, getRpcError, IpaRpcError } from "./rpcErrors";
 
 /**
  * SELinux user map-related endpoints
@@ -62,10 +63,15 @@ interface SelinuxUserMapSavePayload {
   removeHosts?: { host: string[]; hostgroup: string[] };
 }
 
+/** Attributes of a map as returned by `selinuxusermap_mod` (no rights). */
+export type SelinuxUserMapSavedEntry = Omit<SelinuxUserMapDetails, "rights">;
+
 /** Outcome of a save whose `_mod` succeeded. */
 interface SelinuxUserMapSaveResult {
   /** Errors of the member removals that followed. */
   removalErrors: IpaRpcError[];
+  /** The map after the save (members removed by failed commands kept). */
+  saved?: SelinuxUserMapSavedEntry;
 }
 
 interface SelinuxUserMapMembersPayload {
@@ -230,6 +236,11 @@ const extendedApi = api.injectEndpoints({
      * exclusive) lost the members. The server accepts category "all" while
      * members exist, so here the mod runs first and the members are only
      * removed after it succeeded.
+     *
+     * The result carries the map as saved (the `_mod` response without the
+     * members that were removed), so the page can show it right away: while
+     * the refetch triggered by the invalidation runs, the query hook keeps
+     * returning the details from before the save.
      */
     selinuxUserMapSave: build.mutation<
       SelinuxUserMapSaveResult,
@@ -237,6 +248,7 @@ const extendedApi = api.injectEndpoints({
     >({
       async queryFn(payload, _api, _extraOptions, fetchWithBQ) {
         const { cn, changes, removeUsers, removeHosts } = payload;
+        let saved: SelinuxUserMapSavedEntry | undefined;
         if (Object.keys(changes).length > 0) {
           const mod = await fetchWithBQ(
             getCommand({
@@ -245,8 +257,18 @@ const extendedApi = api.injectEndpoints({
             })
           );
           if (mod.error) return { error: mod.error };
+          const entry = (mod.data as FindRPCResponse | undefined)?.result
+            ?.result as unknown as Record<string, unknown> | undefined;
+          if (entry && typeof entry === "object") {
+            // `_mod` returns the default attributes, not the rights
+            const attributes: Partial<SelinuxUserMapDetails> =
+              apiToSelinuxUserMapDetails(entry);
+            delete attributes.rights;
+            saved = attributes as SelinuxUserMapSavedEntry;
+          }
         }
         const removals: Command[] = [];
+        const removalTypes: SelinuxMemberType[][] = [];
         if (
           removeUsers &&
           removeUsers.user.length + removeUsers.group.length > 0
@@ -255,6 +277,7 @@ const extendedApi = api.injectEndpoints({
             method: "selinuxusermap_remove_user",
             params: [[cn], { ...removeUsers }],
           });
+          removalTypes.push(["user", "group"]);
         }
         if (
           removeHosts &&
@@ -264,11 +287,28 @@ const extendedApi = api.injectEndpoints({
             method: "selinuxusermap_remove_host",
             params: [[cn], { ...removeHosts }],
           });
+          removalTypes.push(["host", "hostgroup"]);
         }
-        if (removals.length === 0) return { data: { removalErrors: [] } };
+        if (removals.length === 0)
+          return { data: { removalErrors: [], saved } };
         const batch = await fetchWithBQ(getBatchCommand(removals));
         if (batch.error) return { error: batch.error };
-        return { data: { removalErrors: getBatchRpcErrors(batch.data) } };
+        const results =
+          (batch.data as BatchRPCResponse | undefined)?.result?.results ?? [];
+        removals.forEach((command, idx) => {
+          if (!saved || getRpcError(results[idx]) !== undefined) return;
+          const options = command.params[1] as Record<string, string[]>;
+          for (const type of removalTypes[idx]) {
+            const attribute = SELINUX_MEMBER_ATTRIBUTE[type];
+            const names = options[type] ?? [];
+            saved[attribute] = saved[attribute].filter(
+              (name) => !names.includes(name)
+            );
+          }
+        });
+        return {
+          data: { removalErrors: getBatchRpcErrors(batch.data), saved },
+        };
       },
       extraOptions: { rejectRpcErrors: true },
       invalidatesTags: [TAG],

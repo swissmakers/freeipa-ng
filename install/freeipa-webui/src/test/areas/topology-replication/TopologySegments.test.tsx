@@ -1,9 +1,19 @@
 import React from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, screen, within, configure } from "@testing-library/react";
+import {
+  cleanup,
+  screen,
+  waitFor,
+  within,
+  configure,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
-import { mockIpaServer, MockIpaServer } from "src/test/rpcMock";
+import {
+  holdableHandler,
+  mockIpaServer,
+  MockIpaServer,
+} from "src/test/rpcMock";
 import { adminMetadata, renderWithProviders } from "src/test/render";
 import TopologySuffixTabs from "src/pages/Topology/TopologySuffixTabs";
 import TopologySegmentTabs from "src/pages/Topology/TopologySegmentTabs";
@@ -223,6 +233,45 @@ describe("Topology segment settings", { timeout: 30000 }, () => {
       nsds5replicastripattrs: "modifiersName",
     });
     expect(call.options).not.toHaveProperty("nsds5replicatedattributelist");
+  });
+
+  // the edits are dropped on success: until the refetch answers, the page
+  // shows the saved values, not the ones from before the save (T5-R3-F2)
+  it("shows the saved values while the segment is fetched again", async () => {
+    const handlers = topologyHandlers();
+    const show = holdableHandler(handlers.topologysegment_show);
+    server = mockIpaServer({
+      handlers: { ...handlers, topologysegment_show: show.handler },
+    });
+    renderPage(route);
+    const user = userEvent.setup();
+
+    const timeout = (await screen.findByLabelText(
+      "Session timeout"
+    )) as HTMLInputElement;
+    expect(timeout.value).toBe("");
+    await user.type(timeout, "300");
+    show.hold();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByText(`Segment "${SEGMENT_12}" modified`)
+    ).toBeInTheDocument();
+    await waitFor(() => expect(show.held()).toBe(1));
+    expect(
+      (screen.getByLabelText("Session timeout") as HTMLInputElement).value
+    ).toBe("300");
+    expect(screen.getByRole("button", { name: "Revert" })).toBeDisabled();
+
+    show.release();
+    await waitFor(() => expect(show.held()).toBe(0));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Refresh" })).toBeEnabled()
+    );
+    expect(
+      (screen.getByLabelText("Session timeout") as HTMLInputElement).value
+    ).toBe("300");
+    expect(server.callsOf("topologysegment_show")).toHaveLength(2);
   });
 
   it("re-initializes the right node", async () => {

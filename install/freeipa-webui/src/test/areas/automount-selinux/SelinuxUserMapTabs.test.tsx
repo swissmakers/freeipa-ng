@@ -8,7 +8,11 @@ import {
   within,
 } from "@testing-library/react";
 import { Route, Routes, useLocation } from "react-router";
-import { MockIpaServer, mockIpaServer } from "src/test/rpcMock";
+import {
+  holdableHandler,
+  MockIpaServer,
+  mockIpaServer,
+} from "src/test/rpcMock";
 import { adminMetadata, renderWithProviders } from "src/test/render";
 import { i18n } from "src/i18n";
 import SELinuxUserMaps from "src/pages/SELinuxUserMaps/SELinuxUserMaps";
@@ -265,6 +269,115 @@ describe("SELinux user map details", { timeout: 20000 }, () => {
     expect(
       byCy("selinux-user-map-tab-settings-textarea-description")
     ).toHaveValue("unsaved");
+  });
+
+  // T5-R3-F2: the page dropped its edits on success and showed the details
+  // from before the save until the refetch answered, so switching the host
+  // category back to "specified" and adding a host sent add_host without
+  // unsetting the category (MutuallyExclusiveError) or left Add disabled.
+  it("adds a host after saving host category all and switching back", async () => {
+    delete state.maps.map1.hostcategory;
+    const handlers = selinuxHandlers(state);
+    const show = holdableHandler(handlers.selinuxusermap_show);
+    server.restore();
+    server = mockIpaServer({
+      handlers: { ...handlers, selinuxusermap_show: show.handler },
+    });
+    const { store } = render("/selinux-user-maps/map1");
+    await screen.findByDisplayValue("staff mapping");
+    expect(
+      byCy("selinux-user-map-tab-settings-radio-hostcategory-specified")
+    ).toBeChecked();
+
+    fireEvent.click(
+      byCy("selinux-user-map-tab-settings-radio-hostcategory-all")
+    );
+    show.hold();
+    fireEvent.click(byCy("selinux-user-map-tab-settings-button-save"));
+    await waitFor(() =>
+      expect(alertNames(store)).toContain("save-selinux-user-map-success")
+    );
+    await waitFor(() => expect(show.held()).toBe(1));
+    // the refetch is still running: the page shows what was saved
+    expect(
+      byCy("selinux-user-map-tab-settings-radio-hostcategory-all")
+    ).toBeChecked();
+    expect(byCy("selinux-user-map-host-button-add")).toBeDisabled();
+
+    fireEvent.click(
+      byCy("selinux-user-map-tab-settings-radio-hostcategory-specified")
+    );
+    expect(byCy("selinux-user-map-host-button-add")).toBeEnabled();
+    fireEvent.click(byCy("selinux-user-map-host-button-add"));
+    const modal = await screen.findByRole("dialog");
+    fireEvent.click(byCy("dual-list-search-link"));
+    fireEvent.click(await within(modal).findByText("web.ipa.test"));
+    fireEvent.click(addSelected());
+    // the refetch of the save answers while the adder is open
+    show.release();
+    await waitFor(() => expect(show.held()).toBe(0));
+    fireEvent.click(within(modal).getByRole("button", { name: "Add" }));
+    await waitFor(() =>
+      expect(alertNames(store)).toContain("selinux-user-map-host-add-success")
+    );
+    expect(alertNames(store)).not.toContain("selinux-user-map-host-add-error");
+    const batch = batchCalls();
+    const modIdx = batch.findIndex(
+      (c) =>
+        c.method === "selinuxusermap_mod" && optionsOf(c).hostcategory === ""
+    );
+    const addIdx = batch.findIndex(
+      (c) => c.method === "selinuxusermap_add_host"
+    );
+    expect(modIdx).toBeGreaterThanOrEqual(0);
+    expect(modIdx).toBeLessThan(addIdx);
+    expect(
+      await section("host").findByRole("link", { name: "web.ipa.test" })
+    ).toBeInTheDocument();
+    expect(
+      byCy("selinux-user-map-tab-settings-radio-hostcategory-specified")
+    ).toBeChecked();
+    expect(state.maps.map1.hostcategory).toBeUndefined();
+    expect(state.maps.map1.memberhost_host).toEqual(["web.ipa.test"]);
+  });
+
+  it("shows the saved category and removed members before the refetch", async () => {
+    const handlers = selinuxHandlers(state);
+    const show = holdableHandler(handlers.selinuxusermap_show);
+    server.restore();
+    server = mockIpaServer({
+      handlers: { ...handlers, selinuxusermap_show: show.handler },
+    });
+    const { store } = render("/selinux-user-maps/map1");
+    await screen.findByDisplayValue("staff mapping");
+    expect(section("user").getByRole("link", { name: "alice" })).toBeVisible();
+
+    fireEvent.click(
+      byCy("selinux-user-map-tab-settings-radio-usercategory-all")
+    );
+    show.hold();
+    fireEvent.click(byCy("selinux-user-map-tab-settings-button-save"));
+    await waitFor(() =>
+      expect(alertNames(store)).toContain("save-selinux-user-map-success")
+    );
+    await waitFor(() => expect(show.held()).toBe(1));
+    expect(
+      byCy("selinux-user-map-tab-settings-radio-usercategory-all")
+    ).toBeChecked();
+    expect(section("user").queryByRole("link", { name: "alice" })).toBeNull();
+    expect(
+      screen.queryByText("Saving removes the 2 members of this category.")
+    ).toBeNull();
+    // nothing left to save, the rights are kept
+    expect(byCy("selinux-user-map-tab-settings-button-save")).toBeDisabled();
+    expect(
+      byCy("selinux-user-map-tab-settings-radio-usercategory-specified")
+    ).toBeEnabled();
+    show.release();
+    await waitFor(() => expect(show.held()).toBe(0));
+    expect(
+      byCy("selinux-user-map-tab-settings-radio-usercategory-all")
+    ).toBeChecked();
   });
 
   it("removes selected members", async () => {

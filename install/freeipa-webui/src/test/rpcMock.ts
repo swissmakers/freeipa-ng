@@ -45,10 +45,51 @@ export const rpcError = (
   data: Record<string, unknown> = {}
 ): RpcErrorValue => ({ __ipaRpcError: true, code, name, message, data });
 
+/**
+ * Answers one command. It may return a promise to delay the answer, for
+ * example to hold a refetch while the test checks the page in between.
+ */
 export type RpcHandler = (
   args: unknown[],
   options: Record<string, unknown>
 ) => unknown;
+
+export interface HoldableHandler {
+  handler: RpcHandler;
+  /** Answer the next requests only on `release()`. */
+  hold: () => void;
+  /** Send the held answers and stop holding. */
+  release: () => void;
+  /** Number of requests waiting for `release()`. */
+  held: () => number;
+}
+
+/**
+ * Wraps a handler so a test can hold its answers, e.g. the refetch of the
+ * details after a save. The answer is computed when the request arrives
+ * (the server state of that moment) and sent on `release()`.
+ */
+export const holdableHandler = (handler: RpcHandler): HoldableHandler => {
+  let holding = false;
+  let waiting: (() => void)[] = [];
+  return {
+    handler: (args, options) => {
+      const out = handler(args, options);
+      if (!holding) return out;
+      return new Promise((resolve) => waiting.push(() => resolve(out)));
+    },
+    hold: () => {
+      holding = true;
+    },
+    release: () => {
+      holding = false;
+      const answers = waiting;
+      waiting = [];
+      answers.forEach((answer) => answer());
+    },
+    held: () => waiting.length,
+  };
+};
 
 /** Output of a `<obj>_find` command. */
 export const findOutput = (
@@ -262,9 +303,9 @@ export const mockIpaServer = (
             version: opts.version as string | undefined,
             inBatch: false,
           });
-          const results = (
+          const pending = (
             args as { method: string; params?: unknown[] }[]
-          ).map((cmd) => {
+          ).map(async (cmd) => {
             const [subArgs = [], subOpts = {}] = (cmd.params ?? []) as [
               unknown[],
               Record<string, unknown>,
@@ -276,7 +317,7 @@ export const mockIpaServer = (
               version: (subOpts.version ?? opts.version) as string | undefined,
               inBatch: true,
             });
-            const out = execute(cmd.method, subArgs, subOpts);
+            const out = await execute(cmd.method, subArgs, subOpts);
             if (isRpcError(out)) {
               return {
                 error: out.message,
@@ -287,6 +328,7 @@ export const mockIpaServer = (
             }
             return { ...(out as Record<string, unknown>), error: null };
           });
+          const results = await Promise.all(pending);
           return envelope(
             withVersionMessage({ count: results.length, results })
           );
@@ -299,7 +341,9 @@ export const mockIpaServer = (
           version: opts.version as string | undefined,
           inBatch: false,
         });
-        return envelope(withVersionMessage(execute(body.method, args, opts)));
+        return envelope(
+          withVersionMessage(await execute(body.method, args, opts))
+        );
       }
     );
 

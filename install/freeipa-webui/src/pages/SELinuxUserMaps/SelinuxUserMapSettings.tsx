@@ -32,7 +32,10 @@ import { useAppDispatch } from "src/store/hooks";
 import { addAlert } from "src/store/Global/alerts-slice";
 import { toggleHelpPanel } from "src/store/Global/contextual-help-slice";
 // RPC
-import { useSelinuxUserMapSaveMutation } from "src/services/rpcSelinuxUserMaps";
+import {
+  SelinuxUserMapSavedEntry,
+  useSelinuxUserMapSaveMutation,
+} from "src/services/rpcSelinuxUserMaps";
 import { describeError } from "src/services/rpcErrors";
 // Utils
 import {
@@ -48,6 +51,8 @@ import { useTranslation } from "src/i18n";
 
 interface PropsToSelinuxUserMapSettings {
   details: SelinuxUserMapDetails;
+  /** When `details` were fetched (`fulfilledTimeStamp` of the query). */
+  fetchedAt: number | undefined;
   isFetching: boolean;
   onRefresh: () => void;
   onEnable: () => void;
@@ -64,10 +69,24 @@ const SelinuxUserMapSettings = (props: PropsToSelinuxUserMapSettings) => {
   const dispatch = useAppDispatch();
   const [save, saveState] = useSelinuxUserMapSaveMutation();
 
-  const original = React.useMemo(
-    () => selinuxFormOf(props.details),
-    [props.details]
+  // The map as saved, shown until the details are fetched again: the query
+  // hook keeps returning the details from before the save while the refetch
+  // runs, and the edits are dropped on success. Showing those would e.g.
+  // display a host category saved as "all" as "specified", and adding a
+  // host then skipped unsetting the category (MutuallyExclusiveError).
+  const [saved, setSaved] = React.useState<{
+    entry: SelinuxUserMapSavedEntry;
+    fetchedAt: number | undefined;
+  } | null>(null);
+  const details: SelinuxUserMapDetails = React.useMemo(
+    () =>
+      saved !== null && saved.fetchedAt === props.fetchedAt
+        ? { ...props.details, ...saved.entry }
+        : props.details,
+    [saved, props.details, props.fetchedAt]
   );
+
+  const original = React.useMemo(() => selinuxFormOf(details), [details]);
   // Pending edits on top of the server's values. Members are added and
   // removed immediately (which refreshes the map) without losing them.
   const [edits, setEdits] = React.useState<Partial<SelinuxUserMapForm>>({});
@@ -79,7 +98,7 @@ const SelinuxUserMapSettings = (props: PropsToSelinuxUserMapSettings) => {
     form.ipaselinuxuser.trim() === "" ||
     SELINUX_USER_INVALID_CHARS.test(form.ipaselinuxuser);
 
-  const rights = props.details.rights;
+  const rights = details.rights;
   const writable = (attribute: string) => canWriteSelinux(rights, attribute);
 
   const update = (key: keyof SelinuxUserMapForm, value: string) =>
@@ -88,7 +107,8 @@ const SelinuxUserMapSettings = (props: PropsToSelinuxUserMapSettings) => {
   const onSave = (event?: React.FormEvent) => {
     event?.preventDefault();
     if (!isModified || selinuxUserInvalid) return;
-    const d = props.details;
+    const d = details;
+    const fetchedAt = props.fetchedAt;
     save({
       cn: d.cn,
       changes,
@@ -117,6 +137,8 @@ const SelinuxUserMapSettings = (props: PropsToSelinuxUserMapSettings) => {
         props.onRefresh();
         return;
       }
+      const entry = "data" in response ? response.data?.saved : undefined;
+      setSaved(entry ? { entry, fetchedAt } : null);
       setEdits({});
       dispatch(
         addAlert({
@@ -185,13 +207,13 @@ const SelinuxUserMapSettings = (props: PropsToSelinuxUserMapSettings) => {
               key: "enable",
               label: t("common:actions.enable"),
               onClick: props.onEnable,
-              isDisabled: props.details.ipaenabledflag,
+              isDisabled: details.ipaenabledflag,
             },
             {
               key: "disable",
               label: t("common:actions.disable"),
               onClick: props.onDisable,
-              isDisabled: !props.details.ipaenabledflag,
+              isDisabled: !details.ipaenabledflag,
             },
             {
               key: "delete",
@@ -252,7 +274,7 @@ const SelinuxUserMapSettings = (props: PropsToSelinuxUserMapSettings) => {
                 id="selinux-user-map-cn"
                 data-cy="selinux-user-map-tab-settings-textbox-cn"
                 name="cn"
-                value={props.details.cn}
+                value={details.cn}
                 readOnlyVariant="plain"
               />
             </FormGroup>
@@ -325,13 +347,13 @@ const SelinuxUserMapSettings = (props: PropsToSelinuxUserMapSettings) => {
           </Form>
           <SelinuxCategorySection
             category="usercategory"
-            details={props.details}
+            details={details}
             value={form.usercategory}
             onChange={(value) => update("usercategory", value)}
           />
           <SelinuxCategorySection
             category="hostcategory"
-            details={props.details}
+            details={details}
             value={form.hostcategory}
             onChange={(value) => update("hostcategory", value)}
           />

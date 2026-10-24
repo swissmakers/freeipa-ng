@@ -170,6 +170,7 @@ const SelinuxUserMapTabs = (props: PropsToSelinuxUserMapTabs) => {
             {mapQuery.data && (
               <SelinuxUserMapSettings
                 details={mapQuery.data}
+                fetchedAt={mapQuery.fulfilledTimeStamp}
                 isFetching={mapQuery.isFetching}
                 onRefresh={mapQuery.refetch}
                 onEnable={() => setOperation("enable")}

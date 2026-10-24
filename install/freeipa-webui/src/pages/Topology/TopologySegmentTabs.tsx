@@ -95,6 +95,7 @@ const TopologySegmentTabs = () => {
             {query.data && (
               <TopologySegmentSettings
                 segment={query.data.entry}
+                fetchedAt={query.fulfilledTimeStamp}
                 rights={query.data.rights}
                 isFetching={query.isFetching}
                 onRefresh={() => void query.refetch()}

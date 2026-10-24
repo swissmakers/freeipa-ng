@@ -125,10 +125,17 @@ Feature: SELinux user map details
     When I click on the "selinux-user-map-tab-settings-radio-hostcategory-all" radio button
     And I click on the "selinux-user-map-tab-settings-button-save" button
     Then I should see "save-selinux-user-map-success" alert
+    # the saved category is shown right away, also while the details are
+    # fetched again (T5-R3-F2: "specified" until the refetch answered)
+    And I should see the "selinux-user-map-tab-settings-radio-hostcategory-all" radio button is selected
     And I should see the "selinux-user-map-host-button-add" button is disabled
+    And I should see the "selinux-user-map-tab-settings-button-save" button is disabled
 
     When I click on the "selinux-user-map-tab-settings-radio-hostcategory-specified" radio button
-    And I click on the "selinux-user-map-host-button-add" button
+    Then I should see the "selinux-user-map-host-button-add" button is enabled
+    And I should see the "selinux-user-map-tab-settings-button-save" button is enabled
+
+    When I click on the "selinux-user-map-host-button-add" button
     Then I should see "selinux-user-map-add-members-modal" modal
 
     When I search for "ngselhost" in the dual list
