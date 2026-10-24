@@ -1,7 +1,15 @@
 import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
 
 import { loginAsAdmin, logout } from "../common/authentication";
-import { extractOTPSecret, generateOTP, getMsUntilNextPeriod } from "./otp";
+import {
+  extractOTPSecret,
+  generateOTP,
+  getMsUntilNextPeriod,
+  setOTPSecret,
+} from "./otp";
+
+// Server round trips (token creation, page loads) on a loaded test server
+const SERVER_TIMEOUT = { timeout: 30000 };
 
 // Used for the When and Then step of otp, as we need ensure the same token is used for both of these steps
 let otpToken: string;
@@ -29,14 +37,21 @@ Given("User {string} has OTP enabled", (login: string) => {
   cy.dataCy("modal-textbox-clock-interval").should("have.value", "30");
 
   cy.dataCy("modal-button-add").click();
-  cy.dataCy("add-otp-token-modal").should("not.exist");
+  // otptoken-add: the modal closes once the server has created the token
+  cy.get("[data-cy='add-otp-token-modal']", SERVER_TIMEOUT).should("not.exist");
 
-  cy.dataCy("configure-your-token-modal").should("exist");
+  cy.get("[data-cy='configure-your-token-modal']", SERVER_TIMEOUT).should(
+    "exist"
+  );
   cy.dataCy("qr-code-link").should("exist");
 
   cy.dataCy("qr-code-link")
     .invoke("attr", "href")
-    .then((qrCodeLink) => generateOTP(extractOTPSecret(qrCodeLink)));
+    .then((qrCodeLink) => {
+      const secret = extractOTPSecret(qrCodeLink ?? "");
+      if (!secret) throw new Error(`no secret in the QR code link`);
+      setOTPSecret(secret);
+    });
 
   cy.dataCy("modal-button-ok").click();
   cy.dataCy("configure-your-token-modal").should("not.exist");
@@ -47,9 +62,12 @@ Given("User {string} has OTP enabled", (login: string) => {
   logout();
 });
 
+// The wait for a usable TOTP period is computed when the command runs (not
+// when the step is queued): the steps before it take a variable time.
+const waitForUsableOTP = () => cy.then(() => cy.wait(getMsUntilNextPeriod()));
+
 When("I type in the {string} textbox text otp token", (textbox: string) => {
-  const waitMs = getMsUntilNextPeriod();
-  cy.wait(waitMs).then(() => {
+  waitForUsableOTP().then(() => {
     otpToken = generateOTP();
 
     cy.dataCy(textbox).clear();
@@ -70,8 +88,7 @@ When(
     cy.get("#pf-login-username-id").type(username);
     cy.get("#pf-login-username-id").should("have.value", username);
 
-    const waitMs = getMsUntilNextPeriod();
-    cy.wait(waitMs).then(() => {
+    waitForUsableOTP().then(() => {
       otpToken = generateOTP();
 
       cy.get("#pf-login-password-id").type(password + otpToken);

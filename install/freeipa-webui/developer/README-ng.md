@@ -73,8 +73,10 @@ What it does:
    - the working tree is mounted read-only (host `node_modules` are used, so
      run `npm ci` first; `CYPRESS_INSTALL_BINARY=0` is fine on the host),
    - a writable copy of `cypress/` is adapted to the server
-     (`webui.ipa.test` → `webui1.ipa.test`, upstream admin password →
-     `AdminSecret123!`, see `ng-e2e/rewrite-features.mjs`),
+     (`webui.ipa.test` → `webui1.ipa.test`, realm `IPA.TEST`, domain and
+     base DN → those of `NG_E2E_SERVER_REALM`, upstream admin password →
+     `AdminSecret123!`, see `ng-e2e/rewrite-features.mjs`; its usage is
+     `<dir> <host> <password> [<realm> [<domain>]]`),
    - `cy.exec("podman exec webui1 ipa ...")` steps (seeding/cleanup) reach
      the server through a private podman API socket; inside the runner
      `podman` is a guard script that only allows

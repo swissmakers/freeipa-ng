@@ -279,6 +279,7 @@ run_cypress() {
         -e NG_VIDEO="${VIDEO}" \
         -e NG_COMMAND_TIMEOUT="${COMMAND_TIMEOUT}" \
         -e NG_SERVER_HOST="${SERVER_HOST}" \
+        -e NG_SERVER_REALM="${SERVER_REALM}" \
         "${IMAGE}" bash -c '
             set -eu
             mkdir -p /tmp/home /work
@@ -287,7 +288,8 @@ run_cypress() {
             rm -rf /work/cypress/results-ng
             ln -s /src/node_modules /work/node_modules
             node /src/developer/ng-e2e/rewrite-features.mjs \
-                /work/cypress/e2e "$NG_SERVER_HOST" "$CYPRESS_ADMIN_PASSWORD"
+                /work/cypress/e2e "$NG_SERVER_HOST" "$CYPRESS_ADMIN_PASSWORD" \
+                "$NG_SERVER_REALM"
             cd /work
             args=(run --browser electron --reporter junit
                   --reporter-options "mochaFile=/results/junit/[hash].xml"
