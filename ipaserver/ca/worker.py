@@ -861,6 +861,10 @@ class Scheduler:
             return self._failed(state, e, 'role check')
         state.enabled = enabled
         if not enabled:
+            # the role check itself succeeded: an earlier role-check
+            # failure must not stay reported for a job this host skips
+            state.failures = 0
+            state.last_error = None
             self._schedule(state, float(job.interval) + self._jitter(job))
             state.last_result = {'skipped': 'not enabled on this host'}
             return {'skipped': 'not enabled on this host'}

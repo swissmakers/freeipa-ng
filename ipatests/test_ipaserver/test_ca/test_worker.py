@@ -368,6 +368,21 @@ def test_role_check_failure_backs_off(make_runtime, clocks):
     assert result['retry_in'] == 60
 
 
+def test_role_check_recovery_clears_error_on_disabled_host(make_runtime,
+                                                          clocks):
+    # R4-T2-1: once the role check works again and the job is simply not
+    # enabled here, the earlier failure must not stay reported
+    runtime = make_runtime()
+    runtime.crl.master = errors.StorageUnavailable('no LDAP')
+    sched = scheduler(runtime, clocks, jobs=[worker.CRLJob(runtime)])
+    retry = sched.run_once()['crl']['retry_in']
+    runtime.crl.master = False
+    clocks.advance(retry)
+    assert sched.run_once()['crl'] == {'skipped': 'not enabled on this host'}
+    state = job(sched, 'crl')
+    assert state.failures == 0 and state.last_error is None
+
+
 def test_key_sync_backoff_up_to_configured_maximum(make_runtime, clocks):
     runtime = make_runtime(worker={'lwca_key_sync_interval': '60',
                                    'lwca_key_sync_max_backoff': '300'})

@@ -1279,8 +1279,9 @@ class TestConvert:
         # services
         assert env.ops.services['dogtag'] == {'running': False,
                                               'masked': True}
+        # ipactl starts ipa-ca from cn=masters, as after a fresh install
         assert env.ops.services['ipa_ca'] == {'running': True,
-                                              'enabled': True}
+                                              'enabled': False}
         assert not os.path.lexists(layout.pki_wants_link)
         assert not os.path.exists(layout.pki_dropin)
         # sysrestore (C-P1-9)
@@ -1321,7 +1322,7 @@ class TestConvert:
         order = ['stop_dogtag', 'stop_tracking', 'nssdb_delete',
                  'set_trust', 'create_keytab', 'generate_kem_keys',
                  'configure_httpd', 'setup_publish_dir', 'disable_dogtag',
-                 'mask_dogtag', 'daemon_reload', 'enable_ipa_ca',
+                 'mask_dogtag', 'daemon_reload', 'disable_ipa_ca',
                  'configure_renewal_helpers', 'ensure_tracking',
                  'restart_httpd', 'start_ipa_ca', 'ca_status',
                  'check_ra_certificate']

@@ -2188,8 +2188,11 @@ class _Conversion:
             os.unlink(layout.pki_dropin)
         self.ops.mask_dogtag()
         self.ops.daemon_reload()
+        # like a fresh install, ipactl starts ipa-ca from cn=masters after
+        # dirsrv; a systemd-enabled unit would start at boot before the
+        # directory server instance runs
         self._flag('ipa_ca_enabled')
-        self.ops.enable_ipa_ca()
+        self.ops.disable_ipa_ca()
 
     # -- step 9 -------------------------------------------------------------
 
