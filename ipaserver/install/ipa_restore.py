@@ -23,6 +23,7 @@ import os
 import re
 import shutil
 import sys
+import tarfile
 import tempfile
 import time
 import ldif
@@ -39,6 +40,8 @@ from ipaserver.install.replication import (wait_for_task, ReplicationManager,
                                            get_cs_replication_manager)
 from ipaserver.install import installutils, ldapupdate
 from ipaserver.install import dsinstance, httpinstance, cainstance, krbinstance
+from ipaserver.install import krainstance
+from ipaserver.install.ipa_backup import physical_path, relocation_link_target
 from ipaserver.masters import get_masters
 from ipapython import ipaldap
 import ipapython.errors
@@ -94,6 +97,50 @@ def is_dogtag_backup(ipa_version, services, files_tar=None):
                      capture_error=True)
         return result.returncode == 0
     return False
+
+
+INCOMPLETE_BACKUP_ERROR = (
+    "The backup is incomplete: it stores {links} only as symbolic links "
+    "into another file system tree, without their content (older "
+    "ipa-backup versions did so in containers, where these paths are "
+    "links into the /data volume). A full restore would leave this server "
+    "without the files of the backup, for example the CA token and keys. "
+    "Restore a snapshot of the volume instead, or restore the data only "
+    "with --data.")
+
+
+def read_files_archive(files_tar):
+    """The members of ``files.tar``: {name: TarInfo}."""
+    with tarfile.open(files_tar, 'r:*') as archive:
+        return {member.name.rstrip('/'): member
+                for member in archive.getmembers()}
+
+
+def missing_relocated_members(members):
+    """Names of the relocation links of a files archive whose content is
+    not in the archive.
+
+    ipa-backup follows relocation links (``/var/lib/ipa ->
+    /data/var/lib/ipa``) and stores their content under the physical path
+    (see :func:`ipaserver.install.ipa_backup.physical_path`). Older
+    versions stored the link only. The target must be a member itself:
+    a single file below it (``data/var/lib/ipa/passwds/...``, listed by its
+    physical path) does not make a directory complete. Links whose target
+    does not exist on this host are not reported.
+
+    :param members: :func:`read_files_archive` of the archive
+    """
+    missing = []
+    for name, member in sorted(members.items()):
+        if not member.issym():
+            continue
+        target = relocation_link_target('/' + name, member.linkname)
+        # a link that dangles here too (the Dogtag links of the container
+        # image) has no content to lose
+        if (target is not None and target.lstrip('/') not in members
+                and os.path.lexists(target)):
+            missing.append('/' + name)
+    return missing
 
 
 def get_backends(db_dir):
@@ -435,8 +482,8 @@ class Restore(admintool.AdminTool):
                     version=self.backup_ipa_version))
 
             if restore_type == 'FULL':
-                self.restore_default_conf()
-                self.init_api(confdir=self.dir + paths.ETC_IPA)
+                self.check_files_archive()
+                self.init_api(confdir=self.restore_default_conf())
 
             databases = []
             for instance in self.instances:
@@ -779,25 +826,52 @@ class Restore(admintool.AdminTool):
             if result.returncode != 0:
                 logger.critical("bak2db failed: %s", result.error_log)
 
+    def check_files_archive(self):
+        '''
+        Read the members of files.tar and refuse an archive that stores
+        relocation links without their content.
+        '''
+        self.files_members = read_files_archive(
+            os.path.join(self.dir, 'files.tar'))
+        missing = missing_relocated_members(self.files_members)
+        if missing:
+            raise admintool.ScriptError(INCOMPLETE_BACKUP_ERROR.format(
+                links=', '.join(missing)))
+
+    def archive_member(self, path):
+        '''
+        The name of ``path`` in files.tar: its physical path on this host
+        (the name ipa-backup gives it, see ipa_backup.physical_path()), or
+        the path itself in archives of hosts with another layout.
+        '''
+        physical = physical_path(path).lstrip('/')
+        if physical in getattr(self, 'files_members', ()):
+            return physical
+        return path.lstrip('/')
+
     def restore_default_conf(self):
         '''
         Restore paths.IPA_DEFAULT_CONF to temporary directory.
 
         Primary purpose of this method is to get configuration for api
         finalization when restoring ipa after uninstall.
+
+        :returns: the configuration directory for the api
         '''
+        member = self.archive_member(paths.IPA_DEFAULT_CONF)
         args = ['tar',
                 '--xattrs',
                 '--selinux',
                 '-xzf',
                 os.path.join(self.dir, 'files.tar'),
-                paths.IPA_DEFAULT_CONF[1:],
+                member,
                 ]
         result = run(args, raiseonerr=False, cwd=self.dir)
 
         if result.returncode != 0:
             logger.critical('Restoring %s failed: %s',
                             paths.IPA_DEFAULT_CONF, result.error_log)
+        return os.path.join(self.dir, os.path.dirname(member))
 
     def remove_old_files(self):
         """
@@ -981,7 +1055,11 @@ class Restore(admintool.AdminTool):
             logger.error('%s', e)
 
     def cert_restore_prepare(self):
+        # The restored certmonger requests replace the tracking of this
+        # server; a request left here tracks the same certificate twice
+        # (on a server reinstalled before the restore).
         cainstance.CAInstance().stop_tracking_certificates()
+        krainstance.KRAInstance(api.env.realm).stop_tracking_certificates()
         httpinstance.HTTPInstance().stop_tracking_certificates()
         try:
             dsinstance.DsInstance().stop_tracking_certificates(

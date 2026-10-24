@@ -87,6 +87,109 @@ def encrypt_file(filename, remove_original=True):
     return dest
 
 
+#: longest chain of relocation links that is followed
+MAX_RELOCATION_LINKS = 8
+
+
+def relocation_link_target(path, target):
+    """The normalized ``target`` when the link ``path -> target`` relocates
+    ``path``, else None.
+
+    A relocation link moves a path into another file system tree and keeps
+    its name there, for example ``/var/lib/ipa -> /data/var/lib/ipa``: the
+    container images link their configuration and state into the ``/data``
+    volume (and some paths into ``/tmp``) this way. Other symbolic links,
+    like ``multi-user.target.wants/ipa.service ->
+    /usr/lib/systemd/system/ipa.service``, are data and stay links.
+
+    :param path: absolute, normalized path of the link
+    :param target: content of the link
+    """
+    if not os.path.isabs(target):
+        return None
+    target = os.path.normpath(target)
+    if target != path and target.endswith(path):
+        return target
+    return None
+
+
+def relocation_target(path):
+    """The target of ``path`` when it is a relocation link, else None."""
+    try:
+        target = os.readlink(path)
+    except OSError:
+        return None
+    return relocation_link_target(path, target)
+
+
+def physical_path(path):
+    """The name of ``path`` in the files archive.
+
+    tar refuses to extract a member through a symbolic link to an absolute
+    path (EXDEV), and it stores a symbolic link given on the command line as
+    a link. So relocation links are followed and a member is named by its
+    real directory: in the container ``/var/lib/ipa/ca`` is stored as
+    ``data/var/lib/ipa/ca``, ``/etc/systemd/system/multi-user.target.wants/
+    ipa.service`` as ``data/etc/systemd/system/container-ipa.target.wants/
+    ipa.service`` (still a link). Without symbolic links on the way, the
+    path is returned unchanged.
+    """
+    path = os.path.normpath(path)
+    for _i in range(MAX_RELOCATION_LINKS):
+        target = relocation_target(path)
+        if target is None:
+            break
+        path = target
+    parent, name = os.path.split(path)
+    return os.path.join(os.path.realpath(parent), name)
+
+
+def physical_paths(path, excludes=(), links=None):
+    """:func:`physical_path` of ``path`` and of the relocation links below
+    it.
+
+    tar does not descend into a symbolic link, so the target of a
+    relocation link inside a backed up directory (``/var/lib/certmonger/
+    requests -> /data/var/lib/certmonger/requests`` in the container) is
+    backed up as a path of its own. The link belongs to the layout of the
+    host, not to the backup: it is reported in ``links`` to be excluded
+    from the archive, else the restore would replace it while the files
+    behind it are restored. Dangling relocation links (the Dogtag links of
+    the container image on volumes without Dogtag) are skipped.
+
+    :param path: path as listed in :class:`Backup`
+    :param excludes: physical paths that are not walked
+    :param links: list that receives the physical paths of the relocation
+        links found below ``path``
+    """
+    result = []
+    seen = set()
+
+    def add(logical):
+        top = physical_path(logical)
+        if top in seen or not os.path.lexists(top):
+            return
+        seen.add(top)
+        result.append(top)
+        if top in excludes or os.path.islink(top) or not os.path.isdir(top):
+            return
+        for root, dirs, files in os.walk(top):
+            dirs[:] = [d for d in dirs
+                       if os.path.join(root, d) not in excludes]
+            logical_root = os.path.normpath(
+                os.path.join(logical, os.path.relpath(root, top)))
+            for name in dirs + files:
+                entry = os.path.join(logical_root, name)
+                if relocation_target(entry) is None:
+                    continue
+                if links is not None:
+                    links.append(os.path.join(root, name))
+                add(entry)
+
+    add(path)
+    return result
+
+
 class Backup(admintool.AdminTool):
     command_name = 'ipa-backup'
     log_file_name = paths.IPABACKUP_LOG
@@ -626,29 +729,46 @@ class Backup(admintool.AdminTool):
 
     def file_backup(self, options):
 
+        excluded = [
+            paths.IPA_BACKUP_DIR,
+            # the conversion backups only serve the rollback of an
+            # unfinished Dogtag conversion (a committed one cannot be
+            # rolled back) and hold another copy of the CA keys
+            paths.IPA_NG_MIGRATION_DIR,
+        ]
+        # The members are named by their physical paths (see
+        # physical_path()). On hosts without relocation links (all but
+        # the container images) these are the listed paths.
+        for path in list(excluded):
+            physical = physical_path(path)
+            if physical != path:
+                excluded.append(physical)
+        links = []
+
         def verify_directories(dirs):
-            return [s for s in dirs if s and os.path.exists(s)]
+            result = []
+            for path in dirs:
+                if path and os.path.exists(path):
+                    result.extend(physical_paths(path, excluded, links))
+            return result
+
+        members = verify_directories(self.dirs)
+        members.extend(verify_directories(self.files))
+        if options.logs:
+            members.extend(verify_directories(self.logs))
+        excludes = ['--exclude=%s' % path
+                    for path in excluded + sorted(set(links))]
 
         self.tarfile = os.path.join(self.dir, 'files.tar')
 
         logger.info("Backing up files")
-        args = ['tar',
-                '--exclude=%s' % paths.IPA_BACKUP_DIR,
-                # the conversion backups only serve the rollback of an
-                # unfinished Dogtag conversion (a committed one cannot be
-                # rolled back) and hold another copy of the CA keys
-                '--exclude=%s' % paths.IPA_NG_MIGRATION_DIR,
-                '--xattrs',
-                '--selinux',
-                '-cf',
-                self.tarfile
-               ]
-
-        args.extend(verify_directories(self.dirs))
-        args.extend(verify_directories(self.files))
-
-        if options.logs:
-            args.extend(verify_directories(self.logs))
+        args = ['tar'] + excludes + [
+            '--xattrs',
+            '--selinux',
+            '-cf',
+            self.tarfile,
+        ]
+        args.extend(members)
 
         result = run(args, raiseonerr=False)
         if result.returncode != 0:
@@ -658,18 +778,19 @@ class Backup(admintool.AdminTool):
         # Backup the necessary directory structure. This is a separate
         # call since we are using the '--no-recursion' flag to store
         # the directory structure only, no files.
-        missing_directories = verify_directories(self.required_dirs)
+        missing_directories = [
+            physical_path(path) for path in self.required_dirs
+            if path and os.path.exists(path)
+        ]
 
         if missing_directories:
-            args = ['tar',
-                    '--exclude=%s' % paths.IPA_BACKUP_DIR,
-                    '--exclude=%s' % paths.IPA_NG_MIGRATION_DIR,
-                    '--xattrs',
-                    '--selinux',
-                    '--no-recursion',
-                    '-rf',  # -r appends to an existing archive
-                    self.tarfile,
-                   ]
+            args = ['tar'] + excludes + [
+                '--xattrs',
+                '--selinux',
+                '--no-recursion',
+                '-rf',  # -r appends to an existing archive
+                self.tarfile,
+            ]
             args.extend(missing_directories)
 
             result = run(args, raiseonerr=False)
