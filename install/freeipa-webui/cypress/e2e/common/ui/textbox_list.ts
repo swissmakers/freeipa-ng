@@ -75,11 +75,19 @@ When(
 Then(
   "I should not see {string} in the {string} textbox list",
   (element: string, dataCyList: string) => {
-    cy.dataCy(dataCyList)
-      .find('[data-cy^="' + dataCyList + '-textbox-"]')
-      .each(($el) => {
-        expect($el).not.to.have.value(element);
-      });
+    // The list may be empty (e.g. after removing its only element). cy.find()
+    // asserts that at least one element matches and would fail then, so the
+    // textboxes are looked up with jQuery's find() inside a retried should().
+    cy.dataCy(dataCyList).should((subject) => {
+      // dataCy() is typed with the subject of its parent chain (undefined)
+      const $list = subject as unknown as JQuery<HTMLElement>;
+      expect($list).to.have.length(1);
+      const values = $list
+        .find('[data-cy^="' + dataCyList + '-textbox-"]')
+        .toArray()
+        .map((el) => (el as HTMLInputElement).value);
+      expect(values).not.to.include(element);
+    });
   }
 );
 

@@ -105,8 +105,10 @@ Feature: Host manipulation
     When I type in the "modal-textbox-host-name" textbox text "forcehost.ipa.test"
     Then I should see "forcehost.ipa.test" in the "modal-textbox-host-name" textbox
 
+    # host-add first resolves the name (outside the server's zones, so the
+    # lookup goes to the resolver): wait up to 30 s for the error.
     When I click on the "modal-button-add" button
-    Then I should see "add-host-modal-error" modal
+    Then I should see "add-host-modal-error" element
 
     When I click on the "modal-button-cancel" button
     Then I should not see "add-host-modal-error" modal

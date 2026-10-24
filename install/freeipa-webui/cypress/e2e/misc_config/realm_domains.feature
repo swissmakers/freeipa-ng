@@ -26,7 +26,7 @@ Feature: Realm domains
 
     When I click on the "modal-button-force-update" button
     Then I should not see "realm-domains-check-dns-modal" modal
-    And I should see "realm-domains-updated" alert
+    And I should see "realm-domains-updated" alert after the server-side DNS lookup
     And the IPA command "realmdomains-show" prints "mc-realm.example"
 
   @test
@@ -36,7 +36,7 @@ Feature: Realm domains
     When I add realm domain "mc-nodns.example"
     And I click on the "realm-domains-button-save" button
     And I click on the "modal-button-check-dns" button
-    Then I should see "realm-domains-error" alert
+    Then I should see "realm-domains-error" alert after the server-side DNS lookup
     And the IPA command "realmdomains-show" does not print "mc-nodns.example"
 
     When I click on the "realm-domains-button-revert" button
@@ -52,7 +52,7 @@ Feature: Realm domains
 
     When I click on the "realm-domains-button-save" button
     And I click on the "modal-button-force-update" button
-    Then I should see "realm-domains-updated" alert
+    Then I should see "realm-domains-updated" alert after the server-side DNS lookup
     And the IPA command "realmdomains-show" does not print "mc-realm.example"
 
   @cleanup

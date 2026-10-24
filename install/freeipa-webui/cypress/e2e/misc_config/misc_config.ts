@@ -152,6 +152,17 @@ Then("I should not see realm domain {string}", (domain: string) => {
   });
 });
 
+// realmdomains-mod resolves every realm domain on the server, also with
+// --force (the _kerberos TXT realm detection; without --force also SOA/NS).
+// Domains outside the server's zones go to the resolver, which may take
+// longer than the default command timeout: wait up to 30 s for the result.
+Then(
+  "I should see {string} alert after the server-side DNS lookup",
+  (name: string) => {
+    cy.get(`[data-cy='${name}']`, { timeout: 30000 }).should("be.visible");
+  }
+);
+
 // ------------------------------------------------------------ passkeys
 
 When("I add the test passkey in {string}", (widget: string) => {

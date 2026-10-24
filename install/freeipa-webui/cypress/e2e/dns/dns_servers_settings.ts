@@ -24,13 +24,41 @@ When("I remove forwarder {string}", (forwarder: string) => {
   );
 });
 
+/**
+ * Set the DNS server configuration with `ipa dnsserver-mod`. An empty
+ * `--forwarder=` removes all forwarders. "no modifications to be performed"
+ * is accepted (the server already has the wanted configuration), any other
+ * error fails the step.
+ */
+const setDnsServer = (serverName: string, options: string) => {
+  cy.ipa({
+    command: "dnsserver-mod",
+    name: serverName,
+    specificOptions: options,
+    options: { failOnNonZeroExit: false },
+  }).then((result) => {
+    if (result.exitCode !== 0) {
+      expect(result.stderr).to.contain("no modifications to be performed");
+    }
+  });
+};
+
+// The scenarios that add a forwarder must not leave it behind: the server
+// would forward every query ("only") to an unreachable address and later
+// features doing server-side DNS lookups would hit resolver timeouts.
 Given(
-  "I reset DNS server {string} SOA name to {string} and forward policy to {string}",
+  "I reset DNS server {string} SOA name to {string}, remove its forwarders and set forward policy to {string}",
   (serverName: string, soaName: string, forwardPolicy: string) => {
-    cy.ipa({
-      command: "dnsserver-mod",
-      name: serverName,
-      specificOptions: `--soa-mname-override=${soaName} --forward-policy=${forwardPolicy}`,
-    });
+    setDnsServer(
+      serverName,
+      `--soa-mname-override=${soaName} --forwarder= --forward-policy=${forwardPolicy}`
+    );
+  }
+);
+
+Given(
+  "DNS server {string} has no forwarders and forward policy {string}",
+  (serverName: string, forwardPolicy: string) => {
+    setDnsServer(serverName, `--forwarder= --forward-policy=${forwardPolicy}`);
   }
 );

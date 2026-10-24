@@ -15,7 +15,10 @@ Feature: DNS Servers
 
     @test
     Scenario: Add new forwarder
-        Given I am logged in as admin
+        # A forwarder left behind by an earlier, failed run would make the
+        # added value a duplicate.
+        Given DNS server "webui.ipa.test" has no forwarders and forward policy "only"
+        And I am logged in as admin
         And I am on "dns-servers/webui.ipa.test" page
 
         When I add new forwarder to "192.168.44.66"
@@ -39,7 +42,10 @@ Feature: DNS Servers
 
     @test
     Scenario: Select forward policy
-        Given I am logged in as admin
+        # Start from a known policy so that selecting "first" is a change and
+        # enables the Save button (independent of earlier runs).
+        Given DNS server "webui.ipa.test" has no forwarders and forward policy "only"
+        And I am logged in as admin
         And I am on "dns-servers/webui.ipa.test" page
 
         When I click on the "dns-servers-tab-settings-radio-forward-first" radio button
@@ -51,4 +57,4 @@ Feature: DNS Servers
 
     @cleanup
     Scenario: Set DNS server to default values
-        Given I reset DNS server "webui.ipa.test" SOA name to "webui.ipa.test" and forward policy to "only"
+        Given I reset DNS server "webui.ipa.test" SOA name to "webui.ipa.test", remove its forwarders and set forward policy to "only"
