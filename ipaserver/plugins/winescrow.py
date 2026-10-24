@@ -391,14 +391,18 @@ class winlaps_show(_EscrowCommand):
                      if all('password' not in i for i in items)
                      else 'laps-reveal')
             reason = options.get('reason')
-            detail = {'seq': [i['seq'] for i in items],
-                      'acct': items[0]['account']}
+            # design 10.6: "detail": {"seq": <int>, "acct": ...}; seq is
+            # the envelope returned as the result.  --all also discloses
+            # the history, recorded as "history_seq".
+            detail = {'seq': items[0]['seq'], 'acct': items[0]['account']}
+            if len(items) > 1:
+                detail['history_seq'] = [i['seq'] for i in items]
             append_audit(priv, entry.dn, _audit_record(event, reason, detail),
                          [str(v) for v in pentry.get('fngwinescrowaudit',
                                                      [])])
             _audit_logger_line(event, fqdn, winbase.caller_principal(),
-                               'seq=%s' % ','.join(str(s) for s in
-                                                   detail['seq']), reason)
+                               'seq=%s' % ','.join(str(i['seq'])
+                                                   for i in items), reason)
             hours = cfg['fngwinlapspostrevealrotation']
             if event == 'laps-reveal' and hours > 0:
                 due = wincrypto.utcnow() + datetime.timedelta(hours=hours)

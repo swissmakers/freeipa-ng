@@ -60,10 +60,15 @@ _SEMVER_RE = re.compile(r'^(\d+)\.(\d+)\.(\d+)')
 # Report validation (design 7.6.1)
 # ---------------------------------------------------------------------------
 
+#: JSON arrays arrive as tuples: ipalib.ipajson's object hook converts the
+#: lists inside JSON objects to tuples (XML-RPC gives lists)
+_ARRAY_TYPES = (list, tuple)
+
+
 def _str_list(value, what, maxlen, itemlen=256):
     if value is None:
         return []
-    if not isinstance(value, list) or len(value) > maxlen:
+    if not isinstance(value, _ARRAY_TYPES) or len(value) > maxlen:
         raise errors.ValidationError(
             name='report',
             error=_('%(what)s must be a list of at most %(n)d strings') %
@@ -115,7 +120,7 @@ def validate_report(report):
                         name='report', error=_('applied.%s is invalid') % key)
                 a[key] = applied[key]
         failures = applied.get('failures') or []
-        if not isinstance(failures, list) or len(failures) > 100:
+        if not isinstance(failures, _ARRAY_TYPES) or len(failures) > 100:
             raise errors.ValidationError(
                 name='report', error=_('applied.failures is invalid'))
         a['failures'] = []
@@ -470,6 +475,8 @@ def update_dns(priv, fqdn, addresses):
             ['idnsname', 'idnsallowdynupdate'], dns_base,
             scope=priv.SCOPE_ONELEVEL)
     except errors.NotFound:
+        logger.debug('wincheckin: no active DNS zone is readable; not '
+                     'updating the DNS records of %s', fqdn)
         return
     best = None
     for zone in zones:
@@ -478,10 +485,14 @@ def update_dns(priv, fqdn, addresses):
             if best is None or len(name) > len(best[0]):
                 best = (name, zone)
     if best is None or fqdn == best[0]:
+        logger.debug('wincheckin: no DNS zone below which %s can be '
+                     'registered', fqdn)
         return
     zone_name, zone = best
     if not winbase.as_bool(winbase.single(zone, 'idnsallowdynupdate'),
                            False):
+        logger.debug('wincheckin: zone %s does not allow dynamic updates; '
+                     'not updating the DNS records of %s', zone_name, fqdn)
         return
     relative = fqdn[:-len(zone_name) - 1]
     dn = DN(('idnsname', relative), zone.dn)
@@ -848,11 +859,14 @@ def check_realm_enctypes(conn, enctypes):
         logger.debug('realm enctypes are not readable; relying on the '
                      'getkeytab enctype filter')
         return
-    supported = {str(v).lower() for v in entry.get(
-        'krbsupportedencsalttypes', [])}
-    if not supported:
+    values = entry.get('krbsupportedencsalttypes', [])
+    if not values:
         return
-    missing = [e for e in enctypes if '%s:normal' % e not in supported]
+    # the realm stores krb5 aliases ("aes256-cts:normal"): compare by
+    # enctype number
+    supported = winbase.normal_salt_enctypes(values)
+    missing = [e for e in enctypes
+               if winbase.ENCTYPE_NUMBERS.get(e) not in supported]
     if missing:
         raise errors.ValidationError(
             name='enctypes',

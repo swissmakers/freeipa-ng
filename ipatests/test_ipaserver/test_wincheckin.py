@@ -170,6 +170,31 @@ class TestReport:
         with pytest.raises(errors.ValidationError):
             wck.validate_report(report)
 
+    def test_json_rpc_tuples(self):
+        """Regression: ipalib.ipajson decodes the arrays inside JSON objects
+        as tuples, so every real agent report with arrays was refused."""
+        report = wck.validate_report({
+            'uptime_s': 5, 'ip_addresses': ('10.0.0.1', 'fd00::1'),
+            'logged_on_users': ('jdoe',), 'errors': (),
+            'applied': {'failures': ({'key': 'k', 'id': 'i', 'error': 'e'},),
+                        'actions': ('resync',)}})
+        assert report['ip_addresses'] == ['10.0.0.1', 'fd00::1']
+        assert report['logged_on_users'] == ['jdoe']
+        assert report['applied']['failures'] == [
+            {'key': 'k', 'id': 'i', 'error': 'e'}]
+        assert report['applied']['actions'] == ['resync']
+
+    def test_json_rpc_decoded_report(self):
+        """The report as the JSON-RPC server decodes the agent's body."""
+        from ipalib.ipajson import json_decode_binary
+        report = json_decode_binary(
+            '{"uptime_s": 5, "ip_addresses": ["10.0.0.1"], '
+            '"applied": {"actions": ["resync"], "failures": []}}')
+        assert isinstance(report['ip_addresses'], tuple)
+        out = wck.validate_report(report)
+        assert out['ip_addresses'] == ['10.0.0.1']
+        assert out['applied']['actions'] == ['resync']
+
     def test_usable_addresses(self):
         v4, v6 = wck._usable_addresses([
             '10.0.0.1', '127.0.0.1', '169.254.1.1', '8.8.8.8', 'fe80::1%3',
@@ -408,6 +433,26 @@ class TestRotatePassword:
             wck.winhost_rotate_password(world.api).execute(
                 machine_password='C' * 120)
 
+    def test_realm_enctypes_krb5_aliases(self, world):
+        """Regression: the realm stores krb5 aliases ("aes256-cts:normal");
+        they must satisfy the check (they were compared as long names)."""
+        dn = DN(('cn', REALM), ('cn', 'kerberos'), B)
+        world.conn.add(dn, krbsupportedencsalttypes=[
+            'aes256-sha2:normal', 'aes128-sha2:normal',
+            'aes256-cts:normal', 'aes256-cts:special',
+            'aes128-cts:normal', 'aes128-cts:special'])
+        wck.check_realm_enctypes(world.conn, [
+            'aes256-cts-hmac-sha1-96', 'aes128-cts-hmac-sha1-96'])
+
+    def test_realm_enctypes_special_salt_only(self, world):
+        world.conn.add(DN(('cn', REALM), ('cn', 'kerberos'), B),
+                       krbsupportedencsalttypes=[
+                           'aes256-cts:normal', 'aes128-cts:special'])
+        with pytest.raises(errors.ValidationError,
+                           match='aes128-cts-hmac-sha1-96'):
+            wck.check_realm_enctypes(world.conn, [
+                'aes256-cts-hmac-sha1-96', 'aes128-cts-hmac-sha1-96'])
+
 
 # ---------------------------------------------------------------------------
 # winjoin (command part; the session endpoint authenticates first)
@@ -602,7 +647,8 @@ class TestReveal:
         assert record['event'] == 'laps-reveal'
         assert record['by'] == 'helpdesk@%s' % REALM
         assert record['reason'] == 'ticket 4711'
-        assert record['detail'] == {'seq': [1], 'acct': 'fngadmin'}
+        # design 10.6: seq is the integer of the revealed envelope
+        assert record['detail'] == {'seq': 1, 'acct': 'fngadmin'}
         due = stored(world, 'fngwinlapsrotaterequested')[0]
         assert due > NOW + datetime.timedelta(hours=7)
 
@@ -614,6 +660,9 @@ class TestReveal:
         res = winescrow.winlaps_show(api_).execute(FQDN, all=True)['result']
         assert [(h['seq'], h['applied']) for h in res['history']] == [
             (2, False), (1, True)]
+        [record] = stored(world, 'fngwinescrowaudit')
+        assert json.loads(record)['detail'] == {
+            'seq': 2, 'acct': 'fngadmin', 'history_seq': [2, 1]}
 
     def test_offline_mode_returns_envelope(self, world):
         envs = self._escrow(world)
@@ -676,7 +725,7 @@ class TestEscrowAudit:
 
     def record(self, ts, by='helpdesk@%s' % REALM):
         return {'ts': ts, 'event': 'laps-reveal', 'by': by,
-                'server': 'ipa1.x', 'reason': '', 'detail': {'seq': [1]}}
+                'server': 'ipa1.x', 'reason': '', 'detail': {'seq': 1}}
 
     def stored(self, world):
         return [str(v) for v in world.conn.get_entry(HOST_DN).get(

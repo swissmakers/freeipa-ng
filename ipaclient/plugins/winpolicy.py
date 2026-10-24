@@ -35,8 +35,14 @@ class winpolicy_import_bundle(MethodOverride):
     def get_options(self):
         for option in super(winpolicy_import_bundle, self).get_options():
             if option.name == 'bundle':
-                # --in replaces the base64 bundle option on the command line
-                option = option.clone(required=False, exclude='cli')
+                # --in replaces the base64 bundle option on the command
+                # line.  The option stays in the API (exclude='cli' would
+                # remove it from the cli context, which the Python API and
+                # ansible-freeipa use too); no_option only hides it from
+                # the command line parser.
+                option = option.clone(
+                    required=False,
+                    flags=set(option.flags) | {'no_option'})
             yield option
 
     def forward(self, *keys, **options):

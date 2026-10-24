@@ -92,6 +92,19 @@ AES_SHA1_ENCTYPES = ('aes256-cts-hmac-sha1-96', 'aes128-cts-hmac-sha1-96')
 ENCTYPE_NUMBERS = {'aes256-cts-hmac-sha1-96': 18,
                    'aes128-cts-hmac-sha1-96': 17}
 ENCTYPE_NAMES = {v: k for k, v in ENCTYPE_NUMBERS.items()}
+#: krb5 names and aliases of the aes-sha1 enctypes.  krbSupportedEncSaltTypes
+#: and krbDefaultEncSaltTypes store MIT short aliases ("aes256-cts:normal"),
+#: so names are compared by enctype number, never as strings.
+ENCTYPE_ALIASES = {
+    'aes256-cts-hmac-sha1-96': 18,
+    'aes256-cts': 18,
+    'aes256-sha1': 18,
+    '18': 18,
+    'aes128-cts-hmac-sha1-96': 17,
+    'aes128-cts': 17,
+    'aes128-sha1': 17,
+    '17': 17,
+}
 SUPPORTED_ENCTYPES_VALUE = {
     ('aes128-cts-hmac-sha1-96', 'aes256-cts-hmac-sha1-96'): 0x18,
     ('aes256-cts-hmac-sha1-96',): 0x10,
@@ -202,10 +215,22 @@ def as_int(value, default=None):
 
 
 def single(entry, attr, default=None):
+    """First value of *attr* in *entry*, or *default* if it has none.
+
+    Entries read from LDAP hold lists, but the ``entry_attrs`` that add and
+    mod pre-callbacks receive hold the option values as converted by the
+    parameters: a scalar (str, int, bool, DN, datetime, ...) for a
+    single-valued parameter and a tuple for a multi-valued one.  A scalar is
+    returned as it is (never indexed: ``'T1NBA'[0]`` would be ``'T'``).
+    """
     values = entry.get(attr) if entry is not None else None
-    if not values:
+    if values is None:
         return default
-    return values[0]
+    if isinstance(values, (list, tuple)):
+        return values[0] if values else default
+    if isinstance(values, (str, bytes)) and not values:
+        return default
+    return values
 
 
 # ---------------------------------------------------------------------------
@@ -849,6 +874,27 @@ def supported_encryption_types(enctypes):
     return SUPPORTED_ENCTYPES_VALUE[tuple(sorted(enctypes))]
 
 
+def parse_enc_salt_type(value):
+    """``(enctype number or None, salt type)`` of a krb5 ``enctype:salt``
+    string such as ``aes256-cts:normal``; the salt defaults to ``normal``
+    like in krb5.conf.  Unknown enctypes give ``None``."""
+    text = value.decode('utf-8', 'replace') if isinstance(value, bytes) \
+        else str(value)
+    name, _sep, salt = text.strip().lower().partition(':')
+    return ENCTYPE_ALIASES.get(name), (salt or 'normal')
+
+
+def normal_salt_enctypes(values):
+    """Set of aes-sha1 enctype numbers in *values* (krb5 ``enctype:salt``
+    strings) that are allowed with the normal salt."""
+    out = set()
+    for value in values or ():
+        number, salt = parse_enc_salt_type(value)
+        if number is not None and salt == 'normal':
+            out.add(number)
+    return out
+
+
 def realm_enctype_status(conn):
     """Return ``(supported, default)`` booleans (or None if unreadable):
     whether both aes-sha1 types with normal salt are in the realm's
@@ -859,11 +905,12 @@ def realm_enctype_status(conn):
                                     'krbdefaultencsalttypes'])
     except (errors.NotFound, errors.ACIError):
         return None, None
-    wanted = {'%s:normal' % e for e in AES_SHA1_ENCTYPES}
+    wanted = {ENCTYPE_NUMBERS[e] for e in AES_SHA1_ENCTYPES}
     result = []
     for attr in ('krbsupportedencsalttypes', 'krbdefaultencsalttypes'):
-        values = {str(v).lower() for v in entry.get(attr, [])}
-        result.append(wanted <= values if values else None)
+        values = entry.get(attr, [])
+        result.append(wanted <= normal_salt_enctypes(values)
+                      if values else None)
     return tuple(result)
 
 

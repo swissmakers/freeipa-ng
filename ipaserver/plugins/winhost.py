@@ -328,6 +328,22 @@ class winhost(host):
                                    'objectclass'},
             'default_privileges': {'Windows Enrollment Agent'},
         },
+        # update_dns picks the longest active zone that allows dynamic
+        # updates: fng-winenroll must search and read those zone
+        # attributes (read only: the zone itself is never changed).  The
+        # permission above does not cover them, so without this one the
+        # zone search finds nothing and the update is silently skipped.
+        'System: Read DNS Zones for Windows Host Address Records': {
+            'non_object': True,
+            'ipapermlocation': api.env.basedn,
+            'ipapermtarget': DN(('idnsname', '*'), api.env.container_dns,
+                                api.env.basedn),
+            'ipapermtargetfilter': {'(objectclass=idnszone)'},
+            'ipapermright': {'read', 'search', 'compare'},
+            'ipapermdefaultattr': {'idnsname', 'idnszoneactive',
+                                   'idnsallowdynupdate', 'objectclass'},
+            'default_privileges': {'Windows Enrollment Agent'},
+        },
     }
 
     label = _('Windows Hosts')

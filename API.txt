@@ -7159,7 +7159,7 @@ option: StrEnum('state', values=[u'enrolling', u'operational', u'degraded', u'un
 option: Str('version?')
 output: Output('result', type=[<type 'dict'>])
 command: winconfig_mod/1
-args: 0,34,3
+args: 0,32,3
 option: Str('addattr*', cli_name='addattr')
 option: Flag('all', autofill=True, cli_name='all', default=False)
 option: Str('delattr*', cli_name='delattr')
@@ -7173,8 +7173,6 @@ option: Bool('fngwinbitlockerescrow?', autofill=False, cli_name='bitlocker_escro
 option: Int('fngwincheckininterval?', autofill=False, cli_name='checkin_interval')
 option: Str('fngwindefaultlogondomain?', autofill=False, cli_name='default_logon_domain')
 option: StrEnum('fngwinenctypes*', autofill=False, cli_name='enctypes', values=[u'aes256-cts-hmac-sha1-96', u'aes128-cts-hmac-sha1-96'])
-option: Str('fngwinenrollkeyid?', autofill=False)
-option: Str('fngwinescrowkeyid?', autofill=False)
 option: StrEnum('fngwinescrowmode?', autofill=False, cli_name='escrow_mode', values=[u'server', u'offline'])
 option: Bool('fngwinhbacenforce?', autofill=False, cli_name='hbac_enforce')
 option: Str('fngwinkdclist*', autofill=False, cli_name='kdc')

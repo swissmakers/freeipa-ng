@@ -34,8 +34,6 @@ No arguments.
 * fngwinbitlockerescrow : :ref:`Bool<Bool>`
 * fngwinescrowmode : :ref:`StrEnum<StrEnum>`
  * Values: ('server', 'offline')
-* fngwinescrowkeyid : :ref:`Str<Str>`
-* fngwinenrollkeyid : :ref:`Str<Str>`
 * fngwintokenmaxlifetime : :ref:`Int<Int>`
 * fngwinupdatedns : :ref:`Bool<Bool>`
 * fngwinagentminversion : :ref:`Str<Str>`

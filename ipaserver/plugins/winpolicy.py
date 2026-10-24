@@ -1126,7 +1126,12 @@ class winpolicy_import_bundle(LDAPQuery):
     def execute(self, *keys, **options):
         ldap = self.obj.backend
         dn = self.obj.get_dn(*keys)
-        entry = self.obj.get_entry_attrs(ldap, dn, keys)
+        # read the stored bundle too: the LDAPEntry modlist deletes an
+        # attribute set to None only if it was read (a bare Registry.pol
+        # import after a ZIP import kept the old original ZIP)
+        entry = self.obj.get_entry_attrs(
+            ldap, dn, keys, _POLICY_ATTRS + ['fngwinpolicybundle',
+                                             'fngwinpolicybundledigest'])
         data = options['bundle']
         try:
             parsed = winbundle.import_bundle(

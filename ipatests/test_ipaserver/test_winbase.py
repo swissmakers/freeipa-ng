@@ -449,6 +449,28 @@ class TestNames:
         assert len(rotations) == 3
         assert winbase.rotate_for_host([], 'x') == []
 
+    def test_single_lists_and_scalars(self):
+        """Regression: in add/mod pre-callbacks entry_attrs holds the
+        option values as scalars; single() indexed them, cutting strings
+        to their first character and failing on int and bool."""
+        dn_value = DN(('cn', 'x'), BASEDN)
+        entry = {'s': 'T1NBA', 'l': ['T1NBA', 'X'], 't': ('a',),
+                 'i': 2, 'zero': 0, 'b': True, 'f': False, 'dn': dn_value,
+                 'empty': [], 'estr': '', 'none': None}
+        assert winbase.single(entry, 's') == 'T1NBA'
+        assert winbase.single(entry, 'l') == 'T1NBA'
+        assert winbase.single(entry, 't') == 'a'
+        assert winbase.single(entry, 'i') == 2
+        assert winbase.single(entry, 'zero', 7) == 0
+        assert winbase.single(entry, 'b') is True
+        assert winbase.single(entry, 'f', True) is False
+        assert winbase.single(entry, 'dn') == dn_value
+        assert winbase.single(entry, 'empty', 'd') == 'd'
+        assert winbase.single(entry, 'estr', 'd') == 'd'
+        assert winbase.single(entry, 'none', 'd') == 'd'
+        assert winbase.single(entry, 'missing', 'd') == 'd'
+        assert winbase.single(None, 's', 'd') == 'd'
+
     def test_opaque_params(self):
         assert winbase.OpaqueStr('e').safe_value('secret-jwe') == \
             '<10 characters>'
@@ -620,6 +642,40 @@ class TestConfigAndRealm:
             'aes256-cts-hmac-sha384-192:normal'],
             krbdefaultencsalttypes=['aes256-cts-hmac-sha384-192:normal'])
         assert winbase.realm_enctype_status(conn) == (True, False)
+
+    def test_realm_enctype_status_krb5_aliases(self):
+        """Regression: ipa-server-install stores the MIT short aliases
+        ("aes256-cts:normal"), and the long-name string comparison made
+        every join, check-in rotation and escrow setup fail."""
+        conn = FakeLDAP()
+        dn = DN(('cn', REALM), ('cn', 'kerberos'), BASEDN)
+        # the values of a 4.13.4 / freeipa-ng realm
+        conn.add(dn, krbsupportedencsalttypes=[
+            'aes256-sha2:normal', 'aes128-sha2:normal',
+            'aes256-cts:normal', 'aes256-cts:special',
+            'aes128-cts:normal', 'aes128-cts:special',
+            'camellia256-cts-cmac:normal'],
+            krbdefaultencsalttypes=[
+            'aes256-sha2:special', 'aes128-sha2:special',
+            'aes256-cts:special', 'aes128-cts:special'])
+        assert winbase.realm_enctype_status(conn) == (True, False)
+
+    @pytest.mark.parametrize('value, expected', [
+        ('aes256-cts:normal', (18, 'normal')),
+        ('AES256-CTS-HMAC-SHA1-96:normal', (18, 'normal')),
+        ('aes256-sha1:special', (18, 'special')),
+        ('aes128-cts', (17, 'normal')),
+        (b'aes128-cts-hmac-sha1-96:normal', (17, 'normal')),
+        ('aes256-sha2:normal', (None, 'normal')),
+        ('aes256-cts-hmac-sha384-192:normal', (None, 'normal')),
+    ])
+    def test_parse_enc_salt_type(self, value, expected):
+        assert winbase.parse_enc_salt_type(value) == expected
+
+    def test_normal_salt_enctypes(self):
+        assert winbase.normal_salt_enctypes(
+            ['aes256-cts:normal', 'aes128-cts:special']) == {18}
+        assert winbase.normal_salt_enctypes([]) == set()
 
     def test_ca_chain_pem_and_pin(self):
         certs = [(b'\x01\x02', 'a'), (b'\x03', 'b')]

@@ -51,6 +51,9 @@ register = Registry()
 
 topic = 'windows'
 
+#: Selected key IDs: written only by the key operations of winconfig_mod
+KEY_ID_ATTRS = ('fngwinescrowkeyid', 'fngwinenrollkeyid')
+
 _SEMVER_RE = re.compile(r'^\d+\.\d+\.\d+([-+][0-9A-Za-z.-]+)?$')
 _UPDATE_SHA_RE = re.compile(r'^(x64|arm64):[0-9a-f]{64}$')
 
@@ -352,13 +355,16 @@ class winconfig(LDAPObject):
                       'can'),
                 values=(u'server', u'offline'),
         ),
+        # Key IDs are output only: they change only through
+        # --rotate-escrow-key, --rotate-enrollment-key and
+        # --escrow-public-key, which also create the key entries.
         Str('fngwinescrowkeyid?',
             label=_('Escrow key ID'),
-            flags=['no_option'],
+            flags={'no_option', 'no_create', 'no_update', 'no_search'},
         ),
         Str('fngwinenrollkeyid?',
             label=_('Enrollment signing key ID'),
-            flags=['no_option'],
+            flags={'no_option', 'no_create', 'no_update', 'no_search'},
         ),
         Int('fngwintokenmaxlifetime?',
             cli_name='token_max_lifetime',
@@ -469,6 +475,8 @@ class winconfig_mod(LDAPUpdate):
             label=_('Escrow public key'),
             doc=_('Offline escrow public key (PEM SPKI or JWK, EC P-384); '
                   'offline mode only'),
+            # a PEM file ends with a newline
+            noextrawhitespace=False,
         ),
         Flag('rotate_escrow_key',
              label=_('Rotate escrow key'),
@@ -484,6 +492,14 @@ class winconfig_mod(LDAPUpdate):
     def pre_callback(self, ldap, dn, entry_attrs, attrs_list, *keys,
                      **options):
         assert isinstance(dn, DN)
+        for attr in KEY_ID_ATTRS:
+            # no_update already keeps them out of the options and of
+            # --setattr/--addattr/--delattr; refuse any other way in
+            if attr in entry_attrs:
+                raise errors.ValidationError(
+                    name=attr,
+                    error=_('use --rotate-escrow-key, '
+                            '--rotate-enrollment-key or --escrow-public-key'))
         if 'fngwinenctypes' in entry_attrs and not entry_attrs[
                 'fngwinenctypes']:
             raise errors.ValidationError(
@@ -580,11 +596,18 @@ class winconfig_mod(LDAPUpdate):
                                     'keys %s', ', '.join(pruned))
             logger.info('winconfig: key change by %s: %s',
                         winbase.caller_principal(), ', '.join(changed))
-            refreshed = ldap.get_entry(dn, ['fngwinescrowkeyid',
-                                            'fngwinenrollkeyid'])
-            for attr in ('fngwinescrowkeyid', 'fngwinenrollkeyid'):
+            # The key IDs were written through the fng-winenroll
+            # connection: drop the caller connection's cached copy of the
+            # entry (read by LDAPUpdate before this callback), or the
+            # result and the computed fields show the old key IDs.
+            if hasattr(ldap, 'remove_cache_entry'):
+                ldap.remove_cache_entry(dn)
+            refreshed = ldap.get_entry(dn, list(KEY_ID_ATTRS))
+            for attr in KEY_ID_ATTRS:
                 if attr in refreshed:
                     entry_attrs[attr] = refreshed[attr]
+                elif attr in entry_attrs:
+                    del entry_attrs[attr]
         add_computed_fields(ldap, entry_attrs)
         return dn
 

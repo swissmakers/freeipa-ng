@@ -420,6 +420,10 @@ def prepare_token(priv, token, params, now):
         if e.reason == 'expired':
             raise WinJoinError('TokenExpired', 'the token has expired')
         raise WinJoinError('InvalidCredentials', 'invalid credentials')
+    # The signature is valid: from here on the jti identifies the token in
+    # the outcome log line of every failure (never before verification, so
+    # forged tokens cannot inject values into the log).
+    context.fng_winjoin_jti = claims['jti']
     if claims['srv'] != api.env.host:
         raise WinJoinError('TokenWrongServer', 'the token must be redeemed '
                            'on its home server', server=claims['srv'])
@@ -627,47 +631,60 @@ class winjoin_session(Backend):
         params = dict(params)
         params['fqdn'] = normalize_hostname(params['fqdn'])
         fqdn = params['fqdn']
-        jti = None
+        # the request context outlives a request in the same thread
+        context.__dict__.pop('fng_winjoin_jti', None)
+        try:
+            return self._handle(start_response, remote, kind, fqdn, secret,
+                                params, version)
+        finally:
+            context.__dict__.pop('fng_winjoin_jti', None)
+
+    def _handle(self, start_response, remote, kind, fqdn, secret, params,
+                version):
+        def jti():
+            # set by prepare_token once the token signature is verified
+            return getattr(context, 'fng_winjoin_jti', None)
+
         try:
             if kind == 'otp':
                 result = self._otp(fqdn, secret, params, version)
             else:
-                result, jti = self._token(fqdn, secret, params, version)
+                result = self._token(fqdn, secret, params, version)
         except WinJoinError as e:
             logger.info('winjoin: kind=%s jti=%s fqdn=%s from=%s: %s',
-                        kind, e.data.get('jti', jti), fqdn, remote, e.name)
+                        kind, e.data.get('jti', jti()), fqdn, remote, e.name)
             data = {k: v for k, v in e.data.items() if k != 'jti'}
             return self._error(start_response, e.name, e.message, data)
         except errors.ValidationError as e:
-            logger.info('winjoin: kind=%s fqdn=%s from=%s: ValidationError',
-                        kind, fqdn, remote)
+            logger.info('winjoin: kind=%s jti=%s fqdn=%s from=%s: '
+                        'ValidationError', kind, jti(), fqdn, remote)
             return self._error(start_response, 'ValidationError',
                                str(e), {'name': e.name, 'error': str(e.error)})
         except (errors.ConversionError, errors.RequirementError,
                 errors.OptionError) as e:
-            logger.info('winjoin: kind=%s fqdn=%s from=%s: %s', kind, fqdn,
-                        remote, e.__class__.__name__)
+            logger.info('winjoin: kind=%s jti=%s fqdn=%s from=%s: %s', kind,
+                        jti(), fqdn, remote, e.__class__.__name__)
             return self._error(start_response, 'ValidationError', str(e),
                                {'name': getattr(e, 'name', 'params'),
                                 'error': str(e)})
         except errors.DuplicateEntry:
-            logger.info('winjoin: kind=%s fqdn=%s from=%s: HostExists', kind,
-                        fqdn, remote)
+            logger.info('winjoin: kind=%s jti=%s fqdn=%s from=%s: HostExists',
+                        kind, jti(), fqdn, remote)
             return self._error(start_response, 'HostExists',
                                'the host or one of its principals already '
                                'exists')
         except errors.PublicError as e:
-            logger.error('winjoin: kind=%s fqdn=%s from=%s: %s', kind, fqdn,
-                         remote, e.__class__.__name__)
+            logger.error('winjoin: kind=%s jti=%s fqdn=%s from=%s: %s', kind,
+                         jti(), fqdn, remote, e.__class__.__name__)
             return self._error(start_response, 'InternalError',
                                'internal error')
         except Exception:  # pylint: disable=broad-except
-            logger.exception('winjoin: kind=%s fqdn=%s from=%s: internal '
-                             'error', kind, fqdn, remote)
+            logger.exception('winjoin: kind=%s jti=%s fqdn=%s from=%s: '
+                             'internal error', kind, jti(), fqdn, remote)
             return self._error(start_response, 'InternalError',
                                'internal error')
         logger.info('winjoin: kind=%s jti=%s fqdn=%s from=%s: SUCCESS', kind,
-                    jti, fqdn, remote)
+                    jti(), fqdn, remote)
         return self._respond(start_response, '200 OK', result=result)
 
     def _call_winjoin(self, auth, fqdn, params, version):
@@ -748,7 +765,7 @@ class winjoin_session(Backend):
                 else:
                     _refund(priv, entry.dn, uses, record)
             raise
-        return result, jti
+        return result
 
     def _cleanup_host(self, priv, fqdn):
         """Delete the host entry this request created if it has no keys.

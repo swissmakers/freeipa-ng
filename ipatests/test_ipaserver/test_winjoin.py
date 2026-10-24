@@ -359,6 +359,37 @@ class TestToken:
         assert out['error']['name'] == 'TokenWrongServer'
         assert out['error']['data'] == {'server': 'ipa2.x'}
 
+    def test_failures_log_jti(self, endpoint, caplog):
+        """Regression: failures after the token verification were logged
+        with jti=None, so they could not be traced to the token."""
+        token, dn = self.setup_token(endpoint)
+        jti = dn[0].value
+        with caplog.at_level('INFO'):
+            # command failure (token refunded)
+            call(endpoint.ep, body({'type': 'token', 'token': token},
+                                   device_id='fail'))
+            # rejected after verification, before consumption
+            call(endpoint.ep, body({'type': 'token', 'token': token},
+                                   netbios_name='FILESRV'))
+        lines = [r.getMessage() for r in caplog.records
+                 if r.getMessage().startswith('winjoin: kind=token')]
+        assert len(lines) == 2
+        assert all('jti=%s ' % jti in line for line in lines), lines
+        assert 'ValidationError' in lines[0]
+        assert 'NotAllowedByToken' in lines[1]
+        assert getattr(context, 'fng_winjoin_jti', None) is None
+
+    def test_unverified_token_logs_no_jti(self, endpoint, caplog):
+        token, dn = self.setup_token(endpoint)
+        head, payload, _sig = token.split('.')
+        forged = '%s.%s.%s' % (head, payload, 'A' * 86)
+        with caplog.at_level('INFO'):
+            _s, _h, out = call(endpoint.ep, body({'type': 'token',
+                                                  'token': forged}))
+        assert out['error']['name'] == 'InvalidCredentials'
+        assert 'jti=None ' in caplog.text
+        assert dn[0].value not in caplog.text
+
     def test_token_not_logged(self, endpoint, caplog):
         token, _dn = self.setup_token(endpoint)
         with caplog.at_level('DEBUG'):
