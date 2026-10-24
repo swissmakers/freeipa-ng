@@ -4,7 +4,9 @@
 
 from ipapython.dn import DN
 from ipatests.test_xmlrpc.tracker.base import Tracker, EnableTracker
-from ipatests.test_xmlrpc.tracker.winbase_plugin import assert_subset
+from ipatests.test_xmlrpc.tracker.winbase_plugin import (
+    assert_subset, attr_values)
+from ipatests.util import assert_deepequal
 
 
 class WinPolicyTracker(Tracker, EnableTracker):
@@ -49,9 +51,11 @@ class WinPolicyTracker(Tracker, EnableTracker):
         self.attrs = dict(
             cn=[self.cn],
             ipaenabledflag=[True],
-            fngwinpolicypriority=[self.priority if self.priority is not None
-                                  else 1000],
-            fngwinpolicyrevision=[0],
+            # INTEGER syntax: returned as strings, like every IPA object
+            fngwinpolicypriority=[str(self.priority
+                                      if self.priority is not None
+                                      else 1000)],
+            fngwinpolicyrevision=['0'],
             item_count=0,
         )
         for key, value in self.add_options.items():
@@ -66,15 +70,18 @@ class WinPolicyTracker(Tracker, EnableTracker):
         assert 'fngwinpolicyunrestricted' not in result['result']
 
     def check_delete(self, result):
-        assert result['value'] == [self.cn]
-        assert result['result'] == dict(failed=[])
+        assert_deepequal(dict(
+            value=[self.cn],
+            summary='Deleted Windows policy "%s"' % self.cn,
+            result=dict(failed=[]),
+        ), result)
 
     def check_retrieve(self, result, all=False, raw=False):
         assert_subset(self.attrs, result['result'])
         assert 'fngwinpolicybundle' not in result['result']
 
     def check_find(self, result, all=False, raw=False):
-        assert [e['cn'] for e in result['result']].count([self.cn]) == 1
+        assert attr_values(result['result'], 'cn').count([self.cn]) == 1
 
     def check_update(self, result, extra_keys=()):
         assert result['value'] == self.cn

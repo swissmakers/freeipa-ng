@@ -104,7 +104,8 @@ class TestWinPolicy(XMLRPC_test):
             policy.cn, item=[json.dumps(RESTRICTED), json.dumps(LOCK)])
         assert len(result['item_ids']) == 2 and 'lock' in result['item_ids']
         assert result['result']['item_count'] == 2
-        assert result['result']['fngwinpolicyrevision'] == [1]
+        # INTEGER syntax: returned as a string, like every IPA object
+        assert list(result['result']['fngwinpolicyrevision']) == ['1']
 
     def test_item_validation(self, policy):
         for bad in ('{', '[]', json.dumps({'type': 'script'}),
@@ -193,11 +194,12 @@ class TestWinPolicy(XMLRPC_test):
         api.Command.winpolicy_enable(policy2.cn)
 
     def test_priority_bumps_revision(self, policy):
-        before = api.Command.winpolicy_show(policy.cn)['result'][
-            'fngwinpolicyrevision'][0]
+        before = int(api.Command.winpolicy_show(policy.cn)['result'][
+            'fngwinpolicyrevision'][0])
         result = api.Command.winpolicy_mod(policy.cn,
                                            fngwinpolicypriority=5)['result']
-        assert result['fngwinpolicyrevision'] == [before + 1]
+        assert list(result['fngwinpolicyrevision']) == [str(before + 1)]
+        assert list(result['fngwinpolicypriority']) == ['5']
 
     def test_delete(self, policy, policy2, winhost):
         policy.delete()

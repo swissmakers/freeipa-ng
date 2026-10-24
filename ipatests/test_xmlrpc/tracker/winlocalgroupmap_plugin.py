@@ -4,7 +4,9 @@
 
 from ipapython.dn import DN
 from ipatests.test_xmlrpc.tracker.base import Tracker, EnableTracker
-from ipatests.test_xmlrpc.tracker.winbase_plugin import assert_subset
+from ipatests.test_xmlrpc.tracker.winbase_plugin import (
+    assert_subset, attr_values)
+from ipatests.util import assert_deepequal
 
 
 class WinLocalGroupMapTracker(Tracker, EnableTracker):
@@ -56,13 +58,17 @@ class WinLocalGroupMapTracker(Tracker, EnableTracker):
         assert_subset(self.attrs, result['result'])
 
     def check_delete(self, result):
-        assert result['value'] == [self.cn]
+        assert_deepequal(dict(
+            value=[self.cn],
+            summary='Deleted Windows local group map "%s"' % self.cn,
+            result=dict(failed=[]),
+        ), result)
 
     def check_retrieve(self, result, all=False, raw=False):
         assert_subset(self.attrs, result['result'])
 
     def check_find(self, result, all=False, raw=False):
-        assert [e['cn'] for e in result['result']].count([self.cn]) == 1
+        assert attr_values(result['result'], 'cn').count([self.cn]) == 1
 
     def check_update(self, result, extra_keys=()):
         assert_subset({k: v for k, v in self.attrs.items()

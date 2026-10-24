@@ -5,7 +5,9 @@
 from ipalib import api
 from ipapython.dn import DN
 from ipatests.test_xmlrpc.tracker.base import Tracker
-from ipatests.test_xmlrpc.tracker.winbase_plugin import assert_subset
+from ipatests.test_xmlrpc.tracker.winbase_plugin import (
+    assert_subset, attr_values)
+from ipatests.util import assert_deepequal
 
 
 class WinEnrollTokenTracker(Tracker):
@@ -45,7 +47,8 @@ class WinEnrollTokenTracker(Tracker):
         raise NotImplementedError('tokens cannot be modified')
 
     def track_create(self):
-        uses = self.add_options.get('fngwinenrolltokenmaxuses', 1)
+        # INTEGER syntax: returned as strings, like every IPA object
+        uses = str(self.add_options.get('fngwinenrolltokenmaxuses', 1))
         self.attrs = dict(
             fngwinenrolltokenmaxuses=[uses],
             fngwinenrolltokenusesleft=[uses],
@@ -61,7 +64,7 @@ class WinEnrollTokenTracker(Tracker):
     def check_create(self, result):
         entry = result['result']
         self.jti = result['value']
-        self.dn = entry['dn']
+        self.dn = DN(entry['dn'])  # a string on the wire
         self.token = entry['token']
         assert_subset(self.attrs, entry)
         assert entry['token'].count('.') == 2
@@ -76,7 +79,11 @@ class WinEnrollTokenTracker(Tracker):
         assert 'ENROLL_TOKEN=' not in entry['msiexec_command']
 
     def check_delete(self, result):
-        assert result['value'] == [self.jti]
+        assert_deepequal(dict(
+            value=[self.jti],
+            summary='Deleted Windows enrollment token "%s"' % self.jti,
+            result=dict(failed=[]),
+        ), result)
 
     def check_retrieve(self, result, all=False, raw=False):
         assert_subset(self.attrs, result['result'])
@@ -84,7 +91,7 @@ class WinEnrollTokenTracker(Tracker):
         assert 'fngwinenrolltokendigest' not in result['result']
 
     def check_find(self, result, all=False, raw=False):
-        assert any(e['cn'] == [self.jti] for e in result['result'])
+        assert attr_values(result['result'], 'cn').count([self.jti]) == 1
         for e in result['result']:
             assert 'token' not in e
 

@@ -87,7 +87,7 @@ class TestWinCheckin(XMLRPC_test):
         api.Command.winhost_mod(FQDN, fngwinagentaction=['resync'])
         with as_host():
             result = api.Command.wincheckin(state='operational')['result']
-            assert result['actions'] == ['resync']
+            assert list(result['actions']) == ['resync']
             api.Command.wincheckin(
                 state='operational',
                 report={'applied': {'actions': ['resync']}})

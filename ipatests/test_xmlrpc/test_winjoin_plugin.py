@@ -79,7 +79,7 @@ class TestWinJoinAdmin(XMLRPC_test):
         assert result['ca_chain_pem'].startswith('-----BEGIN CERTIFICATE')
         entry = api.Command.winhost_show(fqdn, all=True)['result']
         assert entry['has_keytab'] is True
-        assert entry['fngwinenrolledvia'] == [
+        assert list(entry['fngwinenrolledvia']) == [
             'admin:admin@%s' % api.env.realm]
         assert entry['enrollment_state'] == 'joined'
         with pytest.raises(errors.DuplicateEntry):
@@ -137,7 +137,7 @@ class TestWinJoinSession(XMLRPC_test):
         assert ok['result']['enrolled_via'] == 'otp'
         assert 'machine_password' not in ok['result']
         entry = api.Command.winhost_show(tracker.fqdn, all=True)['result']
-        assert entry['fngwinenrolledvia'] == ['otp']
+        assert list(entry['fngwinenrolledvia']) == ['otp']
         assert entry['has_password'] is False
         again = session_join({'type': 'otp', 'otp': otp},
                              params(tracker.fqdn)).json()
@@ -155,10 +155,11 @@ class TestWinJoinSession(XMLRPC_test):
             assert ok['result']['enrolled_via'] == 'token'
             assert len(ok['result']['machine_password']) == 120
             entry = api.Command.winhost_show(fqdn, all=True)['result']
-            assert entry['fngwinenrolledvia'] == [
+            assert list(entry['fngwinenrolledvia']) == [
                 'token:%s' % token['cn'][0]]
             shown = api.Command.winenrolltoken_show(token['cn'][0])['result']
-            assert shown['fngwinenrolltokenusesleft'] == [0]
+            # INTEGER syntax: returned as a string, like every IPA object
+            assert list(shown['fngwinenrolltokenusesleft']) == ['0']
             assert len(shown['fngwinenrolltokenredeemed']) == 1
             again = session_join({'type': 'token', 'token': token['token']},
                                  params('ws-tok-join2.%s' %
@@ -187,7 +188,7 @@ class TestWinJoinSession(XMLRPC_test):
                                params('ws-x.%s' % api.env.domain)).json()
             assert bad['error']['name'] == 'InvalidCredentials'
             shown = api.Command.winenrolltoken_show(token['cn'][0])['result']
-            assert shown['fngwinenrolltokenusesleft'] == [2]
+            assert list(shown['fngwinenrolltokenusesleft']) == ['2']
         finally:
             api.Command.winenrolltoken_del(token['cn'][0])
 

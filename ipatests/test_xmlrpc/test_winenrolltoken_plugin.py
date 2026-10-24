@@ -85,9 +85,11 @@ class TestWinEnrollToken(XMLRPC_test):
     def test_find_filters(self, domain_token):
         result = api.Command.winenrolltoken_find(expired=False,
                                                  exhausted=False)
-        assert any(e['cn'] == [domain_token.jti] for e in result['result'])
+        assert any(list(e['cn']) == [domain_token.jti]
+                   for e in result['result'])
         result = api.Command.winenrolltoken_find(exhausted=True)
-        assert all(e['cn'] != [domain_token.jti] for e in result['result'])
+        assert all(list(e['cn']) != [domain_token.jti]
+                   for e in result['result'])
 
     def test_validation(self):
         with pytest.raises(errors.MutuallyExclusiveError):
@@ -113,7 +115,7 @@ class TestWinEnrollToken(XMLRPC_test):
         result = api.Command.winenrolltoken_add(
             fngwinenrolltokensubject='ws-tok2.%s' % api.env.domain,
             hostgroup=[hostgroup.cn])['result']
-        assert result['hostgroup'] == [hostgroup.cn]
+        assert list(result['hostgroup']) == [hostgroup.cn]
         api.Command.winenrolltoken_del(result['cn'][0])
         with pytest.raises(errors.NotFound):
             api.Command.winenrolltoken_add(

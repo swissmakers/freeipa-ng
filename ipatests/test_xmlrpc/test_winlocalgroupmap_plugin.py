@@ -80,7 +80,8 @@ class TestWinLocalGroupMap(XMLRPC_test):
                 fngwinlocalgroupauthoritative=True)
 
     def test_authoritative_update(self, admins_map):
-        admins_map.update({'fngwinlocalgroupauthoritative': True})
+        admins_map.update({'fngwinlocalgroupauthoritative': True},
+                          {'fngwinlocalgroupauthoritative': [True]})
 
     def test_membership(self, admins_map, group):
         group.create()

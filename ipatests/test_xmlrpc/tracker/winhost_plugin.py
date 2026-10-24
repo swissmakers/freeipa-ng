@@ -7,6 +7,7 @@ from ipapython.dn import DN
 from ipatests.test_xmlrpc.tracker.base import Tracker
 from ipatests.test_xmlrpc.tracker.winbase_plugin import (
     assert_subset, ci_values)
+from ipatests.util import assert_deepequal
 
 SPN_FQDN = ('host', 'RestrictedKrbHost', 'TERMSRV', 'cifs', 'HTTP', 'WSMAN')
 SPN_SHORT = ('host', 'RestrictedKrbHost', 'TERMSRV', 'cifs', 'WSMAN')
@@ -80,8 +81,11 @@ class WinHostTracker(Tracker):
             assert entry['enrollment_state'] == 'pending'
 
     def check_delete(self, result):
-        assert result['value'] == [self.fqdn]
-        assert result['result'] == dict(failed=[])
+        assert_deepequal(dict(
+            value=[self.fqdn],
+            summary='Deleted Windows host "%s"' % self.fqdn,
+            result=dict(failed=[]),
+        ), result)
 
     def check_retrieve(self, result, all=False, raw=False):
         assert result['value'] == self.fqdn
@@ -90,7 +94,7 @@ class WinHostTracker(Tracker):
 
     def check_find(self, result, all=False, raw=False):
         found = [e for e in result['result']
-                 if e['fqdn'] == [self.fqdn]]
+                 if list(e['fqdn']) == [self.fqdn]]
         assert len(found) == 1
         assert_subset({k: v for k, v in self.attrs.items()
                        if k in ('fqdn', 'fngwinnetbiosname')}, found[0])

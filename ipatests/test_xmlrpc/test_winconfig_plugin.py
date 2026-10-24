@@ -20,6 +20,10 @@ from ipatests.test_xmlrpc.tracker.winconfig_plugin import (  # noqa: E402
 
 pytestmark = pytest.mark.tier1
 
+# Results are checked as the JSON-RPC client receives them: lists held by a
+# dict arrive as tuples and INTEGER attributes as strings (see
+# tracker/winbase_plugin.py); compare with list(...) or assert_deepequal.
+
 
 @pytest.fixture(scope='class')
 def winconfig(request, xmlrpc_setup):
@@ -34,7 +38,7 @@ class TestWinConfig(XMLRPC_test):
         assert result['fngwinenctypes']
         assert set(result['fngwinenctypes']) <= {
             'aes256-cts-hmac-sha1-96', 'aes128-cts-hmac-sha1-96'}
-        assert result['fngwinescrowmode'] in (['server'], ['offline'])
+        assert list(result['fngwinescrowmode']) in (['server'], ['offline'])
         assert result.get('escrow_key', '').startswith('{')
         assert result.get('enroll_key_kid')
         assert api.env.host in result.get('api_servers', [])
@@ -42,9 +46,12 @@ class TestWinConfig(XMLRPC_test):
         assert result.get('realm_aes_sha1_supported') is True
 
     def test_mod_and_validation(self, winconfig):
-        winconfig.update({'fngwincheckininterval': 600})
-        winconfig.update({'fngwinhbacenforce': False})
-        winconfig.update({'fngwinhbacenforce': True})
+        winconfig.update({'fngwincheckininterval': 600},
+                         {'fngwincheckininterval': ['600']})
+        winconfig.update({'fngwinhbacenforce': False},
+                         {'fngwinhbacenforce': [False]})
+        winconfig.update({'fngwinhbacenforce': True},
+                         {'fngwinhbacenforce': [True]})
         for bad in ({'fngwincheckininterval': 299},
                     {'fngwinlapsmaxage': 0},
                     {'fngwintokenmaxlifetime': 2161},
@@ -77,7 +84,7 @@ class TestWinConfig(XMLRPC_test):
         pem = offline.export_to_pem().decode()
         result = api.Command.winconfig_mod(
             fngwinescrowmode='offline', escrow_public_key=pem)['result']
-        assert result['fngwinescrowkeyid'] == [offline.thumbprint()]
+        assert list(result['fngwinescrowkeyid']) == [offline.thumbprint()]
         with pytest.raises(errors.ValidationError):
             api.Command.winconfig_mod(rotate_escrow_key=True)
         p256 = jwk.JWK.generate(kty='EC', crv='P-256')
@@ -86,4 +93,5 @@ class TestWinConfig(XMLRPC_test):
                 escrow_public_key=p256.export_to_pem().decode())
         result = api.Command.winconfig_mod(
             fngwinescrowmode='server')['result']
-        assert result['fngwinescrowkeyid'] != [offline.thumbprint()]
+        assert result['fngwinescrowkeyid']
+        assert list(result['fngwinescrowkeyid']) != [offline.thumbprint()]

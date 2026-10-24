@@ -86,9 +86,16 @@ class TestWinHostCRUD(XMLRPC_test):
 
     def test_netbios_collision(self, winhost):
         dup = WinHostTracker('ws-test1-dup', netbios=winhost.netbios)
-        with pytest.raises(errors.DuplicateEntry,
-                           match='NetBIOS name or service principal'):
-            dup.make_create_command()()
+        try:
+            with pytest.raises(errors.DuplicateEntry,
+                               match='NetBIOS name or service principal'):
+                dup.make_create_command()()
+        finally:
+            # a wrongly accepted duplicate must not break the next runs
+            try:
+                dup.make_delete_command()()
+            except errors.NotFound:
+                pass
 
     def test_netbios_required_for_long_labels(self):
         with pytest.raises(errors.ValidationError, match='netbios'):
@@ -122,7 +129,9 @@ class TestWinHostCRUD(XMLRPC_test):
 
     def test_update(self, winhost):
         winhost.update({'fngwinagentaction': ['resync', 'rotate-laps']})
-        winhost.update({'fngwinmachinepwdmaxage': 7})
+        # INTEGER syntax: returned as a string, like every IPA object
+        winhost.update({'fngwinmachinepwdmaxage': 7},
+                       {'fngwinmachinepwdmaxage': ['7']})
         with pytest.raises(errors.ValidationError):
             winhost.make_update_command({'fngwinmachinepwdmaxage': 366})()
         with pytest.raises(errors.ValidationError):
@@ -139,7 +148,7 @@ class TestWinHostCRUD(XMLRPC_test):
 
     def test_policy_status(self, winhost):
         entry = api.Command.winhost_show(winhost.fqdn,
-                                          policy_status=True)['result']
+                                         policy_status=True)['result']
         assert entry['expected_policy_digest'].startswith('sha256:')
         assert entry.get('policy_in_sync', False) is False
 
@@ -174,6 +183,6 @@ class TestWinHostPermissions(XMLRPC_test):
         try:
             with change_principal(HELPDESK, PASSWORD):
                 entry = api.Command.winhost_show(self.FQDN)['result']
-                assert entry['fngwinnetbiosname'] == ['WS-PERM1']
+                assert list(entry['fngwinnetbiosname']) == ['WS-PERM1']
         finally:
             api.Command.winhost_del(self.FQDN)
