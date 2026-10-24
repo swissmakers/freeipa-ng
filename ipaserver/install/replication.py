@@ -213,6 +213,118 @@ def wait_for_entry(connection, dn, timeout, attr=None, attrvalue='*',
             time.sleep(1)
 
 
+SEGMENT_MERGE_TIMEOUT = 120
+
+
+def _segment_filter(left, right):
+    """Filter of the topology segments between *left* and *right*."""
+    def pair(a, b):
+        return ipaldap.LDAPClient.combine_filters([
+            ipaldap.LDAPClient.make_filter_from_attr(
+                'ipaReplTopoSegmentLeftNode', a),
+            ipaldap.LDAPClient.make_filter_from_attr(
+                'ipaReplTopoSegmentRightNode', b),
+        ], ipaldap.LDAPClient.MATCH_ALL)
+    return ipaldap.LDAPClient.combine_filters([
+        '(objectClass=iparepltoposegment)',
+        ipaldap.LDAPClient.combine_filters(
+            [pair(left, right), pair(right, left)],
+            ipaldap.LDAPClient.MATCH_ANY),
+    ], ipaldap.LDAPClient.MATCH_ALL)
+
+
+def _segment_merged(entries):
+    """One bidirectional segment and no obsolete leftover of the merge."""
+    if len(entries) != 1:
+        return False
+    entry = entries[0]
+    direction = entry.single_value.get('ipaReplTopoSegmentDirection') or ''
+    status = entry.single_value.get('ipaReplTopoSegmentStatus') or ''
+    return (direction.lower() == 'both'
+            and status.lower() != 'obsolete')
+
+
+def wait_for_segment_merge(conn, basedn, suffix_cn, left, right,
+                           replica_root=None, timeout=SEGMENT_MERGE_TIMEOUT,
+                           interval=1):
+    """Wait until the topology plugin has merged the segments left<->right.
+
+    A new replica's agreements first yield two one-way segments (one per
+    server); the topology plugin of the replica then turns one into
+    ``direction: both``, marks the other ``obsolete`` and deletes it. The
+    plugin does so from a task it queues ``nsslapd-topo-plugin-startup-delay``
+    (20 s) after every directory server start or backend state change. The
+    delete runs referential integrity over every backend: if a backend is
+    offline at that moment (e.g. ``o=ipaca`` during its total init) the
+    delete fails, the obsolete segment survives and can never be removed
+    ("Removal of Segment disconnects topology").
+
+    *conn* is a connection to the local server, *basedn* the realm suffix,
+    *suffix_cn* the topology suffix (``domain`` or ``ca``) and
+    *replica_root* the replicated suffix of that topology suffix. When the
+    local server has no agreement with *right* for *replica_root* there is
+    no segment to merge and the wait returns at once.
+
+    :returns: True once merged (or when there is nothing to merge), False
+              on timeout (logged as a warning; the caller carries on).
+    """
+    if replica_root is None:
+        replica_root = basedn
+    agreements = ipaldap.LDAPClient.combine_filters([
+        '(objectClass=nsds5replicationagreement)',
+        ipaldap.LDAPClient.make_filter_from_attr('nsDS5ReplicaHost', right),
+        ipaldap.LDAPClient.make_filter_from_attr(
+            'nsDS5ReplicaRoot', str(replica_root)),
+    ], ipaldap.LDAPClient.MATCH_ALL)
+    try:
+        conn.get_entries(DN(('cn', 'mapping tree'), ('cn', 'config')),
+                         ldap.SCOPE_SUBTREE, agreements, ['cn'])
+    except errors.NotFound:
+        logger.debug("No %s agreement with %s, no topology segment to "
+                     "merge", replica_root, right)
+        return True
+
+    container = DN(('cn', suffix_cn), ('cn', 'topology'), ('cn', 'ipa'),
+                   ('cn', 'etc'), basedn)
+    filterstr = _segment_filter(left, right)
+    attrs = ['cn', 'ipaReplTopoSegmentDirection', 'ipaReplTopoSegmentStatus']
+    logger.debug("Waiting up to %s seconds for the merge of the %s topology "
+                 "segments between %s and %s", timeout, suffix_cn, left,
+                 right)
+    deadline = time.time() + timeout
+    entries = []
+    for i in itertools.count(start=1):
+        try:
+            entries = conn.get_entries(container, ldap.SCOPE_ONELEVEL,
+                                       filterstr, attrs)
+        except errors.NotFound:
+            entries = []
+        if _segment_merged(entries):
+            logger.debug("Topology segment %s merged",
+                         entries[0].single_value.get('cn'))
+            return True
+        if time.time() > deadline:
+            break
+        if i % 10 == 0:
+            logger.debug("Still waiting for the %s topology segment merge: "
+                         "%s", suffix_cn,
+                         [(e.single_value.get('cn'),
+                           e.single_value.get('ipaReplTopoSegmentDirection'),
+                           e.single_value.get('ipaReplTopoSegmentStatus'))
+                          for e in entries])
+        time.sleep(interval)
+    logger.warning(
+        "The %s topology segments between %s and %s were not merged within "
+        "%s seconds (%s); continuing", suffix_cn, left, right, timeout,
+        ', '.join('{} ({}{})'.format(
+            e.single_value.get('cn'),
+            e.single_value.get('ipaReplTopoSegmentDirection'),
+            ', ' + e.single_value['ipaReplTopoSegmentStatus']
+            if e.single_value.get('ipaReplTopoSegmentStatus') else '')
+            for e in entries) or 'no segment')
+    return False
+
+
 class ReplicationManager:
     """Manage replication agreements
 

@@ -1714,6 +1714,8 @@ class CAInstance(service.Service):
         self.step("creating the o=ipaca database", self._create_backend)
         # byte-identical Dogtag schema; usually replicated already
         self.step("installing the CA schema", self._install_schema)
+        self.step("waiting for the domain replication topology",
+                  self._wait_for_domain_topology)
         self.step("ignore time skew for initial replication",
                   self.replica_ignore_initial_time_skew)
         self.step("setting up initial replication", self._setup_replication)
@@ -1932,6 +1934,20 @@ class CAInstance(service.Service):
     def _create_backend(self):
         from ipaserver.install import dsinstance
         dsinstance.ensure_ipaca_backend(api.Backend.ldap2)
+
+    def _wait_for_domain_topology(self):
+        """Let the topology plugin finish the domain segment merge.
+
+        The total init of o=ipaca takes that backend offline. A domain
+        segment merge running meanwhile (queued 20 s after the last DS
+        restart of the replica install) fails its referint search of
+        o=ipaca, so the obsolete one-way segment survives forever.
+        pkispawn gave Dogtag replicas minutes between the DS restart and
+        the init; the native CA reaches the init within seconds.
+        """
+        replication.wait_for_segment_merge(
+            api.Backend.ldap2, api.env.basedn, 'domain', self.fqdn,
+            self.master_host)
 
     def _setup_replication(self):
         repl = replication.CAReplicationManager(self.realm, self.fqdn)
