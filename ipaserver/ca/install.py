@@ -1238,25 +1238,84 @@ def _schema_modlists(path):
             yield mods
 
 
+_SCHEMA_OID_RE = re.compile(r'^\(\s*([^\s()]+)')
+_SCHEMA_NAME_RE = re.compile(
+    r"\sNAME\s+(?:'([^']+)'|\(\s*((?:'[^']+'\s*)+)\))")
+
+
+def _schema_element_ids(definition):
+    """Lowercased ``(oid, {names})`` of an RFC 4512 schema definition."""
+    text = definition.decode('utf-8', 'replace') \
+        if isinstance(definition, bytes) else definition
+    match = _SCHEMA_OID_RE.match(text.strip())
+    oid = match.group(1).lower() if match else None
+    names = set()
+    match = _SCHEMA_NAME_RE.search(text)
+    if match:
+        if match.group(1):
+            names.add(match.group(1).lower())
+        else:
+            names.update(n.lower() for n in
+                         re.findall(r"'([^']+)'", match.group(2)))
+    return oid, names
+
+
+def _existing_schema(directory):
+    """``{'attributetypes'|'objectclasses': (oids, names)}`` of
+    ``cn=schema``."""
+    entry = directory.get('cn=schema', ['attributeTypes', 'objectClasses'])
+    if entry is None:
+        raise errors.StorageError("cn=schema is not readable")
+    known = {}
+    for kind in ('attributetypes', 'objectclasses'):
+        oids, names = set(), set()
+        for value in entry.get(kind, ()):
+            oid, element_names = _schema_element_ids(value)
+            if oid:
+                oids.add(oid)
+            names.update(element_names)
+        known[kind] = (oids, names)
+    return known
+
+
 def install_schema(conn, data_dir=None):
     """Load the shipped Dogtag schema LDIFs (byte-identical, R-D4).
 
     Every element is added on its own; elements the server already
-    defines are left alone (idempotent).
+    defines (same OID or NAME) are left alone, so a re-run (every
+    ``ipa-server-upgrade``) adds nothing and leaves ``nsSchemaCSN`` and
+    ``99user.ldif`` untouched: 389-ds accepts an ``add`` of an identical
+    definition without TYPE_OR_VALUE_EXISTS and rewrites the schema each
+    time (T4-F1). An element the server defines differently is not
+    replaced (it may come from a newer Dogtag or IPA schema).
 
     :param data_dir: directory of the shipped files (default
         :data:`DOGTAG_DATA_DIR`)
     :returns: number of schema elements added
     """
+    plans = [(name, list(_schema_modlists(_data_path(data_dir, name))))
+             for name in DOGTAG_SCHEMA_FILES]
     directory = _Directory(conn)
+    known = _existing_schema(directory)
     added = 0
-    for name in DOGTAG_SCHEMA_FILES:
-        path = _data_path(data_dir, name)
-        for mods in _schema_modlists(path):
+    for name, modlists in plans:
+        for mods in modlists:
             for op, attr, value in mods:
+                kind = attr.lower()
+                if op == ldap.MOD_ADD and kind in known:
+                    oid, names = _schema_element_ids(value)
+                    oids, existing_names = known[kind]
+                    if oid in oids or names & existing_names:
+                        logger.debug("Dogtag schema (%s): %s already "
+                                     "defined", name, oid)
+                        continue
                 if directory.modify('cn=schema', [(op, attr, [value])],
                                     ignore=(ldap.TYPE_OR_VALUE_EXISTS,)):
                     added += 1
+                    if kind in known:
+                        oid, names = _schema_element_ids(value)
+                        known[kind][0].add(oid)
+                        known[kind][1].update(names)
     logger.info("Dogtag schema: %d elements added", added)
     return added
 
@@ -2192,26 +2251,48 @@ def mark_ng_server(conn, basedn, fqdn, services=(constants.SERVICE_CA,)):
 
 
 def update_people_certificates(conn, old_der, new_der):
-    """Give every ``cmsuser`` holding *old_der* the renewed *new_der*.
+    """Give every ``cmsuser`` holding the certificate the renewed
+    *new_der*.
 
-    Searches ``ou=people`` of ``o=ipaca`` and ``o=kra,o=ipaca`` by the
-    ``description`` of the old certificate (like the framework's
-    ``update_people_entry``), appends the new certificate (renewals are
-    kept, Dogtag reads every value) and points ``description`` to it.
+    Searches ``ou=people`` of ``o=ipaca`` and ``o=kra,o=ipaca`` for a
+    ``description`` that ends in ``;<issuer>;<subject>`` of the old or the
+    new certificate, like the framework's ``cainstance.update_people_entry``
+    (``exact=False``, no trailing wildcard): the serial in ``description``
+    is not compared, so an entry whose certificate went out of sync (an RA
+    certificate renewed without updating LDAP, which breaks the
+    framework's agent login) is repaired as well (T8-F3). The new
+    certificate is appended (renewals are kept, Dogtag reads every value)
+    and ``description`` points to it.
 
     :returns: the updated user DNs
     """
+    from ipaserver.ca import codec
     from ipaserver.ca.storage import filters
     from ipaserver.ca.storage.users import certificate_description
-    old_description = certificate_description(old_der)
     new_description = certificate_description(new_der)
+    suffixes = []
+    for der in (new_der, old_der):
+        issuer_der, subject_der = codec.cert_name_ders(der)
+        suffix = ';%s;%s' % (codec.dn_string(issuer_der),
+                             codec.dn_string(subject_der))
+        if suffix not in suffixes:
+            suffixes.append(suffix)
+    ldap_filter = filters.f_or(*[filters.f_substr('description', final=x)
+                                 for x in suffixes])
     directory = _Directory(conn)
     updated = []
     for people in (constants.PEOPLE_DN, constants.KRA_PEOPLE_DN):
-        for dn, _attrs in list(directory.search(
-                people, ldap.SCOPE_ONELEVEL,
-                filters.f_eq('description', old_description), ['1.1'],
+        for dn, attrs in list(directory.search(
+                people, ldap.SCOPE_ONELEVEL, ldap_filter, ['description'],
                 size_limit=100)):
+            # the version and serial fields must not swallow part of the
+            # DNs (caseIgnoreMatch, like the filter)
+            wanted = {x.lower() for x in suffixes}
+            fields = [v.decode('utf-8', 'replace').split(';', 2)
+                      for v in attrs.get('description', ())]
+            if not any(len(f) == 3 and ';' + f[2].lower() in wanted
+                       for f in fields):
+                continue
             directory.modify(dn, [(ldap.MOD_ADD, 'userCertificate',
                                    [bytes(new_der)])],
                              ignore=(ldap.TYPE_OR_VALUE_EXISTS,))
@@ -2219,6 +2300,14 @@ def update_people_certificates(conn, old_der, new_der):
                                    [new_description])])
             updated.append(DN(dn))
     return updated
+
+
+def people_containers(conn):
+    """The existing ``ou=people`` containers of ``o=ipaca`` and
+    ``o=kra,o=ipaca`` (the latter only with a KRA)."""
+    directory = _Directory(conn)
+    return [dn for dn in (constants.PEOPLE_DN, constants.KRA_PEOPLE_DN)
+            if directory.exists(dn)]
 
 
 def store_renewal_certificate(conn, basedn, nickname, cert_der):

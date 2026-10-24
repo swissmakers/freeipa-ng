@@ -72,8 +72,11 @@ class FakeCRL:
     def status(self, now=None):
         return dict(self.state)
 
-    def release(self, mark_new_only=False, subject=None):
+    def release(self, mark_new_only=False, subject=None, remove_flag=None):
         self.calls.append(('release', mark_new_only, subject))
+        self.release_euid = os.geteuid()
+        if remove_flag is not None and not mark_new_only:
+            remove_flag('ca1.ipa.test')
         return {'crl_number': 9, 'this_update': NOW, 'flag_removed': True,
                 'marked_new': True, 'published_path': None}
 
@@ -154,7 +157,21 @@ class FakeACME:
         self.agents.append(agent)
 
 
+class FakeMirror:
+    def __init__(self):
+        self.renewal = {}
+
+    def renewal_certificate(self, nickname):
+        return self.renewal.get(nickname)
+
+
 class FakeRoles:
+    def __init__(self):
+        self.flag_changes = []
+
+    def set_crl_generation_master(self, host, enabled):
+        self.flag_changes.append((host, enabled, os.geteuid()))
+
     def ca_servers(self):
         return {'ca1.ipa.test': frozenset(['ngCA', 'enabledService'])}
 
@@ -184,6 +201,7 @@ class DownCerts:
 class Repositories:
     def __init__(self):
         self.roles = FakeRoles()
+        self.mirror = FakeMirror()
         self.certs = DownCerts()
 
 
@@ -348,8 +366,8 @@ def test_privileges_dropped_to_ipaca(run, monkeypatch):
     assert run('crl-status') == 0
     assert calls == [('groups', []), ('gid', 992), ('uid', 991)]
     calls.clear()
-    # root-only commands keep root
-    assert run('crl-release') == 0
+    # root-only commands keep root (crl-release switches its effective
+    # ids only for a while: test_crl_release_writes_as_the_ca_service)
     assert run('pruning', 'show') == 0
     assert calls == [('groups', []), ('gid', 992), ('uid', 991)]
     calls.clear()
@@ -358,6 +376,100 @@ def test_privileges_dropped_to_ipaca(run, monkeypatch):
     assert calls == []
     assert run('token', 'generation-bump') == 0
     assert calls == [('groups', []), ('gid', 992), ('uid', 991)]
+
+
+class FakeIds:
+    """Effective-id bookkeeping of a root process (os.set*id mocks)."""
+
+    def __init__(self, monkeypatch):
+        self.euid = 0
+        self.egid = 0
+        self.calls = []
+        monkeypatch.setattr(os, 'getuid', lambda: 0)
+        monkeypatch.setattr(os, 'getgid', lambda: 0)
+        monkeypatch.setattr(os, 'geteuid', lambda: self.euid)
+        monkeypatch.setattr(os, 'getegid', lambda: self.egid)
+        monkeypatch.setattr(os, 'getgroups', lambda: [0])
+        monkeypatch.setattr(os, 'getgrouplist', lambda user, gid: [gid])
+        monkeypatch.setattr(os, 'setgroups', self._groups)
+        monkeypatch.setattr(os, 'seteuid', self._seteuid)
+        monkeypatch.setattr(os, 'setegid', self._setegid)
+        monkeypatch.setattr(os, 'chown', lambda *a, **k: None)
+        for name in ('setuid', 'setgid'):
+            monkeypatch.setattr(os, name, self._irreversible)
+
+    def _groups(self, groups):
+        assert self.euid == 0
+        self.calls.append(('groups', list(groups)))
+
+    def _seteuid(self, uid):
+        assert self.euid == 0 or uid == 0
+        self.euid = uid
+        self.calls.append(('euid', uid))
+
+    def _setegid(self, gid):
+        assert self.euid == 0
+        self.egid = gid
+        self.calls.append(('egid', gid))
+
+    @staticmethod
+    def _irreversible(_value):
+        raise AssertionError("crl-release must not drop root for good")
+
+
+def test_crl_release_writes_as_the_ca_service(run, monkeypatch):
+    """T2-F3/T8-F4: the final CRL is generated with the ipaca ids (LDAPI
+    autobind as ipa-ca/<host>, crl.lock owned by ipaca); only the flag
+    removal runs as root, through root's own runtime."""
+    ids = FakeIds(monkeypatch)
+    monkeypatch.setattr(cli, '_service_ids', lambda: (991, 992))
+    service = FakeRuntime(run.config)
+    built = []
+
+    def factory(config):
+        built.append(config)
+        return run.runtime if len(built) == 1 else service
+
+    assert cli.main(['--config', run.config.source_path, 'crl-release',
+                     '--json'], runtime_factory=factory, stdout=run.out,
+                    stderr=run.err) == 0, run.stderr
+    assert len(built) == 2
+    assert service.crl.calls == [('release', False, cli.login_name())]
+    assert service.crl.release_euid == 991
+    assert run.runtime.crl.calls == []
+    assert run.runtime.repositories.roles.flag_changes == [
+        ('ca1.ipa.test', False, 0)]
+    assert service.closed
+    assert (ids.euid, ids.egid) == (0, 0)
+    assert ids.calls[:3] == [('groups', [992]), ('egid', 992),
+                             ('euid', 991)]
+    assert ids.calls[-3:] == [('euid', 0), ('egid', 0), ('groups', [0])]
+    assert json.loads(run.stdout)['flag_removed'] is True
+
+
+def test_token_import_reads_the_file_before_dropping_root(
+        ca_config_factory, ca_keypair, ca_tmpdir, monkeypatch):
+    """T8-F6: an input file below /root is read as root."""
+    config = ca_config_factory()
+    token = _soft_token(ca_keypair)
+    key = _key()
+    token.add_key('lonely key', key)
+    leaf = make_leaf_certificate(ca_keypair, key=key)
+    path = os.path.join(ca_tmpdir, 'leaf.der')
+    with open(path, 'wb') as f:
+        f.write(leaf)
+    order = []
+    monkeypatch.setattr(cli, '_service_ids', lambda: (991, 992))
+    monkeypatch.setattr(os, 'geteuid', lambda: 0)
+    monkeypatch.setattr(cli, '_drop_privileges',
+                        lambda: order.append('drop'))
+    read = cli._read_input
+    monkeypatch.setattr(cli, '_read_input',
+                        lambda p: order.append(('read', p)) or read(p))
+    run = CLI(config, token)
+    assert run('token', 'import-cert', 'lonely key', path) == 0, run.stderr
+    assert order == [('read', path), 'drop']
+    assert token.get_certificate('lonely key') == leaf
 
 
 # ---------------------------------------------------------------------------
@@ -529,6 +641,72 @@ def test_status_without_token_and_with_worker(run):
     report = run.json()
     assert report['host_ca'] == {'error': 'no token in this test'}
     assert report['worker']['running'] is True
+
+
+class FakeUsers:
+    def __init__(self):
+        self.holders = {}
+
+    def find_by_certificate(self, cert_der):
+        uid = self.holders.get(bytes(cert_der))
+        return type('User', (), {'uid': uid})() if uid else None
+
+
+def test_status_host_ca_and_ra_consistency(ca_config_factory, ca_keypair,
+                                           ca_tmpdir):
+    """T8-F5: a token CA certificate that differs from cn=ca_renewal or
+    is missing in the CA bundle, and an RA certificate no agent holds,
+    make the status unhealthy."""
+    bundle = os.path.join(ca_tmpdir, 'ca.crt')
+    ra_path = os.path.join(ca_tmpdir, 'ra-agent.pem')
+    config = ca_config_factory({'paths': {'ca_bundle': bundle,
+                                          'ra_agent_cert': ra_path}})
+    run = CLI(config, _soft_token(ca_keypair))
+    run.runtime.repositories.users = FakeUsers()
+    roles = run.runtime.repositories.mirror
+    with open(bundle, 'wb') as f:
+        f.write(ca_keypair.certificate.public_bytes(
+            serialization.Encoding.PEM))
+    roles.renewal[constants.CA_SIGNING_NICKNAME] = ca_keypair.der
+    assert run('status', '--json') == 0
+    report = run.json()
+    assert report['host_ca']['ldap_match'] is True
+    assert report['host_ca']['bundle_match'] is True
+    assert report['host_ca']['problems'] == []
+    assert 'ra_agent' not in report
+    # cn=ca_renewal holds another (renewed) CA certificate
+    other = make_leaf_certificate(ca_keypair, subject='CN=Other,O=IPA.TEST')
+    roles.renewal[constants.CA_SIGNING_NICKNAME] = other
+    assert run('status', '--json') == 1
+    report = run.json()
+    assert report['healthy'] is False
+    assert report['host_ca']['ldap_match'] is False
+    (problem,) = report['host_ca']['problems']
+    assert 'cn=ca_renewal' in problem and 'ipa-certupdate' in problem
+    roles.renewal.clear()
+    # the CA bundle lacks the token's certificate
+    with open(bundle, 'wb') as f:
+        f.write(crypto_x509.load_der_x509_certificate(other).public_bytes(
+            serialization.Encoding.PEM))
+    assert run('status', '--json') == 1
+    report = run.json()
+    assert report['host_ca']['ldap_match'] is None
+    assert report['host_ca']['bundle_match'] is False
+    with open(bundle, 'wb') as f:
+        f.write(ca_keypair.certificate.public_bytes(
+            serialization.Encoding.PEM))
+    # an RA certificate that no agent holds (desynchronised people entry)
+    ra = make_leaf_certificate(ca_keypair, subject='CN=IPA RA,O=IPA.TEST')
+    with open(ra_path, 'wb') as f:
+        f.write(crypto_x509.load_der_x509_certificate(ra).public_bytes(
+            serialization.Encoding.PEM))
+    assert run('status', '--json') == 1
+    report = run.json()
+    assert report['ra_agent']['user'] is None
+    assert 'ipa-cert-fix' in report['ra_agent']['problem']
+    run.runtime.repositories.users.holders[ra] = 'ipara'
+    assert run('status', '--json') == 0
+    assert run.json()['ra_agent']['user'] == 'ipara'
 
 
 # ---------------------------------------------------------------------------
@@ -719,6 +897,28 @@ def test_cert_fix(ca_config_factory, ca_keypair, ca_tmpdir):
     assert entry['stored'] is False
 
 
+def test_cert_fix_requires_every_ra_agent_updated(monkeypatch):
+    """T8-F3: a renewed RA certificate that reached no agent entry (or
+    only the CA's while a KRA exists) fails cert-fix instead of rc 0."""
+    from ipaserver.ca import install
+    containers = [constants.PEOPLE_DN, constants.KRA_PEOPLE_DN]
+    monkeypatch.setattr(install, 'people_containers',
+                        lambda pool: list(containers))
+    check = cli.CertFixCommand._check_ra_agents
+    ipara = DN(('uid', 'ipara'), constants.PEOPLE_DN)
+    ipakra = DN(('uid', 'ipakra'), constants.KRA_PEOPLE_DN)
+    check(None, [ipara, ipakra])
+    with pytest.raises(errors.CAError) as e:
+        check(None, [])
+    assert str(constants.PEOPLE_DN) in str(e.value)
+    with pytest.raises(errors.CAError) as e:
+        check(None, [ipara])
+    assert str(constants.KRA_PEOPLE_DN) in str(e.value)
+    # without a KRA the CA agent is enough
+    containers.pop()
+    check(None, [ipara])
+
+
 # ---------------------------------------------------------------------------
 # token
 # ---------------------------------------------------------------------------
@@ -749,6 +949,26 @@ def test_token_commands(ca_config_factory, ca_keypair, ca_tmpdir):
     assert token.get_certificate('lonely key') == leaf
     assert os.path.exists(config.paths.token_generation_file)
     assert run('token', 'delete-cert', constants.CA_SIGNING_NICKNAME) == 1
+    # T8-F6: no system certificate is deleted without --force; exchange
+    # one with import-cert --replace (the old one returns on failure)
+    ocsp_key = _key()
+    token.add_key(constants.OCSP_SIGNING_NICKNAME, ocsp_key)
+    first = make_leaf_certificate(ca_keypair, key=ocsp_key)
+    second = make_leaf_certificate(ca_keypair, key=ocsp_key,
+                                   subject='CN=OCSP 2,O=IPA.TEST')
+    token.import_certificate(constants.OCSP_SIGNING_NICKNAME, first)
+    assert run('token', 'delete-cert', constants.OCSP_SIGNING_NICKNAME) == 1
+    assert 'import-cert --replace' in run.stderr
+    assert token.get_certificate(constants.OCSP_SIGNING_NICKNAME) == first
+    second_path = os.path.join(ca_tmpdir, 'ocsp2.der')
+    with open(second_path, 'wb') as f:
+        f.write(second)
+    assert run('token', 'import-cert', '--replace',
+               constants.OCSP_SIGNING_NICKNAME, second_path) == 0, \
+        run.stderr
+    assert token.get_certificate(constants.OCSP_SIGNING_NICKNAME) == second
+    assert run('token', 'delete-cert', '--force',
+               constants.OCSP_SIGNING_NICKNAME) == 0
     assert run('token', 'delete-cert', 'lonely key') == 0
     assert run('token', 'delete-cert', 'lonely key') == 1
     os.unlink(config.paths.token_generation_file)

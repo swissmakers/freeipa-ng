@@ -1217,6 +1217,75 @@ def test_shipped_data_files_required(ca_tmpdir):
         assert os.path.isfile(os.path.join(NG_DOGTAG_DIR, name))
 
 
+class _SchemaConnection:
+    """python-ldap stand-in serving ``cn=schema`` (install_schema)."""
+
+    def __init__(self, attribute_types, object_classes):
+        self.values = {'attributeTypes': list(attribute_types),
+                       'objectClasses': list(object_classes)}
+        self.modlists = []
+
+    def search_ext_s(self, dn, scope, filterstr, attrs):
+        assert dn == 'cn=schema' and scope == ldap.SCOPE_BASE
+        return [(dn, {k: list(v) for k, v in self.values.items()})]
+
+    def modify_ext_s(self, dn, modlist):
+        assert dn == 'cn=schema'
+        self.modlists.append(modlist)
+        for _op, attr, values in modlist:
+            self.values[attr].extend(values)
+
+
+def _shipped_schema():
+    elements = {'attributetypes': [], 'objectclasses': []}
+    for name in install.DOGTAG_SCHEMA_FILES:
+        path = os.path.join(NG_DOGTAG_DIR, name)
+        for mods in install._schema_modlists(path):
+            for _op, attr, value in mods:
+                elements[attr.lower()].append(value.encode())
+    return elements['attributetypes'], elements['objectclasses']
+
+
+def test_install_schema_adds_only_missing_elements():
+    """T4-F1: 389-ds accepts an add of an identical definition, so a
+    re-run must not send the elements the server already has (nsSchemaCSN
+    and 99user.ldif would change on every ipa-server-upgrade)."""
+    require_tree()
+    attribute_types, object_classes = _shipped_schema()
+    assert len(attribute_types) + len(object_classes) == 182
+    missing_at = attribute_types.pop()
+    missing_oc = object_classes.pop()
+    # the server's own rendering (case, spacing) of what it has
+    served = [b'  ' + v.replace(b'NAME', b'NAME ').upper()
+              for v in attribute_types]
+    conn = _SchemaConnection(served, object_classes)
+    assert install.install_schema(conn, data_dir=NG_DOGTAG_DIR) == 2
+    sent = [values[0] for modlist in conn.modlists
+            for _op, _attr, values in modlist]
+    assert sent == [missing_at, missing_oc]
+    conn.modlists.clear()
+    assert install.install_schema(conn, data_dir=NG_DOGTAG_DIR) == 0
+    assert conn.modlists == []
+
+
+def test_schema_element_ids():
+    assert install._schema_element_ids(
+        "( 2.5.4.3 NAME ( 'cn' 'commonName' ) SUP name )") == \
+        ('2.5.4.3', {'cn', 'commonname'})
+    assert install._schema_element_ids(
+        b"( authorityID-oid NAME 'authorityID' DESC 'x' )") == \
+        ('authorityid-oid', {'authorityid'})
+
+
+@pytest.mark.ldapserver
+def test_install_schema_rerun_leaves_the_schema_alone(first_master):
+    server = first_master.server
+    before = server.entry('cn=schema', ['nsSchemaCSN'])
+    assert install.install_schema(first_master.pool,
+                                  data_dir=NG_DOGTAG_DIR) == 0
+    assert server.entry('cn=schema', ['nsSchemaCSN']) == before
+
+
 def test_create_agent_validation():
     with pytest.raises(errors.CAValueError):
         install.create_agent(object(), 'bad uid,x', None, [])
@@ -1256,6 +1325,49 @@ def test_update_people_and_renewal_entries(first_master, ca_keypair_factory):
     with pytest.raises(errors.CAValueError):
         install.store_renewal_certificate(pool, BASEDN, 'a,b', old)
     shutil.rmtree(first_master.config.paths.publish_dir, ignore_errors=True)
+
+
+@pytest.mark.ldapserver
+def test_update_people_repairs_desynchronised_agents(first_master,
+                                                     ca_keypair_factory,
+                                                     ca_tmpdir):
+    """T8-F3: the RA certificate in ra-agent.pem was replaced without
+    LDAP (description names another serial); cert-fix's renewal must
+    still reach uid=ipara and uid=ipakra, matched on issuer and subject
+    like the framework's update_people_entry."""
+    from ipaserver.ca.storage.users import certificate_description
+    pool = first_master.pool
+    server = first_master.server
+
+    def ra_certificate(name):
+        return install.issue_ra_agent_certificate(
+            first_master.runtime, SUBJECT_BASE,
+            cert_path=os.path.join(ca_tmpdir, name + '.pem'),
+            key_path=os.path.join(ca_tmpdir, name + '.key'), now=NOW)
+    stale = ra_certificate('stale')
+    renewed = ra_certificate('renewed')
+    assert len({stale, renewed, first_master.ra_der}) == 3
+    agents = (DN('uid=ipara,ou=people,o=ipaca'),
+              DN('uid=ipakra,ou=people,o=kra,o=ipaca'))
+    fields = certificate_description(first_master.ra_der).split(';', 2)
+    fields[1] = '4242'
+    with server.admin() as conn:
+        for dn in agents:
+            conn.modify_s(str(dn), [(ldap.MOD_REPLACE, 'description',
+                                     [';'.join(fields).encode()])])
+    somebody = ca_keypair_factory(subject='CN=Somebody,O=IPA.TEST')
+    install.create_agent(pool, 'somebody', somebody.der, [])
+    updated = {str(d).lower() for d in
+               install.update_people_certificates(pool, stale, renewed)}
+    assert {str(d).lower() for d in agents} <= updated
+    assert 'uid=somebody,ou=people,o=ipaca' not in updated
+    for dn in agents:
+        entry = server.entry(dn)
+        assert entry['description'] == [
+            certificate_description(renewed).encode()]
+        assert renewed in entry['userCertificate']
+    assert install.people_containers(pool) == [constants.PEOPLE_DN,
+                                               constants.KRA_PEOPLE_DN]
 
 
 # ---------------------------------------------------------------------------

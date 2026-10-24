@@ -290,8 +290,8 @@ shorten_cert() {  # nickname profile (token certificates)
             > /root/p5-old.pem
         ipa-ca offline-sign --serial-from /root/p5-old.pem --profile '$2' \
             $SHORT_VALIDITY --out /root/p5-short.pem >/dev/null
-        ipa-ca token delete-cert '$1' >/dev/null
-        ipa-ca token import-cert '$1' /root/p5-short.pem >/dev/null"
+        ipa-ca token import-cert --replace '$1' /root/p5-short.pem \
+            >/dev/null"
 }
 
 run_certfix() {

@@ -506,8 +506,9 @@ class NativeBackend(CABackend):
         return json.loads(result.stdout_text)
 
     def delete_cert(self, nickname):
+        # --force: like certutil -D on Dogtag, system certificates too
         self.host.run_command([paths.IPA_CA_TOOL, 'token', 'delete-cert',
-                               nickname])
+                               '--force', nickname])
 
     def status(self):
         """``ipa-ca status --json`` as dict."""

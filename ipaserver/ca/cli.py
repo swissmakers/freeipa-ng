@@ -164,6 +164,63 @@ def _drop_privileges():
     return True
 
 
+@contextlib.contextmanager
+def _as_service_identity():
+    """Act with the ipaca account's effective ids inside the block.
+
+    Unlike :func:`_drop_privileges` this is reversible: root keeps its
+    real and saved uid, so a command can do one step as root again
+    (:func:`_as_root_again`). LDAPI autobind takes the peer credentials
+    at ``connect()``, so connections opened inside the block bind as the
+    CA service (``ipa-ca/<host>``) and files created inside it belong to
+    ipaca. Yields False (and changes nothing) when not running as root or
+    without the account.
+    """
+    if os.geteuid() != 0:
+        yield False
+        return
+    uid, gid = _service_ids()
+    if uid is None:
+        yield False
+        return
+    egid = os.getegid()
+    groups = os.getgroups()
+    try:
+        members = os.getgrouplist(constants.IPA_CA_UNIX_USER, gid)
+    except (KeyError, OSError):
+        members = [gid]
+    os.setgroups(members)
+    os.setegid(gid)
+    try:
+        os.seteuid(uid)
+        try:
+            yield True
+        finally:
+            os.seteuid(0)
+    finally:
+        os.setegid(egid)
+        os.setgroups(groups)
+
+
+@contextlib.contextmanager
+def _as_root_again():
+    """Root's effective ids for one step inside
+    :func:`_as_service_identity` (no-op elsewhere)."""
+    euid, egid = os.geteuid(), os.getegid()
+    if euid == 0 or os.getuid() != 0:
+        yield
+        return
+    os.seteuid(0)
+    try:
+        os.setegid(os.getgid())
+        try:
+            yield
+        finally:
+            os.setegid(egid)
+    finally:
+        os.seteuid(euid)
+
+
 def login_name():
     """Login of the operator for audit subjects (``SUDO_USER`` when root
     runs through sudo)."""
@@ -303,6 +360,8 @@ class Command:
 
     def __init__(self):
         self.out = Output()
+        #: ``callable(config) -> Runtime`` (set by :func:`main`)
+        self.runtime_factory = _default_runtime
 
     def add_arguments(self, parser):
         """Register arguments on an argparse sub-parser."""
@@ -314,6 +373,11 @@ class Command:
     def keeps_root(self, args):
         """True when this invocation keeps root privileges."""
         return self.keep_root or self.requires_root(args)
+
+    def prepare(self, config, args):
+        """Read input files while the caller's privileges are still in
+        effect (before the drop to ipaca): an operator's file below
+        ``/root`` must not fail with EACCES."""
 
     def run(self, runtime, args):
         """Execute; returns the exit code."""
@@ -335,8 +399,18 @@ class StatusCommand(Command):
     def add_arguments(self, parser):
         _add_json(parser)
 
+    def prepare(self, config, args):
+        # /var/lib/ipa/ra-agent.pem is root:ipaapi 0440
+        args.ra_agent_der = None
+        try:
+            args.ra_agent_der = load_certificate(_read_input(
+                config.paths.ra_agent_cert))
+        except (OSError, errors.CAError) as e:
+            logger.debug("RA certificate not readable: %s", e)
+
     def run(self, runtime, args):
-        report = collect_status(runtime)
+        report = collect_status(runtime,
+                                ra_cert=getattr(args, 'ra_agent_der', None))
         if args.json:
             self.out.json(report)
         else:
@@ -369,9 +443,77 @@ def _probe(report, key, func):
         return False
 
 
-def collect_status(runtime):
+def _bundle_certificates(path):
+    """DER certificates of a PEM bundle, or None when unreadable."""
+    from cryptography import x509 as crypto_x509
+    from cryptography.hazmat.primitives import serialization
+    try:
+        with open(path, 'rb') as f:
+            data = f.read(4 * MAX_INPUT_FILE)
+        return [c.public_bytes(serialization.Encoding.DER)
+                for c in crypto_x509.load_pem_x509_certificates(data)]
+    except (OSError, ValueError) as e:
+        logger.debug("CA bundle %s not readable: %s", path, e)
+        return None
+
+
+def _host_ca_consistency(runtime, cert_der, info):
+    """Compare the token's host CA certificate with ``cn=ca_renewal`` and
+    ``[paths] ca_bundle``; returns the problems found (T8-F5)."""
+    problems = []
+    serial = info['serial']
+    info['ldap_match'] = None
+    stored = None
+    try:
+        stored = runtime.repositories.mirror.renewal_certificate(
+            constants.CA_SIGNING_NICKNAME)
+    except errors.CAError as e:
+        logger.debug("cn=ca_renewal not readable: %s", e)
+    if stored is not None:
+        info['ldap_match'] = stored == cert_der
+        if not info['ldap_match']:
+            problems.append(
+                'the token holds CA certificate %s, cn=%s,%s holds %s '
+                '(import the current certificate: ipa-certupdate)'
+                % (serial, constants.CA_SIGNING_NICKNAME,
+                   constants.CA_RENEWAL_CONTAINER,
+                   _cert_summary(stored)['serial']))
+    bundle = _bundle_certificates(runtime.config.paths.ca_bundle)
+    info['bundle_match'] = None if bundle is None else cert_der in bundle
+    if info['bundle_match'] is False:
+        problems.append('%s does not contain the token\'s CA certificate %s'
+                        % (runtime.config.paths.ca_bundle, serial))
+    return problems
+
+
+def _ra_agent_state(runtime, ra_cert):
+    """The RA certificate must map to an agent in ``ou=people,o=ipaca``
+    (the framework's ``certUserDBAuthMgr`` login)."""
+    if ra_cert is None:
+        return {'checked': False}
+    summary = _cert_summary(ra_cert)
+    user = runtime.repositories.users.find_by_certificate(ra_cert)
+    state = {'checked': True, 'serial': summary['serial'],
+             'not_after': summary['not_after'],
+             'user': user.uid if user is not None else None}
+    if user is None:
+        state['problem'] = (
+            'no agent in %s holds the RA certificate %s (%s): the '
+            'framework cannot log in to the CA; run ipa-cert-fix'
+            % (constants.PEOPLE_DN, summary['serial'],
+               runtime.config.paths.ra_agent_cert))
+    return state
+
+
+def collect_status(runtime, ra_cert=None):
     """Return the ``ipa-ca status`` report; ``healthy`` is False when
-    LDAP, the token, the host CA certificate or R-T1 is not fine."""
+    LDAP, the token, the host CA certificate (also when it differs from
+    ``cn=ca_renewal`` or the CA bundle), the RA agent mapping or R-T1 is
+    not fine.
+
+    :param ra_cert: DER of the RA certificate (read by the caller while
+        it may still read ``ra-agent.pem``) or None to skip that check
+    """
     from ipaserver.ca import worker
     config = runtime.config
     general = config.general
@@ -405,12 +547,21 @@ def collect_status(runtime):
         info['key_present'] = token.has_private_key(nickname)
         info['days_left'] = (info['not_after'] - now).days
         info['valid'] = info['not_before'] <= now < info['not_after']
+        info['problems'] = _host_ca_consistency(runtime, cert_der, info) \
+            if ldap_ok else []
         return info
     if _probe(report, 'host_ca', host_ca):
         healthy &= bool(report['host_ca']['valid'] and
-                        report['host_ca']['key_present'])
+                        report['host_ca']['key_present'] and
+                        not report['host_ca']['problems'])
     else:
         healthy = False
+    if ldap_ok and ra_cert is not None:
+        if _probe(report, 'ra_agent',
+                  lambda: _ra_agent_state(runtime, ra_cert)):
+            healthy &= 'problem' not in report['ra_agent']
+        else:
+            healthy = False
     if ldap_ok:
         def roles():
             repos = runtime.repositories.roles
@@ -644,13 +795,34 @@ class CRLReleaseCommand(Command):
         _add_json(parser)
 
     def run(self, runtime, args):
+        # The final CRL and the cache marker are written as the CA service
+        # (modifiersName ipa-ca/<host>, files and the crl.lock owned by
+        # ipaca); only the removal of the crlGenerationMaster flag needs
+        # root's LDAPI identity (cn=Directory Manager). A final CRL written
+        # as Directory Manager made the next ng master's foreign-writer
+        # guard report a Dogtag writer (T2-F3), and a crl.lock created as
+        # root locked the service out of CRL generation (T8-F4).
         from ipaserver.ca import crl as crl_mod
-        try:
-            result = runtime.crl.release(mark_new_only=args.mark_new,
-                                         subject=login_name())
-        except crl_mod.CRLGenerationRefused as e:
-            self.out.error(str(e))
-            return EXIT_ERROR
+        subject = login_name()
+
+        def remove_flag(host):
+            with _as_root_again():
+                runtime.repositories.roles.set_crl_generation_master(
+                    host, False)
+
+        with _as_service_identity() as switched:
+            service = self.runtime_factory(runtime.config) if switched \
+                else runtime
+            try:
+                result = service.crl.release(
+                    mark_new_only=args.mark_new, subject=subject,
+                    remove_flag=remove_flag if switched else None)
+            except crl_mod.CRLGenerationRefused as e:
+                self.out.error(str(e))
+                return EXIT_ERROR
+            finally:
+                if service is not runtime:
+                    service.close()
         _chown_state(runtime.config, (crl_mod.STATE_FILE_NAME,))
         if args.json:
             self.out.json(result)
@@ -1073,9 +1245,11 @@ class CertFixCommand(Command):
                     pool = runtime.ldap_pool
                     install.store_renewal_certificate(pool, basedn,
                                                       nickname, new_der)
-                    entry['people'] = [str(d) for d in
-                                       install.update_people_certificates(
-                                           pool, old_der, new_der)]
+                    people = install.update_people_certificates(
+                        pool, old_der, new_der)
+                    entry['people'] = [str(d) for d in people]
+                    if nickname == self.RA_NICKNAME:
+                        self._check_ra_agents(pool, people)
                 entry['new_serial'] = new_info['serial']
                 entry['not_after'] = new_info['not_after']
             except (errors.CAError, OSError, ValueError) as e:
@@ -1101,14 +1275,23 @@ class CertFixCommand(Command):
 
     @staticmethod
     def _replace_token_certificate(token, nickname, old_der, new_der):
+        _replace_token_certificate(token, nickname, old_der, new_der)
+
+    @staticmethod
+    def _check_ra_agents(pool, updated):
+        """The renewed RA certificate must reach the agent entry of every
+        people container (``uid=ipara``; ``uid=ipakra`` with a KRA),
+        otherwise the framework can no longer log in to the CA."""
         from ipaserver.ca import install
-        token.delete_certificate(nickname)
-        try:
-            token.import_certificate(nickname, new_der)
-        except Exception:
-            token.import_certificate(nickname, old_der)
-            raise
-        install.set_system_trust(token, nickname)
+        reached = {DN(dn)[1:] for dn in updated}
+        missing = [str(people) for people in install.people_containers(pool)
+                   if DN(people) not in reached]
+        if missing:
+            raise errors.CAError(
+                "the RA certificate was renewed, but no agent entry in %s "
+                "holds the RA certificate's issuer and subject; add the new "
+                "certificate to the RA agent (uid=ipara) there"
+                % ', '.join(missing))
 
     @staticmethod
     def _replace_ra_certificate(runtime, new_der):
@@ -1231,10 +1414,15 @@ class TokenCommand(Command):
         imp.add_argument('--force', action='store_true',
                          help='import although it does not match the '
                               'key of that nickname')
+        imp.add_argument('--replace', action='store_true',
+                         help='replace the certificate(s) of that nickname '
+                              '(restored when the import fails)')
         delete = sub.add_parser('delete-cert', help='delete a certificate')
         delete.add_argument('nickname')
         delete.add_argument('--force', action='store_true',
-                            help='also the CA signing certificate')
+                            help='also a system certificate (CA signing, '
+                                 'OCSP, subsystem, audit, KRA); use '
+                                 '"import-cert --replace" to exchange one')
         sub.add_parser('generation-bump',
                        help='make running processes reload the token')
         export = sub.add_parser(
@@ -1249,6 +1437,10 @@ class TokenCommand(Command):
     def keeps_root(self, args):
         # the export writes wherever --out-dir points
         return args.token_action == 'export-for-replica'
+
+    def prepare(self, config, args):
+        if args.token_action == 'import-cert':
+            args.cert_data = _read_input(args.file)
 
     def run(self, runtime, args):
         action = args.token_action.replace('-', '_')
@@ -1299,7 +1491,10 @@ class TokenCommand(Command):
         from cryptography.hazmat.primitives import serialization
         from ipaserver.ca import install
         token = runtime.token
-        cert_der = load_certificate(_read_input(args.file))
+        data = getattr(args, 'cert_data', None)
+        if data is None:
+            data = _read_input(args.file)
+        cert_der = load_certificate(data)
         if token.has_private_key(args.nickname):
             key = token.get_private_key(args.nickname)
             fmt = (serialization.Encoding.DER,
@@ -1310,10 +1505,19 @@ class TokenCommand(Command):
                     not args.force:
                 raise errors.CAError("the certificate does not match the "
                                      "key %r (use --force)" % args.nickname)
-        token.import_certificate(args.nickname, cert_der)
         label = constants.split_token_nickname(args.nickname)[1]
-        if label in _system_nicknames():
-            install.set_system_trust(token, args.nickname)
+        if args.replace:
+            try:
+                old_der = token.get_certificate(args.nickname)
+            except errors.KeyNotFound:
+                old_der = None
+            _replace_token_certificate(token, args.nickname, old_der,
+                                       cert_der,
+                                       system=label in _system_nicknames())
+        else:
+            token.import_certificate(args.nickname, cert_der)
+            if label in _system_nicknames():
+                install.set_system_trust(token, args.nickname)
         install.bump_token_generation(runtime.config)
         self.out.write('Imported %s as %r' % (_cert_summary(cert_der)
                                               ['serial'], args.nickname))
@@ -1322,9 +1526,13 @@ class TokenCommand(Command):
     def _delete_cert(self, runtime, args):
         from ipaserver.ca import install
         label = constants.split_token_nickname(args.nickname)[1]
-        if label == constants.CA_SIGNING_NICKNAME and not args.force:
-            raise errors.CAError("refusing to delete the CA signing "
-                                 "certificate without --force")
+        if label in _system_nicknames() and not args.force:
+            # the services cannot sign (CA, OCSP, audit) or talk to LDAP
+            # until a certificate is imported again (T8-F6)
+            raise errors.CAError(
+                "refusing to delete the system certificate %r without "
+                "--force; use 'ipa-ca token import-cert --replace \"%s\" "
+                "FILE' to exchange it" % (args.nickname, args.nickname))
         removed = runtime.token.delete_certificate(args.nickname)
         install.bump_token_generation(runtime.config)
         self.out.write('Deleted %d certificate object(s)' % removed)
@@ -1356,6 +1564,24 @@ class TokenCommand(Command):
         for path in written:
             self.out.write(path)
         return EXIT_OK if written else EXIT_ERROR
+
+
+def _replace_token_certificate(token, nickname, old_der, new_der,
+                               system=True):
+    """Exchange the certificate(s) of *nickname* for *new_der* in one
+    step; *old_der* is imported again when the import fails."""
+    from ipaserver.ca import install
+    token.delete_certificate(nickname)
+    try:
+        token.import_certificate(nickname, new_der)
+    except Exception:
+        if old_der is not None:
+            token.import_certificate(nickname, old_der)
+            if system:
+                install.set_system_trust(token, nickname)
+        raise
+    if system:
+        install.set_system_trust(token, nickname)
 
 
 def _system_nicknames():
@@ -1733,6 +1959,7 @@ def main(argv=None, runtime_factory=None, stdout=None, stderr=None):
     _setup_logging(args.verbose, args.debug)
     command = commands[args.command]
     command.out = out
+    command.runtime_factory = runtime_factory or _default_runtime
     runtime = None
     try:
         if command.requires_root(args):
@@ -1741,6 +1968,7 @@ def main(argv=None, runtime_factory=None, stdout=None, stderr=None):
             _require_privileged()
         if command.needs_runtime:
             config = config_mod.load_config(args.config)
+            command.prepare(config, args)
             if not command.keeps_root(args):
                 _drop_privileges()
             runtime = (runtime_factory or _default_runtime)(config)

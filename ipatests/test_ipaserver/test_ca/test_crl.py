@@ -11,6 +11,7 @@ the ``openssl`` CLI.
 """
 
 import datetime
+import fcntl
 import json
 import os
 import stat
@@ -888,6 +889,75 @@ def test_release_detects_newer_crl(env, monkeypatch):
     with pytest.raises(crl_mod.CRLGenerationRefused) as exc:
         env.generator.release()
     assert 'was written after the final CRL' in str(exc.value)
+
+
+@pytest.mark.ldapserver
+def test_release_removes_the_flag_through_the_hook(env, ldap_server):
+    """ipa-ca crl-release writes the final CRL as the CA service and
+    removes the flag through root's connection (T2-F3)."""
+    calls = []
+    real = env.runtime.repositories.roles.set_crl_generation_master
+
+    def remove_flag(host):
+        calls.append(host)
+        real(host, False)
+
+    report = env.generator.release(remove_flag=remove_flag)
+    assert calls == [env.config.general.host]
+    assert report['flag_removed'] and report['marked_new']
+    assert not env.generator.is_generation_master()
+
+
+def test_lock_file_left_by_root_is_replaced(ca_tmpdir, monkeypatch,
+                                            caplog):
+    """T8-F4: a root:root 0600 crl.lock of an earlier root run must not
+    lock the service out of CRL generation for good."""
+    path = os.path.join(ca_tmpdir, crl_mod.LOCK_FILE_NAME)
+    with open(path, 'w') as f:
+        f.write('left by root')
+    real_open = os.open
+    real_lstat = os.lstat
+    denied = []
+
+    def fake_open(name, flags, *args):
+        # the first open meets the foreign file (inode numbers may be
+        # reused after the unlink)
+        if name == path and not denied:
+            denied.append(name)
+            raise PermissionError(13, 'Permission denied', name)
+        return real_open(name, flags, *args)
+
+    def fake_lstat(name, *args, **kwargs):
+        result = real_lstat(name, *args, **kwargs)
+        if name == path:
+            values = list(result)
+            values[stat.ST_UID] = 0 if os.geteuid() else 4242
+            return os.stat_result(values)
+        return result
+
+    monkeypatch.setattr(os, 'open', fake_open)
+    monkeypatch.setattr(os, 'lstat', fake_lstat)
+    monkeypatch.setattr(crl_mod, '_service_ids', lambda: (None, None))
+    fd = crl_mod.open_lock_file(path)
+    try:
+        assert denied == [path]
+        assert os.fstat(fd).st_size == 0
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    finally:
+        os.close(fd)
+    assert 'replacing lock file' in caplog.text
+
+
+def test_lock_file_created_by_root_belongs_to_ipaca(ca_tmpdir,
+                                                    monkeypatch):
+    path = os.path.join(ca_tmpdir, crl_mod.LOCK_FILE_NAME)
+    owners = []
+    monkeypatch.setattr(os, 'geteuid', lambda: 0)
+    monkeypatch.setattr(crl_mod, '_service_ids', lambda: (991, 992))
+    monkeypatch.setattr(os, 'fchown',
+                        lambda fd, uid, gid: owners.append((uid, gid)))
+    os.close(crl_mod.open_lock_file(path))
+    assert owners == [(991, 992)]
 
 
 @pytest.mark.ldapserver

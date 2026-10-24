@@ -30,9 +30,11 @@ stored CRL, as Dogtag's cache does.
 import contextlib
 import datetime
 import fcntl
+import grp
 import json
 import logging
 import os
+import pwd
 import re
 import stat
 import threading
@@ -333,6 +335,55 @@ def _write_file(path, data, mode):
         os.close(fd)
 
 
+def _service_ids():
+    """``(uid, gid)`` of the ipaca account or ``(None, None)``."""
+    try:
+        return (pwd.getpwnam(constants.IPA_CA_UNIX_USER).pw_uid,
+                grp.getgrnam(constants.IPA_CA_UNIX_GROUP).gr_gid)
+    except KeyError:
+        return None, None
+
+
+def open_lock_file(path):
+    """Open (create) a ``[paths] run_dir`` lock file for ``flock``.
+
+    The file always belongs to the ipaca account: a root process (``ipa-ca
+    crl-release``, ``ipa-crlgen-manage``) hands a new file over to it, and
+    a lock file that a root process of an earlier version left behind
+    (``root:root 0600``, unreadable for the service, which then failed
+    with EACCES until the next reboot: ``/run`` is a tmpfs but not the
+    unit's RuntimeDirectory) is replaced, as the run directory belongs to
+    ipaca. Only a root tool of such a version that holds the old file at
+    this very moment could then run in parallel.
+
+    :returns: file descriptor (close it to release the lock)
+    """
+    flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC
+    for _attempt in range(3):
+        try:
+            fd = os.open(path, flags, 0o600)
+            break
+        except PermissionError:
+            info = os.lstat(path)
+            if info.st_uid == os.geteuid() or not stat.S_ISREG(info.st_mode):
+                raise
+            logger.warning("replacing lock file %s owned by uid %d",
+                           path, info.st_uid)
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(path)
+    else:
+        raise PermissionError("cannot open the lock file %s" % path)
+    try:
+        if os.geteuid() == 0:
+            uid, gid = _service_ids()
+            if uid is not None and os.fstat(fd).st_uid != uid:
+                os.fchown(fd, uid, gid)
+    except OSError as e:
+        logger.warning("cannot hand %s over to %s: %s", path,
+                       constants.IPA_CA_UNIX_USER, e)
+    return fd
+
+
 def _fsync_dir(directory):
     try:
         fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY |
@@ -549,9 +600,7 @@ class CRLGenerator:
         try:
             run_dir = self._config.paths.run_dir
             os.makedirs(run_dir, mode=0o750, exist_ok=True)
-            fd = os.open(os.path.join(run_dir, LOCK_FILE_NAME),
-                         os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW |
-                         os.O_CLOEXEC, 0o600)
+            fd = open_lock_file(os.path.join(run_dir, LOCK_FILE_NAME))
             try:
                 try:
                     fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -1160,7 +1209,7 @@ class CRLGenerator:
                        "written by %s", record.crl_number,
                        record.modifiers_name)
 
-    def release(self, mark_new_only=False, subject=None):
+    def release(self, mark_new_only=False, subject=None, remove_flag=None):
         """Hand the CRL role to a Dogtag server (R-C1 steps 1-3).
 
         A final CRL is generated, this host's ``crlGenerationMaster`` flag
@@ -1170,6 +1219,15 @@ class CRLGenerator:
         starts. With *mark_new_only* only ``firstUnsaved: -2`` is written
         (repair).
 
+        The final CRL and the marker must be written through the CA's own
+        LDAPI identity (``ipa-ca/<host>``): a later ng master's
+        foreign-writer guard (R-C3) accepts the role move by the record's
+        ``modifiersName`` (T2-F3). ``ipa-ca crl-release`` therefore runs
+        this as ipaca and passes *remove_flag*, which removes the flag
+        through root's connection.
+
+        :param remove_flag: ``callable(host)`` that removes the flag
+            (default: this runtime's connection)
         :returns: ``{'crl_number', 'this_update', 'flag_removed',
             'marked_new', 'published_path'}``
         :raises CRLGenerationRefused: a newer CRL was written meanwhile
@@ -1187,8 +1245,11 @@ class CRLGenerator:
                     'flag_removed': False, 'marked_new': True,
                     'published_path': None}
         result = self.generate(reason='release', subject=subject)
-        self.runtime.repositories.roles.set_crl_generation_master(
-            self._host, False)
+        if remove_flag is None:
+            self.runtime.repositories.roles.set_crl_generation_master(
+                self._host, False)
+        else:
+            remove_flag(self._host)
         logger.warning("CRL: removed crlGenerationMaster from %s",
                        self._host)
         record = repo.get(constants.MASTER_CRL_ID)
