@@ -705,6 +705,38 @@ def test_install_check_normalises_knobs(check_env):
     assert check_env.validated == []
 
 
+def test_normalisation_skips_knobs_removed_for_the_mode():
+    """ipa-replica-install: the HSM knobs (token_name, ...) are master-only,
+    the replica installer class replaces them with read-only properties
+    that raise (T2-F1/T3-F1: kra.install_check aborted every replica
+    install in a domain with a KRA)."""
+    from ipaserver.install.server import ServerReplicaInstallInterface
+
+    options = object.__new__(ServerReplicaInstallInterface)
+    with pytest.raises(AttributeError):
+        options.token_name  # pylint: disable=pointless-statement
+    for name, value in vars(AnsibleOptions()).items():
+        setattr(options, name, value)
+    kra._normalize_options(options)
+    assert not hasattr(options, 'token_name')
+    # knobs of both modes are still normalised
+    assert options.pki_config_override is None
+
+
+def test_install_check_replica_installer_options(check_env):
+    """kra.install_check with the options object of ipa-replica-install."""
+    from ipaserver.install.server import ServerReplicaInstallInterface
+
+    options = object.__new__(ServerReplicaInstallInterface)
+    for name, value in vars(AnsibleOptions()).items():
+        setattr(options, name, value)
+    api = fake_api()
+    api.Command.kra_is_enabled = lambda: {'result': True}
+    kra.install_check(api, types.SimpleNamespace(setup_kra=True), options)
+    # a replica without --setup-kra in a domain with a KRA
+    kra.install_check(api, types.SimpleNamespace(setup_kra=False), options)
+
+
 def test_install_check_rules(check_env):
     api = fake_api()
     check_env.local_ca = False
@@ -887,3 +919,42 @@ def test_acme_instance(monkeypatch):
     assert instance.uninstall() is False
     conn.acme_dit = False
     assert not instance.is_installed()
+
+
+def test_acme_instance_uninstall_without_ldap(monkeypatch):
+    """A server removed with ``ipa server-del`` is uninstalled without a
+    Directory Server (ipactl start refuses it): the issuer user removal is
+    best effort and never aborts the uninstallation (T2-F2)."""
+    attempts = []
+
+    class DownLDAPClient:
+        def __init__(self, uri):
+            attempts.append(uri)
+
+        def external_bind(self):
+            raise errors.NetworkError(uri=attempts[-1],
+                                      error='Connection refused')
+
+    monkeypatch.setattr(acmeinstance, 'api', types.SimpleNamespace(
+        env=types.SimpleNamespace(realm=REALM, host=HOST),
+        Backend=types.SimpleNamespace(ldap2=None)))
+    monkeypatch.setattr(acmeinstance.ipaldap, 'LDAPClient', DownLDAPClient)
+    instance = acmeinstance.ACMEInstance(REALM, HOST)
+    assert instance.uninstall() is False
+    assert instance.uninstall() is False
+    assert len(attempts) == 2
+
+
+def test_acme_instance_uninstall_ldap_error(monkeypatch):
+    """An LDAP error during the removal is logged, not raised."""
+    user_dn = DN('uid=acme-%s,ou=people,o=ipaca' % HOST)
+    conn = FakeACMEConn(user_dn)
+
+    def denied(dn):
+        raise errors.ACIError(info='Insufficient access')
+
+    conn.delete_entry = denied
+    monkeypatch.setattr(acmeinstance, 'api', types.SimpleNamespace(
+        env=types.SimpleNamespace(realm=REALM, host=HOST),
+        Backend=types.SimpleNamespace(ldap2=conn)))
+    assert acmeinstance.ACMEInstance(REALM, HOST).uninstall() is False

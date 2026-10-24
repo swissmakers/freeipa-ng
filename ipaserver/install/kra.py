@@ -36,9 +36,21 @@ OPTIONAL_KNOBS = ('token_name', 'token_library_path', 'token_password',
 
 
 def _normalize_options(options):
+    """Give *options* the knobs a caller (ansible-freeipa) may not set.
+
+    Mirrors :func:`ipaserver.install.ca._normalize_options`: in replica
+    mode the installer class turns master-only knobs such as
+    ``token_name`` into read-only properties whose getter raises, so
+    ``hasattr`` is False and ``setattr`` raises AttributeError.  The code
+    paths of that mode never read those knobs.
+    """
     for name in OPTIONAL_KNOBS:
-        if not hasattr(options, name):
+        if hasattr(options, name):
+            continue
+        try:
             setattr(options, name, None)
+        except AttributeError:
+            logger.debug("Knob %s is not available here", name)
 
 
 def install_check(api, replica_config, options):

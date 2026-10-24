@@ -42,7 +42,9 @@ from ipaserver.install.installutils import (
     ReplicaConfig, load_pkcs12, validate_mask)
 from ipaserver.install.replication import (
     ReplicationManager, replica_conn_check)
-from ipaserver.masters import find_providing_servers, find_providing_server
+from ipaserver.masters import (
+    ENABLED_SERVICE, HIDDEN_SERVICE,
+    find_providing_server)
 import SSSDConfig
 from subprocess import CalledProcessError
 
@@ -54,6 +56,44 @@ logger = logging.getLogger(__name__)
 def get_dirman_password():
     return installutils.read_password("Directory Manager (existing master)",
                                       confirm=False, validate=False)
+
+
+def find_ca_servers(conn, api=api):
+    """Return the sorted CA servers in the enabled or the hidden state.
+
+    ``find_providing_servers`` drops hidden servers (they are not
+    discovered by clients); a hidden CA replica still holds a copy of the
+    CA. An ng CA replica is hidden while Dogtag CA servers exist (hidden
+    phase-in, D-INT-8), so the single CA server warning counts hidden
+    servers too.
+    """
+    base_dn = DN(api.env.container_masters, api.env.basedn)
+    query_filter = conn.combine_filters(
+        [
+            conn.make_filter(
+                {'objectClass': 'ipaConfigObject', 'cn': 'CA'},
+                rules=conn.MATCH_ALL),
+            conn.make_filter(
+                {'ipaConfigString': [ENABLED_SERVICE, HIDDEN_SERVICE]},
+                rules=conn.MATCH_ANY),
+        ],
+        rules=conn.MATCH_ALL)
+    try:
+        entries, _trunc = conn.find_entries(
+            filter=query_filter, attrs_list=['ipaConfigString'],
+            base_dn=base_dn)
+    except errors.NotFound:
+        return []
+    states = {ENABLED_SERVICE.lower(), HIDDEN_SERVICE.lower()}
+    servers = set()
+    for entry in entries:
+        # cn=CA,cn=<fqdn>,cn=masters,cn=ipa,cn=etc,<suffix>
+        if len(entry.dn) != len(base_dn) + 2:
+            continue
+        values = {v.lower() for v in entry.get('ipaConfigString', [])}
+        if values & states:
+            servers.add(entry.dn[1].value.lower())
+    return sorted(servers)
 
 
 def make_pkcs12_info(directory, cert_name, password_name):
@@ -1441,7 +1481,7 @@ def install(installer):
             for line in dns_help:
                 service.print_msg(line, sys.stdout)
 
-    ca_servers = find_providing_servers('CA', api.Backend.ldap2, api=api)
+    ca_servers = find_ca_servers(api.Backend.ldap2, api=api)
     api.Backend.ldap2.disconnect()
 
     # Everything installed properly, activate ipa service.

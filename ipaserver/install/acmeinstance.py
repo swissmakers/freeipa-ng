@@ -62,11 +62,30 @@ class ACMEInstance:
 
         Shared ACME data stays (other CA servers serve it).
 
-        :returns: True when the user existed
+        Best effort, never aborts the server uninstallation: the
+        uninstallation of a server that was already removed with
+        ``ipa server-del`` runs without a Directory Server (``ipactl
+        start`` refuses a host that is not in ``cn=masters``) and the
+        removal of a still registered server already deleted the user in
+        ``uninstall_check`` (``cleanup_ca_server_specific_data``). Upstream
+        (Dogtag) removes ACME files only here; the user of a server
+        removed with ``server-del`` is then left to the remaining servers.
+
+        :returns: True when the user existed and was removed
         """
-        conn, owned = self._connect()
+        try:
+            conn, owned = self._connect()
+        except errors.PublicError as e:
+            logger.warning(
+                "Cannot connect to the Directory Server, the ACME issuer "
+                "user %s is not removed: %s", self.acme_user_dn, e)
+            return False
         try:
             return self._remove_user(conn)
+        except errors.PublicError as e:
+            logger.warning("Failed to remove the ACME issuer user %s: %s",
+                           self.acme_user_dn, e)
+            return False
         finally:
             if owned:
                 conn.close()
