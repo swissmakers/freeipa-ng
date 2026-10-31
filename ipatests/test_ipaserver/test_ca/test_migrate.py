@@ -276,6 +276,7 @@ class FakeSystem(migrate.SystemOperations):
         self.ids = (os.getuid(), os.getgid())
         self.tracking_error = None
         self.ca_status_value = 'running'
+        self.renewed_on_conversion = []
         self.kem = False
         self.tracked = 0
 
@@ -513,6 +514,10 @@ class FakeSystem(migrate.SystemOperations):
     def ca_status(self, fqdn):
         self._call('ca_status', fqdn)
         return self.ca_status_value
+
+    def renew_expired_system_certs(self):
+        self._call('renew_expired_system_certs')
+        return list(self.renewed_on_conversion)
 
     def check_ra_certificate(self, api, ra_pem):
         self._call('check_ra_certificate', ra_pem)
@@ -1324,6 +1329,7 @@ class TestConvert:
                  'configure_httpd', 'setup_publish_dir', 'disable_dogtag',
                  'mask_dogtag', 'daemon_reload', 'disable_ipa_ca',
                  'configure_renewal_helpers', 'ensure_tracking',
+                 'renew_expired_system_certs',
                  'restart_httpd', 'start_ipa_ca', 'ca_status',
                  'check_ra_certificate']
         indexes = [positions[name] for name in order]

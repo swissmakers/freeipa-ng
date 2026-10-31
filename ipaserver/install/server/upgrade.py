@@ -1460,6 +1460,17 @@ def upgrade_configuration(options=None):
             os.path.join(paths.USR_SHARE_IPA_DIR, "certmap.conf.template")
         )
 
+    # The LDAP data updates switch the Kerberos uniqueness check to the
+    # krbPrincipalMatch rule (10-uniqueness.update). Until its plugin is
+    # loaded every new principal is refused, and the conversion creates
+    # ipa-ca/<fqdn>: servers upgraded from 4.13.1 failed exactly there.
+    if dogtag_pending:
+        ds.fqdn = fqdn
+        ds.realm = api.env.realm
+        ds.suffix = ipautil.realm_to_suffix(api.env.realm)
+        if ds_enable_krbprinc_mr_plugin(ds):
+            ds.restart(ds.serverid)
+
     # The first CA step: convert a Dogtag CA in place (D-INT-16). It runs
     # after the LDAP data updates and before every native CA step.
     if dogtag_pending and ca_convert_dogtag(fstore, sstore, options):

@@ -2205,6 +2205,13 @@ class _Conversion:
         for request in ops.tracking_requests(self.state.token_name,
                                              self.state.kra_installed):
             ops.ensure_tracking(request)
+        # an expired RA certificate (or CA system certificate) would keep
+        # the converted server from talking to its own CA, and the 4.x
+        # ipa-cert-fix is gone with the Dogtag packages
+        renewed = ops.renew_expired_system_certs()
+        if renewed:
+            logger.warning("renewed expired certificates during the "
+                           "conversion: %s", ', '.join(renewed))
         self._flag('ipa_ca_started')
         ops.restart_httpd()
         ops.start_ipa_ca()
@@ -2864,9 +2871,17 @@ class SystemOperations:
     # -- Kerberos and Custodia ----------------------------------------------
 
     def add_principal(self, principal):
-        """kadmin.local addprinc -randkey."""
+        """kadmin.local addprinc -randkey.
+
+        kadmin.local exits 0 also when the KDB refuses the principal, so
+        its error output decides.
+        """
         from ipaserver.install import installutils
-        installutils.kadmin_addprinc(principal)
+        result = installutils.kadmin_addprinc(principal)
+        err = (result.error_output or '').strip()
+        if 'error' in err.lower():
+            raise RuntimeError('kadmin.local could not create %s: %s'
+                               % (principal, err.splitlines()[-1]))
 
     def create_keytab(self, path, principal):
         """kadmin.local ktadd into *path*."""
@@ -2940,6 +2955,15 @@ class SystemOperations:
         """``getStatus`` of the CA served by httpd (port 80)."""
         from ipapython import dogtag
         return dogtag.ca_status(fqdn)
+
+    def renew_expired_system_certs(self):
+        """Renew expired CA system and RA certificates with the token
+        before ipa-ca starts (``ipa_cert_fix.renew_expired_for_conversion``).
+
+        :returns: the renewed nicknames
+        """
+        from ipaserver.install import ipa_cert_fix
+        return ipa_cert_fix.renew_expired_for_conversion()
 
     def check_ra_certificate(self, api, ra_pem):
         """Read the RA certificate through the framework's RA backend.

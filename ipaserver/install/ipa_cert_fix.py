@@ -189,6 +189,51 @@ class IPACertFix(AdminTool):
         return 0
 
 
+def renew_expired_for_conversion(now=None):
+    """Renew the expired CA system and RA certificates while a Dogtag CA is
+    converted, before ipa-ca and httpd start with them.
+
+    A Dogtag server whose RA certificate expired cannot be repaired with
+    the 4.x ipa-cert-fix any more once the freeipa-ng packages replaced
+    Dogtag, and the converted server could not talk to its own CA. The
+    certificates are renewed offline with the token, like ipa-cert-fix
+    does, and published in cn=ca_renewal; the server becomes the renewal
+    master. Expired HTTP, LDAP and KDC certificates are left to
+    ipa-cert-fix.
+
+    :returns: the renewed nicknames (``ipaCert`` for the RA certificate)
+    """
+    if now is None:
+        now = datetime.datetime.now(tz=datetime.timezone.utc)
+    certs = expired_system_certs(now)
+    extra = []
+    ra_cert = x509.load_certificate_from_file(paths.RA_AGENT_PEM)
+    if ra_cert.not_valid_after_utc <= now:
+        extra.append((IPACertType.IPARA, ra_cert))
+    if not certs and not extra:
+        return []
+    for nickname, cert in certs:
+        logger.warning("Renewing the expired CA certificate %s (expired "
+                       "%s)", nickname, cert.not_valid_after_utc)
+    if extra:
+        logger.warning("Renewing the expired IPA RA certificate (expired "
+                       "%s)", ra_cert.not_valid_after_utc)
+    renewed = run_cert_fix(certs, extra)
+    subject_base = dsinstance.DsInstance().find_subject_base()
+    if not subject_base:
+        raise RuntimeError("Cannot determine certificate subject base.")
+    ca_subject_dn = ca.lookup_ca_subject(api, subject_base)
+    for nickname in renewed:
+        if nickname == RA_NICKNAME:
+            cert = x509.load_certificate_from_file(paths.RA_AGENT_PEM)
+        else:
+            cert = ca_renewal.read_token_certificate(nickname)
+        replicate_cert(subject_base, ca_subject_dn, cert)
+    if renewed:
+        cainstance.CAInstance().set_renewal_master()
+    return renewed
+
+
 def expired_certs(now):
     expired_ipa, non_renew_ipa = expired_ipa_certs(now)
     return expired_system_certs(now), expired_ipa, non_renew_ipa
