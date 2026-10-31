@@ -1045,7 +1045,8 @@ class cert_request(Create, BaseCertMethod, VirtualCommand):
                         principal_obj['krbprincipalname'] = [
                             kerberos.Principal((u'krbtgt', realm), realm)]
                 if not _principal_name_matches_principal(
-                        gn.name, principal_obj):
+                        gn.name, principal_obj,
+                        default_realm=self.api.env.realm):
                     raise errors.ValidationError(
                         name='csr',
                         error=_(
@@ -1258,14 +1259,21 @@ def _dns_name_matches_principal(name, principal, principal_obj):
     return False
 
 
-def _principal_name_matches_principal(name, principal_obj):
+def _principal_name_matches_principal(name, principal_obj,
+                                      default_realm=None):
     """
     Ensure that a stringy principal name (e.g. from UPN
     or KRB5PrincipalName OtherName) matches the given principal.
 
+    A name without a realm belongs to ``default_realm``: certmonger
+    tracking requests created by older installers carry
+    ``template_principal=host/<fqdn>`` without a realm, and their renewal
+    CSRs must keep matching the host principal.
     """
     try:
         principal = kerberos.Principal(name)
+        if principal.realm is None and default_realm is not None:
+            principal = kerberos.Principal(name, realm=default_realm)
     except ValueError:
         return False
 
