@@ -19,39 +19,40 @@ A role without privileges no longer selects the management UI. Menu selection
 is only presentation; LDAP permissions remain the authorization boundary.
 This UI behaviour does not depend on the mode.
 
-## Delegated readers and administrators
+## Who can read users and groups
+
+| Identity | With the mode |
+|---|---|
+| Ordinary user (also in `ipausers`, custom groups or a role without privileges) | Own entry only, including the list of its own groups |
+| `admins` group | Everything, unchanged |
+| Roles with User Administrators, Group Administrators, Modify Users and Reset passwords or `Directory Readers` (e.g. the default `User Administrator` and `helpdesk` roles) | Users and groups, as before |
+| Enrolled hosts (SSSD with the host keytab) | Users, groups, ID overrides and the compat tree, as before |
+| System accounts (`uid=…,cn=sysaccounts,cn=etc`) | Users, groups, ID overrides and the compat tree, as before |
+| Kerberos service principals (`HTTP/…`, `cifs/…`) | Users, groups, ID overrides and the compat tree, as before |
+| Anonymous binds | RootDSE only |
+
+Machines, system accounts and services are configured by administrators, so
+LDAP-integrated applications keep working when they bind with one of them;
+the mode protects the directory from people browsing it. Their read access is
+granted by ACIs in `89-directory-privacy.update`, which cover at least the
+attributes of the upstream read permissions.
 
 With the mode enabled, the managed user/group read permissions use
 `--bindtype=permission` instead of the upstream anonymous/all-authenticated
-defaults. Existing User Administrators, Group Administrators and helpdesk
-privileges receive these reads. Other custom management roles can be granted
-the `Directory Readers` privilege explicitly, alongside their existing write
-permissions.
-
-For an application that needs directory searches, an administrator can grant
-an existing dedicated account the read-only role:
-
-```console
-ipa role-add-member 'LDAP Reader' --users=application-reader
-```
-
-For a Kerberos service principal:
-
-```console
-ipa role-add-member 'LDAP Reader' --services='HTTP/application.example.test'
-```
-
-For a system account under `cn=sysaccounts,cn=etc`, the usual bind DN of
-LDAP-integrated applications:
-
-```console
-ipa role-add-member 'LDAP Reader' --sysaccounts=application-binduser
-```
-
-For an existing custom administrative role:
+defaults. The privileges in the table above receive these reads. Other custom
+management roles can be granted the `Directory Readers` privilege explicitly,
+alongside their existing write permissions:
 
 ```console
 ipa role-add-privilege 'Custom User Management' --privileges='Directory Readers'
+```
+
+An application that binds as an ordinary user account (`cn=users`), or a
+single person who must see the directory, gets the read-only `LDAP Reader`
+role:
+
+```console
+ipa role-add-member 'LDAP Reader' --users=application-reader
 ```
 
 These grants do not permit changing group membership or other users. Use TLS
@@ -59,10 +60,15 @@ for simple binds and credentials appropriate to the service. No shared reader
 password or reader account is created automatically.
 
 The `adtrust agents` system group (the `cifs/` principals of trust agents)
-is a member of `Directory Readers`: Samba's ipasam reads users, groups and
-ID overrides, and smbd does not start without them.
+is also a member of `Directory Readers`: Samba's ipasam reads users, groups
+and ID overrides, and smbd does not start without them.
 
-Enrolled host principals have explicit read grants for client identity lookup.
+Clients enrolled with `ipa-client-install` read with their host keytab, not
+anonymously. During enrollment the client notes that anonymous access is
+disabled and proceeds; it retrieves the CA certificate with the enrolling
+administrator's Kerberos credentials, or over HTTP for one-time-password
+enrollment.
+
 SSSD/NSS and Kerberos clients need user/group identities to resolve UIDs and
 apply policy. Consequently, ordinary users of an enrolled operating system
 may still obtain POSIX identity information through its NSS interfaces. The
@@ -72,10 +78,8 @@ machine. Policy objects such as HBAC/sudo rules or netgroups can also contain
 principal-name references. This policy protects user profile entries; it does
 not promise that every username is secret throughout the identity system.
 
-User/group compatibility-tree reads and ID override reads are restricted too.
-Older clients that relied on anonymous LDAP searches must be configured with
-an authenticated, explicitly authorized reader. Authenticated hosts retain
-identity reads in the primary tree and ID views.
+Older clients that relied on anonymous LDAP searches, for example of the
+compat tree, must bind as a system account, host or service instead.
 
 ## Anonymous LDAP
 
@@ -112,11 +116,13 @@ or narrowly scoped custom permissions for exceptions, or disable the mode.
 
 ## Switching an existing deployment
 
-1. Find the consumers that rely on the upstream access rules. The Directory
-   Server access log shows binds by system accounts and service principals
-   that search users or groups, and anonymous searches outside the RootDSE.
-2. Grant each of them the `LDAP Reader` role (see above). Without the mode
-   this changes nothing yet.
+1. Find the consumers the mode restricts: anonymous searches outside the
+   RootDSE and ordinary user accounts that search other users or groups
+   (the Directory Server access log shows both). Hosts, system accounts and
+   services are not affected.
+2. Give those user accounts the `LDAP Reader` role (see above) and move
+   anonymous consumers to a system account. Without the mode this changes
+   nothing yet.
 3. Review custom ACIs, delegations and roles. The mode does not delete
    administrator-created grants; a broad custom grant can intentionally
    authorize access beyond these defaults.

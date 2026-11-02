@@ -190,3 +190,77 @@ def test_tool_is_packaged():
     assert '\tipa-directory-privacy-manage\t\\' in tools
     assert (ROOT / 'install' / 'tools' / 'man' /
             'ipa-directory-privacy-manage.1').exists()
+
+
+IDENTITIES = (
+    'ldap:///fqdn=*,cn=computers,cn=accounts,$SUFFIX',
+    'ldap:///uid=*,cn=sysaccounts,cn=etc,$SUFFIX',
+    'ldap:///krbprincipalname=*,cn=services,cn=accounts,$SUFFIX',
+)
+
+
+def identity_acis():
+    import re
+    update = (ROOT / 'install' / 'updates' /
+              '89-directory-privacy.update').read_text()
+    acis = {}
+    for line in update.splitlines():
+        if line.startswith('add:aci:'):
+            name = re.search(r'acl "([^"]+)"', line).group(1)
+            attrs = re.search(r'targetattr = "([^"]+)"', line).group(1)
+            acis[name] = (
+                {a.strip().lower() for a in attrs.split('||')}, line)
+    return update, acis
+
+
+def private_permissions(obj, compat_name=None):
+    attrs = set()
+    for name, template in obj.managed_permissions.items():
+        if not template.get('privacy_read'):
+            continue
+        if compat_name is None and 'Compat Tree' in name:
+            continue
+        if compat_name is not None and name != compat_name:
+            continue
+        attrs |= {a.lower() for a in template['ipapermdefaultattr']}
+    assert attrs
+    return attrs
+
+
+def identity_cases():
+    from ipaserver.plugins.group import group
+    from ipaserver.plugins.idviews import idoverridegroup, idoverrideuser
+    from ipaserver.plugins.user import user
+    return [
+        ('users', user, None),
+        ('groups', group, None),
+        ('ipaUserOverride', idoverrideuser, None),
+        ('ipaGroupOverride', idoverridegroup, None),
+        ('user compat tree', user, 'System: Read User Compat Tree'),
+        ('user views compat tree', user,
+         'System: Read User Views Compat Tree'),
+        ('group compat tree', group, 'System: Read Group Compat Tree'),
+        ('group views compat tree', group,
+         'System: Read Group Views Compat Tree'),
+    ]
+
+
+def test_machine_and_service_identities_read_like_before():
+    # Hosts, system accounts (cn=sysaccounts) and Kerberos services keep at
+    # least the reads the upstream all/anonymous permissions gave them.
+    _update, acis = identity_acis()
+    for target, obj, compat_name in identity_cases():
+        attrs, line = acis['Machine and service identities read ' + target]
+        missing = private_permissions(obj, compat_name) - attrs
+        assert not missing, (target, sorted(missing))
+        for identity in IDENTITIES:
+            assert identity in line, (target, identity)
+
+
+def test_host_only_read_acis_are_replaced():
+    update, acis = identity_acis()
+    assert not [name for name in acis if name.startswith('Enrolled hosts')]
+    removed = [line for line in update.splitlines()
+               if line.startswith('remove:aci:')]
+    assert len(removed) == 4
+    assert all('acl "Enrolled hosts read ' in line for line in removed)

@@ -78,11 +78,11 @@ class DirectoryPrivacyManage(AdminTool):
         directory_privacy.apply_local_anonymous_access(ldap, enabled)
         self.status()
         if enabled:
-            print("Users and groups can now be read only by the user itself, "
-                  "enrolled hosts, trust agents and the 'LDAP Reader' role. "
-                  "Grant applications access, for example:\n"
-                  "  ipa role-add-member 'LDAP Reader' "
-                  "--sysaccounts=<account>")
+            print("Users see only their own entry. Enrolled hosts, system "
+                  "accounts and Kerberos services read users and groups as "
+                  "before; other user accounts need the 'LDAP Reader' role, "
+                  "for example:\n"
+                  "  ipa role-add-member 'LDAP Reader' --users=<account>")
         print("Run 'ipa-directory-privacy-manage {}' on the other servers as "
               "well: anonymous access is configured per server.".format(
                   'enable' if enabled else 'disable'))

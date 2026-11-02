@@ -30,8 +30,10 @@ Migration does not change who can read the directory: converted servers
 and replicas keep the realm's upstream access rules. New realms start with
 the directory privacy mode, which restricts ordinary users to their own
 profile entry and anonymous LDAP access to RootDSE-only. To switch a migrated
-realm, grant the applications that read the directory the `LDAP Reader`
-role and run `ipa-directory-privacy-manage enable` on every server. See
+realm, run `ipa-directory-privacy-manage enable` on every server; hosts,
+system accounts and services keep reading, applications that search
+anonymously or as an ordinary user need a system account or the `LDAP
+Reader` role first. See
 [privacy defaults](privacy-defaults.md).
 
 The modern UI moves to `/ipa/ui`; the legacy UI is available at

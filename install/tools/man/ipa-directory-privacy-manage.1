@@ -7,11 +7,11 @@ ipa\-directory\-privacy\-manage \- Enables or disables the directory privacy mod
 .SH "SYNOPSIS"
 ipa\-directory\-privacy\-manage [options] <enable|disable|status>
 .SH "DESCRIPTION"
-With the directory privacy mode enabled, user and group entries, ID
-overrides and the compatibility tree can be read only by the user itself
-(its own entry), enrolled hosts, trust agents and members of the
-\fBLDAP Reader\fR role or of the user and group management privileges.
-Anonymous binds can read the RootDSE only.
+With the directory privacy mode enabled, an ordinary user can read only its
+own entry. User and group entries, ID overrides and the compatibility tree
+remain readable by administrators, the user and group management
+privileges, members of the \fBLDAP Reader\fR role, enrolled hosts, system
+accounts and Kerberos services. Anonymous binds can read the RootDSE only.
 
 New realms are installed with the mode enabled. Upgrades of existing realms
 do not change their access rules; switch them with this command.
@@ -19,11 +19,12 @@ do not change their access rules; switch them with this command.
 Run the command with the \fBenable\fR option to enable the mode. It records
 the mode in LDAP, binds the managed user and group read permissions to the
 \fBDirectory Readers\fR privilege and sets the anonymous access of the local
-Directory Server to RootDSE only. Before enabling the mode, grant
-applications that search the directory the role, for example:
+Directory Server to RootDSE only. Before enabling the mode, give
+applications that bind as an ordinary user account the role, for example:
 .RS
-ipa role\-add\-member 'LDAP Reader' \-\-sysaccounts=app\-binduser
+ipa role\-add\-member 'LDAP Reader' \-\-users=app\-reader
 .RE
+Applications that search anonymously must bind as a system account instead.
 
 Run the command with the \fBdisable\fR option to restore the upstream access
 rules: the managed read permissions get their upstream bind types again

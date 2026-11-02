@@ -1,4 +1,4 @@
-from ipalib import api
+from ipalib import api, errors
 from ipapython.dn import DN
 import ldap
 import requests
@@ -63,6 +63,28 @@ rows=reader.search_s('cn=users,cn=accounts,'+base,ldap.SCOPE_SUBTREE,'(uid=bob)'
 assert rows and rows[0][1]['uid']==[b'bob'], rows
 print('PASS explicit LDAP Reader can search other users')
 
+# A system account (the usual application bind DN) keeps its reads without
+# any role, including the compat tree used by legacy LDAP clients.
+sysdn=DN(('uid','privacy-app'),('cn','sysaccounts'),('cn','etc'),api.env.basedn)
+try:
+    api.Backend.ldap2.add_entry(api.Backend.ldap2.make_entry(
+        sysdn, objectclass=['account','simplesecurityobject'],
+        uid=['privacy-app'], userPassword=[password]))
+except errors.DuplicateEntry:
+    pass
+app=ldap.initialize(url)
+app.set_option(ldap.OPT_X_TLS_CACERTFILE, '/etc/ipa/ca.crt')
+app.set_option(ldap.OPT_X_TLS_NEWCTX, 0)
+app.start_tls_s()
+app.simple_bind_s(str(sysdn), password)
+rows=app.search_s('cn=users,cn=accounts,'+base,ldap.SCOPE_SUBTREE,'(uid=bob)',['uid','mail','memberOf'])
+assert rows and rows[0][1]['uid']==[b'bob'], rows
+rows=app.search_s('cn=groups,cn=accounts,'+base,ldap.SCOPE_SUBTREE,'(cn=custom-app-users)',['cn','member'])
+assert rows and len(rows[0][1]['member'])==2, rows
+rows=app.search_s('cn=users,cn=compat,'+base,ldap.SCOPE_SUBTREE,'(uid=bob)',['uid','uidNumber'])
+assert rows and rows[0][1]['uid']==[b'bob'], rows
+print('PASS system account without a role reads users, groups and the compat tree')
+
 session=requests.Session()
 origin='https://'+api.env.host+'/ipa'
 response=session.post(origin+'/session/login_password',data={'user':'alice','password':password},headers={'Referer':origin},verify='/etc/ipa/ca.crt')
@@ -116,6 +138,25 @@ try:
     rows=host.search_s('cn=users,cn=accounts,'+base,ldap.SCOPE_SUBTREE,'(uid=bob)',['uid','uidNumber'])
     assert rows and rows[0][1]['uid']==[b'bob'],rows
     print('PASS enrolled host can resolve users for NSS/SSSD')
+    # A Kerberos service managed by this host keeps its reads too.
+    service='privacyapp/'+api.env.host
+    try:
+        api.Command.service_add(service, force=True)
+    except errors.DuplicateEntry:
+        pass
+    subprocess.run(['ipa-getkeytab','-s',api.env.host,'-p',service,'-k','/tmp/privacyapp.keytab'],check=True,capture_output=True)
+finally:
+    subprocess.run(['kdestroy'],check=True)
+os.environ['KRB5CCNAME']='FILE:/tmp/privacy-service.ccache'
+subprocess.run(['kinit','-k','-t','/tmp/privacyapp.keytab',service],check=True)
+try:
+    svc=ldap.initialize(url)
+    svc.sasl_interactive_bind_s('',ldap.sasl.gssapi())
+    rows=svc.search_s('cn=users,cn=accounts,'+base,ldap.SCOPE_SUBTREE,'(uid=bob)',['uid','mail'])
+    assert rows and rows[0][1]['uid']==[b'bob'],rows
+    rows=svc.search_s('cn=groups,cn=accounts,'+base,ldap.SCOPE_SUBTREE,'(cn=custom-app-users)',['cn'])
+    assert rows,rows
+    print('PASS Kerberos service without a role reads users and groups')
 finally:
     subprocess.run(['kdestroy'],check=True)
 api.Backend.ldap2.disconnect()

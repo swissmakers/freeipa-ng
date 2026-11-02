@@ -22,14 +22,14 @@ See [compatibility and migration](doc/ng/migration.md) before changing a server.
 | Key storage | Private CA/KRA keys use PKCS#11 tokens. NSS softoken is the default; hardware-token deployments need device-specific validation. |
 | Web UI | React and PatternFly at `/ipa/ui`. The legacy UI remains at `/ipa/legacy-ui` during transition. |
 | Self-service | Ordinary users manage their own profile, password, OTP tokens and vaults. With directory privacy, reading other user profiles requires delegated permissions. Group changes require explicit write permissions. |
-| LDAP privacy | New installations: anonymous directory searches are disabled and users/groups are readable only through an explicit `LDAP Reader` role or management privileges; RootDSE capability discovery remains available. Upgraded deployments keep their access rules until `ipa-directory-privacy-manage enable`. |
+| LDAP privacy | New installations: users see only their own entry, anonymous searches are disabled (RootDSE discovery remains), while admins, management roles, enrolled hosts, system accounts and services read as before. Upgraded deployments keep their access rules until `ipa-directory-privacy-manage enable`. |
 | Operations | Container builds include RPMs, the UI and healthcheck. Readiness checks cover LDAP, Kerberos, HTTP, the native CA and configured DNS. |
 | Windows | Optional Kerberos realm integration and the `fng-agent` source are included. This is not an Active Directory domain controller. Windows deployment and signing checks remain release requirements. |
 
 Privacy defaults of new installations intentionally differ from upstream's
 broad directory reads. An upgrade does not change existing access rules;
-before enabling the mode, grant the applications that search the directory
-or use anonymous searches a reader role. Trusted enrolled hosts keep
+before enabling the mode, move applications that search anonymously or as an
+ordinary user account to a system account or the `LDAP Reader` role. Trusted enrolled hosts keep
 identity reads for SSSD/NSS.
 [Privacy defaults](doc/ng/privacy-defaults.md) explains these boundaries.
 
