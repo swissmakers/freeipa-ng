@@ -3,11 +3,10 @@
 #
 """Profile default plugins (``policyset.*.default.class_id``).
 
-Every class listed in ``doc/ng/ca-design.md`` 15.7 is implemented with
-the semantics of ``P/ca/src/main/java/com/netscape/cms/profile/def/*.java``
+Supported defaults follow the semantics of ``P/ca/src/main/java/com/netscape/cms/profile/def/*.java``
 (Dogtag 11.9) and the JSS 5.9 encodings (``_ext``); deliberate differences
 are context-escaped substitution (D-CA-7) and the CA validity clamp of
-host-CA self-renewal (critic P0-3).
+host-CA self-renewal.
 
 Exceptions raised by :meth:`PolicyDefault.populate`:
 
@@ -18,7 +17,6 @@ Exceptions raised by :meth:`PolicyDefault.populate`:
 * :class:`~ipaserver.ca.errors.ProfileError`: the profile configuration
   cannot be applied (Dogtag: ``EProfileException`` or a runtime error).
 
-Owner: W1-profile.
 """
 
 import abc
@@ -607,7 +605,7 @@ def _flag(ctx, name):
 def is_host_ca_self_renewal(ctx):
     """True if the template renews the host CA certificate itself.
 
-    Subject and key equal the host CA's (critic P0-3, design 18.1.1).
+    Subject and key equal the host CA's (design 18.1.1).
     """
     authority = ctx.authority
     if authority is None or not authority.is_host:

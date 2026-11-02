@@ -1,15 +1,8 @@
 # freeipa-ng web UI foundation (read this first)
 
-freeipa-ng extends the upstream modern web UI to full parity with the legacy
-UI (`install/ui`). Several work areas are implemented in parallel; the
-foundation described here makes sure that each area only edits **its own
-files** and that every page gets the same cross-cutting behaviour (session
-handling, API version, truncation warnings, i18n, self-service, theming).
-
-The upstream guides (`../main-pages.md`, `../sub-pages.md`,
-`../components/`) still describe how a page is built. Where they say
-"edit `AppRoutes.tsx` / `NavRoutes.ts`" or "pass `API_VERSION_BACKUP`",
-the rules below replace them.
+The UI uses shared infrastructure for sessions, API versions, pagination,
+translations, self-service and theming. The guides below describe the current
+component and routing conventions.
 
 | Topic | Document |
 |---|---|
@@ -20,7 +13,7 @@ the rules below replace them.
 | Tests: vitest helpers, per-area folders, Cypress + `ng-e2e.sh` | [05-testing.md](05-testing.md) |
 | Dark mode, design tokens, branding, preferences | [06-theming-branding.md](06-theming-branding.md) |
 
-## Areas and the files they own
+## Feature areas and files
 
 | Area id | Route module | i18n namespace | Unit tests | Cypress features |
 |---|---|---|---|---|

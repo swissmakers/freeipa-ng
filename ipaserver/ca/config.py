@@ -6,8 +6,8 @@
 The file is an INI file read without interpolation. Every section and key
 is declared in :data:`SCHEMA`; unknown sections or keys are rejected so
 that typos never go unnoticed. ``[global] realm``, ``domain``, ``host`` and
-``basedn`` default to ``/etc/ipa/default.conf``. See
-``doc/ng/ca-design.md`` section 6 for the meaning of every option.
+``basedn`` default to ``/etc/ipa/default.conf``. Option defaults and
+validation rules are defined in :data:`SCHEMA`.
 
 The configuration object is immutable and safe to share between threads.
 """
@@ -363,7 +363,7 @@ _DENY_NETWORKS = ('0.0.0.0/8,127.0.0.0/8,169.254.0.0/16,224.0.0.0/4,'
                   '240.0.0.0/4,255.255.255.255/32,::/128,::1/128,'
                   'fe80::/10,ff00::/8')
 
-#: section -> key -> Option (``doc/ng/ca-design.md`` section 6)
+#: section -> key -> Option (``doc/ng/ca-design.md``)
 SCHEMA = {
     'global': {
         'realm': _O(_parse_str, None),

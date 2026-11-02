@@ -3,7 +3,7 @@
 #
 """Authentication token and enrollment context passed to policies.
 
-``doc/ng/ca-design.md`` 10.3, 15.6. Owner: W1-profile.
+``doc/ng/ca-design.md``.
 """
 
 import datetime

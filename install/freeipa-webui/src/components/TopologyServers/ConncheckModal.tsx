@@ -12,12 +12,12 @@ import {
   FormSelectOption,
   HelperText,
   HelperTextItem,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
   TextInput,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 // i18n
 import { useTranslation } from "src/i18n";
 // Hooks

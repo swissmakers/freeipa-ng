@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import React, { useState } from "react";
 // PatternFly
 import {
@@ -477,12 +478,15 @@ const UserGroupsSettings = (props: PropsToGroupsSettings) => {
             />
           </FormGroup>
           <FormGroup label="Password policy" fieldId="pwdpolicy" role="group">
-            <Label
-              label="Temporary until pwdPolicy page is finished"
-              color={props.pwPolicyData.cn ? "blue" : "grey"}
-            >
-              {props.pwPolicyData.cn || "None"}
-            </Label>
+            {props.pwPolicyData.cn ? (
+              <Link
+                to={`/password-policies/${encodeURIComponent(String(props.pwPolicyData.cn))}`}
+              >
+                {props.pwPolicyData.cn}
+              </Link>
+            ) : (
+              <Label color="grey">None</Label>
+            )}
           </FormGroup>
         </Form>
       </Flex>

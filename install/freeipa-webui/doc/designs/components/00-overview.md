@@ -1,6 +1,6 @@
 # Component Catalog
 
-Comprehensive reference of reusable components in the FreeIPA Modern WebUI. These components are used across both [main-pages](../main-pages.md) and [sub-pages](../sub-pages.md).
+Comprehensive reference of reusable components in the FreeIPA Modern WebUI. These components are used across list and detail pages.
 
 ## Catalog Files
 

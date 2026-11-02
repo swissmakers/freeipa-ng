@@ -71,6 +71,7 @@ const renderUserPage = (
 ) =>
   renderWithProviders(
     <Routes>
+      <Route path="/profile" element={<div>Own profile redirect</div>} />
       <Route
         path="/active-users/:uid"
         element={<SelfServiceUserTabs memberof={memberof} />}
@@ -310,7 +311,9 @@ describe("SelfServiceUserTabs: password expiration", () => {
       server.restore();
       server = mockIpaServer({ handlers: userPageHandlers(entries) });
       renderUserPage("admin", "", NOTIFY_4_DAYS);
-      await findCy("user-tab-settings-read-only");
+      expect(
+        await screen.findByText("Own profile redirect")
+      ).toBeInTheDocument();
       expect(byCy("self-service-password-expiry")).toBeNull();
     },
     TIMEOUT
@@ -330,22 +333,13 @@ describe("SelfServiceUserTabs: password expiration", () => {
 });
 
 describe("SelfServiceUserTabs: other users", () => {
-  it(
-    "shows other users read-only without actions",
-    async () => {
-      server = mockIpaServer({ handlers: userPageHandlers(users()) });
-      renderUserPage("admin");
-
-      const shell = (await findCy(
-        "user-tab-settings-textbox-loginshell"
-      )) as HTMLInputElement;
-      expect(shell).toHaveAttribute("readonly");
-      expect(byCy("user-tab-settings-read-only")).not.toBeNull();
-      expect(byCy("user-tab-settings-kebab")).toBeNull();
-      expect(screen.queryByText("Your account")).toBeNull();
-    },
-    TIMEOUT
-  );
+  it("blocks another user's deep link before issuing an RPC", async () => {
+    server = mockIpaServer({ handlers: userPageHandlers(users()) });
+    renderUserPage("admin");
+    expect(await screen.findByText("Own profile redirect")).toBeInTheDocument();
+    expect(server.callsOf("user_show")).toHaveLength(0);
+    expect(server.callsOf("user_find")).toHaveLength(0);
+  });
 
   it(
     "shows 'not found' for a user that does not exist",
@@ -353,9 +347,7 @@ describe("SelfServiceUserTabs: other users", () => {
       server = mockIpaServer({ handlers: userPageHandlers(users()) });
       renderUserPage("nobody");
       expect(
-        await screen.findByText("404: Page not found", undefined, {
-          timeout: 15000,
-        })
+        await screen.findByText("Own profile redirect")
       ).toBeInTheDocument();
     },
     TIMEOUT

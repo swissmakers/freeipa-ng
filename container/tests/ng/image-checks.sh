@@ -86,7 +86,8 @@ check "logrotate rotates no symbolic link" in_image '/usr/local/bin/fix-logrotat
 check "the distribution repositories exclude IPA and Dogtag" in_image 'grep -q "^excludepkgs=ipa-\*,python3-ipa\*,ipa-healthcheck\*,idm-pki-\*" /etc/yum.repos.d/rocky.repo'
 check "freeipa-ng packages installed" in_image 'rpm -q ipa-server ipa-server-dns ipa-server-trust-ad ipa-server-encrypted-dns ipa-client-epn ipa-healthcheck > /dev/null'
 check "the native CA imports" in_image 'python3 -I -c "import ipaserver.ca.worker, ipaserver.ca.web" && [ -f /usr/share/ipa/ng/ipa-ca.wsgi ] && [ -x /usr/sbin/ipa-ca ]'
-check "the modern web UI is installed" in_image '[ -f /usr/share/ipa/modern-ui/index.html ]'
+check "the modern web UI is installed at the default path" in_image '[ -f /usr/share/ipa/ui/index.html ] && [ -d /usr/share/ipa/ui/assets ]'
+check "the legacy web UI is available separately" in_image '[ -f /usr/share/ipa/legacy-ui/index.html ] && [ -d /usr/share/ipa/legacy-ui/js ]'
 check "entrypoint scripts" in_image '
 	[ -x /usr/local/sbin/init ] && [ -x /usr/sbin/ipa-server-configure-first ] &&
 	[ -x /usr/sbin/ipa-volume-upgrade-2.0-3.0 ] && [ -x /usr/libexec/ipa-ng/container/healthcheck ] &&

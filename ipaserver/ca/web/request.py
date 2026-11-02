@@ -9,8 +9,8 @@ mod_ssl sets with ``SSLOptions +StdEnvVars +ExportCertData``:
 ``environ['SSL_CLIENT_VERIFY'] == 'SUCCESS'``. mod_wsgi does not offer
 ``mod_ssl.var_lookup`` to WSGI applications, and request headers (which
 only ever produce ``HTTP_*`` keys) are never used for identity
-(``doc/ng/ca-design.md`` 9.9, 10.2, D-CA-31). TLS is detected with
-``environ['wsgi.url_scheme'] == 'https'``. Owner: W3-web.
+(``doc/ng/ca-design.md``, D-CA-31). TLS is detected with
+``environ['wsgi.url_scheme'] == 'https'``.
 """
 
 import base64

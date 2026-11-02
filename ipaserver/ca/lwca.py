@@ -9,9 +9,8 @@ Reproduces ``CAEngine.java:1255-1740`` (``createAuthorityRecord``,
 ``AuthorityRepository.java:436-760``,
 ``CertificateAuthority.checkForNewerCert:706`` and ``KeyRetrieverRunner``
 (key import from another key host plus ``authorityKeyHost`` update).
-LWCA renewal runs in the worker on the LWCA renewer (critic P0-2,
-D-CA-17, D-CA-32); keys of deleted authorities are removed after a grace
-period (D-CA-35). ``doc/ng/ca-design.md`` 18.2. Owner: W2-engine.
+LWCA renewal runs in the worker on the LWCA renewer (D-CA-17, D-CA-32); keys of deleted authorities are removed after a grace
+period (D-CA-35). ``doc/ng/ca-design.md``.
 
 This module must not import :mod:`ipaserver.ca.engine` at module level;
 the engine is reached through ``runtime.ca`` at call time. Storage and

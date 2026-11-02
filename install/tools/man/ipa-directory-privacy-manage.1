@@ -1,0 +1,62 @@
+.\"
+.\" Copyright (C) 2026  FreeIPA Contributors see COPYING for license
+.\"
+.TH "ipa-directory-privacy-manage" "1" "Nov 02 2026" "IPA" "IPA Manual Pages"
+.SH "NAME"
+ipa\-directory\-privacy\-manage \- Enables or disables the directory privacy mode
+.SH "SYNOPSIS"
+ipa\-directory\-privacy\-manage [options] <enable|disable|status>
+.SH "DESCRIPTION"
+With the directory privacy mode enabled, user and group entries, ID
+overrides and the compatibility tree can be read only by the user itself
+(its own entry), enrolled hosts, trust agents and members of the
+\fBLDAP Reader\fR role or of the user and group management privileges.
+Anonymous binds can read the RootDSE only.
+
+New realms are installed with the mode enabled. Upgrades of existing realms
+do not change their access rules; switch them with this command.
+
+Run the command with the \fBenable\fR option to enable the mode. It records
+the mode in LDAP, binds the managed user and group read permissions to the
+\fBDirectory Readers\fR privilege and sets the anonymous access of the local
+Directory Server to RootDSE only. Before enabling the mode, grant
+applications that search the directory the role, for example:
+.RS
+ipa role\-add\-member 'LDAP Reader' \-\-sysaccounts=app\-binduser
+.RE
+
+Run the command with the \fBdisable\fR option to restore the upstream access
+rules: the managed read permissions get their upstream bind types again
+(members are kept) and anonymous access is allowed again. A Directory Server
+set to \fBoff\fR is left unchanged either way.
+
+Run the command with the \fBstatus\fR option to show the mode, the anonymous
+access setting of the local server, the members of the \fBLDAP Reader\fR role
+and the managed read permissions that do not match the mode.
+
+The mode and the permissions are replicated. The anonymous access setting
+is local to each Directory Server: run the command on every server, or
+upgrade the other servers, which applies it as well. Replicas installed
+later follow the mode automatically.
+.SH "OPTIONS"
+.TP
+\fB\-\-version\fR
+Show the program's version and exit.
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Show the help for this program.
+.TP
+\fB\-v\fR, \fB\-\-verbose\fR
+Print debugging information.
+.TP
+\fB\-q\fR, \fB\-\-quiet\fR
+Output only errors.
+.TP
+\fB\-\-log\-file\fR=\fIFILE\fR
+Log to the given file.
+.SH "EXIT STATUS"
+0 if the command was successful
+
+1 if an error occurred
+.SH "SEE ALSO"
+.BR ipa\-server\-upgrade (8)

@@ -16,6 +16,7 @@ export type UiProfile = "admin" | "self-service" | "ad-self-service";
 export type IdentityKind = "user" | "aduser" | "host" | "service" | "other";
 
 export interface WhoamiInfo {
+  has_management_role?: boolean;
   object: string;
   command: string;
   arguments: string[];
@@ -58,7 +59,14 @@ export const parseWhoami = (raw: unknown): WhoamiInfo | null => {
     typeof value.command === "string" && value.command !== ""
       ? value.command
       : `${object}_show/1`;
-  return { object, command, arguments: args };
+  return {
+    object,
+    command,
+    arguments: args,
+    ...(typeof value.has_management_role === "boolean"
+      ? { has_management_role: value.has_management_role }
+      : {}),
+  };
 };
 
 /** JSON-RPC method that shows the identity ("user_show"). */
@@ -86,8 +94,7 @@ const firstOf = (entry: Record<string, unknown>, attr: string) => {
 };
 
 /**
- * Legacy rule: member of "admins" (directly or indirectly) or of any role
- * (directly or indirectly).
+ * Administrators or identities with confirmed delegated privileges.
  */
 export const isAdminEntry = (entry: Record<string, unknown> | undefined) => {
   if (!entry) return false;
@@ -96,11 +103,10 @@ export const isAdminEntry = (entry: Record<string, unknown> | undefined) => {
     ...asStringArray(entry.memberofindirect_group),
   ];
   if (groups.includes("admins")) return true;
-  const roles = [
-    ...asStringArray(entry.memberof_role),
-    ...asStringArray(entry.memberofindirect_role),
-  ];
-  return roles.length > 0;
+  // A role without privileges is not a management role. This value is
+  // supplied by whoami (or role_show on older servers), never inferred
+  // from custom groups.
+  return entry.has_management_role === true;
 };
 
 /** Legacy order: cn, displayname, gecos, krbprincipalname, ipaoriginaluid. */
@@ -145,7 +151,7 @@ export const buildIdentity = (
     pkey,
     idView: kind === "aduser" ? whoami.arguments[0] : undefined,
     displayName: displayNameOf(entry, pkey),
-    isAdmin: isAdminEntry(entry),
+    isAdmin: whoami.has_management_role === true || isAdminEntry(entry),
     passwordExpiration:
       kind === "user" ? passwordExpirationOf(entry) : undefined,
   };

@@ -7,8 +7,7 @@
 PKCS7Output}.java``. The REST API returns certificates through the
 CertRequestInfo/CertData resources, so outputs only describe themselves
 (profile ``describe``); the enrollment template carries no outputs
-(``GOLD/rest/certrequests/01``). ``doc/ng/ca-design.md`` 15.7.
-Owner: W1-profile.
+(``GOLD/rest/certrequests/01``). ``doc/ng/ca-design.md``.
 """
 
 import logging

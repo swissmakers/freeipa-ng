@@ -40,6 +40,7 @@ import ConfigGroupOptions from "./ConfigGroupOptions";
 import ConfigSELinuxOptions from "./ConfigSELinuxOptions";
 import ConfigServiceOptions from "./ConfigServiceOptions";
 import ConfigHostOptions from "./ConfigHostOptions";
+import ConfigSidOptions from "./ConfigSidOptions";
 // i18n
 import { useTranslation } from "src/i18n";
 // RPC
@@ -336,6 +337,7 @@ const Configuration = () => {
                   id="server-options"
                   text="Server options"
                 />
+                <ConfigSidOptions />
                 <ConfigServerOptions
                   config={configData.config}
                   ipaObject={ipaObject}

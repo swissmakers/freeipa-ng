@@ -2368,7 +2368,7 @@ class TestTrustFunctionalUser(BaseTestTrust):
             (self.ad, ad_secondary_group, ad_user),
             (self.child_ad, child_secondary_group, child_user),
         ]
-        # Only groups created by _ensure_ad_group_member in this run—do not
+        # Only groups created by _ensure_ad_group_member in this run-do not
         # delete AD groups that already existed from provisioning (playbook).
         groups_created = []
 
@@ -3308,7 +3308,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                 self._selinux_cache_reset_all()
                 self._warmup_sssd_trust_user_on_hosts(user1, group1)
 
-                # 004: user1 (group1) — precedence with all three maps.
+                # 004: user1 (group1) - precedence with all three maps.
                 # client1 gets staff_u (map4_2); master/client2 user_u.
                 self._kinit_trust_user(self.master, user1, domain)
                 verify_ssh_selinuxuser_with_krbcred(
@@ -3350,7 +3350,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                 tasks.hbacrule_del(self.master, 'hbacrule4_2')
                 self._selinux_cache_reset_all()
 
-                # 004_2: map4_2 removed — map4_1 is only match for group1.
+                # 004_2: map4_2 removed - map4_1 is only match for group1.
                 # user_u on all hosts; staff_u must no longer apply.
                 self._kinit_trust_user(self.master, user1, domain)
                 verify_ssh_selinuxuser_with_krbcred(
@@ -3397,7 +3397,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                 self._selinux_cache_reset_all()
                 self._warmup_sssd_trust_user_on_hosts(user1, group1)
 
-                # 004_3: allow_all on — map4_0 gives xguest_u to everyone.
+                # 004_3: allow_all on - map4_0 gives xguest_u to everyone.
                 # user1 and user2 on all hosts (GSSAPI and password SSH).
                 self._kinit_trust_user(self.master, user1, domain)
                 for host in (
@@ -3484,7 +3484,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                 tasks.selinuxusermap_del(self.master, 'selinuxusermap4_0')
                 self._selinux_cache_reset_all()
 
-                # 004_4: no maps left — trusted users get unconfined_u.
+                # 004_4: no maps left - trusted users get unconfined_u.
                 # user1 and user2 on all hosts (GSSAPI and password SSH).
                 for user in (user1, user2):
                     self._kinit_trust_user(self.master, user, domain)
@@ -3614,7 +3614,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                 self._selinux_cache_reset_all()
 
                 # 005: guest_u for group2 on client2 only (hostgrp1 scope).
-                # user1 not in map — unconfined_u on every host.
+                # user1 not in map - unconfined_u on every host.
                 self._kinit_trust_user(self.master, user2, domain)
                 verify_ssh_selinuxuser_with_krbcred(
                     self.master, user2, self.clients[1], SELINUX_T4_VERIF)
@@ -3679,7 +3679,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                 )
                 self._selinux_cache_reset_all()
 
-                # 005_2: group2 removed from map — guest_u no longer applies.
+                # 005_2: group2 removed from map - guest_u no longer applies.
                 # user2 and user1 should both get unconfined_u everywhere.
                 self._kinit_trust_user(self.master, user2, domain)
                 verify_ssh_selinuxuser_with_krbcred(
@@ -3886,7 +3886,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                 self._warmup_sssd_trust_user_on_hosts(user1, group1)
 
                 # 006_2: group2 removed from rule6, allow_all still off.
-                # No HBAC rule left — SSH must fail for both users.
+                # No HBAC rule left - SSH must fail for both users.
                 tasks.kdestroy_all(self.master)
                 for user in (user2, user1):
                     ssh_with_password(
@@ -4058,7 +4058,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                             expect_ssh_success=expect_success,
                         )
 
-                # 007: password SSH from master — same allow/deny matrix.
+                # 007: password SSH from master - same allow/deny matrix.
                 tasks.kdestroy_all(self.master)
                 test_cases = [
                     (user1, self.clients[0].hostname, True),
@@ -4076,7 +4076,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                         expect_success=should_succeed,
                     )
 
-                # 007: from client1 — user1 staff_u on both clients;
+                # 007: from client1 - user1 staff_u on both clients;
                 # denied to master; user2 denied to client2 and master.
                 self._verify_password_ssh_selinux_from(
                     self.clients[0], user1,
@@ -4097,7 +4097,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                     ),
                 )
 
-                # 007: from client2 — same for user1; user2 denied to all
+                # 007: from client2 - same for user1; user2 denied to all
                 # targets including client1.
                 self._verify_password_ssh_selinux_from(
                     self.clients[1], user1,
@@ -4128,7 +4128,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                 self._warmup_sssd_trust_user_on_hosts(user1, group1)
 
                 # 007_2: group1 removed from rule7, allow_all still off.
-                # No HBAC rule left — SSH must fail for both users.
+                # No HBAC rule left - SSH must fail for both users.
                 tasks.kdestroy_all(self.master)
                 for user in (user1, user2):
                     for host in (
@@ -4201,7 +4201,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                 assert 'Default SELinux user' not in result.stdout_text
                 self._selinux_cache_reset_all()
 
-                # 008: no default map — unconfined_u for user1 and user2 on
+                # 008: no default map - unconfined_u for user1 and user2 on
                 # client1 and client2 (GSSAPI from master).
                 for user in (user1, user2):
                     self._kinit_trust_user(self.master, user, domain)
@@ -4209,7 +4209,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                         verify_ssh_selinuxuser_with_krbcred(
                             self.master, user, host, SELINUX_DEFAULT_VERIF)
 
-                # 008: password SSH from each client — both users get
+                # 008: password SSH from each client - both users get
                 # unconfined_u on master and the other client.
                 test_cases = {
                     self.clients[0]: (
@@ -4291,7 +4291,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                 self._selinux_cache_reset_all()
                 self._warmup_sssd_trust_user_on_hosts(user1, group1)
 
-                # 009: user1 (group1) — user_u wins on client1; unconfined_u
+                # 009: user1 (group1) - user_u wins on client1; unconfined_u
                 # on client2 and master. user2 unconfined_u everywhere.
                 self._kinit_trust_user(self.master, user1, domain)
                 verify_ssh_selinuxuser_with_krbcred(
@@ -4342,7 +4342,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                 self._selinux_cache_reset_all()
                 self._warmup_sssd_trust_user_on_hosts(user1, group1)
 
-                # 009_2: map2 disabled — xguest_u replaces user_u on client1
+                # 009_2: map2 disabled - xguest_u replaces user_u on client1
                 # for user1; user_u must no longer match. user2 unchanged.
                 test_cases = {
                     user1: [
@@ -4441,7 +4441,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                 assert SELINUX_T4 in result.stdout_text
                 self._selinux_cache_reset_all()
 
-                # 010: guest_u default — user1 and user2 on all hosts.
+                # 010: guest_u default - user1 and user2 on all hosts.
                 for user in (user1, user2):
                     self._kinit_trust_user(self.master, user, domain)
                     for host in (
@@ -4450,7 +4450,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                         verify_ssh_selinuxuser_with_krbcred(
                             self.master, user, host, SELINUX_T4_VERIF)
 
-                # 010: password SSH from client1 — guest_u to master and
+                # 010: password SSH from client1 - guest_u to master and
                 # client2 for both users.
                 for user in (user1, user2):
                     self._verify_password_ssh_selinux_from(
@@ -4461,7 +4461,7 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                         ),
                     )
 
-                # 010: password SSH from client2 — guest_u to master and
+                # 010: password SSH from client2 - guest_u to master and
                 # client1 for both users.
                 for user in (user1, user2):
                     self._verify_password_ssh_selinux_from(
@@ -4489,8 +4489,8 @@ class TestTrustFunctionalSelinuxUsermap(BaseTestTrust):
                 self._selinux_cache_reset_all()
                 self._warmup_sssd_trust_user_on_hosts(user1, group1)
 
-                # 010_2: user1 — staff_u on client1, guest_u elsewhere.
-                # user2 — guest_u default on all hosts.
+                # 010_2: user1 - staff_u on client1, guest_u elsewhere.
+                # user2 - guest_u default on all hosts.
                 self._kinit_trust_user(self.master, user1, domain)
                 verify_ssh_selinuxuser_with_krbcred(
                     self.master, user1, self.clients[0], SELINUX_T1_VERIF)

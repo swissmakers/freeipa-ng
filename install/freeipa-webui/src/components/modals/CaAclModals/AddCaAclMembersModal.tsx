@@ -8,12 +8,12 @@ import {
   DualListSelectorList,
   DualListSelectorListItem,
   DualListSelectorPane,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
   SearchInput,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 import {
   AngleDoubleLeftIcon,
   AngleDoubleRightIcon,

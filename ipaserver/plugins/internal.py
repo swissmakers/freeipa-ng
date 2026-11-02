@@ -412,7 +412,7 @@ class i18n_messages(Command):
             "logout_error": _("Log out error"),
             "new_ui_msg": _(
                 "<i class=\"fa fa-info-circle\"></i> We have launched "
-                "new UI, <a href='${protocol}//${host}/ipa/modern-ui'>"
+                "new UI, <a href='${protocol}//${host}/ipa/ui'>"
                 "try it out!</a>"),
             "password": _("Password"),
             "password_and_otp": _("Password or Password+One-Time Password"),

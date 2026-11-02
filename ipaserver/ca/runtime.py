@@ -4,7 +4,7 @@
 """Per-process composition root of the native CA.
 
 A :class:`Runtime` lazily builds and owns the LDAP pool, the key token, the
-repositories and every service (``doc/ng/ca-design.md`` section 5). It is
+repositories and every service (``doc/ng/ca-design.md``). It is
 thread-safe and fork-aware: a runtime created in a parent process is never
 used in a child; :func:`get_runtime` transparently builds a new one after
 ``fork()`` (mod_wsgi daemon processes, the worker).

@@ -5,7 +5,7 @@
 
 RFC 8555 message layer of the native CA, compatible with Dogtag 11.9
 ``pki-acme`` (``base/acme/src/main/java/org/dogtagpki/acme``) and hardened
-as required by ``doc/ng/ca-design.md`` 9.7, 10.6 and 17.2:
+as required by ``doc/ng/ca-design.md`` and 17.2:
 
 * flattened JWS JSON serialization only, strict unpadded base64url,
   duplicate JSON members rejected, no unprotected header, no ``crit``;
@@ -25,7 +25,7 @@ as required by ``doc/ng/ca-design.md`` 9.7, 10.6 and 17.2:
   the error response (RFC 8555 6.5).
 
 Nothing here touches LDAP or the token; the module has no import side
-effects. Owner: W1-acme.
+effects.
 """
 
 import base64

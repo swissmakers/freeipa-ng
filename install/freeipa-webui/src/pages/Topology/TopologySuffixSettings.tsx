@@ -20,12 +20,12 @@ import {
   HelperTextItem,
   MenuToggle,
   MenuToggleElement,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
   TextInput,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 import { EllipsisVIcon } from "@patternfly/react-icons";
 // Layouts
 import TabLayout from "src/components/layouts/TabLayout";

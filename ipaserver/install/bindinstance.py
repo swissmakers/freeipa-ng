@@ -31,7 +31,6 @@ import time
 import textwrap
 
 import ldap
-import six
 from dns.exception import DNSException
 
 from ipaserver.dns_data_management import (
@@ -64,8 +63,7 @@ from ipalib.util import (validate_zonemgr_str, normalize_zonemgr,
                          DNSSECSignatureMissingError, EDNS0UnsupportedError,
                          UnresolvableRecordError)
 
-if six.PY3:
-    unicode = str
+unicode = str
 
 logger = logging.getLogger(__name__)
 
@@ -448,32 +446,10 @@ def zonemgr_callback(option, opt_str, value, parser):
     """
     if value is not None:
         # validate the value first
-        if six.PY3:
-            try:
-                validate_zonemgr_str(value)
-            except ValueError as e:
-                parser.error("invalid zonemgr: {}".format(e))
-        else:
-            try:
-                # IDNA support requires unicode
-                encoding = getattr(sys.stdin, 'encoding', None)
-                if encoding is None:
-                    encoding = 'utf-8'
-
-                # value is of a string type in both py2 and py3
-                if not isinstance(value, unicode):
-                    value = value.decode(encoding)
-
-                validate_zonemgr_str(value)
-            except ValueError as e:
-                # FIXME we can do this in better way
-                # https://fedorahosted.org/freeipa/ticket/4804
-                # decode to proper stderr encoding
-                stderr_encoding = getattr(sys.stderr, 'encoding', None)
-                if stderr_encoding is None:
-                    stderr_encoding = 'utf-8'
-                error = unicode(e).encode(stderr_encoding)
-                parser.error(b"invalid zonemgr: " + error)
+        try:
+            validate_zonemgr_str(value)
+        except ValueError as e:
+            parser.error("invalid zonemgr: {}".format(e))
 
     parser.values.zonemgr = value
 

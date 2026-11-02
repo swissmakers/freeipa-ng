@@ -588,7 +588,7 @@ def test_http_uninstall_removes_the_ca_configuration(monkeypatch,
 def test_ipa_conf_restricts_embedded_mode(tree):
     with open(IPA_CONF_TEMPLATE) as f:
         text = f.read()
-    assert text.splitlines()[1] == '# VERSION 43 - DO NOT REMOVE THIS LINE'
+    assert text.splitlines()[1] == '# VERSION 44 - DO NOT REMOVE THIS LINE'
     lines = directives(text)
     assert 'WSGIRestrictEmbedded On' in lines
     # the Windows enrollment location of windows-design 7.3 stays

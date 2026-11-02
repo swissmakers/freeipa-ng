@@ -1,20 +1,7 @@
 #!/bin/bash -eu
-#
-# freeipa-ng web UI end-to-end runner.
-#
-# Builds the UI, deploys it into the isolated IPA test server container
-# (default: webui1 on podman network ipang-test, realm IPA.TEST) at
-# /usr/share/ipa/modern-ui, and runs the repository's Cypress/cucumber suite
-# in a container. Nothing is installed on the host.
-#
-# SAFETY: the development host may be enrolled in a production realm. This
-# script only ever talks to the container named by NG_E2E_SERVER_CONTAINER and
-# refuses to run unless that container is on the expected podman network with
-# the expected IP, host name and realm. The Cypress runner resolves names only
-# through the test server's DNS and its `podman` client is restricted to
-# `podman exec <server> ipa|kinit ...` (see ng-e2e/podman-guard.sh).
-#
-# See developer/README-ng.md for details.
+# Build, deploy and test the UI against an isolated server container.
+# Network, address, hostname and realm checks guard deployment.
+# See README-ng.md and --help for configuration and result locations.
 
 SCRIPT_DIR="$(realpath "$(dirname "$0")")"
 REPO_DIR="$(realpath "${SCRIPT_DIR}/..")"
@@ -32,7 +19,7 @@ FORBIDDEN_CONTAINERS="${NG_E2E_FORBIDDEN_CONTAINERS:-dogtag1}"
 CYPRESS_VERSION="$(node -p "require('${REPO_DIR}/node_modules/cypress/package.json').version" 2>/dev/null || true)"
 IMAGE="${NG_E2E_IMAGE:-localhost/freeipa-ng-e2e:${CYPRESS_VERSION:-unknown}}"
 RESULTS_ROOT="${REPO_DIR}/cypress/results-ng"
-MODERN_UI_DIR="/usr/share/ipa/modern-ui"
+MODERN_UI_DIR="/usr/share/ipa/ui"
 
 BUILD_IMAGE=0
 DEPLOY=1
@@ -194,9 +181,9 @@ deploy_ui() {
         mv ${MODERN_UI_DIR}.ng-new ${MODERN_UI_DIR}
         rm -rf ${MODERN_UI_DIR}.ng-old"
     local code
-    code="$(podman exec "${SERVER_CONTAINER}" curl -sk -o /dev/null -w '%{http_code}' "https://${SERVER_HOST}/ipa/modern-ui/")"
-    [ "${code}" = "200" ] || die "https://${SERVER_HOST}/ipa/modern-ui/ returned HTTP ${code}"
-    log "UI deployed: https://${SERVER_HOST}/ipa/modern-ui/"
+    code="$(podman exec "${SERVER_CONTAINER}" curl -sk -o /dev/null -w '%{http_code}' "https://${SERVER_HOST}/ipa/ui/")"
+    [ "${code}" = "200" ] || die "https://${SERVER_HOST}/ipa/ui/ returned HTTP ${code}"
+    log "UI deployed: https://${SERVER_HOST}/ipa/ui/"
 }
 
 # ---------------------------------------------------------------------------

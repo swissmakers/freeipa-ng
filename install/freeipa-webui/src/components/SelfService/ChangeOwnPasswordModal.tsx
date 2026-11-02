@@ -4,11 +4,11 @@ import {
   Alert,
   Button,
   Form,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 // Components
 import SecretField from "./SecretField";
 // i18n

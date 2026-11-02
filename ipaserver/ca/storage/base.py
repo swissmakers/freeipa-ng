@@ -5,7 +5,7 @@
 
 Repositories work on raw bytes (``LDAPEntry.raw``) and decode values with
 :mod:`ipaserver.ca.codec`; they never depend on server schema decoding.
-See ``doc/ng/ca-design.md`` section 13.4. Owner: W1-storage.
+See ``doc/ng/ca-design.md``.
 """
 
 import logging

@@ -7,7 +7,7 @@ using FreeIpaNg.Agent.Core.Transport;
 namespace FreeIpaNg.Agent.Core.Tests.Fakes;
 
 /// <summary>
-/// A programmable freeipa-ng server for the agent contract (design §7.3–§7.6): CA bootstrap, the session
+/// A programmable freeipa-ng server for the agent contract (design §7.3-§7.6): CA bootstrap, the session
 /// enrollment endpoint, and JSON-RPC <c>winjoin</c>/<c>wincheckin</c>/<c>winhost_rotate_password</c>. Keys are
 /// kept in sync with <see cref="FakeKerberosClient"/>.
 /// </summary>

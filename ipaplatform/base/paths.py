@@ -250,7 +250,7 @@ class BasePathNamespace:
     CA_CRT = "/usr/share/ipa/html/ca.crt"
     SCHEMA_COMPAT_ULDIF = "/usr/share/ipa/updates/91-schema_compat.update"
     SUBID_GENERATORS_ULDIF = "/usr/share/ipa/subid-generators.uldif"
-    IPA_JS_PLUGINS_DIR = "/usr/share/ipa/ui/js/plugins"
+    IPA_JS_PLUGINS_DIR = "/usr/share/ipa/legacy-ui/js/plugins"
     UPDATES_DIR = "/usr/share/ipa/updates/"
     DICT_WORDS = "/usr/share/dict/words"
     VAR_KERBEROS_KRB5KDC_DIR = "/var/kerberos/krb5kdc/"

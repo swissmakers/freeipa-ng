@@ -43,8 +43,11 @@ type UserSettingsData = {
   idpServers: IDPServer[];
 };
 
-const useUserSettings = (userId: string): UserSettingsData => {
-  return useSettingsData(userId, "active");
+const useUserSettings = (
+  userId: string,
+  selfService = false
+): UserSettingsData => {
+  return useSettingsData(userId, "active", selfService);
 };
 
 const useStageUserSettings = (userId: string): UserSettingsData => {
@@ -53,7 +56,8 @@ const useStageUserSettings = (userId: string): UserSettingsData => {
 
 const useSettingsData = (
   userId: string,
-  userType: string
+  userType: string,
+  selfService = false
 ): UserSettingsData => {
   // [API call] Metadata
   const metadataQuery = useGetObjectMetadataQuery();
@@ -79,7 +83,9 @@ const useSettingsData = (
   const isIdpLoading = idpQuery.isLoading;
 
   // [API call] Active users (uid list)
-  const activeUsersListQuery = useGetActiveUsersQuery();
+  const activeUsersListQuery = useGetActiveUsersQuery(undefined, {
+    skip: selfService,
+  });
   const activeUsersListData = activeUsersListQuery.data;
   const isActiveUsersListLoading = activeUsersListQuery.isLoading;
 

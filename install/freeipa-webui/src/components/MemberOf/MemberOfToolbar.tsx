@@ -42,7 +42,7 @@ interface MemberOfToolbarProps {
   helpIconEnabled?: boolean;
   onHelpIconClick?: () => void;
 
-  // paging — page/perPage come from URL via PaginationLayout
+  // paging - page/perPage come from URL via PaginationLayout
   totalItems: number;
 }
 

@@ -7,8 +7,7 @@ Format of LWCA key transport through Custodia ``ca_wrapped`` and of KRA
 archive options: ``CryptoUtil.createPKIArchiveOptions`` and
 ``importPKIArchiveOptions`` (``CryptoUtil.java:1987-2180``,
 ``base/common/src/main/java/com/netscape/cmsutil/crypto``),
-``AuthorityKeyExportCLI.java``; ``doc/ng/ca-design.md`` 16.2.
-Owner: W1-asn1.
+``AuthorityKeyExportCLI.java``; ``doc/ng/ca-design.md``.
 
 Dogtag ``pki ca-authority-key-export`` produces::
 

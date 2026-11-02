@@ -27,6 +27,7 @@ dist_man1_MANS = 			\
 	ipa-winsync-migrate.1		\
 	ipa-pkinit-manage.1		\
 	ipa-crlgen-manage.1		\
+	ipa-directory-privacy-manage.1	\
 	ipa-cert-fix.1			\
 	ipa-idrange-fix.1		\
 	ipa-acme-manage.1		\

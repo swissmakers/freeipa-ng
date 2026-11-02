@@ -1,7 +1,7 @@
 #
 # Copyright (C) 2026  FreeIPA Contributors see COPYING for license
 #
-"""Profile definition model (``doc/ng/ca-design.md`` 15.3).
+"""Profile definition model (``doc/ng/ca-design.md``).
 
 Built from a properties dict with the structure rules of
 ``Profile.init`` (``P/ca/src/main/java/com/netscape/cms/profile/common/
@@ -21,7 +21,6 @@ Profile.java:250-380``):
   *n*-th key of Dogtag's policy set ``Hashtable``
   (``EnrollProfile.getPolicySetId:431``); see :mod:`._java`.
 
-Owner: W1-profile.
 """
 
 import hashlib

@@ -10,6 +10,20 @@ import {
 } from "./identityUtils";
 
 describe("whoami parsing", () => {
+  it.each([true, false])("uses the server privilege flag: %s", (privileged) => {
+    const whoami = parseWhoami({
+      object: "user",
+      arguments: ["alice"],
+      has_management_role: privileged,
+    })!;
+    expect(whoami.has_management_role).toBe(privileged);
+    const identity = buildIdentity(whoami, {
+      memberof_group: ["ipausers", "custom-app-users"],
+      memberof_role: ["Basic User"],
+    });
+    expect(profileOf(identity)).toBe(privileged ? "admin" : "self-service");
+  });
+
   it("parses an IPA user", () => {
     const whoami = parseWhoami({
       object: "user",
@@ -105,9 +119,11 @@ describe("admin detection (Application_controller.is_admin)", () => {
     expect(isAdminEntry({ memberofindirect_group: ["admins"] })).toBe(true);
   });
 
-  it("any role, directly or indirectly", () => {
-    expect(isAdminEntry({ memberof_role: ["helpdesk"] })).toBe(true);
-    expect(isAdminEntry({ memberofindirect_role: ["x"] })).toBe(true);
+  it("only roles with confirmed privileges", () => {
+    expect(
+      isAdminEntry({ memberof_role: ["helpdesk"], has_management_role: true })
+    ).toBe(true);
+    expect(isAdminEntry({ memberofindirect_role: ["x"] })).toBe(false);
   });
 
   it("everybody else is self-service", () => {

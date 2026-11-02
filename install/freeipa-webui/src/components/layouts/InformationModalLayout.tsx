@@ -1,11 +1,7 @@
 import React from "react";
 // PatternFly
-import {
-  Modal,
-  ModalHeader,
-  ModalBody,
-  ModalFooter,
-} from "@patternfly/react-core";
+import { ModalHeader, ModalBody, ModalFooter } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 
 interface PropsToModalLayout {
   dataCy: string;

@@ -61,47 +61,32 @@ class update_upload_cacrt(Updater):
 
         ldap = self.api.Backend.ldap2
 
-        for nickname, trust_flags in db.list_certs():
-            if trust_flags.has_key:
+        for db_nickname, db_trust in db.list_certs():
+            if db_trust.has_key:
                 continue
-            cert = db.get_cert_from_db(nickname)
-            subject = cert.subject
-            if ca_enabled and subject == ca_subject:
-                # When ca is enabled, we can have the IPA CA cert stored
-                # in the nss db with a different nickname (for instance
-                # when the server was installed with --subject to
-                # customize the CA cert subject), but it must always be
-                # stored in LDAP with the DN cn=$DOMAIN IPA CA
-                # This is why we check the subject instead of the nickname here
-                nickname = ca_nickname
-                trust_flags = certdb.IPA_CA_TRUST_FLAGS
-            trust, _ca, eku = certstore.trust_flags_to_key_policy(trust_flags)
-
-            dn = DN(('cn', nickname), ('cn', 'certificates'), ('cn', 'ipa'),
-                    ('cn','etc'), self.api.env.basedn)
-            entry = ldap.make_entry(dn)
-
-            try:
-                certstore.init_ca_entry(entry, cert, nickname, trust, eku)
-            except Exception as e:
-                logger.warning("Failed to create entry for %s: %s",
-                               nickname, e)
-                continue
-            if nickname == ca_nickname:
-                ca_cert = cert
-                config = entry.setdefault('ipaConfigString', [])
-                if ca_enabled:
-                    config.append('ipaCa')
-                config.append('compatCA')
-
-            try:
-                ldap.add_entry(entry)
-            except errors.DuplicateEntry:
-                if nickname == ca_nickname and ca_enabled:
-                    try:
-                        ldap.update_entry(entry)
-                    except errors.EmptyModlist:
-                        pass
+            # A nickname can contain multiple generations after CA renewal.
+            for cert in sorted(db.get_cert_from_db(db_nickname, all=True),
+                               key=lambda c: c.not_valid_after_utc):
+                nickname, trust_flags = db_nickname, db_trust
+                if ca_enabled and cert.subject == ca_subject:
+                    nickname = ca_nickname
+                    trust_flags = certdb.IPA_CA_TRUST_FLAGS
+                is_ca = nickname == ca_nickname
+                try:
+                    # The certificate store merges certificate generations and
+                    # key metadata; replacing a fresh LDAPEntry would erase
+                    # certificates already present on other replicas.
+                    certstore.put_ca_cert_nss(
+                        ldap, self.api.env.basedn, cert, nickname, trust_flags,
+                        config_ipa=is_ca and ca_enabled,
+                        config_compat=is_ca)
+                except ValueError as exc:
+                    logger.warning("Failed to upload CA %s: %s", nickname, exc)
+                    continue
+                if is_ca and (ca_cert is None or
+                              cert.not_valid_after_utc >
+                              ca_cert.not_valid_after_utc):
+                    ca_cert = cert
 
         if ca_cert:
             dn = DN(('cn', 'CACert'), ('cn', 'ipa'), ('cn','etc'),

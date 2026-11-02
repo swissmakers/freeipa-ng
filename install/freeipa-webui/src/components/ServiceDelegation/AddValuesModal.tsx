@@ -8,13 +8,13 @@ import {
   FormHelperText,
   HelperText,
   HelperTextItem,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
   SearchInput,
   TextInput,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import {
   SelectTd,

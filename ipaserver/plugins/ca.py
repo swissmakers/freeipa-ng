@@ -5,7 +5,7 @@
 import base64
 
 from ipalib import api, errors, messages, output
-from ipalib import Bytes, DNParam, Flag, Str, Int
+from ipalib import Bool, Bytes, DNParam, Flag, Str, Int
 from ipalib.constants import IPA_CA_CN
 from ipalib.plugable import Registry
 from ipapython.dn import ATTR_NAME_BY_OID, DN
@@ -94,6 +94,8 @@ class ca(LDAPObject):
     label_singular = _('Certificate Authority')
 
     takes_params = (
+        Bool('enabled?', label=_('Enabled'),
+             flags={'virtual_attribute', 'no_create', 'no_update', 'no_search'}),
         Str('cn',
             primary_key=True,
             cli_name='name',
@@ -230,13 +232,10 @@ def set_certificate_attrs(entry, options, want_cert=True):
     full = options.get('all', False)
     want_chain = options.get('chain', False)
 
-    want_data = want_cert or want_chain or full
-    if not want_data:
-        return None
-
     msg = None
 
     with api.Backend.ra_lightweight_ca as ca_api:
+        entry['enabled'] = bool(ca_api.read_ca(ca_id)['enabled'])
         if want_cert or full:
             try:
                 der = ca_api.read_ca_cert(ca_id)

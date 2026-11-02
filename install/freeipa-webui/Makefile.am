@@ -1,7 +1,7 @@
 NULL =
 
-appdir = $(IPA_DATA_DIR)/modern-ui
-licensedir = $(DESTDIR)$(datarootdir)/licenses/$(PACKAGE_NAME)-server-common/modern-ui
+appdir = $(IPA_DATA_DIR)/ui
+licensedir = $(DESTDIR)$(datarootdir)/licenses/$(PACKAGE_NAME)-server-common/ui
 
 EXTRA_DIST =		\
 	$(NULL)

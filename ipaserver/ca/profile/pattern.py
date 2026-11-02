@@ -16,9 +16,8 @@ Token semantics of Dogtag ``Pattern.substitute2``
 * a ``$`` without a closing ``$`` (or a token without ``.``) is an error.
 
 Unlike Dogtag, every substituted value passes the escaper/validator of a
-mandatory context first (D-CA-7, ``doc/ng/ca-design.md`` 10.4, 15.4), so
+mandatory context first (D-CA-7, ``doc/ng/ca-design.md``), so
 request data can never add RDNs, general names or extension structure.
-Owner: W1-profile.
 """
 
 import logging

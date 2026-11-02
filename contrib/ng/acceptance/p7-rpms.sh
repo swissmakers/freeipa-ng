@@ -1,39 +1,13 @@
 #!/bin/bash
-# Copyright (C) 2026  FreeIPA Contributors see COPYING for license
-#
-# P7 platform-packaging acceptance (doc/ng/integration-plan.md 4.7):
-#
-#   cbuild    ./autogen.sh, the C build and the cmocka tests of daemons/
-#             (cleanup IR-3..IR-12: DAL 9 only, mandatory SSSD timeout API,
-#             samba-passdb, no optional PAC probes)
-#   selinux   make -C selinux; the ipa, ipa-nfast and ipa-luna modules link
-#             into the targeted policy store; the native CA rules and file
-#             contexts are present and the Dogtag types are gone
-#   rpms      make rpms; no pki/Java/Tomcat requirement; every new file of
-#             the native CA is packaged and none of the removed ones; the
-#             server RPMs install without any pki/Java package and create
-#             the ipaca account before the directories it owns
-#
-# usage: p7-rpms.sh [cbuild|selinux|rpms|all]   (default: all)
-#
-#   P7_KEEP_RPMS=DIR   copy the built RPMs to DIR (input for
-#                      container/build-ng.sh); default: discard them
-#   BUILDER_IMAGE      default localhost/freeipa-ng-builder:el10
-#   P7_MEMORY, P7_JOBS memory limit (2500m) and make jobs (2) of the
-#                      builder containers
-#   NG_LOCK_FILE       the global lock (used when lib.sh is not available)
-#
-# Everything runs in throwaway builder containers on a copy of the tree
-# (git ls-files of the work tree, without ignored files), never in the
-# shared tree. Runs only podman commands on the host. Takes the global
-# container lock (contrib/ng/acceptance/lib.sh ng_lock, or the same flock
-# when lib.sh is not available).
+# Copyright (C) 2026 FreeIPA Contributors see COPYING for license
+# Isolated C, SELinux and RPM checks: p7-rpms.sh [cbuild|selinux|rpms|all].
+# P7_KEEP_RPMS retains packages; BUILDER_IMAGE selects the test image.
 
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 top=$(cd "$here/../../.." && pwd)
 BUILDER_IMAGE=${BUILDER_IMAGE:-localhost/freeipa-ng-builder:el10}
-LOCK_FILE=${NG_LOCK_FILE:-/tmp/.ipang-test.lock}
+LOCK_FILE=${NG_LOCK_FILE:-${XDG_RUNTIME_DIR:-/tmp}/freeipa-ng-acceptance-${UID}.lock}
 what=${1:-all}
 status=0
 workdir=$(mktemp -d)
@@ -60,15 +34,11 @@ lock() {
     fi
 }
 
-# copy of the work tree: tracked and untracked files that exist and are
-# not ignored (the integrated tree is not committed yet)
+# Export the public working tree for isolated build tests.
 make_source_tar() {
-    (cd "$top" && git ls-files -z --cached --others --exclude-standard |
-        while IFS= read -r -d '' f; do
-            if [ -e "$f" ] || [ -L "$f" ]; then
-                printf '%s\0' "$f"
-            fi
-        done | tar --null -T - --owner=0 --group=0 --numeric-owner \
+    python3 "$top/contrib/ng/public-tree.py" check --root "$top" >&2 || return 1
+    (cd "$top" && python3 contrib/ng/public-tree.py list |
+        tar --null -T - --owner=0 --group=0 --numeric-owner \
             -cf "$workdir/src.tar") || return 1
 }
 

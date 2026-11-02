@@ -1,6 +1,6 @@
 NULL =
 
-appdir = $(IPA_DATA_DIR)/ui/css
+appdir = $(IPA_DATA_DIR)/legacy-ui/css
 app_DATA =				\
 	bootstrap-datepicker3.min.css	\
 	patternfly.css 			\

@@ -1,6 +1,6 @@
 NULL =
 
-appdir = $(IPA_DATA_DIR)/ui/js/inline
+appdir = $(IPA_DATA_DIR)/legacy-ui/js/inline
 app_DATA =				\
 	ipa_inline.js			\
 	migration_inline.js		\

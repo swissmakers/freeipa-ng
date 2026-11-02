@@ -783,6 +783,14 @@ class vault(LDAPObject):
 class vault_add_internal(LDAPCreate):
     __doc__ = _('Add a vault.')
 
+    # This command performs only caller-bound LDAP writes. Its owner-based
+    # add ACI needs the owner attribute and the per-user container, both
+    # supplied by pre_callback. The generic synthetic add probe runs before
+    # that and incorrectly rejects legitimate self-service vault creation.
+    # Let the directory authorize the actual entry, with its complete owner
+    # data. No privileged CA/KRA operation occurs in this command.
+    enforce_managed_permission_operations = []
+
     NO_CLI = True
 
     takes_options = LDAPCreate.takes_options + vault_options

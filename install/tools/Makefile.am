@@ -30,6 +30,7 @@ dist_noinst_DATA =		\
 	ipa-winsync-migrate.in	\
 	ipa-pkinit-manage.in	\
 	ipa-crlgen-manage.in	\
+	ipa-directory-privacy-manage.in	\
 	ipa-cert-fix.in		\
 	ipa-idrange-fix.in  \
 	ipa-custodia.in		\
@@ -66,6 +67,7 @@ nodist_sbin_SCRIPTS =		\
 	ipa-winsync-migrate	\
 	ipa-pkinit-manage	\
 	ipa-crlgen-manage	\
+	ipa-directory-privacy-manage	\
 	ipa-cert-fix		\
 	ipa-idrange-fix		\
 	ipa-acme-manage		\

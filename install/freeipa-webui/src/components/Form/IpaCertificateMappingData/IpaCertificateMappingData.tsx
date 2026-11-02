@@ -5,11 +5,11 @@ import {
   Flex,
   FlexItem,
   Form,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 // Data types
 import { Metadata } from "src/utils/datatypes/globalDataTypes";
 // Utils

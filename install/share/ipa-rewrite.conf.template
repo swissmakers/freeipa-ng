@@ -1,4 +1,4 @@
-# VERSION 7 - DO NOT REMOVE THIS LINE
+# VERSION 8 - DO NOT REMOVE THIS LINE
 
 RewriteEngine on
 
@@ -25,4 +25,11 @@ RewriteCond %{REQUEST_URI}  !^/(ca|kra|pki|acme)
 RewriteRule ^/(.*)          https://$FQDN/$$1 [L,R=301]
 
 # Rewrite for plugin index, make it like it's a static file
-RewriteRule ^/ipa/ui/js/freeipa/plugins.js$$    /ipa/wsgi/plugins.py [PT]
+RewriteRule ^/ipa/legacy-ui/js/freeipa/plugins.js$$    /ipa/wsgi/plugins.py [PT]
+
+# Modern UI cutover. Keep old bookmarks, and preserve migration.py as an API.
+RewriteRule ^/ipa/modern-ui(?:/(.*))?$$ /ipa/ui/$$1 [R=302,L]
+RewriteRule ^/ipa/ui/reset_password.html$$ /ipa/ui/reset-password [R=302,L]
+RewriteRule ^/ipa/ui/sync_otp.html$$ /ipa/ui/sync-otp [R=302,L]
+RewriteRule ^/ipa/config/ssbrowser.html$$ /ipa/ui/browser-config [R=302,L]
+RewriteRule ^/ipa/migration(?:/index.html|/)?$$ /ipa/ui/migration [R=302,L]

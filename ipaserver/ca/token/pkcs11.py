@@ -4,9 +4,9 @@
 """Minimal ctypes binding of PKCS#11 v2.40 (plus NSS init arguments).
 
 Declares the C types, the ``CK_FUNCTION_LIST`` in exact specification
-order, the constants listed in ``doc/ng/ca-design.md`` 14.1 and helpers to
+order, the constants listed in ``doc/ng/ca-design.md`` and helpers to
 load a module and check return values. No Python callbacks are registered
-(``CKF_OS_LOCKING_OK``). Owner: W1-token.
+(``CKF_OS_LOCKING_OK``).
 """
 
 import ctypes

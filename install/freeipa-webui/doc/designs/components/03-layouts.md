@@ -1,4 +1,4 @@
-# Component Catalog — Layout Components
+# Component Catalog - Layout Components
 
 > **Part of:** [Component Catalog](00-overview.md)
 > **See also:** [Input Components](01-inputs.md) | [List Components](02-lists.md)
@@ -188,4 +188,4 @@ For complex sections with the Category Toggle + Tables pattern:
 
 **Import:** `import CategoryToggleSection from "src/components/CategoryToggleSection/CategoryToggleSection"`
 
-See [sub-pages/15-category-toggle-sections.md](../sub-pages/15-category-toggle-sections.md) for detailed usage.
+See the component props and tests for category-toggle usage.

@@ -1,82 +1,115 @@
-# FreeIPA Server
+# freeipa-ng
 
-FreeIPA allows Linux administrators to centrally manage identity,
-authentication and access control aspects of Linux and UNIX systems
-by providing simple to install and use command line and web based
-management tools.
+freeipa-ng is a modernized, hardened version of FreeIPA developed by
+Swissmakers GmbH, a cyber security company. It builds on FreeIPA and its
+contributors, keeps the LDAP, Kerberos, DNS and FreeIPA management interfaces,
+and replaces Dogtag with a native Python certificate authority and key
+recovery service.
 
-FreeIPA is built on top of well known Open Source components and standard
-protocols with a very strong focus on ease of management and automation
-of installation and configuration tasks.
+It is designed for existing FreeIPA deployments as well as new realms.
+Existing enrolled clients, identities, certificates and vaults can be retained
+through the documented migration paths. Compatibility is tested against
+FreeIPA 4.13.4 with Dogtag 11.9. Other versions, custom profiles, hardware
+security modules and platform combinations need their own migration rehearsal.
+See [compatibility and migration](doc/ng/migration.md) before changing a server.
 
-FreeIPA can seamlessly integrate into an Active Directory environment via
-cross-realm Kerberos trust or user synchronization.
+## What changes
 
-## Benefits
+| Area | freeipa-ng |
+| --- | --- |
+| Identity services | Retains 389 Directory Server, MIT Kerberos, BIND integration and the FreeIPA API/CLI. Existing clients do not need to re-enroll solely because the server changes to freeipa-ng. |
+| CA and KRA | Native Python services replace Dogtag, Java and Tomcat. They retain the FreeIPA certificate/vault workflows and the supported Dogtag data and protocol contracts used during migration. |
+| Key storage | Private CA/KRA keys use PKCS#11 tokens. NSS softoken is the default; hardware-token deployments need device-specific validation. |
+| Web UI | React and PatternFly at `/ipa/ui`. The legacy UI remains at `/ipa/legacy-ui` during transition. |
+| Self-service | Ordinary users manage their own profile, password, OTP tokens and vaults. With directory privacy, reading other user profiles requires delegated permissions. Group changes require explicit write permissions. |
+| LDAP privacy | New installations: anonymous directory searches are disabled and users/groups are readable only through an explicit `LDAP Reader` role or management privileges; RootDSE capability discovery remains available. Upgraded deployments keep their access rules until `ipa-directory-privacy-manage enable`. |
+| Operations | Container builds include RPMs, the UI and healthcheck. Readiness checks cover LDAP, Kerberos, HTTP, the native CA and configured DNS. |
+| Windows | Optional Kerberos realm integration and the `fng-agent` source are included. This is not an Active Directory domain controller. Windows deployment and signing checks remain release requirements. |
 
-FreeIPA:
+Privacy defaults of new installations intentionally differ from upstream's
+broad directory reads. An upgrade does not change existing access rules;
+before enabling the mode, grant the applications that search the directory
+or use anonymous searches a reader role. Trusted enrolled hosts keep
+identity reads for SSSD/NSS.
+[Privacy defaults](doc/ng/privacy-defaults.md) explains these boundaries.
 
-* Allows all your users to access all the machines with the same credentials
-  and security settings
-* Allows users to access personal files transparently from any machine in
-  an authenticated and secure way
-* Uses an advanced grouping mechanism to restrict network access to services
-  and files only to specific users
-* Allows central management of security mechanisms like passwords,
-  SSH Public Keys, SUDO rules, Keytabs, Access Control Rules
-* Enables delegation of selected administrative tasks to other power users
-* Integrates into Active Directory environments
+## Build and try it
 
-## Components
+The main repository contains all required source components. No sibling
+checkout or Git submodule is required.
 
-The FreeIPA project provides unified installation and management
-tools for the following components:
+From a committed checkout on a machine with Podman:
 
-* LDAP Server - based on the [389 project](http://www.port389.org/)
-* KDC - based on [MIT Kerberos](http://k5wiki.kerberos.org/wiki/Main_Page)
-  implementation
-* PKI based on [Dogtag project](http://pki.fedoraproject.org/wiki/PKI_Main_Page)
-* [Samba](http://www.samba.org/) libraries for Active Directory integration
-* DNS Server based on [BIND](https://www.isc.org/software/bind) and the
-  [Bind-DynDB-LDAP plugin](https://codeberg.org/freeipa/bind-dyndb-ldap)
+```sh
+container/build-ng.sh --no-prune --tag localhost/freeipa-ng:latest
+container/tests/ng/image-checks.sh localhost/freeipa-ng:latest
+contrib/ng/acceptance/privacy.sh localhost/freeipa-ng:latest
+```
 
-## Project Website
+The last command creates and removes an isolated test realm. It does not
+configure the host. Run development tests in containers, especially when the
+host is enrolled in an existing FreeIPA realm.
 
-Releases, announcements and other information can be found on the IPA
-server project page at http://www.freeipa.org/ .
+For a persistent installation, DNS, volumes, secrets and replica setup, follow
+the [container guide](container/README-ng.md). For development builds and test
+commands, see [BUILD.txt](BUILD.txt).
 
-## Documentation
+## Migrate an existing deployment
 
-The most up-to-date documentation can be found at
-http://freeipa.org/page/Documentation .
+Two paths are implemented:
 
-## Quick Start
+1. **Replica migration:** join a freeipa-ng replica to the existing topology,
+   validate it, enable its roles, transfer CA renewal and CRL generation, then
+   retire the old servers in a controlled order.
+2. **In-place conversion:** back up and stop a supported existing server, then
+   upgrade its packages or start the freeipa-ng image on a copy of its data
+   volume. The upgrade converts the local CA/KRA service and preserves the
+   replicated identity and certificate data.
 
-To get started quickly, start here:
-http://www.freeipa.org/page/Quick_Start_Guide
+Rehearse with a separate copy first. Keep a consistent backup and the old
+image/packages. Rollback after conversion uses the pre-conversion backup;
+starting an old image on the converted volume is not a rollback procedure.
 
-## For developers
+The [migration guide](doc/ng/migration.md) covers prerequisites, mixed-topology
+restrictions, key handling, validation and rollback. It also describes the
+privacy changes that applications and administrators need to account for.
 
-* Contributing to FreeIPA
-    * See [CONTRIBUTING.md](CONTRIBUTING.md)
+## Repository layout
 
-* Building FreeIPA from source
-    * http://www.freeipa.org/page/Build
-    * See the BUILD.txt file in the source root directory
+| Path | Purpose |
+| --- | --- |
+| `ipaserver/`, `ipaclient/`, `ipalib/`, `ipapython/` | Server, client and shared Python code |
+| `ipaserver/ca/` | Native CA, KRA, ACME, OCSP, CRL and migration implementation |
+| `daemons/`, `client/` | Native server plugins and client tools |
+| `install/freeipa-webui/` | Modern web UI, built with the server |
+| `install/ui/` | Legacy web UI |
+| `container/` | Container build, deployment examples and image checks |
+| `healthcheck/` | Integrated healthcheck source and RPM packaging |
+| `windows/agent/` | Optional Windows agent and installer source |
+| `ipatests/` | Server/client tests and synthetic compatibility fixtures |
+| `doc/ng/` | Architecture, migration, privacy and release documentation |
 
-## Licensing
+One public `freeipa-ng` repository is sufficient. Container images, RPM
+repositories and signed Windows installers are release artifacts, not separate
+source repositories. [Publication instructions](doc/ng/publication.md) explain
+how to export the source without private material or old Git history.
 
-Please see the file called COPYING.
+## Status and contributing
 
-## Contacts
+The current candidate builds and passes the recorded server, UI, container and
+privacy checks. Remaining platform tests and known limitations are listed in
+[release status](doc/ng/STATUS.md). A successful build does not certify every
+migration topology or hardware configuration.
 
-* If you want to be informed about new code releases, bug fixes,
-  security fixes, general news and information about the IPA server
-  subscribe to the freeipa-announce mailing list at
-  https://www.redhat.com/mailman/listinfo/freeipa-interest/ .
-* If you have a bug report please submit it at:
-  https://codeberg.org/freeipa/freeipa/issues
-* If you want to participate in actively developing IPA please
-  subscribe to the freeipa-devel mailing list at
-  https://lists.fedoraproject.org/archives/list/freeipa-devel@lists.fedorahosted.org/ or join
-  us in IRC at <irc://irc.libera.chat/freeipa>
+Use this repository's issue tracker for freeipa-ng changes. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for development and
+[SECURITY.md](SECURITY.md) for private vulnerability reporting.
+
+## License and attribution
+
+freeipa-ng is based on FreeIPA and incorporates its UI, container and
+healthcheck projects. Original copyright notices, contributor records and
+component licenses are retained. See [COPYING](COPYING),
+[COPYING.openssl](COPYING.openssl), [Contributors.txt](Contributors.txt) and the
+license files in each component. The container tooling also retains its
+[Apache 2.0 license](container/LICENSE-2.0).

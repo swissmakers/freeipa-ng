@@ -175,6 +175,10 @@ const CertificateSearchPanel = (props: CertificateSearchPanelProps) => {
     return (
       <FlexItem>
         <DatePicker
+          locale={language}
+          prevMonthAriaLabel={t("common:calendar.previous")}
+          nextMonthAriaLabel={t("common:calendar.next")}
+          yearInputAriaLabel={t("common:calendar.year")}
           value={draft[option]}
           onChange={(_event, value) => setText(option, value)}
           placeholder={t("filters.datePlaceholder")}
@@ -187,7 +191,6 @@ const CertificateSearchPanel = (props: CertificateSearchPanelProps) => {
             bound: boundLabel,
           })}
           invalidFormatText={t("filters.dateInvalid")}
-          locale={language}
           weekStart={language === "en" ? 0 : 1}
           inputProps={
             {

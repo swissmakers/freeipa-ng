@@ -3,7 +3,7 @@
 #
 """pyasn1 structures and strict DER helpers for Dogtag formats.
 
-``doc/ng/ca-design.md`` section 16. Owner: W1-asn1.
+``doc/ng/ca-design.md``.
 
 :func:`der_decode` is the only entry point the CA uses to turn untrusted
 DER into pyasn1 values. It rejects, before pyasn1 sees the data,

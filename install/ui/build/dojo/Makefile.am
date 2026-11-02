@@ -1,6 +1,6 @@
 NULL =
 
-appdir = $(IPA_DATA_DIR)/ui/js/dojo
+appdir = $(IPA_DATA_DIR)/legacy-ui/js/dojo
 app_DATA =				\
 	dojo.js 				\
 	$(NULL)

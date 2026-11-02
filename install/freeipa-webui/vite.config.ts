@@ -22,7 +22,7 @@ export default defineConfig(async ({ mode }) => {
   const outDir = process.env.VITE_OUT_DIR || path.join(__dirname, "dist");
 
   return {
-    base: "/ipa/modern-ui",
+    base: "/ipa/ui",
     define: {
       "import.meta.env.VITE_UI_VERSION": JSON.stringify(
         process.env.VITE_UI_VERSION || packageVersion

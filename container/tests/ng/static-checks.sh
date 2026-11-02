@@ -44,6 +44,7 @@ strict_scripts=(
 	utils/extract-rpm-upgrade-scriptlets utils/fix-logrotate-paths
 	utils/prepare-migration-links
 	tests/ng/assert.sh tests/ng/test-lib.sh tests/ng/test-entrypoint.sh tests/ng/test-configure-first.sh
+	tests/ng/test-healthcheck.sh
 	tests/ng/run-unit-tests.sh tests/ng/guard-selftest.sh tests/ng/test-boot-failure.sh
 	tests/ng/static-checks.sh tests/ng/image-checks.sh
 )
@@ -64,7 +65,7 @@ shellcheck container -x "${strict_scripts[@]}"
 result shellcheck-image-scripts $?
 shellcheck container -S warning "${harness_scripts[@]}"
 result shellcheck-test-harness $?
-shellcheck contrib/ng/acceptance -x -e SC1091 p10-container.sh
+shellcheck contrib/ng/acceptance -x -e SC1091 p10-container.sh privacy.sh
 result shellcheck-acceptance $?
 
 # -- bash -n ----------------------------------------------------------------
@@ -73,6 +74,7 @@ for script in "${strict_scripts[@]}" "${harness_scripts[@]}" ; do
 	bash -n "$container_dir/$script" || rc=1
 done
 bash -n "$top/contrib/ng/acceptance/p10-container.sh" || rc=1
+bash -n "$top/contrib/ng/acceptance/privacy.sh" || rc=1
 result bash-syntax $rc
 
 # -- Containerfile sources ---------------------------------------------------

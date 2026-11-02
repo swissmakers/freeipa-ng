@@ -8,7 +8,7 @@ Reproduces Dogtag 11.9 ``CertRequestServlet.enrollCert:109-180``,
 ``EnrollProfile.submit``, ``CAService.issueX509Cert:594-865``/
 ``storeX509Cert``, ``RevocationProcessor.validateCertificateToRevoke``,
 ``CAService.revokeCert``/``unrevokeCert``, ``CertStatusUpdateTask`` and
-``PruningJob`` (``doc/ng/ca-design.md`` 18.1).
+``PruningJob`` (``doc/ng/ca-design.md``).
 
 Request records carry the Dogtag 11.9 ExtData keys (design 8.4,
 ``GOLD/requests``), serials are RSNv3 (128 bit random, top bit set) and
@@ -27,7 +27,6 @@ Dogtag spellings, ``errorCode: 2``, extension order of
 ``ProfileEngine.apply_approval``). Submitters without that group still
 get a ``pending`` request for ``/agent/certrequests/{id}/approve``.
 
-Owner: W2-engine.
 """
 
 import datetime
@@ -1138,7 +1137,7 @@ class CertificateAuthority:
             raise errors.PolicyRejected(str(e))
 
     def _self_renewal(self, pending):
-        """Host-CA self renewal: never clamped (critic P0-3)."""
+        """Host-CA self renewal: never clamped."""
         authority = pending.authority
         info = pending.ctx.certinfo
         if not authority.is_host or \

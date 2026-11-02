@@ -1,61 +1,8 @@
 # shellcheck shell=bash
-#
-# Copyright (C) 2026  FreeIPA Contributors see COPYING for license
-#
-# Helper library of the freeipa-ng container acceptance scripts
-# (doc/ng/integration-plan.md 1.3, 1.4 and 3.13). Source it, do not run it:
-#
-#     here=$(cd "$(dirname "$0")" && pwd)
-#     . "$here/lib.sh"
-#
-# Only podman commands run on the host (which is enrolled in a production
-# realm): every IPA, Kerberos or systemctl command runs inside a test
-# container through ng_exec. Containers live on the podman network
-# ipang-test (10.89.150.0/24, realm IPA.TEST, domain ipa.test); dogtag1
-# (10.89.150.10) is the FreeIPA 4.13.4 reference server and webui1
-# (10.89.150.20) belongs to another team: the library refuses to create or
-# remove either of them.
-#
-# Functions (plan 3.13):
-#   ng_lock                      take the global test lock for the whole run
-#   ng_require_memory MB         wait (NG_MEMORY_WAIT s) for MB MiB available
-#   ng_image                     print the freeipa-ng image name
-#   ng_start_server NAME IP IMAGE [install args...]
-#                                start a server container and wait until it
-#                                is installed, upgraded or (external CA step
-#                                1) has written its CSR; the first argument
-#                                may be ipa-server-install (default) or
-#                                ipa-replica-install, no argument starts an
-#                                existing NAME-data volume (image swap)
-#   ng_exec NAME CMD...          run CMD inside NAME (stdin not forwarded)
-#   ng_kinit NAME [PRINC [PASS]] kinit (default admin) inside NAME
-#   ng_join_dogtag1_cleanup NAME remove the replica NAME from dogtag1
-#                                (server-del --force, host-del,
-#                                clean-dangling-ruv), plan 1.3
-#   ng_rm NAME...                remove containers and their volumes
-#   ng_assert DESC CMD...        run CMD, print "  PASS DESC" or "  FAIL DESC"
-# Additional helpers of this library:
-#   ng_exec_stdin NAME CMD...    ng_exec with stdin forwarded
-#   ng_start_client NAME IP IMAGE DNS_IP
-#                                start an (unconfigured) client container from
-#                                a freeipa-container server image
-#   ng_logs NAME                 print the container and install log tails
-#   ng_mask ARGS...              print ARGS with password values masked
-#
-# Environment:
-#   NG_IMAGE           image (default localhost/freeipa-ng-server:wave4)
-#   NG_PODMAN_OPTS     extra podman run options of the next start, e.g.
-#                      NG_PODMAN_OPTS="--dns 10.89.150.30" ng_start_server ...
-#                      (without --dns the container uses itself as DNS
-#                      server)
-#   NG_ADD_HOSTS       extra "name:ip" entries for /etc/hosts
-#   NG_START_TIMEOUT   seconds to wait for an install (default 3600)
-#   NG_MEMORY_WAIT     seconds ng_require_memory waits (default 300)
-#   NG_MAX_SERVERS     server containers of this library at a time (2)
-#   NG_LOCK_FILE       lock file (default /tmp/
-#                      .ipang-test.lock), NG_LOCK_TIMEOUT seconds (14400)
-#   NG_KEEP=1          ng_rm keeps containers and volumes (debugging only)
-#   NG_POLL_INTERVAL   seconds between the readiness polls (default 5-15)
+# Copyright (C) 2026 FreeIPA Contributors see COPYING for license
+# Shared helpers for isolated acceptance realms; source this file.
+# See README.md for configuration and scenario requirements.
+# IPA, Kerberos and service commands run only inside test containers.
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     echo "lib.sh is a library: source it from an acceptance script" >&2
@@ -70,7 +17,7 @@ NG_ADMIN_PASSWORD=${NG_ADMIN_PASSWORD:-AdminSecret123!}
 NG_DM_PASSWORD=${NG_DM_PASSWORD:-DMSecret123!}
 NG_DOGTAG=dogtag1
 NG_DOGTAG_IP=10.89.150.10
-NG_LOCK_FILE=${NG_LOCK_FILE:-/tmp/.ipang-test.lock}
+NG_LOCK_FILE=${NG_LOCK_FILE:-${XDG_RUNTIME_DIR:-/tmp}/freeipa-ng-acceptance-${UID}.lock}
 # containers this library never creates, stops or removes
 NG_PROTECTED="dogtag1 webui1 ${NG_PROTECTED:-}"
 NG_LABEL=ipang-test.lib

@@ -3,11 +3,11 @@ import React from "react";
 import {
   Form,
   FormGroup,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 
 interface PropsToModal {
   // Data cypress

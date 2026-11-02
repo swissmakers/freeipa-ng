@@ -3,11 +3,10 @@
 #
 """Signature verification, key identifiers and chain building.
 
-``doc/ng/ca-design.md`` 14.13. Signed structures (certificates, CRLs,
+``doc/ng/ca-design.md``. Signed structures (certificates, CRLs,
 CSRs, OCSP BasicResponses) are split with :mod:`~ipaserver.ca.x509.der`;
 the outer AlgorithmIdentifier must equal the one inside the signed data
 where the structure carries one (RFC 5280 4.1.1.2, 5.1.1.2).
-Owner: W1-token.
 """
 
 import hashlib

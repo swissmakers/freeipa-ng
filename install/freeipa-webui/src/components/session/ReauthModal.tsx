@@ -5,12 +5,12 @@ import {
   Button,
   Form,
   FormGroup,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
   TextInput,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 // React router
 import { useNavigate } from "react-router";
 // Redux

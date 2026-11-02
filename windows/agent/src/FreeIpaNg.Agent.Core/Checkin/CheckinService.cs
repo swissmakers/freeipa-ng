@@ -103,7 +103,7 @@ public sealed record CheckinDependencies
 
 /// <summary>
 /// The check-in loop (design §13.7): TGT → <c>wincheckin</c> with the <c>have</c> digests → apply realm, accounts,
-/// groups, policy, LAPS, BitLocker, actions, update — in this order. Results go into the next report.
+/// groups, policy, LAPS, BitLocker, actions, update - in this order. Results go into the next report.
 /// </summary>
 public sealed class CheckinService
 {

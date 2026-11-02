@@ -2,7 +2,7 @@
 # Copyright (C) 2017  FreeIPA Contributors see COPYING for license
 #
 
-from ipalib import api, Command, errors, output, Str
+from ipalib import api, Command, errors, output, Str, Bool
 from ipalib import _
 from ipapython.dn import DN
 from ipalib.plugable import Registry
@@ -75,12 +75,15 @@ class whoami(Command):
     NO_CLI = True
 
     output_params = (
+        Bool('has_management_role', label=_('Has delegated privileges')),
         Str('object', label=_('Object class name')),
         Str('command', label= _('Function to get details')),
         Str('arguments*', label=_('Arguments to details function')),
     )
 
     has_output = (
+        output.Output('has_management_role', bool,
+                      _('Has delegated privileges')),
         output.Output('object', str, _('Object class name')),
         output.Output('command', str, _('Function to get details')),
         output.Output('arguments', (list, tuple),
@@ -130,4 +133,13 @@ class whoami(Command):
                                       exceptions[o.name][2]))]
                 break
 
-        return {'object': o_name, 'command': o_func, 'arguments': o_args}
+        # memberOf contains transitive privilege membership. Inspect the
+        # caller's own entry, which is readable in self-service, rather than
+        # requiring RBAC Readers just to select a UI. Arbitrary groups and
+        # roles without privileges do not qualify.
+        privilege_container = DN(api.env.container_privilege, api.env.basedn)
+        has_management_role = any(
+            DN(value).endswith(privilege_container)
+            for value in entry.get('memberof', ()))
+        return {'object': o_name, 'command': o_func, 'arguments': o_args,
+                'has_management_role': has_management_role}

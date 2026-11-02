@@ -4,8 +4,8 @@
 """CRL issuing point repository (``cn=MasterCRL,ou=crlIssuingPoints``).
 
 Reproduces ``CRLRepository.java:186-520`` and ``CRLIssuingPointRecord.java``
-with the ng update rule of ``doc/ng/ca-design.md`` 8.5 (monotonic number,
-``firstUnsaved=-2``, Java cache attributes deleted). Owner: W1-storage.
+with the ng update rule of ``doc/ng/ca-design.md`` (monotonic number,
+``firstUnsaved=-2``, Java cache attributes deleted).
 """
 
 import logging

@@ -168,5 +168,17 @@
     "faxList": "Numéros de fax",
     "initials": "Initiales",
     "misc": "Informations diverses"
+  },
+  "navigation": {
+    "dnsRecord": "Enregistrement DNS",
+    "ptrRecord": "Enregistrement PTR pour {{address}}",
+    "host": "Hôte"
+  },
+  "sid": {
+    "netbios": "Nom de domaine NetBIOS (facultatif)",
+    "existing": "Attribuer des SID aux utilisateurs et groupes existants",
+    "enable": "Activer la génération des SID",
+    "success": "Configuration des SID demandée",
+    "failed": "Échec de la configuration des SID"
   }
 }

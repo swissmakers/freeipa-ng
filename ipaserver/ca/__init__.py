@@ -9,7 +9,7 @@ framework. It is wire compatible with Dogtag 11.9 (REST v2/v1, legacy
 servlets, ACME, Custodia key formats) and data compatible with the
 ``o=ipaca`` LDAP tree written by Dogtag.
 
-The binding design is ``doc/ng/ca-design.md``; architectural decisions are
+The service overview is ``doc/ng/ca-design.md``; architectural decisions are
 in ``doc/ng/adr-0001-architecture.md``.
 
 Importing this package or any of its modules has no side effects: no LDAP

@@ -17,6 +17,6 @@ pinned exactly in `Directory.Packages.props`; resolved graphs are recorded in th
 | Microsoft.NET.Test.Sdk | 17.14.1 | MIT | no (tests) |
 | WiX Toolset SDK | 5.0.2 | MS-RL | no (build tool on the Windows runner; the MSI contains no WiX custom actions or extension binaries) |
 
-License texts: MIT — https://opensource.org/license/mit ; Apache-2.0 — https://www.apache.org/licenses/LICENSE-2.0 ;
-MS-RL — https://opensource.org/license/ms-rl. The copyright notices of the shipped packages are in their NuGet
+License texts: MIT - https://opensource.org/license/mit ; Apache-2.0 - https://www.apache.org/licenses/LICENSE-2.0 ;
+MS-RL - https://opensource.org/license/ms-rl. The copyright notices of the shipped packages are in their NuGet
 packages (`LICENSE.TXT` / `THIRD-PARTY-NOTICES.TXT`); the release job must add them to the release bundle (IR-3).

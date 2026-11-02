@@ -11,13 +11,13 @@ import {
   FormHelperText,
   HelperText,
   HelperTextItem,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
   TextArea,
   ValidatedOptions,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 import { PlusCircleIcon } from "@patternfly/react-icons";
 // i18n
 import { useTranslation } from "src/i18n";

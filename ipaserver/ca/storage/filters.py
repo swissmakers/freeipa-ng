@@ -6,12 +6,11 @@
 Reproduces Dogtag 11.9 ``FilterBuilder.java``
 (``base/server/src/main/java/com/netscape/cms/servlet/cert``) and the
 virtual attribute mapping of ``X509CertImplMapper.mapSearchFilter``
-(``doc/ng/ca-design.md`` 13.3).
+(``doc/ng/ca-design.md``).
 
 Binding: every assertion value is escaped here; callers never format
 filter strings around raw values (design 10.8).
 
-Owner: W1-storage.
 """
 
 import logging

@@ -5,7 +5,7 @@
 
 Values reproduce Dogtag 11.9 names and encodings (nicknames, DIT, group
 names, status strings, object classes, Dogtag JSON class names). See
-``doc/ng/ca-design.md`` sections 7 and 8.
+``doc/ng/ca-design.md`` and 8.
 """
 
 import logging

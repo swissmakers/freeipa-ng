@@ -5,8 +5,7 @@
 
 Implements the complete :class:`~.token.Token` interface. It is never
 returned by :func:`ipaserver.ca.token.open_token` and refuses to be
-constructed without ``testing=True`` (``doc/ng/ca-design.md`` 14.5).
-Owner: W1-token.
+constructed without ``testing=True`` (``doc/ng/ca-design.md``).
 """
 
 import logging

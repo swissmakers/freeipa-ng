@@ -1,15 +1,8 @@
 # ADR-0001: freeipa-ng architecture and binding decisions
 
 Status: accepted (2026-10-23)
-Scope: every freeipa-ng work stream (CA, framework, installers, web UI,
-containers, healthcheck, Windows, docs). Implementers must follow these
-decisions; changing one requires a new ADR.
-
-Inputs: the analysis set in `_reference/analysis/` (dogtag-api-contract,
-dogtag-lifecycle, dogtag-data-and-semantics, ca-options, container,
-cleanup-deprecations, core-architecture, test-infrastructure,
-healthcheck-ansible-tuura, webui-parity, windows-integration, critic).
-Where a report and the critic disagree, the critic's correction applies.
+Scope: CA, framework, installers, UI, containers, healthcheck and Windows
+integration. Record changes to architecture decisions in a new ADR.
 
 ## 1. Goals and non-goals
 
@@ -48,7 +41,7 @@ Non-goals (for now): rewriting the IPA framework, LDAP schema changes that
 
 - Primary: Rocky Linux / RHEL / AlmaLinux **10.x** (CRB + devel repos at
   build time). Secondary CI target: Fedora 43/44.
-- Python 3.12+ (test 3.12–3.14). System `python3-cryptography` 43 is the
+- Python 3.12+ (test 3.12-3.14). System `python3-cryptography` 43 is the
   floor; newer features (ML-DSA, ML-KEM) are feature-detected, never
   required. No vendored crypto wheels (stay inside the system FIPS
   boundary).
@@ -62,10 +55,9 @@ Non-goals (for now): rewriting the IPA framework, LDAP schema changes that
 freeipa-ng ships its **own native CA** as the Python package
 `ipaserver/ca/` ("ipa-ca"). It is written fresh for freeipa-ng, reuses
 freeipa's own libraries (`ipapython.dn`, `ipapython.ipaldap`,
-`ipalib.x509`), and treats Dogtag (`_reference/pki-11.9`, the production
-version) and ipacta (`_reference/ipacta`, GPL-3.0-or-later) as references.
-Code may be ported from ipacta with attribution where it is correct; its
-defects G1–G15 (ca-options §4.2, critic P0-8) must not be imported.
+`ipalib.x509`), and uses the Dogtag 11.9 data and protocol contracts as its
+compatibility reference. Preserve attribution for third-party code.
+
 
 It is wire compatible (Dogtag REST v2/v1 subset, legacy servlets, ACME,
 OCSP, CRL, Custodia key formats) and data compatible (exact Dogtag
@@ -215,12 +207,10 @@ encodings in `o=ipaca`), but has none of Dogtag's local shape.
 
 ## 5. Web UI
 
-- `install/freeipa-webui` (vendored, no submodule) is the new UI, served
-  at `/ipa/modern-ui` until parity, then at `/ipa/ui` with the legacy UI
-  at `/ipa/legacy-ui` for one release, then removed.
-- Parity list: `_reference/analysis/webui-parity.md` §C. Production
-  blockers (self-service mode, AD-user login, session expiry, i18n) come
-  first.
+- `install/freeipa-webui` is included in this repository and served at
+  `/ipa/ui`. The legacy UI remains at `/ipa/legacy-ui` during transition.
+- Ordinary users receive private self-service; LDAP permissions enforce the
+  access boundary. See [privacy defaults](privacy-defaults.md).
 - The JSON-RPC API is the only backend; no UI-only server endpoints
   unless added to the API.
 
@@ -246,20 +236,15 @@ encodings in `o=ipaca`), but has none of Dogtag's local shape.
 - Phase 0 (server: Windows host type, policy/local-group objects, KDC
   HBAC for Windows hosts) and Phase 1 (enrollment agent driving the
   supported `ksetup` MIT-realm join, machine password rotation, local
-  account/group mapping) per `windows-integration.md`. Samba-AD
+  account/group mapping) as described in [Windows integration](windows.md). Samba-AD
   emulation is out of scope until a spike proves it.
 
 ## 9. Testing and safety
 
-- The development host is enrolled in the production realm: no tests,
-  `ipa`, `kinit`, LDAP writes or service changes on the host. All server
-  tests run in podman on the isolated `ipang-test` network (realm
-  `IPA.TEST`).
-- Reference oracle: `dogtag1.ipa.test` (upstream image, FreeIPA 4.13.4 +
-  Dogtag 11.9) provides golden LDAP/REST data and the mixed-topology peer.
-- Every module ships unit tests; integration suites run in containers
-  (see `test-infrastructure.md` §9 for the layer model and exit
-  criteria).
+Run IPA tests in isolated containers and realms. Never perform test LDAP
+writes or service changes on an enrolled development host. Use disposable
+reference servers for mixed-topology tests and compatibility fixtures.
+See [build and test commands](../../BUILD.txt) and [release status](STATUS.md).
 
 ## 10. Repository layout
 

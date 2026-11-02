@@ -3,11 +3,11 @@
 #
 """HSM tokens configured by ``ipaCaHSMConfiguration``.
 
-``doc/ng/ca-design.md`` 14.4. The value of ``ipaCaHSMConfiguration`` is
+``doc/ng/ca-design.md``. The value of ``ipaCaHSMConfiguration`` is
 ``<token name>;<library path>`` (``ipaserver/install/ca.py``); token
 names with ``:`` or ``;`` are invalid. The PIN is the
 ``hardware-<token>`` entry of ``password.conf`` (Dogtag format). Keys on
-an HSM are generated non-extractable (design 14.3). Owner: W1-token.
+an HSM are generated non-extractable (design 14.3).
 """
 
 import logging

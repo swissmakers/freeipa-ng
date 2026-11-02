@@ -6,9 +6,7 @@
 Nonces are valid only on the host that issued them, like Dogtag 11.9 in
 IPA (in-memory nonces). The database ``<run_dir>/acme-nonces.sqlite`` is
 shared by the mod_wsgi processes of one host; consumption is one atomic
-``DELETE`` that succeeds for exactly one caller (``doc/ng/ca-design.md``
-8.12, 13.12, D-CA-27). Owner: W2-acme (implemented at the wave-2
-integration).
+``DELETE`` that succeeds for exactly one caller.
 
 Importing this module opens nothing; the database is created on first use.
 

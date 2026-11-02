@@ -16,7 +16,7 @@ container_dir=$(cd "$here/../.." && pwd)
 image=${1:-$(sed -n 's/^ARG BASE=//p' "$container_dir/Containerfile")}
 
 status=0
-for test in test-lib.sh test-entrypoint.sh test-configure-first.sh ; do
+for test in test-lib.sh test-entrypoint.sh test-configure-first.sh test-healthcheck.sh ; do
 	echo "### $test ($image)"
 	if ! podman run --rm --security-opt label=disable --hostname ipa.example.test \
 		-v "$container_dir:/src:ro" --entrypoint /bin/bash "$image" \

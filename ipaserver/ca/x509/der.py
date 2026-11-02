@@ -4,9 +4,9 @@
 """Minimal DER TLV reader/writer used to splice TBS structures.
 
 Only definite lengths and single-octet identifiers are supported; lengths
-above 16 MiB are rejected (``doc/ng/ca-design.md`` 14.6). The reader is
+above 16 MiB are rejected (``doc/ng/ca-design.md``). The reader is
 strict: non-minimal length encodings, indefinite lengths and truncated
-input raise :class:`~ipaserver.ca.errors.ASN1Error`. Owner: W1-token.
+input raise :class:`~ipaserver.ca.errors.ASN1Error`.
 """
 
 import datetime

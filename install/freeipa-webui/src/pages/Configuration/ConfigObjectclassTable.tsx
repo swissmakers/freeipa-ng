@@ -3,11 +3,11 @@ import {
   Button,
   Form,
   FormGroup,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 import { Table, TableText, Tr, Tbody, Td } from "@patternfly/react-table";
 // Utils
 import {

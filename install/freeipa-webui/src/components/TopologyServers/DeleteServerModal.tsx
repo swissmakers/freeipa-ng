@@ -7,11 +7,11 @@ import {
   Content,
   Form,
   FormGroup,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 // React Router
 import { useNavigate } from "react-router";
 // Redux

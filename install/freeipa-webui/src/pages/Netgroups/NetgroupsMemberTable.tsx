@@ -4,11 +4,11 @@ import {
   Button,
   Form,
   FormGroup,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 import { Td, Th, Tr } from "@patternfly/react-table";
 // Layout
 import SettingsTableLayout from "src/components/layouts/SettingsTableLayout";

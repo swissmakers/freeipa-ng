@@ -1,5 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
+import { Link } from "react-router";
+import DnsRecordLink from "./DnsRecordLink";
+import { reverseDnsName } from "src/utils/dnsNavigation";
+import { useTranslation } from "src/i18n";
 // Components
 import TableWithOpModals, { TableRow } from "../tables/TableWithOpModals";
 import TitleLayout from "../layouts/TitleLayout";
@@ -95,6 +99,7 @@ const transformRecord = (record: RecordType, type: string): TableRow => {
 };
 
 const StandardRecordTypes = (props: PropsToStandardRecordTypes) => {
+  const { t } = useTranslation("misc-config");
   // State management - simplified to single state object
   const [modalStates, setModalStates] = React.useState<
     Record<
@@ -167,6 +172,20 @@ const StandardRecordTypes = (props: PropsToStandardRecordTypes) => {
           className={`pf-v5-u-mb-lg ${type !== Object.keys(RECORD_CONFIGS)[0] ? "pf-v5-u-mt-xl" : ""}`}
         />
 
+        {(type === "A" || type === "AAAA") && (
+          <ul>
+            {rawRecords.map((record) => {
+              const name = reverseDnsName(record.dnsdata);
+              return name ? (
+                <li key={record.dnsdata}>
+                  <DnsRecordLink name={name}>
+                    {t("navigation.ptrRecord", { address: record.dnsdata })}
+                  </DnsRecordLink>
+                </li>
+              ) : null;
+            })}
+          </ul>
+        )}
         <TableWithOpModals
           columns={config?.columns ?? []}
           rows={records}
@@ -232,7 +251,20 @@ const StandardRecordTypes = (props: PropsToStandardRecordTypes) => {
     );
   };
 
-  return <>{Object.keys(RECORD_CONFIGS).map(renderTable)}</>;
+  const host =
+    props.recordName === "@"
+      ? props.idnsname
+      : `${props.recordName}.${props.idnsname}`;
+  return (
+    <>
+      {props.recordName && (
+        <Link to={`/hosts/${encodeURIComponent(host.replace(/\.$/, ""))}`}>
+          {t("navigation.host")}
+        </Link>
+      )}
+      {Object.keys(RECORD_CONFIGS).map(renderTable)}
+    </>
+  );
 };
 
 export default StandardRecordTypes;

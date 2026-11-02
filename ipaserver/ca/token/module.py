@@ -5,7 +5,7 @@
 
 ``C_Initialize`` happens in the process that uses the module (never
 inherited across ``fork()``); sessions are pooled and used by one thread
-at a time (``doc/ng/ca-design.md`` 5.3, 14.2). Owner: W1-token.
+at a time (``doc/ng/ca-design.md``).
 
 A library can be initialised only once per process (PKCS#11 v2.40
 5.4); :class:`PKCS11Module` objects of the same library and init

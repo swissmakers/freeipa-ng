@@ -1,6 +1,6 @@
 NULL =
 
-appdir = $(IPA_DATA_DIR)/ui/js/libs
+appdir = $(IPA_DATA_DIR)/legacy-ui/js/libs
 app_DATA =				\
 	bootstrap.js 			\
 	bootstrap-datepicker.js	\

@@ -10,11 +10,11 @@ import {
   FormHelperText,
   HelperText,
   HelperTextItem,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 // Layouts
 import PageLayout from "src/components/layouts/PageLayout";
 import { ToolbarItem } from "src/components/layouts/ToolbarLayout";

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import DnsRecordLink from "src/components/DnsRecordsSections/DnsRecordLink";
 // PatternFly
 import {
   Flex,
@@ -96,6 +97,9 @@ const HostSettings = (props: PropsToHostSettings) => {
         <FlexItem flex={{ default: "flex_1" }}>
           <Form className="pf-v6-u-mb-lg">
             <FormGroup label="Host name" fieldId="host-name">
+              <DnsRecordLink name={hostName}>
+                {t("navigation.dnsRecord")}
+              </DnsRecordLink>
               <TextInput
                 data-cy="hosts-tab-settings-textbox-host-name"
                 id="host-name"

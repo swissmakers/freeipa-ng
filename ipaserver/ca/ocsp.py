@@ -6,8 +6,7 @@
 Reproduces ``OCSPServlet.process`` (request decoding),
 ``CAEngine.validate:2162-2275`` (dispatch on the first CertID),
 ``CertificateAuthority.validate:1101``, ``processRequest:1370-1400``,
-``getCertStatusFromDB:1265-1319`` and ``sign:1219`` (``doc/ng/ca-design.md``
-9.6.5, 10.9, 18.5; D-CA-11, D-CA-25). Owner: W2-crl.
+``getCertStatusFromDB:1265-1319`` and ``sign:1219`` (``doc/ng/ca-design.md``; D-CA-11, D-CA-25).
 
 * The host CA answers with ``ocspSigningCert cert-pki-ca`` (``certs`` =
   OCSP certificate + host CA chain), an LWCA with its own CA key

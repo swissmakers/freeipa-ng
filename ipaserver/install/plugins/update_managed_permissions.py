@@ -91,6 +91,7 @@ from ipalib.plugable import Registry
 from ipalib.aci import ACI
 from ipalib import Updater
 from ipapython import ipautil
+from ipaserver.install import directory_privacy as privacy
 from ipaserver.plugins import aci
 from ipaserver.plugins.permission import permission, permission_del
 
@@ -353,6 +354,7 @@ class update_managed_permissions(Updater):
         ldap = self.api.Backend.ldap2
 
         anonymous_read_aci = self.get_anonymous_read_aci(ldap)
+        directory_privacy = privacy.is_enabled(ldap, self.api.env.basedn)
 
         if anonymous_read_aci:
             logger.debug('Anonymous read ACI: %s', anonymous_read_aci)
@@ -373,7 +375,8 @@ class update_managed_permissions(Updater):
                                     obj,
                                     str(name),
                                     template,
-                                    anonymous_read_aci)
+                                    anonymous_read_aci,
+                                    directory_privacy=directory_privacy)
 
         if anonymous_read_aci:
             self.remove_anonymous_read_aci(ldap, anonymous_read_aci)
@@ -391,7 +394,8 @@ class update_managed_permissions(Updater):
 
         return False, ()
 
-    def update_permission(self, ldap, obj, name, template, anonymous_read_aci):
+    def update_permission(self, ldap, obj, name, template, anonymous_read_aci,
+                          directory_privacy=False, restore_public=False):
         """Update the given permission and the corresponding ACI"""
         assert name.startswith('System:')
 
@@ -408,7 +412,9 @@ class update_managed_permissions(Updater):
             is_new = True
 
         self.update_entry(obj, entry, template,
-                          anonymous_read_aci, is_new=is_new)
+                          anonymous_read_aci, is_new=is_new,
+                          directory_privacy=directory_privacy,
+                          restore_public=restore_public)
 
         remove_legacy = False
         if 'replaces' in template:
@@ -573,8 +579,15 @@ class update_managed_permissions(Updater):
         return included, excluded
 
     def update_entry(self, obj, entry, template,
-                     anonymous_read_aci, is_new):
-        """Update the given permission Entry (without contacting LDAP)"""
+                     anonymous_read_aci, is_new,
+                     directory_privacy=False, restore_public=False):
+        """Update the given permission Entry (without contacting LDAP)
+
+        Templates marked ``privacy_read`` keep their upstream bind type
+        unless the directory privacy mode is enabled; then they are bound
+        to the permission. ``restore_public`` (the mode being disabled)
+        returns them to the upstream bind type.
+        """
 
         [name_ava] = entry.dn[0]
         assert name_ava.attr == 'cn'
@@ -634,18 +647,26 @@ class update_managed_permissions(Updater):
             raise ValueError(
                 f"Invalid ipapermbindruletype '{bindruletype}'"
             )
-        if is_new:
+        privacy_read = template.pop('privacy_read', False)
+        current_bindruletype = entry.single_value.get('ipapermbindruletype')
+        restrict_existing = (privacy_read and directory_privacy and
+                             current_bindruletype in {'all', 'anonymous'})
+        restore_existing = (privacy_read and restore_public and
+                            current_bindruletype == 'permission')
+        if privacy_read and directory_privacy:
+            bindruletype = 'permission'
+        if is_new or restrict_existing or restore_existing:
             entry.single_value['ipapermbindruletype'] = bindruletype
 
         entry['ipapermright'] = list(template.pop('ipapermright'))
 
         default_privileges = template.pop('default_privileges', None)
-        if is_new and default_privileges:
-            entry['member'] = list(
+        if (is_new or restrict_existing) and default_privileges:
+            entry['member'] = list(set(entry.get('member', ())).union(
                 DN(('cn', privilege_name),
                    self.api.env.container_privilege,
                    self.api.env.basedn)
-                for privilege_name in default_privileges)
+                for privilege_name in default_privileges))
 
         # Add to the set of default attributes
         attributes = set(template.pop('ipapermdefaultattr', ()))

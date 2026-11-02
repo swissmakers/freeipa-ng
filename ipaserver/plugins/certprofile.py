@@ -253,6 +253,28 @@ class certprofile_show(LDAPRetrieve):
         return result
 
 
+def validate_profile_components(data):
+    """Apply the same policy to imports and replacements, on both CA backends.
+
+    Use the backend's properties parser: colon/whitespace separators and
+    continued lines are valid Dogtag input too.
+    """
+    from ipaserver.ca.profile.parser import parse_properties
+    from ipaserver.ca.errors import ProfileSyntaxError
+
+    try:
+        properties = parse_properties(data)
+    except ProfileSyntaxError as exc:
+        raise errors.ValidationError(name='file', error=str(exc)) from exc
+    for key, value in properties:
+        if (key.endswith('.class_id') or key == 'class_id') and (
+                value.strip().lower() == 'externalprocessconstraintimpl'):
+            raise errors.ValidationError(
+                name='file', error=_(
+                    "Profile references a policy component that can execute "
+                    "programs on the CA host."))
+
+
 @register()
 class certprofile_import(LDAPCreate):
     __doc__ = _("Import a Certificate Profile.")
@@ -269,33 +291,11 @@ class certprofile_import(LDAPCreate):
 
     PROFILE_ID_PATTERN = re.compile(r'^profileId=([a-zA-Z]\w*)', re.MULTILINE)
 
-    # Dogtag profile policy components (referenced by class_id) that can run
-    # programs / commands on the CA host. certprofile-import otherwise only
-    # validates profileId and passes the rest of the profile straight to
-    # Dogtag, so importing a profile that uses one of these reaches code
-    # execution as pkiuser. Reject them here; a deployment that legitimately
-    # needs such a component must configure the profile directly on the CA,
-    # out of band, rather than through the IPA API.
-    DANGEROUS_CLASS_IDS = frozenset({
-        u'externalprocessconstraintimpl',
-    })
-
-    CLASS_ID_PATTERN = re.compile(r'class_id\s*=\s*(\S+)', re.MULTILINE)
-
     def pre_callback(self, ldap, dn, entry, entry_attrs, *keys, **options):
         ca_enabled_check(self.api)
         context.profile = options['file']
 
-        for class_id in self.CLASS_ID_PATTERN.findall(options['file']):
-            if class_id.strip().lower() in self.DANGEROUS_CLASS_IDS:
-                raise errors.ValidationError(
-                    name='file',
-                    error=_(
-                        "Profile references policy component '%(class_id)s', "
-                        "which can execute programs on the CA host and cannot "
-                        "be imported through IPA."
-                    ) % dict(class_id=class_id.strip())
-                )
+        validate_profile_components(options['file'])
 
         matches = self.PROFILE_ID_PATTERN.findall(options['file'])
         if len(matches) == 0:
@@ -393,6 +393,8 @@ class certprofile_mod(LDAPUpdate):
                     self.api, op_account, u'CA Administrator'):
                 raise errors.ACIError(info=_(
                     "Insufficient privilege to modify a certificate profile."))
+
+            validate_profile_components(options['file'])
 
             with self.api.Backend.ra_certprofile as profile_api:
                 profile_api.disable_profile(keys[0])

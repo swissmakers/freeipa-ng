@@ -33,7 +33,7 @@ Side effects go through two small interfaces, :class:`SystemOperations`
 :class:`LDAPOperations` (main suffix and ``cn=config``), built by
 :func:`system_operations` and :func:`ldap_operations`; the unit tests
 replace them. Importing the module has no side effects; ``ipaserver.install``
-is imported only inside functions (layer L7, ``doc/ng/ca-design.md`` 4.2).
+is imported only inside functions (layer L7, ``doc/ng/ca-design.md``).
 """
 
 import base64

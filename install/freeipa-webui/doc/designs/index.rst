@@ -11,8 +11,6 @@ FreeIPA WebUI documentation
    ng/04-self-service.md
    ng/05-testing.md
    ng/06-theming-branding.md
-   main-pages.md
-   sub-pages.md
    webui-communication-layer.md
    login-via-certificates.md
    login-via-kerberos.md

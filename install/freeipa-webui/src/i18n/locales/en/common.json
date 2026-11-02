@@ -79,5 +79,16 @@
     "loadingRows": "Loading table rows",
     "selectRow": "Select row",
     "selectRows": "Select rows"
+  },
+  "help": {
+    "title": "Help",
+    "links": "Documentation",
+    "empty": "No documentation is available for this page."
+  },
+  "calendar": {
+    "previous": "Previous month",
+    "next": "Next month",
+    "year": "Year",
+    "open": "Open calendar"
   }
 }

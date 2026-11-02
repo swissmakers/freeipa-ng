@@ -164,7 +164,7 @@ describe("menu registry", () => {
 
   it("has the legacy self-service and AD self-service menus", () => {
     expect(ids(buildMenu("self-service", ALL_FEATURES))).toEqual([
-      "active-users",
+      "profile",
       "otp-tokens",
       "vaults",
       "user-vaults",
@@ -172,7 +172,7 @@ describe("menu registry", () => {
       "shared-vaults",
     ]);
     expect(ids(buildMenu("self-service", NO_FEATURES))).toEqual([
-      "active-users",
+      "profile",
       "otp-tokens",
     ]);
     expect(ids(buildMenu("ad-self-service", ALL_FEATURES))).toEqual([

@@ -7,12 +7,12 @@ import {
   FlexItem,
   List,
   ListItem,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
   Title,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import {
   SelectTd,

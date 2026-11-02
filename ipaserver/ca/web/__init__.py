@@ -4,9 +4,9 @@
 """WSGI application of the native CA (mod_wsgi daemon ``ipa-ca``).
 
 Serves the Dogtag REST v2/v1 subset, legacy servlets, KRA, OCSP/CRL and
-ACME routes (``doc/ng/ca-design.md`` sections 9, 10.2, 19.1). Importing
+ACME routes (``doc/ng/ca-design.md``). Importing
 this package has no side effects; the runtime is built on the first
-request in each daemon process. Owner: W3-web.
+request in each daemon process.
 
 httpd configuration (``ipa-ca.wsgi``)::
 

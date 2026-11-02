@@ -4,7 +4,7 @@
 """PKCS#10 parsing/verification and CSR assembly (external signing).
 
 Accepts the formats of Dogtag ``CertReqInput`` (PEM with either header,
-bare base64, DER); ``doc/ng/ca-design.md`` 14.12.
+bare base64, DER); ``doc/ng/ca-design.md``.
 
 :func:`parse_csr` is the single canonical parse the profile engine uses
 (design 10.4, D-CA-33): a CSR with more than one extension-request
@@ -14,7 +14,7 @@ than one ``Extensions`` value, a duplicate extension OID or more than one
 SubjectAltName is rejected, and the extensions must equal what
 python-cryptography (the IPA framework's parser) sees in the same DER.
 The structure is walked with the strict DER reader of
-:mod:`~ipaserver.ca.x509.der` (RFC 2986 layout). Owner: W1-token.
+:mod:`~ipaserver.ca.x509.der` (RFC 2986 layout).
 """
 
 import base64

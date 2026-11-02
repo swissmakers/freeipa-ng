@@ -14,13 +14,13 @@ import {
   FormHelperText,
   HelperText,
   HelperTextItem,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
   TextArea,
   TextInput,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 // Router
 import { useNavigate } from "react-router";
 // Redux

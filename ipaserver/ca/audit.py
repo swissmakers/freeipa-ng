@@ -3,7 +3,7 @@
 #
 """Signed audit log (JSON lines, per-process and per-host signature chains).
 
-Format and events: ``doc/ng/ca-design.md`` section 12, API 19.5.
+Record format and verification behavior:
 
 Every record is one JSON object per line in ``[paths] audit_log``::
 
@@ -43,8 +43,7 @@ refer to the earlier file and are accepted unchecked. Residual risk (also
 true for Dogtag): truncating the newest lines together with
 ``audit.state`` is only detectable with an external copy.
 
-Thread- and multi-process-safe. Owner: W3-ops (implemented by the
-integrator after wave 3).
+Thread- and multi-process-safe.
 """
 
 import atexit

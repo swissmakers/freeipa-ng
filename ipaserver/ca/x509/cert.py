@@ -3,7 +3,7 @@
 #
 """Certificate TBS model and assembler (external signing).
 
-``doc/ng/ca-design.md`` 14.9; issuer bytes copied from the CA certificate
+``doc/ng/ca-design.md``; issuer bytes copied from the CA certificate
 (``EnrollProfile.setDefaultCertInfo:340-400``).
 
 TBS technique (ADR-0001 4.3): python-cryptography builds the
@@ -14,7 +14,6 @@ AlgorithmIdentifier of the real signer, the exact issuer and subject DER
 and the exact SubjectPublicKeyInfo DER are then spliced in with
 :mod:`~ipaserver.ca.x509.der`, the TBS is signed on the token and the
 certificate is verified with the issuer public key before it is returned.
-Owner: W1-token.
 """
 
 import copy

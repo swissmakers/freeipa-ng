@@ -4,8 +4,7 @@
 """Dogtag KRA storage format: ``StorageData`` and wrapping parameters.
 
 ``StorageKeyUnit.java:111-146,1113-1340``, ``EncryptionUnit.java:46-91``,
-``KeyRecord.java:460-598`` (``doc/ng/ca-design.md`` 8.11, 16.3).
-Owner: W1-asn1.
+``KeyRecord.java:460-598`` (``doc/ng/ca-design.md``).
 
 ``keyRecord`` ``privateKeyData`` holds Dogtag's private structure (all
 storage modes, ``StorageKeyUnit.encryptInternalPrivate`` and ``_wrap``)::

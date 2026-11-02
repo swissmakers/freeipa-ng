@@ -6,13 +6,13 @@ import {
   Flex,
   Form,
   FormGroup,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
   Radio,
   Spinner,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 // RPC
 import {
   AddDnsZonePayload,

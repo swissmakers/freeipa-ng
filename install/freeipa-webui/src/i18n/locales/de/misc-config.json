@@ -168,5 +168,17 @@
     "faxList": "Faxnummern",
     "initials": "Initialen",
     "misc": "Weitere Angaben"
+  },
+  "navigation": {
+    "dnsRecord": "DNS-Eintrag",
+    "ptrRecord": "PTR-Eintrag für {{address}}",
+    "host": "Host"
+  },
+  "sid": {
+    "netbios": "NetBIOS-Domänenname (optional)",
+    "existing": "SIDs für vorhandene Benutzer und Gruppen zuweisen",
+    "enable": "SID-Erstellung aktivieren",
+    "success": "SID-Konfiguration angefordert",
+    "failed": "SID-Konfiguration fehlgeschlagen"
   }
 }

@@ -3,13 +3,11 @@
 #
 """Response helpers (Dogtag JSON, errors, raw bodies, XML).
 
-Dogtag 11.9 conventions reproduced here (``doc/ng/ca-design.md`` 9.1,
-9.2): JSON bodies are serialised with ``ensure_ascii`` (so the charset of
+Dogtag 11.9 conventions reproduced here (``doc/ng/ca-design.md``): JSON bodies are serialised with ``ensure_ascii`` (so the charset of
 ``Content-Type: application/json`` is irrelevant), error bodies carry the
 ``Attributes``/``ClassName``/``Code``/``Message`` members of
 ``PKIException.to_dict()``, unknown resources answer a plain-text 404 and
 authentication failures on agent resources a plain-text 401 (D-CA-23).
-Owner: W3-web.
 """
 
 import http

@@ -7,7 +7,7 @@ Certificates and CRLs are built with python-cryptography and an ephemeral
 key, then the TBS bytes are spliced with the exact issuer, subject, key and
 AlgorithmIdentifier, signed on the token and re-assembled (ADR-0001 4.3).
 OCSP requests are parsed with pyasn1, responses encoded with
-:mod:`.der`. ``doc/ng/ca-design.md`` 14.6-14.13. Owner: W1-token.
+:mod:`.der`. ``doc/ng/ca-design.md``.
 """
 
 import logging

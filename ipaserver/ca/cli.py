@@ -3,7 +3,7 @@
 #
 """``ipa-ca`` administration tool (``python3 -m ipaserver.ca.cli``).
 
-Subcommands (``doc/ng/ca-design.md`` 19.3): ``status``,
+Subcommands (``doc/ng/ca-design.md``): ``status``,
 ``crl-generate`` (``--wait``/``--no-wait``, ``--takeover``, ``--force``),
 ``crl-status``, ``crl-release``, ``crl-verify``, ``offline-sign``,
 ``cert-fix``, ``timezone-check``, ``token`` (``list``, ``show``,
@@ -22,7 +22,6 @@ privileges to the ``ipaca`` account before they open the token or LDAP,
 so files and LDAPI autobind behave as for the service. Exit codes: 0 ok,
 1 error, 2 usage.
 
-Owner: W3-ops.
 """
 
 import argparse

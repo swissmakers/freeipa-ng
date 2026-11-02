@@ -6,8 +6,7 @@
 Reproduces Dogtag 11.9 ``CRLIssuingPoint`` (``getFilter:1945``,
 ``findNextUpdate:1694``, ``updateCRLNow:2606``, ``generateFullCRL:3018``,
 ``getRequiredEntryExtensions:2210``), ``CertRecordProcessor.process:209``
-and ``FileBasedPublisher.java:255-420``; ``doc/ng/ca-design.md`` 8.5,
-11, 18.4. Owner: W2-crl.
+and ``FileBasedPublisher.java:255-420``; ``doc/ng/ca-design.md``.
 
 Every CRL is rebuilt from the certificate records (no Java cache): the
 entries are the host CA's ``REVOKED`` records (plus ``REVOKED_EXPIRED``

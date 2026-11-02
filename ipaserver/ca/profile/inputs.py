@@ -4,7 +4,7 @@
 """Profile input plugins (``input.<id>.class_id``).
 
 ``P/ca/src/main/java/com/netscape/cms/profile/input/*.java``;
-``doc/ng/ca-design.md`` 9.4.5, 10.4, 15.7. The engine first stores every
+``doc/ng/ca-design.md``. The engine first stores every
 submitted value of an input's value names in the request (Dogtag
 ``setInputsIntoRequest``; ``sn_*`` values RFC 4514 escaped), then calls
 :meth:`ProfileInput.populate` with the same values.
@@ -12,7 +12,6 @@ submitted value of an input's value names in the request (Dogtag
 ``certReqInputImpl`` is the single place where the CSR is parsed (the
 canonical parse of design 10.4, :func:`ipaserver.ca.x509.csr.parse_csr`);
 defaults read the result from the request and ``ctx.csr`` only.
-Owner: W1-profile.
 """
 
 import logging

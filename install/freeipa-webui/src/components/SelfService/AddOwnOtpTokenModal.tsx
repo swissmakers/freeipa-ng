@@ -5,13 +5,13 @@ import {
   Button,
   Form,
   FormGroup,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
   Radio,
   TextInput,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 // Components
 import OtpTokenQrCodeModal from "./OtpTokenQrCodeModal";
 // i18n

@@ -9,15 +9,15 @@
       role: freeipa.ansible_freeipa.ipaserver
       state: present
 
-- name: Configure modern-ui alias in httpd
+- name: Configure UI alias in httpd
   hosts: ipaserver
   gather_facts: false
   become: true
   tasks:
-    - name: Modify original modern-ui to point to development version
+    - name: Modify default UI to point to development version
       ansible.builtin.replace:
         path: /etc/httpd/conf.d/ipa.conf
-        regexp: "/usr/share/ipa/modern-ui"
+        regexp: "/usr/share/ipa/ui"
         replace: "/webui/dist"
       register: modify_ipa_conf
 
@@ -29,7 +29,7 @@
         marker: "# {mark} Webui Development configuration"
         prepend_newline: true
         block: |+
-          Alias /ipa/modern-ui "/webui/dist"
+          Alias /ipa/ui "/webui/dist"
           <Directory "/webui/dist">
             SetHandler None
             AllowOverride None

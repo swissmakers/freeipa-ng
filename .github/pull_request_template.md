@@ -1,14 +1,10 @@
-Description:
-<!-- Describe the changes made in this PR -->
+Describe the problem and the resulting behavior.
 
-<!-- Fixes: https://codeberg.org/freeipa/freeipa/issues/XXXX -->
-<!-- Related: https://codeberg.org/freeipa/freeipa/issues/XXXX -->
+Validation:
 
-Checklist:
+- Relevant test results
+- Upgrade or migration checks, if applicable
+- Remaining limitations
 
-- [ ] Commits link a Codeberg issue (`Fixes:` or `Related:`), if applicable
-- [ ] Commits include `Signed-off-by: name <email@example.com>` ([Developer Certificate of Origin](https://developercertificate.org/))
-- [ ] AI-assisted commits include `Assisted-by: ai-tool <ai-tool@example.com>`
-- [ ] The PR includes test coverage for the changes, if applicable
-
-<!-- If this PR includes a temporary commit to run new or changed tests, link the passing run as a comment. -->
+Confirm that the change contains no credentials or private deployment data
+and that your commits include your DCO sign-off.

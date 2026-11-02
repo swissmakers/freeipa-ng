@@ -3,7 +3,7 @@
 #
 """``ipa-ca.service`` scheduler daemon (``python3 -m ipaserver.ca.worker``).
 
-Jobs (``doc/ng/ca-design.md`` 19.2):
+Jobs (``doc/ng/ca-design.md``):
 
 * :class:`TimezoneCheckJob`: R-T1 at start and hourly; while it reports a
   mismatch in ``enforce`` mode (or has not succeeded yet) no job other than
@@ -36,7 +36,6 @@ and healthcheck. A per-host lock (``[paths] run_dir/worker.lock``) keeps a
 second worker instance from running; ``ipa-ca`` uses it to detect a
 running service without ``systemctl``.
 
-Owner: W3-ops.
 """
 
 import argparse

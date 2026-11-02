@@ -3,7 +3,7 @@
 #
 """Agent authentication by exact DER certificate mapping.
 
-Implements ``doc/ng/ca-design.md`` 10.2 (no subject-DN matching, revoked
+Implements ``doc/ng/ca-design.md`` (no subject-DN matching, revoked
 agent certificates rejected, bounded cache):
 
 1. the client certificate comes from ``SSL_CLIENT_CERT`` with
@@ -29,7 +29,6 @@ failed mapping). An operator may cache them per process for
 ``[ca] agent_cache_ttl`` seconds keyed by SHA-256 of the DER (positive
 and negative results); such changes then apply after that delay.
 Every outcome is written to the signed audit log (``AUTH``/``AUTHZ``).
-Owner: W3-web.
 """
 
 import hashlib

@@ -5,7 +5,7 @@
 
 http-01 and dns-01 (Dogtag ``HTTP01Validator``/``DNS01Validator``,
 ``base/acme/src/main/java/org/dogtagpki/acme/validator``) with the
-hardening of ``doc/ng/ca-design.md`` 10.6 and 17.3:
+hardening of ``doc/ng/ca-design.md`` and 17.3:
 
 * http-01 resolves the identifier once per hop, vets **every** address
   against ``[acme] validation_deny_networks``/``validation_allow_networks``
@@ -25,7 +25,7 @@ hardening of ``doc/ng/ca-design.md`` 10.6 and 17.3:
   the first one).
 
 Validators never raise: failures are returned as
-:class:`ValidationResult` carrying an ACME problem. Owner: W1-acme.
+:class:`ValidationResult` carrying an ACME problem.
 """
 
 import base64

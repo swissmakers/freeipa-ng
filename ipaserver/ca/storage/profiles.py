@@ -4,8 +4,7 @@
 """Certificate profile entries (``ou=certificateProfiles,ou=ca,o=ipaca``).
 
 Stores the raw ``certProfileConfig`` bytes; parsing lives in
-:mod:`ipaserver.ca.profile.parser` (``doc/ng/ca-design.md`` 8.7, 13.9).
-Owner: W1-storage.
+:mod:`ipaserver.ca.profile.parser` (``doc/ng/ca-design.md``).
 """
 
 import logging

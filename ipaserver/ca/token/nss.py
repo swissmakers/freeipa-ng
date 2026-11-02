@@ -3,13 +3,12 @@
 #
 """NSS softoken specifics: init string, password.conf, CKA_ID convention.
 
-``doc/ng/ca-design.md`` 14.4 and 8.15. The softoken library is driven
+``doc/ng/ca-design.md`` and 8.15. The softoken library is driven
 directly through PKCS#11 with the NSS ``LibraryParameters`` init string
 (``configdir='sql:<dir>' ...``); in FIPS mode the FIPS entry point
 ``FC_GetFunctionList`` is used, as NSS does. ``certutil``/``pk12util``
 helpers write the token password to a private temporary file in the
 ``token:password`` format NSS tools accept and remove it in all cases.
-Owner: W1-token.
 """
 
 import contextlib

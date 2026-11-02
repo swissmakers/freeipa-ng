@@ -79,5 +79,16 @@
     "loadingRows": "Tabellenzeilen werden geladen",
     "selectRow": "Zeile auswählen",
     "selectRows": "Zeilen auswählen"
+  },
+  "help": {
+    "title": "Hilfe",
+    "links": "Dokumentation",
+    "empty": "Für diese Seite ist keine Dokumentation verfügbar."
+  },
+  "calendar": {
+    "previous": "Vorheriger Monat",
+    "next": "Nächster Monat",
+    "year": "Jahr",
+    "open": "Kalender öffnen"
   }
 }

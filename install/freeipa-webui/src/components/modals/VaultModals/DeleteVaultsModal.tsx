@@ -3,11 +3,11 @@ import React from "react";
 import {
   Button,
   Content,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 // i18n
 import { useTranslation } from "src/i18n";

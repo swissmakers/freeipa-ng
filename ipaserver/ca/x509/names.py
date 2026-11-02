@@ -3,7 +3,7 @@
 #
 """X.500 names in the Dogtag/JSS string form and template encodings.
 
-``doc/ng/ca-design.md`` 8.2 (``dn_string``) and 14.8. The behaviour of
+``doc/ng/ca-design.md`` (``dn_string``) and 14.8. The behaviour of
 JSS 5.9 ``X500Name.toString()`` (``LdapV3DNStrConverter``) and
 ``new X500Name(String)`` (``DirStrConverter`` and the per-attribute value
 converters of ``X500NameAttrMap``) was measured on the oracle JVM; the
@@ -25,7 +25,6 @@ test vectors are in ``test_x509_names.py``:
   PrintableString, else IA5String, else UTF8String (JSS falls back to a
   BMPString with a byte order mark, which ng does not reproduce).
 
-Owner: W1-token.
 """
 
 import logging

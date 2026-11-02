@@ -96,7 +96,7 @@ As the containers are executing as rootless containers, in its own network names
 To ease the process a script is provided:
 
 ```
-open-browser.sh https://webui.ipa.test/ipa/modern-ui
+open-browser.sh https://webui.ipa.test/ipa/ui
 ```
 
 The script will create a new profile (`webui-profile`), if needed, trust the IPA CA certificate, and open the webui in a new browser window.

@@ -9,10 +9,13 @@
 set -euo pipefail
 top=$(cd "$(dirname "$0")/../.." && pwd)
 image=${BUILDER_IMAGE:-localhost/freeipa-ng-builder:el10}
-if [ ! -f "$top/ipapython/version.py" ] || [ ! -f "$top/ipaplatform/override.py" ]; then
-    podman run --rm --security-opt label=disable -v "$top:/src" -w /src "$image" bash -c \
-        './autogen.sh --disable-pylint --without-jslint --disable-rpmlint >/dev/null && make -C ipapython version.py >/dev/null && make -C ipaplatform override.py >/dev/null'
-fi
+# Regenerate from the current checkout every time. Existence alone is not
+# enough after a branch switch or a VERSION.m4 / platform change.
+podman run --rm --security-opt label=disable -v "$top:/src" -w /src "$image" bash -ec \
+    './autogen.sh --disable-pylint --without-jslint --disable-rpmlint >/dev/null
+     rm -f ipapython/version.py ipaplatform/override.py
+     make -C ipapython version.py >/dev/null
+     make -C ipaplatform override.py >/dev/null'
 # ipatests/ipa-run-tests on PATH (test_ipatests_plugins/test_ipa_run_tests)
 exec podman run --rm --security-opt label=disable ${RUN_TESTS_PODMAN_ARGS:-} \
     -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/src \

@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -29,6 +30,7 @@ const hhMMFormat = (date: Date) => {
 };
 
 const DateTimeSelector = (props: PropsToDateTimeSelector) => {
+  const { t, language } = useTranslation("common");
   const [dateText, setDateText] = useState(() =>
     props.datetime ? yyyyMMddFormat(props.datetime) : ""
   );
@@ -110,6 +112,11 @@ const DateTimeSelector = (props: PropsToDateTimeSelector) => {
   return (
     <InputGroup>
       <DatePicker
+        locale={language}
+        prevMonthAriaLabel={t("common:calendar.previous")}
+        nextMonthAriaLabel={t("common:calendar.next")}
+        yearInputAriaLabel={t("common:calendar.year")}
+        buttonAriaLabel={t("common:calendar.open")}
         inputProps={{
           "data-cy": props.dataCy + "-date",
         }}

@@ -5,9 +5,9 @@
 
 Reproduces Dogtag 11.9 ``LDAPDatabase.java``
 (``base/acme/src/main/java/org/dogtagpki/acme/database``)
-(attribute names, real-UTC times; ``doc/ng/ca-design.md`` 8.12, 13.12).
+(attribute names, real-UTC times; ``doc/ng/ca-design.md``).
 Nonces are not stored in LDAP (host-local store
-:mod:`ipaserver.ca.acme.nonces`). Owner: W1-storage.
+:mod:`ipaserver.ca.acme.nonces`).
 
 Field types of the records:
 

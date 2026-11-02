@@ -95,7 +95,7 @@ public static class PasswordGenerator
         }
     }
 
-    /// <summary>Validates a machine password: 64–256 characters of <c>[A-Za-z0-9]</c> (design §7.3.1).</summary>
+    /// <summary>Validates a machine password: 64-256 characters of <c>[A-Za-z0-9]</c> (design §7.3.1).</summary>
     public static bool IsValidMachinePassword(ReadOnlySpan<char> value)
     {
         if (value.Length is < 64 or > 256)

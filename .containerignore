@@ -1,0 +1,10 @@
+.git
+_internal
+.codex
+.agents
+.aws
+public-export
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/results-ng

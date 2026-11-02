@@ -9,7 +9,7 @@ SUBDIRS =  				\
 	src				\
 	$(NULL)
 
-appdir = $(IPA_DATA_DIR)/ui
+appdir = $(IPA_DATA_DIR)/legacy-ui
 app_DATA =				\
 	favicon.ico			\
 	index.html 			\

@@ -89,7 +89,7 @@ check crlgen-server-state on "$API1" \
     "out=\$(ipa server-state $API2.$DOMAIN --state=hidden 2>&1); rc=\$?;
      [ \$rc -ne 0 ] && grep -q 'Cannot hide CRL generation master.' <<<\"\$out\""
 
-# lightweight CA renewal path of cert_request (critic P0-2)
+# Lightweight CA renewal through cert_request.
 on "$API1" "ipa ca-add wave4-lwca1 --subject='CN=wave4-lwca1,O=$REALM' >/dev/null"
 check lwca-cacert on "$API1" \
     "set -e; d=\$(mktemp -d);

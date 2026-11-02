@@ -193,6 +193,10 @@ class user(baseuser):
     permission_filter_objectclasses_string = '(objectclass=posixaccount)'
     managed_permissions = {
         'System: Read User Standard Attributes': {
+            'privacy_read': True,
+            'default_privileges': {'Directory Readers', 'User Administrators',
+                                   'Group Administrators',
+                                   'Modify Users and Reset passwords'},
             'replaces_global_anonymous_aci': True,
             'ipapermbindruletype': 'anonymous',
             'ipapermright': {'read', 'search', 'compare'},
@@ -206,6 +210,10 @@ class user(baseuser):
             },
         },
         'System: Read User Addressbook Attributes': {
+            'privacy_read': True,
+            'default_privileges': {'Directory Readers', 'User Administrators',
+                                   'Group Administrators',
+                                   'Modify Users and Reset passwords'},
             'replaces_global_anonymous_aci': True,
             'ipapermbindruletype': 'all',
             'ipapermright': {'read', 'search', 'compare'},
@@ -228,6 +236,10 @@ class user(baseuser):
             'fixup_function': fix_addressbook_permission_bindrule,
         },
         'System: Read User IPA Attributes': {
+            'privacy_read': True,
+            'default_privileges': {'Directory Readers', 'User Administrators',
+                                   'Group Administrators',
+                                   'Modify Users and Reset passwords'},
             'replaces_global_anonymous_aci': True,
             'ipapermbindruletype': 'all',
             'ipapermright': {'read', 'search', 'compare'},
@@ -241,6 +253,10 @@ class user(baseuser):
             'fixup_function': fix_addressbook_permission_bindrule,
         },
         'System: Read User Kerberos Attributes': {
+            'privacy_read': True,
+            'default_privileges': {'Directory Readers', 'User Administrators',
+                                   'Group Administrators',
+                                   'Modify Users and Reset passwords'},
             'replaces_global_anonymous_aci': True,
             'ipapermbindruletype': 'all',
             'ipapermright': {'read', 'search', 'compare'},
@@ -262,6 +278,10 @@ class user(baseuser):
             'default_privileges': {'User Administrators'},
         },
         'System: Read User Membership': {
+            'privacy_read': True,
+            'default_privileges': {'Directory Readers', 'User Administrators',
+                                   'Group Administrators',
+                                   'Modify Users and Reset passwords'},
             'replaces_global_anonymous_aci': True,
             'ipapermbindruletype': 'all',
             'ipapermright': {'read', 'search', 'compare'},
@@ -419,6 +439,10 @@ class user(baseuser):
             'default_privileges': {'User Administrators'},
         },
         'System: Read User Compat Tree': {
+            'privacy_read': True,
+            'default_privileges': {'Directory Readers', 'User Administrators',
+                                   'Group Administrators',
+                                   'Modify Users and Reset passwords'},
             'non_object': True,
             'ipapermbindruletype': 'anonymous',
             'ipapermlocation': api.env.basedn,
@@ -430,6 +454,10 @@ class user(baseuser):
             },
         },
         'System: Read User Views Compat Tree': {
+            'privacy_read': True,
+            'default_privileges': {'Directory Readers', 'User Administrators',
+                                   'Group Administrators',
+                                   'Modify Users and Reset passwords'},
             'non_object': True,
             'ipapermbindruletype': 'anonymous',
             'ipapermlocation': api.env.basedn,

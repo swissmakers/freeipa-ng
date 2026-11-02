@@ -5,11 +5,11 @@ import {
   Button,
   ClipboardCopy,
   Content,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 // qrcode.react (already used by the admin OTP token dialog)
 import { QRCodeCanvas } from "qrcode.react";
 // i18n

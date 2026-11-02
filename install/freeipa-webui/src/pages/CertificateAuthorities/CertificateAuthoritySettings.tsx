@@ -280,6 +280,14 @@ const CertificateAuthoritySettings = (props: Props) => {
             autoResize
           />
         </FormGroup>
+        {props.ca.enabled !== undefined &&
+          readOnlyField(
+            "enabled",
+            t("common:labels.status"),
+            props.ca.enabled
+              ? t("common:labels.enabled")
+              : t("common:labels.disabled")
+          )}
         {readOnlyField("ipacaid", t("ca.fields.ipacaid"), props.ca.ipacaid)}
         {readOnlyField(
           "ipacasubjectdn",

@@ -8,13 +8,13 @@ import {
   FormHelperText,
   HelperText,
   HelperTextItem,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
   TextInput,
   ValidatedOptions,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 // i18n
 import { useTranslation } from "src/i18n";
 // Redux

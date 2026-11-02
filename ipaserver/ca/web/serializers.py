@@ -3,11 +3,11 @@
 #
 """Dogtag JSON shapes (v2 and v1) and request body parsers.
 
-``doc/ng/ca-design.md`` 9.4-9.5. Pure functions. *api* is ``'v2'`` or
+``doc/ng/ca-design.md``. Pure functions. *api* is ``'v2'`` or
 ``'rest'`` (v1); URLs generated for v1 use the ``/v1/`` segment like
 Dogtag 11.9. Member order follows Dogtag's Jackson output (clients do
 not depend on it). Members whose value is unknown are omitted
-(``JsonInclude.NON_NULL``). Owner: W3-web.
+(``JsonInclude.NON_NULL``).
 """
 
 import base64

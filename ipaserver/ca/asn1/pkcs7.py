@@ -3,7 +3,7 @@
 #
 """Certs-only PKCS#7 and Dogtag base64/PEM framing helpers.
 
-``doc/ng/ca-design.md`` 9.4.3, 16.4. Owner: W1-asn1.
+``doc/ng/ca-design.md``.
 
 Dogtag encodes certificate chains with JSS
 ``netscape.security.pkcs.PKCS7.encodeSignedData(out, sort)``::

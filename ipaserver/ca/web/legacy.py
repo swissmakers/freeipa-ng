@@ -3,12 +3,11 @@
 #
 """Legacy servlets: getStatus, getCertChain, getCRL, updateCRL, OCSP.
 
-Formats ``doc/ng/ca-design.md`` 9.6 (rows 46-53). getStatus and
+Formats ``doc/ng/ca-design.md``. getStatus and
 getCertChain are always JSON (Dogtag 11.9 ignores ``xml=true``), updateCRL
 answers single-line XML, getCRL and ``/ipa/crl/MasterCRL.bin`` the DER
 stored in ``cn=MasterCRL`` (any server), OCSP the DER response of
 :class:`ipaserver.ca.ocsp.OCSPResponder` over HTTP and HTTPS.
-Owner: W3-web.
 """
 
 import base64

@@ -11,12 +11,12 @@ import {
   Content,
   Form,
   FormGroup,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
   Radio,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 // Redux
 import { useAppDispatch } from "src/store/hooks";
 import { addAlert } from "src/store/Global/alerts-slice";

@@ -4,7 +4,7 @@
 """Dogtag 11.9 LDAP value encodings (pure functions, no I/O).
 
 Every value ng writes into ``o=ipaca`` goes through this module so that
-Dogtag peers can read it (``doc/ng/ca-design.md`` sections 8.2-8.4, 13.1).
+Dogtag peers can read it (``doc/ng/ca-design.md``).
 Reproduced Dogtag code (``S/`` = ``_reference/pki-11.9/base/server/src/
 main/java/com/netscape/cmscore``):
 
@@ -19,7 +19,7 @@ main/java/com/netscape/cmscore``):
 * ``base/acme/src/main/java/org/dogtagpki/acme/database/LDAPDatabase.java``
   line 122
 
-Owner: W1-storage. All functions are thread-safe.
+All functions are thread-safe.
 """
 
 import base64

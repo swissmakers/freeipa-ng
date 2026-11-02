@@ -1,4 +1,4 @@
-# Component Catalog — List & Specialized Components
+# Component Catalog - List & Specialized Components
 
 > **Part of:** [Component Catalog](00-overview.md)
 > **See also:** [Input Components](01-inputs.md) | [Layout Components](03-layouts.md)
@@ -69,13 +69,13 @@ pane. Omit it when search is not needed.
 | `searchProps` provided? | Search input | `onChange` (keystroke) | `onSearch` (Enter / button) | `onClear` |
 |---|----|----|----|---|
 | **Yes** | Shown | Updates filter text; narrows the displayed list via a memoized `filteredAvailableOptions` list | Calls `searchProps.onSearchTextChange` → triggers RTK Query | Resets filter + calls `searchProps.onSearchTextChange("")` |
-| **No** | Hidden | — | — | — |
+| **No** | Hidden | - | - | - |
 
 > **Important:** Visible options are derived from a memoized filter over
 > `availableOptions` (replacing the old per-option `isVisible` flag). When
 > `searchProps.onSearchTextChange` is connected to an RTK Query (via
 > `adderSearchValue`), the server query fires on **submit** (Enter / search
-> button), not on every keystroke — matching the same pattern as
+> button), not on every keystroke - matching the same pattern as
 > `SearchInputLayout`. Keystrokes still narrow the currently loaded options
 > locally until the user submits a new search.
 

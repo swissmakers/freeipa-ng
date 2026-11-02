@@ -75,6 +75,7 @@ app_DATA =				\
 	76-fng-windows.update		\
 	80-schema_compat.update 	\
 	81-externalmembers.update	\
+	89-directory-privacy.update	\
 	90-post_upgrade_plugins.update	\
 	91-admins-privileges.update	\
 	91-fng-windows-post.update	\

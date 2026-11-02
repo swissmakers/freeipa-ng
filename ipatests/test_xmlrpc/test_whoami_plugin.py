@@ -64,7 +64,8 @@ class test_whoami(XMLRPC_test):
 
         with change_principal(krb_user.name, self.newpw):
             result = api.Command.whoami()
-            expected = {u'object': u'user',
+            expected = {u'has_management_role': False,
+                        u'object': u'user',
                         u'command': u'user_show/1',
                         u'arguments': (krb_user.name,)}
             assert_deepequal(expected, result)
@@ -78,7 +79,8 @@ class test_whoami(XMLRPC_test):
             with change_principal(krb_host.attrs['krbcanonicalname'][0],
                                   keytab=keytab_filename):
                 result = api.Command.whoami()
-                expected = {u'object': u'host',
+                expected = {u'has_management_role': False,
+                            u'object': u'host',
                             u'command': u'host_show/1',
                             u'arguments': (krb_host.fqdn,)}
                 assert_deepequal(expected, result)
@@ -92,7 +94,8 @@ class test_whoami(XMLRPC_test):
             with change_principal(krb_service.attrs['krbcanonicalname'][0],
                                   keytab=keytab):
                 result = api.Command.whoami()
-                expected = {u'object': u'service',
+                expected = {u'has_management_role': False,
+                            u'object': u'service',
                             u'command': u'service_show/1',
                             u'arguments': (krb_service.name,)}
                 assert_deepequal(expected, result)

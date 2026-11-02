@@ -3,8 +3,8 @@
 #
 """Token interface: key handles, secrets, signers, PKCS#11 implementation.
 
-See ``doc/ng/ca-design.md`` 14.3 for object lookup by nickname, key
-attributes and mechanism selection. Owner: W1-token.
+See ``doc/ng/ca-design.md`` for object lookup by nickname, key
+attributes and mechanism selection.
 
 * Lookup by nickname: the certificate object with ``CKA_LABEL=nickname``
   (several: the newest ``notBefore``/``notAfter`` wins, like NSS); the

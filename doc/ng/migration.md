@@ -1,10 +1,7 @@
 # Migrating a FreeIPA 4.13 topology with Dogtag to freeipa-ng
 
-Status: operator guide for freeipa-ng 5.0.0 (wave 4, 2026-10-23; e2e
-round 1 corrections 2026-10-24).
-Binding inputs: `doc/ng/adr-0001-architecture.md` §4.8,
-`doc/ng/ca-design.md` (R-T1, R-C1..R-C4), `doc/ng/integration-plan.md`
-D-INT-8, D-INT-9, D-INT-13, D-INT-16.
+Operator guide for freeipa-ng 5.0. See [release status](STATUS.md) for
+the tested scope and remaining deployment checks.
 
 freeipa-ng replaces the Dogtag (Java/Tomcat) certificate system with a
 native CA (`ipa-ca.service`, served by httpd). The replicated CA database
@@ -21,6 +18,26 @@ FreeIPA 4.13.4 deployment to freeipa-ng.
 
 Both A and B can be combined: convert some servers in place and add
 others as freeipa-ng replicas.
+
+## Compatibility and privacy defaults
+
+The compatibility baseline is FreeIPA 4.13.4 with Dogtag 11.9. Existing
+enrolled clients can keep their identities, credentials and enrollment.
+Validate other source versions and custom profiles in an isolated rehearsal.
+Use the exact image or RPM set intended for deployment.
+
+Migration does not change who can read the directory: converted servers
+and replicas keep the realm's upstream access rules. New realms start with
+the directory privacy mode, which restricts ordinary users to their own
+profile entry and anonymous LDAP access to RootDSE-only. To switch a migrated
+realm, grant the applications that read the directory the `LDAP Reader`
+role and run `ipa-directory-privacy-manage enable` on every server. See
+[privacy defaults](privacy-defaults.md).
+
+The modern UI moves to `/ipa/ui`; the legacy UI is available at
+`/ipa/legacy-ui`. Move any locally installed legacy UI plugins to the legacy
+plugin directory. Those extensions are not automatically React extensions.
+
 
 ## 1. Rules that always apply
 
@@ -60,7 +77,7 @@ others as freeipa-ng replicas.
    keeps working after a conversion (path B) and on a freeipa-ng server
    in a mixed topology (path A). Only loopback, link-local and
    unspecified addresses are refused (`[acme] validation_deny_networks`,
-   `doc/ng/ca-design.md` §10.6). The opt-in `[acme] validation_deny_self
+   [native CA design](ca-design.md)). The opt-in `[acme] validation_deny_self
    = true` in `/etc/ipa/ca/ipa-ca.conf` additionally refuses this
    server's own addresses (the locally assigned ones and those that
    `[global] host` resolves to) unless they are listed in

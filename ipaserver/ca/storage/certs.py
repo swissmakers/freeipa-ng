@@ -6,7 +6,7 @@
 Reproduces Dogtag 11.9 ``CertificateRepository.java:774-1075``
 (``base/ca/src/main/java/com/netscape/cmscore/dbs``) and ``CertRecord.java``
 (``base/server/src/main/java/com/netscape/cmscore/dbs``);
-encodings ``doc/ng/ca-design.md`` 8.3, API 13.5. Owner: W1-storage.
+encodings ``doc/ng/ca-design.md``.
 """
 
 import heapq

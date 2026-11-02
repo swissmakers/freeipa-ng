@@ -1,15 +1,12 @@
 # freeipa-ng Windows integration: administrator guide
 
-Applies to: freeipa-ng 5.0 (API 2.258) and `fng-agent` 1.0.
+Applies to: freeipa-ng 5.0 (API 2.259) and `fng-agent` 1.0.
 Design reference: `doc/ng/windows-design.md` (section numbers such as §7.3
 below refer to it).
 
-> **Status (2026-10-23).** The server side, the KDC branch and the agent
-> are implemented and unit-tested, but nothing has yet run on real Windows,
-> and the xmlrpc and end-to-end suites have not yet run against a live
-> freeipa-ng server. The Windows-side assumptions in this guide are tracked
-> as lab items T-01 to T-18 (§17 of this guide). Do not use this in
-> production until those items are closed.
+> **Status.** Server integration has passed isolated tests. Real Windows
+> deployment, policy behavior and signed MSI validation remain open release
+> checks. Complete the Windows lab matrix before production deployment.
 
 ---
 
@@ -110,11 +107,11 @@ The defaults after installation are:
 | Setting (`winconfig-mod` option) | Default | Meaning |
 |---|---|---|
 | `--hbac-enforce` | TRUE | FALSE = the KDC only logs `would-deny` |
-| `--machine-password-max-age` | 30 days | machine password rotation (1–365) |
-| `--checkin-interval` | 900 s | agent check-in (300–86400) |
+| `--machine-password-max-age` | 30 days | machine password rotation (1-365) |
+| `--checkin-interval` | 900 s | agent check-in (300-86400) |
 | `--enctypes` | aes256 + aes128-cts-hmac-sha1-96 | never anything else |
 | `--default-logon-domain` | the realm | lets users type `jdoe` instead of `jdoe@REALM` |
-| `--max-local-accounts` | 500 | cap on provisioned accounts per host (1–5000) |
+| `--max-local-accounts` | 500 | cap on provisioned accounts per host (1-5000) |
 | `--account-grace-days` | 30 | days a deprovisioned local account is kept disabled before deletion (0 = never delete) |
 | `--laps-enabled` | TRUE | |
 | `--laps-account` | unset | unset = the built-in Administrator (RID 500); otherwise this account is created |
@@ -518,7 +515,7 @@ A policy (`winpolicy`) is an IPA object like an HBAC rule:
 * it holds a list of items; each item has a precedence key (for example the
   registry key and value name);
 * when several policies set the same key, the **lowest priority number wins**
-  (default 1000; 0–65535; ties are broken by name).
+  (default 1000; 0-65535; ties are broken by name).
 
 A built-in baseline (priority −1, cannot be overridden) always applies:
 
@@ -904,16 +901,16 @@ Agent events (Windows log *FreeIPA-ng*, source `fng-agent`):
 
 | Range | Topic |
 |---|---|
-| 1000–1003 | service start/stop, configuration, state migration |
-| 1100–1110 | enrollment (1101 pre-check failed, 1103 CA pin mismatch, 1104 joined, 1106 reboot required, 1107 operational, 1108 rolled back, 1109 redirected to the token's home server, 1110 failed) |
-| 1200–1203 | check-in (1201 server unreachable, 1202 authentication failed, 1203 clock skew) |
-| 1300–1305 | accounts (1303 name conflict, 1305 provisioning truncated) |
-| 1400–1403 | machine password (1403 needs re-enrollment) |
-| 1500–1502, 1600–1601 | LAPS, BitLocker |
-| 1700–1702 | policy (1701 item failed, 1702 item reverted) |
-| 1800–1802 | update (1802 verification failed) |
+| 1000-1003 | service start/stop, configuration, state migration |
+| 1100-1110 | enrollment (1101 pre-check failed, 1103 CA pin mismatch, 1104 joined, 1106 reboot required, 1107 operational, 1108 rolled back, 1109 redirected to the token's home server, 1110 failed) |
+| 1200-1203 | check-in (1201 server unreachable, 1202 authentication failed, 1203 clock skew) |
+| 1300-1305 | accounts (1303 name conflict, 1305 provisioning truncated) |
+| 1400-1403 | machine password (1403 needs re-enrollment) |
+| 1500-1502, 1600-1601 | LAPS, BitLocker |
+| 1700-1702 | policy (1701 item failed, 1702 item reverted) |
+| 1800-1802 | update (1802 verification failed) |
 | 1900 | unjoined |
-| 9000–9099 | internal errors (exception type and correlation id only) |
+| 9000-9099 | internal errors (exception type and correlation id only) |
 
 Events contain identifiers only, never passwords, tokens or keys.
 

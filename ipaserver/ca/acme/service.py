@@ -6,8 +6,7 @@
 Lifecycle of Dogtag 11.9 ``ACMEEngine``, ``ACMEChallengeProcessor`` and
 the ``ACME*Servlet`` classes
 (``base/acme/src/main/java/org/dogtagpki/acme/server``;
-``AN/dogtag-data-and-semantics.md`` 5; ``doc/ng/ca-design.md`` 9.7, 10.6,
-17.4) on top of :mod:`ipaserver.ca.acme.protocol`,
+``AN/dogtag-data-and-semantics.md`` 5; ``doc/ng/ca-design.md``) on top of :mod:`ipaserver.ca.acme.protocol`,
 :mod:`ipaserver.ca.acme.validators`, the Dogtag ACME records of
 :mod:`ipaserver.ca.storage.acme` (``ou=acme,o=ipaca``) and the CA engine
 (profile ``[acme] profile``, ``acmeIPAServerCert``).
@@ -49,7 +48,7 @@ Behaviour compared with Dogtag (all RFC 8555 conformant):
 * errors are RFC 8555 problem documents carrying a fresh
   ``Replay-Nonce`` (Dogtag answers most of them with an HTML 500 page).
 
-Nothing here touches the network or LDAP at import time. Owner: W2-acme.
+Nothing here touches the network or LDAP at import time.
 """
 
 import base64

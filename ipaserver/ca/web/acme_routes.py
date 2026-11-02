@@ -1,7 +1,7 @@
 #
 # Copyright (C) 2026  FreeIPA Contributors see COPYING for license
 #
-"""``/acme/*`` routes (design 9.7). Owner: W3-web.
+"""``/acme/*`` routes (design 9.7).
 
 The protocol (JWS, nonces, the enable switch, problem documents with a
 fresh ``Replay-Nonce`` and the index link) lives in

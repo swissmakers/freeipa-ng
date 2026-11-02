@@ -1,0 +1,37 @@
+# Reader role, privilege and self/host read ACIs of the directory privacy
+# mode (ipaserver/install/directory_privacy.py). They only add access, so
+# they are installed in every realm: readers can be granted before the mode
+# is enabled. The mode itself (managed read permissions bound to these
+# privileges, RootDSE-only anonymous access) is on for new realms only;
+# existing realms switch with ipa-directory-privacy-manage.
+
+dn: cn=Directory Readers,cn=privileges,cn=pbac,$SUFFIX
+default:objectClass:top
+default:objectClass:groupofnames
+default:objectClass:nestedgroup
+default:cn:Directory Readers
+default:description:Read user and group directory data without management rights
+add:member:cn=LDAP Reader,cn=roles,cn=accounts,$SUFFIX
+# Samba's ipasam binds as the cifs/ principals of trust agents and must read
+# users, groups and ID overrides, or smbd (and with it ipactl) fails to start.
+add:member:cn=adtrust agents,cn=sysaccounts,cn=etc,$SUFFIX
+
+dn: cn=LDAP Reader,cn=roles,cn=accounts,$SUFFIX
+default:objectClass:top
+default:objectClass:groupofnames
+default:objectClass:nestedgroup
+default:cn:LDAP Reader
+default:description:Explicit opt-in to read the identity directory
+
+dn: cn=users,cn=accounts,$SUFFIX
+add:aci:(targetattr = "audio || businesscategory || carlicense || cn || departmentnumber || description || destinationindicator || displayname || employeenumber || employeetype || facsimiletelephonenumber || gecos || gidnumber || givenname || homedirectory || homephone || homepostaladdress || inetuserhttpurl || inetuserstatus || initials || internationalisdnnumber || ipacertmapdata || ipantsecurityidentifier || ipapasskey || ipasshpubkey || ipauniqueid || ipauserauthtype || jpegphoto || krbcanonicalname || krblastpwdchange || krbpasswordexpiration || krbprincipalaliases || krbprincipalexpiration || krbprincipalname || krbprincipaltype || l || labeleduri || loginshell || mail || manager || memberof || mobile || nsaccountlock || o || objectclass || ou || pager || photo || physicaldeliveryofficename || postaladdress || postalcode || postofficebox || preferreddeliverymethod || preferredlanguage || registeredaddress || roomnumber || secretary || seealso || sn || st || street || telephonenumber || teletexterminalidentifier || telexnumber || title || uid || uidnumber || usercertificate || userclass || usersmimecertificate || x121address || x500uniqueidentifier")(version 3.0; acl "Self-service read own profile"; allow (read,search,compare) (userdn = "ldap:///self" and userdn = "ldap:///all");)
+add:aci:(targetattr = "audio || businesscategory || carlicense || cn || departmentnumber || description || destinationindicator || displayname || employeenumber || employeetype || facsimiletelephonenumber || gecos || gidnumber || givenname || homedirectory || homephone || homepostaladdress || inetuserhttpurl || inetuserstatus || initials || internationalisdnnumber || ipacertmapdata || ipantsecurityidentifier || ipapasskey || ipasshpubkey || ipauniqueid || ipauserauthtype || jpegphoto || krbcanonicalname || krblastpwdchange || krbpasswordexpiration || krbprincipalaliases || krbprincipalexpiration || krbprincipalname || krbprincipaltype || l || labeleduri || loginshell || mail || manager || memberof || mobile || nsaccountlock || o || objectclass || ou || pager || photo || physicaldeliveryofficename || postaladdress || postalcode || postofficebox || preferreddeliverymethod || preferredlanguage || registeredaddress || roomnumber || secretary || seealso || sn || st || street || telephonenumber || teletexterminalidentifier || telexnumber || title || uid || uidnumber || usercertificate || userclass || usersmimecertificate || x121address || x500uniqueidentifier")(version 3.0; acl "Enrolled hosts read users"; allow (read,search,compare) userdn = "ldap:///fqdn=*,cn=computers,cn=accounts,$SUFFIX";)
+
+dn: cn=groups,cn=accounts,$SUFFIX
+add:aci:(targetattr = "businesscategory || cn || description || gidnumber || ipaexternalmember || ipantsecurityidentifier || ipauniqueid || member || memberhost || membermanager || memberof || memberuid || memberuser || mepmanagedby || o || objectclass || ou || owner || seealso")(version 3.0; acl "Enrolled hosts read groups"; allow (read,search,compare) userdn = "ldap:///fqdn=*,cn=computers,cn=accounts,$SUFFIX";)
+
+# ID overrides can also contain personal attributes of IPA and AD users.
+dn: cn=views,cn=accounts,$SUFFIX
+add:aci:(targetfilter = "(objectclass=ipaUserOverride)")(targetattr = "description || gecos || gidNumber || homeDirectory || ipaAnchorUUID || ipaOriginalUid || ipaSshPubkey || loginShell || memberof || objectClass || uid || uidNumber || usercertificate")(version 3.0; acl "Enrolled hosts read ipaUserOverride"; allow (read,search,compare) userdn = "ldap:///fqdn=*,cn=computers,cn=accounts,$SUFFIX";)
+add:aci:(targetfilter = "(objectclass=ipaUserOverride)")(targetattr = "description || gecos || gidNumber || homeDirectory || ipaAnchorUUID || ipaOriginalUid || ipaSshPubkey || loginShell || memberof || objectClass || uid || uidNumber || usercertificate")(version 3.0; acl "Self-service read own ID override"; allow (read,search,compare) (userdn = "ldap:///self" and userdn = "ldap:///all");)
+add:aci:(targetfilter = "(objectclass=ipaGroupOverride)")(targetattr = "cn || description || gidNumber || ipaAnchorUUID || objectClass")(version 3.0; acl "Enrolled hosts read ipaGroupOverride"; allow (read,search,compare) userdn = "ldap:///fqdn=*,cn=computers,cn=accounts,$SUFFIX";)

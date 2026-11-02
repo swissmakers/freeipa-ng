@@ -120,6 +120,7 @@ export const canWrite = (
 // Entities
 
 export interface CertificateAuthority {
+  enabled?: boolean;
   cn: string;
   description: string;
   ipacaid: string;
@@ -140,6 +141,7 @@ export const apiToCertificateAuthority = (
   return {
     cn: firstValue(entry.cn),
     description: firstValue(entry.description),
+    enabled: entry.enabled === undefined ? undefined : toBoolean(entry.enabled),
     ipacaid: firstValue(entry.ipacaid),
     ipacaissuerdn: firstValue(entry.ipacaissuerdn),
     ipacasubjectdn: firstValue(entry.ipacasubjectdn),

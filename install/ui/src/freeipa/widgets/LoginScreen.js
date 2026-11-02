@@ -54,7 +54,7 @@ define(['dojo/_base/declare',
         expired_msg: "Your session has expired. Please re-login.",
 
         new_ui_msg: "<i class=\"fa fa-info-circle\"></i> We have launched " +
-            "new UI, <a href='${protocol}//${host}/ipa/modern-ui'>" + 
+            "new UI, <a href='${protocol}//${host}/ipa/ui'>" +
             "try it out!</a>",
 
         form_auth_msg: "<i class=\"fa fa-info-circle\"></i> To log in with " +

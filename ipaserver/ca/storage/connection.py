@@ -5,9 +5,9 @@
 
 Connections are :class:`ipapython.ipaldap.LDAPClient` objects bound with
 SASL EXTERNAL over the local LDAPI socket (autobind as ``ipa-ca/<fqdn>``),
-or with a simple bind for tests. See ``doc/ng/ca-design.md`` section 13.2.
+or with a simple bind for tests. See ``doc/ng/ca-design.md``.
 
-Owner: W1-storage. Thread-safe; refuses use after ``fork()``.
+Thread-safe; refuses use after ``fork()``.
 """
 
 import contextlib

@@ -10,7 +10,7 @@ import {
 } from "@patternfly/react-core";
 import { LockIcon } from "@patternfly/react-icons";
 // React Router
-import { useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 // Components
 import BreadCrumb, { BreadCrumbItem } from "src/components/layouts/BreadCrumb";
 import TitleLayout from "src/components/layouts/TitleLayout";
@@ -63,7 +63,7 @@ const SelfServiceUserTabs = (props: PropsToSelfServiceUserTabs) => {
     dispatch(updateBreadCrumbPath(breadcrumbItems));
   }, [breadcrumbItems]);
 
-  const data = useUserSettings(uid);
+  const data = useUserSettings(uid, true);
   const activeTab = props.memberof ? "memberof" : "settings";
 
   if (data.isLoading) {
@@ -159,4 +159,12 @@ const SelfServiceUserTabs = (props: PropsToSelfServiceUserTabs) => {
   );
 };
 
-export default SelfServiceUserTabs;
+const OwnUserTabs = (props: PropsToSelfServiceUserTabs) => {
+  const { uid } = useSafeParams<UidParams>(["uid"]);
+  const identity = useAppSelector((state) => state.global.identity);
+  if (!identity) return <DataSpinner />;
+  if (!isOwnUser(identity, uid)) return <Navigate to="/profile" replace />;
+  return <SelfServiceUserTabs {...props} />;
+};
+
+export default OwnUserTabs;

@@ -27,7 +27,7 @@ with the JSS 5.9 encodings (verified against the classes of the oracle's
 Where Dogtag returns ``null`` the non-strict parser returns ``None``;
 where JSS throws ``IOException`` :class:`GeneralNameError` is raised.
 
-``doc/ng/ca-design.md`` 15.5. Owner: W1-profile.
+``doc/ng/ca-design.md``.
 """
 
 import ipaddress

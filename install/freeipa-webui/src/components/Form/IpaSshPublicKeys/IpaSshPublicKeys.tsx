@@ -7,12 +7,12 @@ import {
   FlexItem,
   Form,
   FormGroup,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
   TextArea,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 // Components
 import SecondaryButton from "../../layouts/SecondaryButton";
 // Modals

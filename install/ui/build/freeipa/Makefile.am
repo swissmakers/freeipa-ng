@@ -1,6 +1,6 @@
 NULL =
 
-appdir = $(IPA_DATA_DIR)/ui/js/freeipa
+appdir = $(IPA_DATA_DIR)/legacy-ui/js/freeipa
 nodist_app_DATA =			\
 	app.js 				\
 	core.js 			\

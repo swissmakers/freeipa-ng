@@ -19,7 +19,6 @@ import {
   List,
   ListComponent,
   ListItem,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
@@ -27,6 +26,7 @@ import {
   TextArea,
   TextInput,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 // Router
 import { useNavigate } from "react-router";
 // i18n

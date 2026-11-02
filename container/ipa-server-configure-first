@@ -133,6 +133,22 @@ function update_self_ip_address () {
 	case "$rc" in
 		0)
 			update_server_ip_address
+			# Recompute shared ipa-ca and service records from the enabled
+			# replica roles, not by replacing ipa-ca with this host alone.
+			# Root's local LDAPI autobind avoids requiring an admin password
+			# or broadening the host keytab's DNS permissions.
+			/usr/bin/python3 - <<'PYIPA'
+from ipalib import api
+api.bootstrap(in_server=True, context='server')
+api.finalize()
+api.Backend.ldap2.connect(autobind=True)
+try:
+    result = api.Command.dns_update_system_records()
+    if not result['value']:
+        raise RuntimeError('Failed to reconcile IPA system DNS records')
+finally:
+    api.Backend.ldap2.disconnect()
+PYIPA
 			;;
 		3)
 			echo "The DNS server of this container does not serve the zone of \"${HOSTNAME}\", skipping update-self-ip-address."

@@ -2,7 +2,7 @@ The update files are sorted before being processed because there are
 cases where order matters (such as getting schema added first, creating
 parent entries, etc).
 
-Updates are applied in blocks of ten so that any entries that are dependant
+Updates are applied in blocks of ten so that any entries that are dependent
 on another can be added successfully without having to rely on the length
 of the DN to get the sorting correct.
 
@@ -11,7 +11,7 @@ to this:
 
 10 - 19: Configuration
 20 - 29: 389-ds configuration, new indices
-30 - 39: Structual elements of the DIT
+30 - 39: Structural elements of the DIT
 40 - 49: Pre-loaded data
 50 - 59: Cleanup existing data
 60 - 69: AD Trust
@@ -19,15 +19,18 @@ to this:
 80 - 89: Reserved
 
 These numbers aren't absolute, there may be reasons to put an update
-into one place or another, but by adhereing to the scheme it will be
+into one place or another, but by adhering to the scheme it will be
 easier to find existing updates and know where to put new ones.
 
 freeipa-ng notes:
 
 * 74-ipa-ca-service.update (rights of the native CA's ipa-ca/<fqdn>
   principals, kept equal to ipaserver.ca.install.service_acis()),
-  76-fng-windows.update and 91-fng-windows-post.update belong to other
-  work streams and are not edited here.
+  76-fng-windows.update and 91-fng-windows-post.update configure native
+  certificate-service access and Windows integration.
+* 89-directory-privacy.update installs reader, self-service and host read
+  grants before the managed-permission updater runs. It also restricts
+  anonymous LDAP access to RootDSE.
 * Entries marked "Dogtag peer:" (50-dogtag10-migration.update, the
   cn=dogtag Custodia container and ACIs) stay while FreeIPA 4.x Dogtag
   servers can be part of the topology; they are removed together with the

@@ -37,7 +37,7 @@ export default defineConfig({
     },
   },
   env: {
-    BASE_URL: "/ipa/modern-ui",
+    BASE_URL: "/ipa/ui",
     ADMIN_LOGIN: "admin",
     ADMIN_PASSWORD: "Secret123",
     HOSTNAME: "ipa.test",

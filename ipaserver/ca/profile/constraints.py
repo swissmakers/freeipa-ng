@@ -11,8 +11,7 @@ decoded from DER as Dogtag does after re-reading ``req_x509info``.
 ``validate`` raises :class:`~ipaserver.ca.errors.PolicyRejected` with the
 Dogtag message (``ERejectException``: the request is stored rejected) and
 :class:`~ipaserver.ca.errors.ProfileError` where Dogtag fails with a
-runtime error (bad numeric parameters). ``doc/ng/ca-design.md`` 15.7.
-Owner: W1-profile.
+runtime error (bad numeric parameters). ``doc/ng/ca-design.md``.
 """
 
 import abc

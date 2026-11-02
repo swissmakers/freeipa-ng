@@ -360,7 +360,6 @@ BuildRequires:  python3-libsss_nss_idmap
 BuildRequires:  python3-netaddr >= %{python_netaddr_version}
 BuildRequires:  python3-pyasn1
 BuildRequires:  python3-pyasn1-modules
-BuildRequires:  python3-six
 BuildRequires:  python3-psutil
 
 #
@@ -434,7 +433,6 @@ BuildRequires:  python3-pytest-multihost
 BuildRequires:  python3-pytest-sourceorder
 BuildRequires:  python3-qrcode-core >= 7.4
 BuildRequires:  python3-samba
-BuildRequires:  python3-six
 BuildRequires:  python3-sss
 BuildRequires:  python3-sss-murmur
 BuildRequires:  python3-sssdconfig >= %{sssd_version}
@@ -1071,7 +1069,6 @@ Requires: python3-pyasn1-modules >= 0.3.2-2
 Requires: python3-pyusb
 Requires: python3-qrcode-core >= 7.4
 Requires: python3-requests
-Requires: python3-six
 Requires: python3-sss-murmur
 Requires: python3-yubico >= 1.3.2-7
 %if 0%{?rhel}
@@ -1278,13 +1275,13 @@ find %{buildroot} -wholename '*/site-packages/*/install_files.txt' -exec rm {} \
 # Moved branding logos and background to redhat-logos-ipa-80.4:
 # header-logo.png, login-screen-background.jpg, login-screen-logo.png,
 # product-name.png
-rm -f %{buildroot}%{_usr}/share/ipa/ui/images/header-logo.png
-rm -f %{buildroot}%{_usr}/share/ipa/ui/images/login-screen-background.jpg
-rm -f %{buildroot}%{_usr}/share/ipa/ui/images/login-screen-logo.png
-rm -f %{buildroot}%{_usr}/share/ipa/ui/images/product-name.png
-rm -f %{buildroot}%{_usr}/share/ipa/modern-ui/assets/images/header-logo.png
-rm -f %{buildroot}%{_usr}/share/ipa/modern-ui/assets/images/login-screen-background.jpg
-rm -f %{buildroot}%{_usr}/share/ipa/modern-ui/assets/images/product-name.png
+rm -f %{buildroot}%{_usr}/share/ipa/legacy-ui/images/header-logo.png
+rm -f %{buildroot}%{_usr}/share/ipa/legacy-ui/images/login-screen-background.jpg
+rm -f %{buildroot}%{_usr}/share/ipa/legacy-ui/images/login-screen-logo.png
+rm -f %{buildroot}%{_usr}/share/ipa/legacy-ui/images/product-name.png
+rm -f %{buildroot}%{_usr}/share/ipa/ui/assets/images/header-logo.png
+rm -f %{buildroot}%{_usr}/share/ipa/ui/assets/images/login-screen-background.jpg
+rm -f %{buildroot}%{_usr}/share/ipa/ui/assets/images/product-name.png
 %endif
 # RHEL spec file only: END
 
@@ -1714,6 +1711,7 @@ fi
 %{_sbindir}/ipa-winsync-migrate
 %{_sbindir}/ipa-pkinit-manage
 %{_sbindir}/ipa-crlgen-manage
+%{_sbindir}/ipa-directory-privacy-manage
 %{_sbindir}/ipa-cert-fix
 %{_sbindir}/ipa-idrange-fix
 %{_sbindir}/ipa-acme-manage
@@ -1797,6 +1795,7 @@ fi
 %{_mandir}/man1/ipa-winsync-migrate.1*
 %{_mandir}/man1/ipa-pkinit-manage.1*
 %{_mandir}/man1/ipa-crlgen-manage.1*
+%{_mandir}/man1/ipa-directory-privacy-manage.1*
 %{_mandir}/man1/ipa-cert-fix.1*
 %{_mandir}/man1/ipa-idrange-fix.1*
 %{_mandir}/man1/ipa-acme-manage.1*
@@ -1813,7 +1812,7 @@ fi
 %files server-common
 %doc README.md Contributors.txt
 %license COPYING
-%license %{_defaultlicensedir}/%{package_name}-server-common/modern-ui/COPYING
+%license %{_defaultlicensedir}/%{package_name}-server-common/ui/COPYING
 %ghost %verify(not owner group) %dir %{_sharedstatedir}/kdcproxy
 %dir %attr(0755,root,root) %{_sysconfdir}/ipa/kdcproxy
 %config(noreplace) %{_sysconfdir}/ipa/kdcproxy/kdcproxy.conf
@@ -1849,35 +1848,35 @@ fi
 %dir %{_usr}/share/ipa/migration
 %{_usr}/share/ipa/migration/index.html
 %{_usr}/share/ipa/migration/migration.py*
-%{_usr}/share/ipa/modern-ui
-%dir %{_usr}/share/ipa/ui
-%{_usr}/share/ipa/ui/index.html
-%{_usr}/share/ipa/ui/reset_password.html
-%{_usr}/share/ipa/ui/sync_otp.html
-%{_usr}/share/ipa/ui/*.ico
-%{_usr}/share/ipa/ui/*.css
-%dir %{_usr}/share/ipa/ui/css
-%{_usr}/share/ipa/ui/css/*.css
-%dir %{_usr}/share/ipa/ui/js
-%dir %{_usr}/share/ipa/ui/js/inline
-%{_usr}/share/ipa/ui/js/inline/*.js
-%dir %{_usr}/share/ipa/ui/js/dojo
-%{_usr}/share/ipa/ui/js/dojo/dojo.js
-%dir %{_usr}/share/ipa/ui/js/libs
-%{_usr}/share/ipa/ui/js/libs/*.js
-%dir %{_usr}/share/ipa/ui/js/freeipa
-%{_usr}/share/ipa/ui/js/freeipa/app.js
-%{_usr}/share/ipa/ui/js/freeipa/core.js
-%dir %{_usr}/share/ipa/ui/js/plugins
-%dir %{_usr}/share/ipa/ui/images
+%{_usr}/share/ipa/ui
+%dir %{_usr}/share/ipa/legacy-ui
+%{_usr}/share/ipa/legacy-ui/index.html
+%{_usr}/share/ipa/legacy-ui/reset_password.html
+%{_usr}/share/ipa/legacy-ui/sync_otp.html
+%{_usr}/share/ipa/legacy-ui/*.ico
+%{_usr}/share/ipa/legacy-ui/*.css
+%dir %{_usr}/share/ipa/legacy-ui/css
+%{_usr}/share/ipa/legacy-ui/css/*.css
+%dir %{_usr}/share/ipa/legacy-ui/js
+%dir %{_usr}/share/ipa/legacy-ui/js/inline
+%{_usr}/share/ipa/legacy-ui/js/inline/*.js
+%dir %{_usr}/share/ipa/legacy-ui/js/dojo
+%{_usr}/share/ipa/legacy-ui/js/dojo/dojo.js
+%dir %{_usr}/share/ipa/legacy-ui/js/libs
+%{_usr}/share/ipa/legacy-ui/js/libs/*.js
+%dir %{_usr}/share/ipa/legacy-ui/js/freeipa
+%{_usr}/share/ipa/legacy-ui/js/freeipa/app.js
+%{_usr}/share/ipa/legacy-ui/js/freeipa/core.js
+%dir %{_usr}/share/ipa/legacy-ui/js/plugins
+%dir %{_usr}/share/ipa/legacy-ui/images
 %if 0%{?rhel}
-%{_usr}/share/ipa/ui/images/facet-*.png
+%{_usr}/share/ipa/legacy-ui/images/facet-*.png
 # Moved branding logos and background to redhat-logos-ipa-80.4:
 # header-logo.png, login-screen-background.jpg, login-screen-logo.png,
 # product-name.png
 %else
-%{_usr}/share/ipa/ui/images/*.jpg
-%{_usr}/share/ipa/ui/images/*.png
+%{_usr}/share/ipa/legacy-ui/images/*.jpg
+%{_usr}/share/ipa/legacy-ui/images/*.png
 %endif
 %dir %{_usr}/share/ipa/wsgi
 %{_usr}/share/ipa/wsgi/plugins.py*

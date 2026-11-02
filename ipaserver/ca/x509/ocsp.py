@@ -4,7 +4,7 @@
 """OCSP request parsing and response assembly (RFC 6960).
 
 Multiple CertIDs per request are supported (ipacta G6 fixed);
-``doc/ng/ca-design.md`` 14.11. Requests are decoded with pyasn1
+``doc/ng/ca-design.md``. Requests are decoded with pyasn1
 (``pyasn1_modules.rfc6960``, BER tolerant like Dogtag) after an
 iterative walk of the BER framing has bounded the nesting depth
 (:data:`ipaserver.ca.asn1.MAX_DEPTH`), the length fields (at most 4
@@ -18,7 +18,7 @@ as GeneralizedTime with seconds precision, ``revoked`` without reason
 unless one is given, the request nonce extension copied verbatim into
 ``responseExtensions``, ``certs`` = the signing certificate chain. The
 signature covers the DER of ``tbsResponseData`` and is verified with the
-signer's public key before the response is returned. Owner: W1-token.
+signer's public key before the response is returned.
 """
 
 import datetime

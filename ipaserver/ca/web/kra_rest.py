@@ -8,7 +8,6 @@ Both flavours are first-class: 4.13.4 servers send every vault call to
 ephemeral in ng (``[kra] ephemeral_requests``): archival and recovery
 answer synchronously and no request record can be read back. The
 crypto and every Dogtag error text live in :mod:`ipaserver.ca.kra`.
-Owner: W3-web.
 """
 
 import logging

@@ -93,7 +93,7 @@ export const adUserMetadata = (overrides: Partial<UserMetadata> = {}) =>
 export const loggedOutMetadata = () => baseMetadata();
 
 export interface RenderWithProvidersOptions extends RenderOptions {
-  /** Initial URL (inside the app, without /ipa/modern-ui). */
+  /** Initial URL (inside the app, without /ipa/ui). */
   route?: string;
   /** Route pattern the element is mounted at (to get URL params). */
   path?: string;

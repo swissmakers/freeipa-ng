@@ -26,7 +26,7 @@ exceptions (never ``None``):
 
 Every HTTP derived exception carries ``status``, ``url``, ``http_message``
 (the ``requests.HTTPError`` text) and ``json_error``. :func:`ipa_error` maps
-them to the ``ipalib.errors`` 4.13.4 raises (``doc/ng/ca-design.md`` 17.1).
+them to the ``ipalib.errors`` 4.13.4 raises (``doc/ng/ca-design.md``).
 
 Only L0 modules of ``ipaserver.ca`` are imported here (design section 4.2).
 A client object is not thread safe; create one per call or per thread.

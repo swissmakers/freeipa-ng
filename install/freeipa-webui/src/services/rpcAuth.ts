@@ -133,6 +133,29 @@ const extendedApi = api.injectEndpoints({
           );
           const entry = (show.data as FindRPCResponse | undefined)?.result
             ?.result as Record<string, unknown> | undefined;
+          if (entry && whoami.has_management_role === undefined) {
+            const roles = [entry.memberof_role, entry.memberofindirect_role]
+              .flatMap((value) => (Array.isArray(value) ? value : []))
+              .filter((value): value is string => typeof value === "string");
+            entry.has_management_role = false;
+            for (const role of new Set(roles)) {
+              const response = await fetchWithBQ(
+                getCommand({
+                  method: "role_show",
+                  params: [[role], { all: true }],
+                })
+              );
+              const details = (response.data as FindRPCResponse | undefined)
+                ?.result?.result as Record<string, unknown> | undefined;
+              if (
+                Array.isArray(details?.memberof_privilege) &&
+                details.memberof_privilege.length > 0
+              ) {
+                entry.has_management_role = true;
+                break;
+              }
+            }
+          }
           identity = buildIdentity(whoami, entry);
         }
 

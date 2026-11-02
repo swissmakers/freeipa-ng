@@ -1,0 +1,102 @@
+name: freeipa-ng checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      lifecycle_source:
+        description: 'Optional FreeIPA 4.13.4 image pinned by digest for replica/conversion gates'
+        type: string
+        default: ''
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: ng-checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  public-source:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s contrib/ng/tests -v
+      - run: python3 contrib/ng/public-tree.py check
+  webui:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: install/freeipa-webui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: install/freeipa-webui/package-lock.json
+      - run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+      - run: npm run build
+      - run: npm test
+      - run: npm run lint
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: contrib/ng/build-builder.sh
+      - name: Framework, native CA, installer and privacy regressions
+        run: contrib/ng/run-tests.sh ipatests/test_ipaserver/test_ng*.py ipatests/test_ipaserver/test_ca ipatests/test_ipaserver/test_install ipatests/test_ipaserver/test_no_pki_import.py --ignore=ipatests/test_ipaserver/test_install/test_installutils.py --junitxml=/src/ng-results.xml
+      - name: Healthcheck suite
+        run: contrib/ng/run-tests.sh -c healthcheck/setup.cfg healthcheck/tests --junitxml=/src/healthcheck-results.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: server-test-results
+          path: '*-results.xml'
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: contrib/ng/build-builder.sh
+      - run: container/tests/ng/static-checks.sh
+      - run: container/tests/ng/run-unit-tests.sh
+  runtime:
+    if: github.event_name != 'pull_request'
+    needs: [public-source, webui, server, container]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build RPMs and native runtime image
+        run: container/build-ng.sh --no-prune --tag localhost/freeipa-ng:ci
+      - name: Record candidate identity and verify image contents
+        run: |
+          podman image inspect localhost/freeipa-ng:ci > runtime-image.json
+          container/tests/ng/image-checks.sh localhost/freeipa-ng:ci | tee image-checks.log
+      - name: Verify privacy through LDAP and JSON-RPC in an isolated realm
+        run: contrib/ng/acceptance/privacy.sh localhost/freeipa-ng:ci | tee privacy.log
+      - name: First master, CA replica and Dogtag conversion gates
+        if: github.event_name == 'workflow_dispatch' && inputs.lifecycle_source != ''
+        env:
+          NG_IMAGE: localhost/freeipa-ng:ci
+          NG_OLD_IMAGE: ${{ inputs.lifecycle_source }}
+          NG_LOCK_FILE: /tmp/freeipa-ng-ci.lock
+        run: |
+          [[ "$NG_OLD_IMAGE" == *@sha256:* ]] || { echo 'Pin the source image by digest'; exit 1; }
+          podman pull "$NG_OLD_IMAGE"
+          podman network create --subnet 10.89.150.0/24 ipang-test
+          contrib/ng/acceptance/p10-container.sh a b c | tee lifecycle.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: runtime-evidence
+          path: |
+            runtime-image.json
+            image-checks.log
+            privacy.log
+            lifecycle.log

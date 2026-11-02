@@ -4,11 +4,11 @@ import {
   Card,
   CardTitle,
   Content,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 
 interface PropsToConfModal {
   dataCy: string;

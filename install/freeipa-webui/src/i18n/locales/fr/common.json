@@ -79,5 +79,16 @@
     "loadingRows": "Chargement des lignes du tableau",
     "selectRow": "Sélectionner la ligne",
     "selectRows": "Sélectionner les lignes"
+  },
+  "help": {
+    "title": "Aide",
+    "links": "Documentation",
+    "empty": "Aucune documentation disponible pour cette page."
+  },
+  "calendar": {
+    "previous": "Mois précédent",
+    "next": "Mois suivant",
+    "year": "Année",
+    "open": "Ouvrir le calendrier"
   }
 }

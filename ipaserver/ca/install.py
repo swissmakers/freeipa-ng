@@ -4,7 +4,7 @@
 """Installation primitives of the native CA (idempotent, explicit args).
 
 Used by the ng installer orchestration (later workflow); the functions
-never read ``api.env`` themselves (``doc/ng/ca-design.md`` 19.4). Every
+never read ``api.env`` themselves (``doc/ng/ca-design.md``). Every
 primitive can be re-run: existing entries, keys, certificates and files
 are kept (R-D3), missing pieces are added.
 
@@ -41,7 +41,6 @@ Shipped data (packaging): the Dogtag 11.9 LDIF files, byte copies of
 :data:`DOGTAG_DATA_DIR`, and the ng system profile templates (11.9
 parseable ``<id>.cfg``) below :data:`NG_PROFILE_DIR`.
 
-Owner: W3-ops.
 """
 
 import contextlib

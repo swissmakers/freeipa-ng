@@ -1005,6 +1005,8 @@ class idoverrideuser(baseidoverride):
     permission_filter_objectclasses = ['ipaUserOverride']
     managed_permissions = {
         'System: Read User ID Overrides': {
+            'privacy_read': True,
+            'default_privileges': {'Directory Readers', 'User Administrators'},
             'ipapermbindruletype': 'all',
             'ipapermright': {'read', 'search', 'compare'},
             'ipapermdefaultattr': {
@@ -1123,6 +1125,8 @@ class idoverridegroup(baseidoverride):
     permission_filter_objectclasses = ['ipaGroupOverride']
     managed_permissions = {
         'System: Read Group ID Overrides': {
+            'privacy_read': True,
+            'default_privileges': {'Directory Readers', 'User Administrators'},
             'ipapermbindruletype': 'all',
             'ipapermright': {'read', 'search', 'compare'},
             'ipapermdefaultattr': {

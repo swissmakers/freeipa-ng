@@ -15,7 +15,6 @@ import {
   GridItem,
   HelperText,
   HelperTextItem,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
@@ -23,6 +22,7 @@ import {
   TextArea,
   TextInput,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 // Layouts
 import TabLayout from "src/components/layouts/TabLayout";
 // Components

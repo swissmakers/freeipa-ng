@@ -22,13 +22,13 @@ import {
   HelperTextItem,
   Label,
   MenuToggle,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
   Spinner,
   TextArea,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 import { EllipsisVIcon } from "@patternfly/react-icons";
 // Modals (shared certificate actions)
 import RevokeCertificate from "src/components/modals/CertificateModals/RevokeCertificate";

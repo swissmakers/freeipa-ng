@@ -5,7 +5,7 @@
 
 Reproduces Dogtag 11.9 ``AuthorityRepository.java:123-440``
 (``base/ca/src/main/java/org/dogtagpki/server/ca/rest/base``)
-(``doc/ng/ca-design.md`` 8.6, 13.8). Owner: W1-storage.
+(``doc/ng/ca-design.md``).
 """
 
 import logging

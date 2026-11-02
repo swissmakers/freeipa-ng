@@ -17,7 +17,7 @@
 
 Wrapping and unwrapping happen inside the token: no private key or
 session key is ever held in Python memory. Payload formats
-``doc/ng/ca-design.md`` 9.8; API 18.3. Owner: W2-engine.
+``doc/ng/ca-design.md``; API 18.3.
 """
 
 import argparse

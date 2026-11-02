@@ -1,16 +1,5 @@
-# fng-agent CI (design §13.15, §16.5, IR-3).
-#
-# GitHub Actions syntax; Gitea/Forgejo Actions run it unchanged from .github/workflows when the "windows" job
-# is given a Windows runner label (set WINDOWS_RUNNER, e.g. "windows-2025" on GitHub or "windows" for a
-# self-hosted act_runner).
-#
-# Secrets (Windows job, signing only; never printed):
-#   FNG_SIGNING_PFX_BASE64   Authenticode code-signing certificate (PFX, base64)
-#   FNG_SIGNING_PFX_PASSWORD password of the PFX
-# Variables:
-#   FNG_TIMESTAMP_URL        RFC 3161 timestamp service (e.g. http://timestamp.digicert.com)
-#   FNG_PUBLISHER_PINS       ";"-separated SHA-256 of the signer leaf certificate(s), compiled into the agent
-#                            and written by the MSI as the default PublisherThumbprints
+# Windows agent build, tests and optional signing.
+# Signing variables are documented in windows/agent/README.md.
 name: fng-agent
 
 on:

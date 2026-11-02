@@ -3,13 +3,12 @@
 #
 """Handlers of ``/ca/{v2,rest}/*`` and ``/pki/{v2,rest}/info``.
 
-One function per row of ``doc/ng/ca-design.md`` 9.3 (rows 1-37); each
-takes ``(runtime, request, params)`` and returns a Response. ``params``
+Each handler takes ``(runtime, request, params)`` and returns a Response. ``params``
 holds the path captures plus the route defaults ``api`` (``'v2'`` or
 ``'rest'``) and ``subsystem``; the authenticated agent is
 ``request.auth_token``. Business rules and the Dogtag error texts live in
 the services (``engine``, ``lwca``, ``profile.engine``); the handlers
-parse, validate and serialize. Owner: W3-web.
+parse, validate and serialize.
 """
 
 import logging
@@ -651,7 +650,7 @@ def handle_delete_profile(runtime, request, params):
 
 
 def handle_profile_unsupported_format(runtime, request, params):
-    """Row 24 (ProfileData JSON/XML create and modify, critic P1-2)."""
+    """Row 24 (ProfileData JSON/XML create and modify)."""
     raise errors.BadRequestException(MSG_PROFILE_FORMAT)
 
 

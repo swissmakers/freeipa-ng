@@ -4,8 +4,7 @@
 """Request repository (``ou=ca,ou=requests,o=ipaca``) and ExtData.
 
 Reproduces ``RequestRecord.java``, ``RequestRepository.java`` and
-``ExtAttrDynMapper.java`` (``doc/ng/ca-design.md`` 8.4, 13.6).
-Owner: W1-storage.
+``ExtAttrDynMapper.java`` (``doc/ng/ca-design.md``).
 """
 
 import logging

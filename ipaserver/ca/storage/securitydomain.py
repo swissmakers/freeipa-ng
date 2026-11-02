@@ -4,8 +4,7 @@
 """Dogtag security domain entries (``ou=Security Domain,o=ipaca``).
 
 ng registers itself and removes deleted servers; it does not implement
-the clone protocol (ADR-0001 4.8, ``doc/ng/ca-design.md`` 8.9, 13.13).
-Owner: W1-storage.
+the clone protocol (ADR-0001 4.8, ``doc/ng/ca-design.md``).
 """
 
 import logging

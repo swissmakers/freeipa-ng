@@ -9,7 +9,7 @@
 * :class:`CAMirror`: ``cn=cas,cn=ca``, ``cn=ipaConfig`` subject base and
   ``cn=ca_renewal`` certificates.
 
-``doc/ng/ca-design.md`` 8.13, 8.14, 13.14. Owner: W1-storage.
+``doc/ng/ca-design.md``.
 """
 
 import logging

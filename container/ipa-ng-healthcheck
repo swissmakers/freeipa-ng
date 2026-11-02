@@ -104,7 +104,13 @@ check_ready() {
 			fail ca "ipa-ca status reports a problem"
 		fi
 	fi
-	if systemctl -q is-enabled named.service 2> /dev/null && [ -n "$domain" ] ; then
+	# ipactl deliberately disables named's systemd unit. The IPA dyndb
+	# stanza survives a stopped daemon, so DNS failures cannot skip this probe.
+	if grep -Eq '^[[:space:]]*dyndb[[:space:]]+"ipa"' /etc/named.conf 2> /dev/null ; then
+		if [ -z "$domain" ] ; then
+			fail dns "configured DNS server has no domain in default.conf"
+			return
+		fi
 		if [ -z "$( timeout "$CHECK_TIMEOUT" dig +time=2 +tries=1 +short @127.0.0.1 -t SRV "_ldap._tcp.$domain" 2> /dev/null )" ] ; then
 			fail dns "no _ldap._tcp.$domain SRV record from 127.0.0.1"
 		fi

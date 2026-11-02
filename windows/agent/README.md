@@ -4,7 +4,10 @@
 accounts, local groups and policy in sync with the server, rotates the machine password, and escrows LAPS and
 BitLocker secrets. It never uses Active Directory, NTLM, RC4, NT hashes, SSPI or Windows default credentials.
 
-The binding design is `doc/ng/windows-design.md` (§13 is the agent). Section numbers below refer to it.
+This source is part of the main freeipa-ng repository. Publish the signed
+installer as a release artifact; no separate source repository is required.
+See the [design](../../doc/ng/windows-design.md) and
+[release status](../../doc/ng/STATUS.md) before deployment.
 
 ## Layout (§13.1)
 

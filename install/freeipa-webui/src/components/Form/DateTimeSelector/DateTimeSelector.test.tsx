@@ -36,7 +36,7 @@ describe("DateTimeSelector Component", () => {
     expect(timeInput).toBeInTheDocument();
 
     // Verify there is selector of the date toggle button
-    const dateToggleButton = screen.getByLabelText("Toggle date picker");
+    const dateToggleButton = screen.getByLabelText("Open calendar");
     expect(dateToggleButton).toBeInTheDocument();
   });
 
@@ -76,7 +76,7 @@ describe("DateTimeSelector Component", () => {
   it("toggles the date picker when the button is clicked", async () => {
     render(<DateTimeSelector {...defaultProps} />);
 
-    const dateToggleButton = screen.getByLabelText("Toggle date picker");
+    const dateToggleButton = screen.getByLabelText("Open calendar");
 
     // Toggle is clicked
     fireEvent.click(dateToggleButton);

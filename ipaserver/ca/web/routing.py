@@ -9,7 +9,6 @@ v1 application, whose generated URLs say ``/v1/``); handlers receive the
 flavour as ``params['api']`` (``'v2'`` or ``'rest'``). Paths are matched
 segment by segment: literal segments first, then ``{name}`` (one
 segment), then ``{name*}`` (the rest of the path including ``/``).
-Owner: W3-web.
 """
 
 import logging

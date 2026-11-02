@@ -1,4 +1,9 @@
-# What is healthcheck?
+# freeipa-ng healthcheck
+
+This component is included in the main freeipa-ng repository and built into
+its server image. No separate source checkout is needed.
+
+## What is healthcheck?
 
 It is an attempt to answer the question "Is my IPA server installation working properly."
 
@@ -87,9 +92,12 @@ Repeat until until no errors are reported.
 
 # What about false positives?
 
-It is possible that some tests will need to be tweaked to accommodate real world situations. If you observe false positives then please open an issue at [https://github.com/freeipa/freeipa-healthcheck/issues](URL)
+It is possible that some tests will need to be tweaked to accommodate real world situations. If you observe false positives then please open an issue in the main freeipa-ng repository
 
-There is no way to suppress an error without making a change either in the test or in the system to accommodate the test requirements.
+Use the `[excludes]` section in `ipahealthcheck.conf` for justified exceptions.
+A source or check exclusion prevents execution; a key exclusion filters the
+reported result. Record the reason for each exception. See
+[ipahealthcheck.conf(5)](man/man5/ipahealthcheck.conf.5) for syntax.
 
 # Organization
 

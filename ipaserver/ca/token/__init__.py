@@ -4,8 +4,7 @@
 """PKCS#11 key tokens (NSS softoken, HSM, SoftToken for tests).
 
 Keys never leave the token; callers get :class:`~.token.KeyHandle` and
-:class:`~.token.Signer` objects (ADR-0001 4.3, ``doc/ng/ca-design.md``
-section 14). Owner: W1-token.
+:class:`~.token.Signer` objects (ADR-0001 4.3, ``doc/ng/ca-design.md``).
 """
 
 import logging

@@ -79,5 +79,16 @@
     "loadingRows": "Caricamento delle righe della tabella",
     "selectRow": "Seleziona la riga",
     "selectRows": "Seleziona le righe"
+  },
+  "help": {
+    "title": "Aiuto",
+    "links": "Documentazione",
+    "empty": "Nessuna documentazione disponibile per questa pagina."
+  },
+  "calendar": {
+    "previous": "Mese precedente",
+    "next": "Mese successivo",
+    "year": "Anno",
+    "open": "Apri calendario"
   }
 }

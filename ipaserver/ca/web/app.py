@@ -3,7 +3,7 @@
 #
 """Request dispatcher: routing, authentication, error mapping.
 
-``doc/ng/ca-design.md`` 19.1. Per request:
+``doc/ng/ca-design.md``. Per request:
 
 1. route lookup (404 plain text, 405 with ``Allow``; ACME resources: a
    405 ``malformed`` problem document, RFC 8555 6.3);
@@ -22,7 +22,6 @@
    answered with a generic 500.
 
 Agent responses carry ``Cache-Control: no-store`` and ``nosniff``.
-Owner: W3-web.
 """
 
 import logging

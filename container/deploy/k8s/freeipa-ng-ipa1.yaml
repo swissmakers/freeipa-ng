@@ -47,7 +47,6 @@ spec:
       # user namespaces (Kubernetes >= 1.33, containerd >= 2.1 with
       # cgroup_writable or CRI-O >= 1.32): systemd runs as PID 1
       hostUsers: false
-      hostname: ipa1
       subdomain: ipa
       setHostnameAsFQDN: true
       terminationGracePeriodSeconds: 300
@@ -58,7 +57,7 @@ spec:
       hostAliases:
       - ip: "10.96.200.11"
         hostnames:
-        - ipa1.ipa.freeipa-ng.svc.cluster.local
+        - ipa1-0.ipa.freeipa-ng.svc.cluster.local
       affinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:

@@ -2,11 +2,11 @@ import React from "react";
 // PatternFly
 import {
   Button,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 // i18n
 import { useTranslation } from "src/i18n";
 // Components

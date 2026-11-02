@@ -10,12 +10,12 @@ import {
   Label,
   List,
   ListItem,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
   TextArea,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 import { KeyIcon } from "@patternfly/react-icons";
 // i18n
 import { useTranslation } from "src/i18n";

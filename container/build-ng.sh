@@ -142,12 +142,8 @@ remove_cache() {
 }
 trap cleanup EXIT
 
-( cd "$top" && git ls-files -z --cached --others --exclude-standard ) \
-	| ( cd "$top" && while IFS= read -r -d '' file ; do
-		if [ -e "$file" ] || [ -L "$file" ] ; then
-			printf '%s\0' "$file"
-		fi
-	done ) \
+python3 "$top/contrib/ng/public-tree.py" check --root "$top" >&2
+python3 "$top/contrib/ng/public-tree.py" list --root "$top" \
 	| tar -C "$top" --null -T - -cf - | tar -C "$context" -xf -
 echo "Build context: $(du -sh "$context" | cut -f1) in $context"
 

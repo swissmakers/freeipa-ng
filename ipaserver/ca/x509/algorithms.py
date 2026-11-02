@@ -5,12 +5,11 @@
 
 Profiles name algorithms the Dogtag/JSS way (``SHA256withRSA``,
 ``SHA384withEC``, ``SHA256withRSA/PSS``, ``ML-DSA-65``);
-``doc/ng/ca-design.md`` 14.7. The AlgorithmIdentifier encodings match
+``doc/ng/ca-design.md``. The AlgorithmIdentifier encodings match
 JSS 5.9 ``AlgorithmId.encode`` (verified on the oracle JVM): RSA PKCS#1
 v1.5 with NULL parameters, ECDSA without parameters, ML-DSA without
 parameters; RSASSA-PSS uses RFC 4055 parameters (hash and MGF1 hash with
 NULL parameters, salt length = hash length, default trailer).
-Owner: W1-token.
 """
 
 import hmac

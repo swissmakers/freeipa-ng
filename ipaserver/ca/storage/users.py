@@ -5,8 +5,7 @@
 
 Agent lookup reproduces ``UGSubsystem.findUsersByCert`` (description
 search, ``UGSubsystem.java:233``) followed by an exact DER comparison of
-``userCertificate`` (ADR-0001 4.6, ``doc/ng/ca-design.md`` 10.2, 13.10).
-Owner: W1-storage.
+``userCertificate`` (ADR-0001 4.6, ``doc/ng/ca-design.md``).
 """
 
 import hmac

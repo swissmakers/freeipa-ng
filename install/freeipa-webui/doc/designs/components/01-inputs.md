@@ -1,4 +1,4 @@
-# Component Catalog — Input Components
+# Component Catalog - Input Components
 
 > **Part of:** [Component Catalog](00-overview.md)
 > **See also:** [List Components](02-lists.md) | [Layout Components](03-layouts.md)

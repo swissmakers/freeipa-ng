@@ -310,7 +310,7 @@ def test_version_m4():
     # replication compatibility with FreeIPA 4.x
     assert defines['IPA_DATA_VERSION'] == '20100614120000'
     assert defines['IPA_API_VERSION_MAJOR'] == '2'
-    assert defines['IPA_API_VERSION_MINOR'] == '258'
+    assert defines['IPA_API_VERSION_MINOR'] == '259'
     num = '%d%02d%02d' % tuple(int(defines[k]) for k in (
         'IPA_VERSION_MAJOR', 'IPA_VERSION_MINOR', 'IPA_VERSION_RELEASE'))
     assert num == '50000'
@@ -497,7 +497,10 @@ def setup_kwargs(*parts):
 
 def tree_packages(top):
     result = set()
-    for dirpath, _dirnames, filenames in os.walk(os.path.join(TREE, top)):
+    for dirpath, dirnames, filenames in os.walk(os.path.join(TREE, top)):
+        # setuptools build products are not source packages.
+        dirnames[:] = [name for name in dirnames
+                       if name not in {'build', 'dist', '__pycache__'}]
         if '__init__.py' in filenames:
             result.add(os.path.relpath(dirpath, TREE).replace(os.sep, '.'))
     return result

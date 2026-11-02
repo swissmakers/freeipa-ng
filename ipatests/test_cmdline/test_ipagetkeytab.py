@@ -601,7 +601,7 @@ class test_smb_service(KeytabRetrievalTest):
 
 # -----------------------------------------------------------------------
 # User-principal tests ported from bash acceptance tests
-# (t.ipa-get-rm-keytabs.sh: getkeytab_001 – getkeytab_006)
+# (t.ipa-get-rm-keytabs.sh: getkeytab_001 - getkeytab_006)
 # -----------------------------------------------------------------------
 
 
@@ -668,7 +668,7 @@ class test_getkeytab_users(KeytabRetrievalTest):
         )
 
     # Skipped: test_normal_mode_shows_success_message
-    # — covered by test_6_quiet_mode which verifies the success message
+    # - covered by test_6_quiet_mode which verifies the success message
     # appears without -q.
 
     # --- getkeytab_002: --server / -s ---
@@ -873,9 +873,9 @@ class test_getkeytab_users(KeytabRetrievalTest):
     # --- getkeytab_007: -D / -w bind DN error cases ---
 
     # Skipped: test_no_ccache_returns_exit6
-    # — identical to test_empty_ccache_returns_exit6 above.
+    # - identical to test_empty_ccache_returns_exit6 above.
     # Skipped: test_valid_dm_credentials_succeed
-    # — covered by TestBindMethods.test_retrieval_with_dm_creds.
+    # - covered by TestBindMethods.test_retrieval_with_dm_creds.
 
     @pytest.mark.parametrize('extra_args,exitcode,message', [
         (['-D', ' ', '-w', GK_USER_PW],
@@ -897,7 +897,7 @@ class test_getkeytab_users(KeytabRetrievalTest):
 
 
 # -----------------------------------------------------------------------
-# ipa-rmkeytab tests (bash rmkeytab_001 – rmkeytab_003)
+# ipa-rmkeytab tests (bash rmkeytab_001 - rmkeytab_003)
 # -----------------------------------------------------------------------
 
 

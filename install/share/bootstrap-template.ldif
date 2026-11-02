@@ -143,6 +143,14 @@ objectClass: nsContainer
 objectClass: top
 cn: ipa
 
+dn: cn=Directory Privacy,cn=ipa,cn=etc,$SUFFIX
+changetype: add
+objectClass: top
+objectClass: nsContainer
+objectClass: ipaConfigObject
+cn: Directory Privacy
+ipaConfigString: enabled
+
 dn: cn=masters,cn=ipa,cn=etc,$SUFFIX
 changetype: add
 objectClass: nsContainer

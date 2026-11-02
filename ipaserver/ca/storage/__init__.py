@@ -3,7 +3,7 @@
 #
 """LDAP repositories of the native CA (``o=ipaca`` and main suffix).
 
-Owner: W1-storage. See ``doc/ng/ca-design.md`` section 13.
+See ``doc/ng/ca-design.md``.
 """
 
 import importlib

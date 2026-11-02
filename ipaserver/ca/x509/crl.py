@@ -3,7 +3,7 @@
 #
 """CRL assembly with external signing (Dogtag MasterCRL format).
 
-``doc/ng/ca-design.md`` 14.10; ``CRLIssuingPoint.generateFullCRL`` and
+``doc/ng/ca-design.md``; ``CRLIssuingPoint.generateFullCRL`` and
 ``getRequiredEntryExtensions:2210``. The layout reproduces the oracle's
 ``MasterCRL`` (``GOLD/crl/``): version v2, CRL extensions
 AuthorityKeyIdentifier (keyIdentifier, or Dogtag's issuer name and serial
@@ -13,7 +13,7 @@ extensions CRLReason (only for reason codes > 0) then InvalidityDate
 (Dogtag emits them in cache order). The TBS is produced with
 python-cryptography and an ephemeral key; the ``signature``
 AlgorithmIdentifier and the issuer DER are spliced in, the TBS is signed
-on the token and the result is verified. Owner: W1-token.
+on the token and the result is verified.
 """
 
 import datetime

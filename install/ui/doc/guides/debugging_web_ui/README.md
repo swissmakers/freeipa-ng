@@ -39,7 +39,7 @@ If the code is compiled, it is  usually one or several dense lines. Such code is
 
 ### Debugging with source codes
 
-Even better reporting is when one have and can use source codes. The compiled Web UI layer is located in `/usr/share/ipa/ui/js/freeipa/app.js` file. One can copy files from source git repository in `install/ui/src/freeipa/` directory to the `/usr/share/ipa/ui/js/freeipa/` directory (in will replace the `app.js` file). By doing that, next reload of Web UI will use source files (clearing browser cache may be required). After that all JavaScript errors will contain proper source code name and line number.
+Even better reporting is when one have and can use source codes. The compiled Web UI layer is located in `/usr/share/ipa/legacy-ui/js/freeipa/app.js` file. One can copy files from source git repository in `install/ui/src/freeipa/` directory to the `/usr/share/ipa/legacy-ui/js/freeipa/` directory (in will replace the `app.js` file). By doing that, next reload of Web UI will use source files (clearing browser cache may be required). After that all JavaScript errors will contain proper source code name and line number.
 
 A tool was made to made this task easier. It's located in git repo at `install/ui/util/sync.sh`. One can copy the files form dev machine to test machine by:
 
@@ -47,7 +47,7 @@ A tool was made to made this task easier. It's located in git repo at `install/u
 
 Notes:
 
-* `root` is user with write rights to `/usr/share/ipa/ui/js/freeipa/` directory
+* `root` is user with write rights to `/usr/share/ipa/legacy-ui/js/freeipa/` directory
 * `test.machine` is name of test machine
 * `-f` option is shortcut for `--freeipa`
 * `-c` option is shortcut for `--clean` - wipes the content of destination directory

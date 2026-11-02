@@ -234,6 +234,10 @@ class group(LDAPObject):
     allow_rename = True
     managed_permissions = {
         'System: Read Groups': {
+            'privacy_read': True,
+            'default_privileges': {'Directory Readers', 'User Administrators',
+                                   'Group Administrators',
+                                   'Modify Users and Reset passwords'},
             'replaces_global_anonymous_aci': True,
             'ipapermbindruletype': 'anonymous',
             'ipapermright': {'read', 'search', 'compare'},
@@ -248,6 +252,10 @@ class group(LDAPObject):
             },
         },
         'System: Read Group SID': {
+            'privacy_read': True,
+            'default_privileges': {'Directory Readers', 'User Administrators',
+                                   'Group Administrators',
+                                   'Modify Users and Reset passwords'},
             'replaces_global_anonymous_aci': True,
             'ipapermbindruletype': 'all',
             'ipapermright': {'read', 'search', 'compare'},
@@ -258,6 +266,10 @@ class group(LDAPObject):
             },
         },
         'System: Read Group Membership': {
+            'privacy_read': True,
+            'default_privileges': {'Directory Readers', 'User Administrators',
+                                   'Group Administrators',
+                                   'Modify Users and Reset passwords'},
             'replaces_global_anonymous_aci': True,
             'ipapermbindruletype': 'all',
             'ipapermright': {'read', 'search', 'compare'},
@@ -266,6 +278,10 @@ class group(LDAPObject):
             },
         },
         'System: Read External Group Membership': {
+            'privacy_read': True,
+            'default_privileges': {'Directory Readers', 'User Administrators',
+                                   'Group Administrators',
+                                   'Modify Users and Reset passwords'},
             'ipapermbindruletype': 'all',
             'ipapermright': {'read', 'search', 'compare'},
             'ipapermdefaultattr': {
@@ -332,6 +348,10 @@ class group(LDAPObject):
             'default_privileges': {'Group Administrators'},
         },
         'System: Read Group Compat Tree': {
+            'privacy_read': True,
+            'default_privileges': {'Directory Readers', 'User Administrators',
+                                   'Group Administrators',
+                                   'Modify Users and Reset passwords'},
             'non_object': True,
             'ipapermbindruletype': 'anonymous',
             'ipapermlocation': api.env.basedn,
@@ -342,6 +362,10 @@ class group(LDAPObject):
             },
         },
         'System: Read Group Views Compat Tree': {
+            'privacy_read': True,
+            'default_privileges': {'Directory Readers', 'User Administrators',
+                                   'Group Administrators',
+                                   'Modify Users and Reset passwords'},
             'non_object': True,
             'ipapermbindruletype': 'anonymous',
             'ipapermlocation': api.env.basedn,

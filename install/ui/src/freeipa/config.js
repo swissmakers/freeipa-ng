@@ -41,7 +41,7 @@ define([
         /**
          * Live server path
          */
-        url: '/ipa/ui/',
+        url: '/ipa/legacy-ui/',
 
         /**
          * i18n messages url

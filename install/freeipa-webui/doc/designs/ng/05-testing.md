@@ -12,13 +12,13 @@ tests.
 
 Helpers:
 
-- `src/test/rpcMock.ts` — `mockIpaServer({ handlers })` replaces `fetch`,
+- `src/test/rpcMock.ts` - `mockIpaServer({ handlers })` replaces `fetch`,
   answers JSON-RPC (including `batch`, `ping`) and the login endpoints and
   records every command (`server.callsOf("vault_find")[0].options`).
   `findOutput(entries, { truncated })`, `showOutput(entry)`,
   `rpcError(code, name, message)`; `setUnauthorized(true)` simulates an
   expired session. Always `server.restore()` in `afterEach`.
-- `src/test/render.tsx` — `renderWithProviders(ui, { route, path, metadata })`
+- `src/test/render.tsx` - `renderWithProviders(ui, { route, path, metadata })`
   renders with a fresh store (real RTK Query api), a MemoryRouter and the
   alert area. `adminMetadata()`, `selfServiceMetadata()`,
   `adUserMetadata()` give a logged-in identity.

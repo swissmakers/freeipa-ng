@@ -25,7 +25,7 @@ keys sorted like a Java ``TreeMap`` (UTF-16 code unit order), one
 
 Raw REST import semantics: ``ProfileBase.createProfile(byte[])`` and
 ``modifyProfile(String, byte[])`` (``ProfileBase.java:240-545``).
-``doc/ng/ca-design.md`` 8.7, 15.2. Owner: W1-profile.
+``doc/ng/ca-design.md``.
 """
 
 import logging

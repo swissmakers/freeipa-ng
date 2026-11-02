@@ -78,8 +78,7 @@ Rules:
   selectors and dropdowns use `useSearchSizeLimit()` (the configured
   "Search size limit" of IPA, `sizeLimit` + `stopIdx`), never a hard-coded
   number. Truncation is reported by the baseQuery.
-- For request shapes see `API.txt` (the only source of truth) and
-  `_reference/analysis/webui-parity.md` §C.4.
+- For request shapes see `API.txt` and the service tests.
 
 ## Initial data (`state.global`)
 

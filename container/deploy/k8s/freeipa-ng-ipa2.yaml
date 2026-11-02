@@ -47,7 +47,6 @@ spec:
       # user namespaces (Kubernetes >= 1.33, containerd >= 2.1 with
       # cgroup_writable or CRI-O >= 1.32): systemd runs as PID 1
       hostUsers: false
-      hostname: ipa2
       subdomain: ipa
       setHostnameAsFQDN: true
       terminationGracePeriodSeconds: 300
@@ -59,7 +58,7 @@ spec:
       hostAliases:
       - ip: "10.96.200.12"
         hostnames:
-        - ipa2.ipa.freeipa-ng.svc.cluster.local
+        - ipa2-0.ipa.freeipa-ng.svc.cluster.local
       affinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -70,7 +69,7 @@ spec:
       containers:
       - name: freeipa
         image: localhost/freeipa-ng-server:wave4
-        args: ["ipa-replica-install", "-U", "--principal", "admin", "--server", "ipa1.ipa.freeipa-ng.svc.cluster.local", "--domain", "ipa.freeipa-ng.svc.cluster.local", "--setup-ca", "--setup-dns", "--no-forwarders", "--ip-address=10.96.200.12", "--no-ntp"]
+        args: ["ipa-replica-install", "-U", "--principal", "admin", "--server", "ipa1-0.ipa.freeipa-ng.svc.cluster.local", "--domain", "ipa.freeipa-ng.svc.cluster.local", "--setup-ca", "--setup-dns", "--no-forwarders", "--ip-address=10.96.200.12", "--no-ntp"]
         env:
         - {name: IPA_SERVER_IP, value: no-update}
         - {name: PASSWORD_FILE, value: /run/secrets/freeipa-ng/admin-password}

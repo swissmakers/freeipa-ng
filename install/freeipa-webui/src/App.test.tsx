@@ -121,7 +121,8 @@ describe("App", () => {
       name: "Global navigation",
       hidden: true, // the sidebar starts collapsed at jsdom's window width
     });
-    expect(within(nav).getByText("Users")).toBeInTheDocument();
+    expect(within(nav).getByText("Profile")).toBeInTheDocument();
+    expect(within(nav).queryByText("Users")).toBeNull();
     expect(within(nav).getByText("OTP tokens")).toBeInTheDocument();
     expect(within(nav).queryByText("Hosts")).not.toBeInTheDocument();
     expect(within(nav).queryByText("Identity")).not.toBeInTheDocument();

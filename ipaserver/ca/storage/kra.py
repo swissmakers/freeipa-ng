@@ -4,8 +4,7 @@
 """KRA key records (``ou=keyRepository,ou=kra,o=kra,o=ipaca``).
 
 Reproduces ``KeyRecord.java``/``KeyRepository.java`` and the search of
-``KeyProcessor.createSearchFilter`` (``doc/ng/ca-design.md`` 8.11, 13.11).
-Owner: W1-storage.
+``KeyProcessor.createSearchFilter`` (``doc/ng/ca-design.md``).
 """
 
 import datetime

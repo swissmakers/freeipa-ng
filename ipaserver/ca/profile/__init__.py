@@ -5,7 +5,7 @@
 
 Parses Dogtag ``.cfg``/``certProfileConfig`` text, evaluates inputs,
 defaults and constraints with Dogtag 11.9 semantics and fails closed for
-unsupported classes (``doc/ng/ca-design.md`` section 15). Owner: W1-profile.
+unsupported classes (``doc/ng/ca-design.md``).
 
 Modules:
 

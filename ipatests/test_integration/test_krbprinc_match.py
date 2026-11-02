@@ -129,7 +129,7 @@ class TestKrbPrincipalMatch(IntegrationTest):
         tasks.ldapadd_dm(self.master, ldif)
 
         try:
-            # add entry with principal WITHOUT realm — should be caught
+            # add entry with principal WITHOUT realm - should be caught
             # by krbPrincipalMatch which normalizes to default realm
             ldif2 = textwrap.dedent("""\
                 dn: cn=norealm,cn=services,cn=accounts,{suffix}

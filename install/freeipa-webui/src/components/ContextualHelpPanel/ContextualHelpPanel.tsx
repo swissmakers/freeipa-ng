@@ -1,4 +1,6 @@
 import React, { useCallback, useMemo } from "react";
+import { useLocation } from "react-router";
+import { useTranslation } from "src/i18n";
 // PatternFly
 import {
   Content,
@@ -40,6 +42,8 @@ interface ContextualHelpPanelProps {
  */
 const ContextualHelpPanel = (props: ContextualHelpPanelProps) => {
   const dispatch = useAppDispatch();
+  const { t } = useTranslation("common");
+  const location = useLocation();
 
   const isExpanded = useAppSelector(selectHelpPanelExpanded);
   const fromPage = useAppSelector(selectHelpTopic);
@@ -49,11 +53,8 @@ const ContextualHelpPanel = (props: ContextualHelpPanelProps) => {
   }, [dispatch]);
 
   const urlList = useMemo<DocLink[]>(() => {
-    if (!fromPage) {
-      return [];
-    }
-
-    const links = DocumentationLinks[fromPage];
+    const topics = DocumentationLinks as Record<string, DocLink[]>;
+    const links = topics[fromPage] ?? topics[location.pathname.split("/")[1]];
     if (!links || links.length === 0) {
       return [];
     }
@@ -62,7 +63,7 @@ const ContextualHelpPanel = (props: ContextualHelpPanelProps) => {
       name: entry.name,
       url: entry.url,
     }));
-  }, [fromPage]);
+  }, [fromPage, location.pathname]);
 
   const drawerRef = React.useRef<HTMLDivElement>(null);
 
@@ -89,24 +90,27 @@ const ContextualHelpPanel = (props: ContextualHelpPanelProps) => {
       <DrawerPanelContent>
         <DrawerHead id="contextual-help-panel-header">
           <span tabIndex={isExpanded ? 0 : -1} ref={drawerRef}>
-            <Content component="h2">Links</Content>
+            <Content component="h2">{t("help.links")}</Content>
           </span>
           <DrawerActions>
-            <DrawerCloseButton onClick={handleClose} />
+            <DrawerCloseButton
+              onClick={handleClose}
+              aria-label={t("actions.close")}
+            />
           </DrawerActions>
           <DrawerPanelBody id="contextual-help-panel-body">
             {urlList.length > 0 ? (
               <List isPlain>{listOfDocLinks}</List>
             ) : (
               <Content component="p" className="pf-v6-u-color-200">
-                No documentation links available for this page.
+                {t("help.empty")}
               </Content>
             )}
           </DrawerPanelBody>
         </DrawerHead>
       </DrawerPanelContent>
     ),
-    [isExpanded, handleClose, urlList, listOfDocLinks]
+    [isExpanded, handleClose, urlList, listOfDocLinks, t]
   );
 
   return (

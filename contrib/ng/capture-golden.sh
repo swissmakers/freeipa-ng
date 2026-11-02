@@ -1,29 +1,9 @@
 #!/bin/bash
-#
-# Copyright (C) 2026  FreeIPA Contributors see COPYING for license
-#
-# Reproduce the Dogtag 11.9 golden-data capture (best effort).
-#
-# Every step runs INSIDE a throwaway FreeIPA 4.13.4 / Dogtag 11.9 oracle
-# container (default "dogtag1", realm IPA.TEST, network ipang-test) through
-# "podman exec"; the result is copied to
-# ipatests/test_ipaserver/test_ca/data/golden/ (MANIFEST.md is kept).
-#
-# NEVER point this at anything but a disposable lab container: it installs
-# a KRA, enables ACME, issues and revokes certificates, creates and deletes
-# sub-CAs, restarts pki-tomcatd with TZ=Europe/Zurich and exports CA/KRA
-# private keys.  Nothing is executed on the host except podman.
-#
-# Usage: contrib/ng/capture-golden.sh [phase ...]
-#   phases (default: all of them, in this order):
-#     wait enrich acme ipa-wire rest ocsp custodia tzprobe keys files export
-# Environment:
-#   GOLDEN_CONTAINER  oracle container name (default: dogtag1)
-#   GOLDEN_OUT        output directory (default: the golden/ dir in the tree)
-#   GOLDEN_WAIT_MIN   minutes to wait for ipa-server-install (default: 45)
-#
-# The embedded helper programs are written to /root/golden/bin inside the
-# container; all intermediate data lives in /root/golden there.
+# Copyright (C) 2026 FreeIPA Contributors see COPYING for license
+# Capture compatibility fixtures from a disposable FreeIPA/Dogtag oracle.
+# This changes CA/KRA state and exports private test keys. Use IPA.TEST only.
+# Usage: capture-golden.sh [wait enrich acme ipa-wire rest ocsp custodia tzprobe keys files export]
+# GOLDEN_CONTAINER, GOLDEN_OUT and GOLDEN_WAIT_MIN override the defaults.
 
 set -euo pipefail
 

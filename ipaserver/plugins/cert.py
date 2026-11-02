@@ -2059,19 +2059,23 @@ Search for existing certificates.
         searches = [self._cert_search]
         if ca_enabled and self._ca_search_allowed():
             searches.append(self._ca_search)
-        # If we set any search option, we skip the LDAP search
-        # ideally we would want to perform narrowing search there as well
-        if not any(name in options for name in [
-                   'issuer', 'revocation_reason',
-                   'cacn', 'subject',
-                   'min_serial_number', 'max_serial_number',
-                   'validnotafter_from', 'validnotafter_to',
-                   'validnotbefore_from', 'validnotbefore_to',
-                   'issuedon_from', 'issuedon_to',
-                   'revokedon_from', 'revokedon_to',
-                   'status', 'users', 'no_users',
-                   'hosts', 'no_hosts',
-                   'services', 'no_services']):
+        # Ownership lives in LDAP, not the CA. Always intersect it with CA
+        # filters when requested (API option names are singular).
+        owner_filter = any(options.get(prefix + owner.name)
+                           for owner, _key in self.obj._owners()
+                           for prefix in ('', 'no_'))
+        ca_filter = any(name in options for name in (
+            'issuer', 'revocation_reason', 'cacn', 'subject',
+            'min_serial_number', 'max_serial_number',
+            'validnotafter_from', 'validnotafter_to',
+            'validnotbefore_from', 'validnotbefore_to',
+            'issuedon_from', 'issuedon_to',
+            'revokedon_from', 'revokedon_to', 'status'))
+        if owner_filter:
+            # Apply the requested size limit after intersection. Truncating
+            # the CA's first page can discard all certificates of the owner.
+            options['sizelimit'] = 0
+        if owner_filter or not ca_filter:
             searches.append(self._ldap_search)
 
         for sub_search in searches:

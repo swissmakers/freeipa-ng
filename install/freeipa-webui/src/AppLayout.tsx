@@ -15,6 +15,7 @@ import {
   ToolbarGroup,
   ToolbarContent,
   Brand,
+  Button,
 } from "@patternfly/react-core";
 import React from "react";
 // Navigation
@@ -29,7 +30,11 @@ import ThemeToggle from "./components/UserMenu/ThemeToggle";
 import { useTranslation } from "./i18n";
 import { useBranding } from "./branding/branding";
 
+import { useAppDispatch } from "src/store/hooks";
+import { toggleHelpPanel } from "src/store/Global/contextual-help-slice";
+
 const AppLayout = () => {
+  const dispatch = useAppDispatch();
   const { t } = useTranslation("app");
   const branding = useBranding();
 
@@ -42,6 +47,15 @@ const AppLayout = () => {
           align={{ default: "alignEnd" }}
           gap={{ default: "gapNone", md: "gapMd" }}
         >
+          <ToolbarItem>
+            <Button
+              data-cy="toolbar-help"
+              variant="plain"
+              onClick={() => dispatch(toggleHelpPanel())}
+            >
+              {t("common:help.title")}
+            </Button>
+          </ToolbarItem>
           <ToolbarItem>
             <ThemeToggle />
           </ToolbarItem>

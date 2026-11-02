@@ -3,7 +3,7 @@
 #
 """Bounded, thread-safe TTL/LRU cache (no third-party dependency).
 
-Owner: W1-storage. See ``doc/ng/ca-design.md`` sections 11 and 13.4.
+See ``doc/ng/ca-design.md`` and 13.4.
 """
 
 import collections

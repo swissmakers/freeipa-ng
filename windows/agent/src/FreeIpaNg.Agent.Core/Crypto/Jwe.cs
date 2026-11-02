@@ -49,7 +49,7 @@ public sealed class EcPublicJwk
         return new EcPublicJwk(x, y, JsonAccess.OptString(jwk, "kid"));
     }
 
-    /// <summary>RFC 7638 JWK thumbprint (SHA-256, base64url) — the server's <c>kid</c> (design §5.3).</summary>
+    /// <summary>RFC 7638 JWK thumbprint (SHA-256, base64url) - the server's <c>kid</c> (design §5.3).</summary>
     public string Thumbprint()
     {
         var json = "{\"crv\":\"" + CurveP384 + "\",\"kty\":\"EC\",\"x\":\"" + Base64Url.Encode(X) + "\",\"y\":\"" + Base64Url.Encode(Y) + "\"}";

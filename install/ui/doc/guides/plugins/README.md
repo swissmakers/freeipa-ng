@@ -4,13 +4,13 @@ This document tries to describe new plugin infrastructure of FreeIPA Web UI.
 
 ## Plugin location and structure
 
-Plugin is registered by creating a directory `$plugin_name` in `/usr/share/ipa/ui/js/plugins/`. `$plugin_name` is name of the plugin, it has to start with a letter and may contain only ASCII alphanumeric character, underscore _ and dash - .
+Plugin is registered by creating a directory `$plugin_name` in `/usr/share/ipa/legacy-ui/js/plugins/`. `$plugin_name` is name of the plugin, it has to start with a letter and may contain only ASCII alphanumeric character, underscore _ and dash - .
 
 Plugin folder must contain `$plugin_name.js` file. It's have to be either AMD module or a layer built by Dojo builder.
 
 ## Plugin index - registration
 
-Web UI consist only of static files. It can't examine plugins directory during runtime. Therefore it needs some configuration file with listed plugins to load. We can call this file a plugin index. It's located in `/usr/share/ipa/ui/js/freeipa/plugins.js`.
+Web UI consist only of static files. It can't examine plugins directory during runtime. Therefore it needs some configuration file with listed plugins to load. We can call this file a plugin index. It's located in `/usr/share/ipa/legacy-ui/js/freeipa/plugins.js`.
 
 ### Structure
 

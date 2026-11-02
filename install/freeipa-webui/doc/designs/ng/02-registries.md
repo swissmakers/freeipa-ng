@@ -85,8 +85,7 @@ export default routes;
 
 `src/navigation/menu/menuSpec.ts` declares the menu of each profile with
 **all entries of the legacy menu** (`install/ui/src/freeipa/navigation/
-menu_spec.js`), each tagged with the owning `area`. The foundation owns it;
-page agents do not edit it.
+menu_spec.js`), each tagged with its feature `area`. Update its tests when changing a menu.
 
 | Section | Entries (menu id = path) |
 |---|---|

@@ -1,6 +1,6 @@
 NULL =
 
-appdir = $(IPA_DATA_DIR)/ui/images
+appdir = $(IPA_DATA_DIR)/legacy-ui/images
 app_DATA =                              \
 	facet-tab-off.png		\
 	facet-tab-on.png		\

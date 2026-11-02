@@ -6,11 +6,11 @@ import {
   Button,
   Form,
   FormGroup,
-  Modal,
   ModalBody,
   ModalHeader,
   ModalFooter,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 
 interface PropsToDelete {
   title: string;

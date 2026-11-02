@@ -3,7 +3,7 @@
 #
 """Exception hierarchy of the native CA.
 
-Three families (``doc/ng/ca-design.md`` section 7.2):
+Three families (``doc/ng/ca-design.md``):
 
 * internal errors (:class:`StorageError`, :class:`TokenError`, ...) raised
   by the infrastructure layers;

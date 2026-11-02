@@ -17,7 +17,7 @@ public static class LocalNameValidator
         "administrator", "guest", "defaultaccount", "wdagutilityaccount", "krbtgt", "system",
     ];
 
-    /// <summary>1–20 characters; none of <c>" / \ [ ] : ; | = , + * ? &lt; &gt; @</c> or control characters;
+    /// <summary>1-20 characters; none of <c>" / \ [ ] : ; | = , + * ? &lt; &gt; @</c> or control characters;
     /// not ending in <c>.</c>; not only dots and spaces.</summary>
     public static bool IsValidUserName(string? name)
     {

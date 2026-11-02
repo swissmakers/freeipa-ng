@@ -72,7 +72,6 @@ if __name__ == '__main__':
             "pyasn1",
             "pyasn1-modules",
             "requests",
-            "six",
             "python-augeas",
             "python-ldap",
         ],

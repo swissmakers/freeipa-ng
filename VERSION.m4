@@ -89,8 +89,8 @@ define(IPA_DATA_VERSION, 20100614120000)
 #                                                      #
 ########################################################
 define(IPA_API_VERSION_MAJOR, 2)
-# Last change: add the freeipa-ng Windows integration commands (win*)
-define(IPA_API_VERSION_MINOR, 258)
+# Last change: expose CA enabled state and whoami delegated-privilege flag
+define(IPA_API_VERSION_MINOR, 259)
 
 ########################################################
 # Following values are auto-generated from values above

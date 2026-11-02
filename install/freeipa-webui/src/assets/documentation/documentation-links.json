@@ -214,5 +214,167 @@
   "selfservice-permissions-settings": [],
   "delegations-settings": [],
   "permissions-settings": [],
-  "sysaccount-settings": []
+  "sysaccount-settings": [],
+  "certificates": [
+    {
+      "name": "cert-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/cert_find.html"
+    }
+  ],
+  "certificate-profiles": [
+    {
+      "name": "certprofile-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/certprofile_find.html"
+    }
+  ],
+  "ca-acls": [
+    {
+      "name": "caacl-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/caacl_find.html"
+    }
+  ],
+  "certificate-authorities": [
+    {
+      "name": "ca-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/ca_find.html"
+    }
+  ],
+  "vaults": [
+    {
+      "name": "vault-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/vault_find.html"
+    }
+  ],
+  "user-vaults": [
+    {
+      "name": "vault-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/vault_find.html"
+    }
+  ],
+  "service-vaults": [
+    {
+      "name": "vault-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/vault_find.html"
+    }
+  ],
+  "shared-vaults": [
+    {
+      "name": "vault-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/vault_find.html"
+    }
+  ],
+  "vault-config": [
+    {
+      "name": "vaultconfig-show",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/vaultconfig_show.html"
+    }
+  ],
+  "vault-containers": [
+    {
+      "name": "vaultcontainer-show",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/vaultcontainer_show.html"
+    }
+  ],
+  "topology-suffixes": [
+    {
+      "name": "topologysuffix-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/topologysuffix_find.html"
+    }
+  ],
+  "topology-graph": [
+    {
+      "name": "topologysuffix-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/topologysuffix_find.html"
+    }
+  ],
+  "servers": [
+    {
+      "name": "server-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/server_find.html"
+    }
+  ],
+  "server-roles": [
+    {
+      "name": "server-role-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/server_role_find.html"
+    }
+  ],
+  "domain-level": [
+    {
+      "name": "domainlevel-get",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/domainlevel_get.html"
+    }
+  ],
+  "locations": [
+    {
+      "name": "location-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/location_find.html"
+    }
+  ],
+  "automount-locations": [
+    {
+      "name": "automountlocation-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/automountlocation_find.html"
+    }
+  ],
+  "selinux-user-maps": [
+    {
+      "name": "selinuxusermap-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/selinuxusermap_find.html"
+    }
+  ],
+  "kerberos-ticket-policy": [
+    {
+      "name": "krbtpolicy-mod",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/krbtpolicy_mod.html"
+    }
+  ],
+  "passkey-configuration": [
+    {
+      "name": "passkeyconfig-mod",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/passkeyconfig_mod.html"
+    }
+  ],
+  "hbac-test": [
+    {
+      "name": "hbactest",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/hbactest.html"
+    }
+  ],
+  "realm-domains": [
+    {
+      "name": "realmdomains-mod",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/realmdomains_mod.html"
+    }
+  ],
+  "id-ranges": [
+    {
+      "name": "idrange-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/idrange_find.html"
+    }
+  ],
+  "service-delegation-rules": [
+    {
+      "name": "servicedelegationrule-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/servicedelegationrule_find.html"
+    }
+  ],
+  "service-delegation-targets": [
+    {
+      "name": "servicedelegationtarget-find",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/servicedelegationtarget_find.html"
+    }
+  ],
+  "profile": [
+    {
+      "name": "FreeIPA self-service",
+      "url": "https://www.freeipa.org/page/UserGuide.html"
+    }
+  ],
+  "api-browser": [
+    {
+      "name": "FreeIPA API",
+      "url": "https://freeipa.readthedocs.io/en/latest/api/"
+    }
+  ]
 }

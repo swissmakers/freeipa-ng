@@ -5,11 +5,11 @@ import {
   Content,
   List,
   ListItem,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 // Utils
 import type { HbacTestSelectStep } from "src/utils/hbacTestUtils";
 // i18n

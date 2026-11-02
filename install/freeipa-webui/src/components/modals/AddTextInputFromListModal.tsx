@@ -3,11 +3,11 @@ import React from "react";
 import {
   Form,
   FormGroup,
-  Modal,
   ModalBody,
   ModalFooter,
   ModalHeader,
 } from "@patternfly/react-core";
+import { Modal } from "src/components/Localized/Modal";
 import InputWithValidation from "../layouts/InputWithValidation";
 
 interface PropsToAddModal {

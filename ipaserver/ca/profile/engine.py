@@ -6,7 +6,7 @@
 Reproduces ``Profile.populate``/``validate``,
 ``EnrollProfile.setDefaultCertInfo``/``validate``,
 ``CertProcessor.populateRequests`` and the REST semantics of
-``ProfileBase.java`` (``doc/ng/ca-design.md`` 9.3, 15.8).
+``ProfileBase.java`` (``doc/ng/ca-design.md``).
 
 Exceptions of :meth:`ProfileEngine.process` and how Dogtag 11.9 reacts:
 
@@ -27,7 +27,6 @@ Exceptions of :meth:`ProfileEngine.process` and how Dogtag 11.9 reacts:
 * :class:`~ipaserver.ca.errors.BadRequestException`: invalid input values
   and unsupported certificate request types.
 
-Owner: W1-profile.
 """
 
 import collections
@@ -214,7 +213,7 @@ class _ProfileCache:
     (:func:`_stored_digest`). It never answers on its own, so changes
     made by another process or server (``certprofile-mod``, ``-del``,
     ``-import``, enable and disable) apply to the next request
-    (T1-R3-01, ``doc/ng/ca-design.md`` 11).
+    (T1-R3-01, ``doc/ng/ca-design.md``).
     """
 
     def __init__(self, maxsize=MAX_CACHED_PROFILES):

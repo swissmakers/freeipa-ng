@@ -185,9 +185,7 @@ export const ADMIN_MENU: MenuNode[] = [
 
 /** Legacy `self_service` menu: own user, OTP tokens, vaults. */
 export const SELF_SERVICE_MENU: MenuNode[] = [
-  link("active-users", "active-users", {
-    labelKey: "items.users",
-  }),
+  link("profile", "profile", { area: "self-service" }),
   link("otp-tokens", "otp-tokens"),
   SELF_SERVICE_VAULTS_GROUP,
 ];

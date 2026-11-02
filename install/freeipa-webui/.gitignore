@@ -29,10 +29,10 @@ yarn-error.log*
 # doc
 /doc/_build
 /doc/.venv
-!/doc/Makefile
 
 # Make
 Makefile.in
 Makefile
+!/doc/Makefile
 # freeipa-ng e2e runner results (developer/ng-e2e.sh)
 /cypress/results-ng

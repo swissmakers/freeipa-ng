@@ -7,7 +7,7 @@ Catalog source: ``P/ca/shared/conf/registry.cfg`` (Dogtag 11.9). Classes
 the native CA does not implement load and list, but enrollment and import
 fail closed with :class:`~ipaserver.ca.errors.UnsupportedProfileClass`;
 unknown class ids fail the same way with reason ``unknown``
-(``doc/ng/ca-design.md`` 15.7). Owner: W1-profile.
+(``doc/ng/ca-design.md``).
 """
 
 import logging

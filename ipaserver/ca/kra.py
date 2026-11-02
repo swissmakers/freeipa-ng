@@ -3,8 +3,7 @@
 #
 """Key recovery authority for IPA vaults (Dogtag record compatible).
 
-Reproduces what Dogtag 11.9 does for IPA vaults (``doc/ng/ca-design.md``
-8.11, 9.4.9, 10.5, 18.6):
+Reproduces what Dogtag 11.9 does for IPA vaults (``doc/ng/ca-design.md``):
 
 * archival (``KeyRequestDAO.submitRequest``,
   ``SecurityDataProcessor.archive:80-360``,
