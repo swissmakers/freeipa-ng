@@ -474,13 +474,18 @@ def resolve_rrsets_nss(fqdn):
 
     ip_addresses = resolve_ip_addresses_nss(fqdn.to_text())
 
-    # split IP addresses into IPv4 and IPv6
+    return address_rrsets(fqdn, ip_addresses)
+
+
+def address_rrsets(fqdn, ip_addresses):
+    """Build DNS address records from validated host addresses."""
     ipv4 = []
     ipv6 = []
     for ip_address in ip_addresses:
         # Skip reserved or link-local addresses
         try:
-            ipautil.CheckedIPAddress(ip_address)
+            ip_address = ipautil.CheckedIPAddress(
+                ip_address, parse_netmask=False)
         except ValueError as e:
             logger.warning("Invalid IP address %s for %s: %s",
                            ip_address, fqdn, e)

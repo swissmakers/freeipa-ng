@@ -85,6 +85,7 @@ class IPASystemRecords:
     def __init__(self, api_instance, all_servers=False):
         self.api_instance = api_instance
         self.domain_abs = DNSName(self.api_instance.env.domain).make_absolute()
+        self._unresolved_ca = []
         self.servers_data = OrderedDict()
         self.__init_data(all_servers=all_servers)
 
@@ -178,6 +179,27 @@ class IPASystemRecords:
                 r_name, rdatatype.URI, create=True)
             rdataset.add(rd, ttl=self.TTL)
 
+    def _local_ca_addresses(self, hostname):
+        """Read the managed host record while named is restarting."""
+        if not hostname.is_subdomain(self.domain_abs):
+            return []
+        name = hostname.relativize(self.domain_abs)
+        if len(name) != 1:
+            return []
+        from ipaserver.install import installutils
+
+        command = self.api_instance.Command
+        try:
+            local_zone = command.dnszone_show(self.domain_abs)['result']
+            if local_zone.get('idnszoneactive', [True])[0] in (False, 'FALSE'):
+                return []
+            record = command.dnsrecord_show(self.domain_abs, name)['result']
+        except errors.PublicError:
+            return []
+        addresses = (str(value) for attr in ('arecord', 'aaaarecord')
+                     for value in record.get(attr, ()))
+        return installutils.address_rrsets(hostname, addresses)
+
     def __add_ca_records_from_hostname(self, zone_obj, hostname):
         assert isinstance(hostname, DNSName) and hostname.is_absolute()
         # imported here: the server plugins (dns, location, server) must not
@@ -201,8 +223,10 @@ class IPASystemRecords:
             sleep(3)
 
         if not rrsets:
-            logger.error('unable to resolve host name %s to IP address, '
-                         'ipa-ca DNS record will be incomplete', hostname)
+            rrsets = self._local_ca_addresses(hostname)
+        if not rrsets:
+            self._unresolved_ca.append(str(hostname))
+            logger.error('Cannot determine the address of CA %s', hostname)
             return
 
         for rrset in rrsets:
@@ -401,6 +425,7 @@ class IPASystemRecords:
         """
 
         zone_obj = zone.Zone(self.domain_abs, relativize=False)
+        self._unresolved_ca.clear()
         if servers is None:
             servers = list(self.servers_data)
 
@@ -459,16 +484,22 @@ class IPASystemRecords:
             )
         )
 
-        # Remove the ipa-ca record(s). They will be reconstructed in
-        # get_base_records().
-        r_name = DNSName(IPA_CA_RECORD) + self.domain_abs
-        try:
-            self.api_instance.Command.dnsrecord_del(
-                self.domain_abs, r_name, del_all=True)
-        except errors.NotFound:
-            pass
         base_zone = self.get_base_records()
+        r_name = DNSName(IPA_CA_RECORD) + self.domain_abs
+        if self._unresolved_ca:
+            # A partial answer must not replace the shared CA record.
+            error = errors.DNSNotARecordError(
+                hostname=', '.join(self._unresolved_ca))
+            fail.append((r_name, base_zone.get_node(r_name) or (), error))
+        else:
+            try:
+                self.api_instance.Command.dnsrecord_del(
+                    self.domain_abs, r_name, del_all=True)
+            except errors.NotFound:
+                pass
         for record_name, node in base_zone.items():
+            if record_name == r_name and self._unresolved_ca:
+                continue
             set_cname_template = record_name in names_requiring_cname_templates
             try:
                 self.__update_dns_records(

@@ -102,6 +102,18 @@ plugin directory. Those extensions are not automatically React extensions.
    the old value in effect (T3-F7). When it is enabled, NGMIG-104 says
    so.
 
+### Check CA addresses after each upgrade
+
+After DNS starts, compare the A and AAAA responses for `ipa-ca.<domain>`
+with the addresses of the enabled, visible CA servers. With integrated
+DNS, run `ipa dns-update-system-records --dry-run` to review the intended
+records. If host resolution fails during startup, freeipa-ng also checks
+the managed host records directly in the active IPA zone. If any CA is
+still unresolved, the update keeps the previous shared CA record. Resolve
+the missing host first, then run `ipa dns-update-system-records` and check
+the authoritative answers again. For external DNS, apply reviewed changes
+through the DNS provider.
+
 ## 2. Production inventory (before any migration)
 
 Collect these values read-only on a 4.x server (`kinit admin` first).
