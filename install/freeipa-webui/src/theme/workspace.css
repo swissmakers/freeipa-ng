@@ -49,7 +49,7 @@
 }
 .ipa-app {
   --pf-v6-c-page--inset: 0;
-  --pf-v6-c-page__sidebar--Width--base: 15rem;
+  --pf-v6-c-page__sidebar--Width--base: 16rem;
   --pf-v6-c-page__sidebar--MarginInlineEnd: 0;
   --pf-v6-c-page__main-container--MaxHeight: 100%;
   --pf-v6-c-page__main-container--BorderRadius: 0;
@@ -204,7 +204,7 @@
   gap: 0.18rem;
 }
 .ipa-app .pf-v6-c-nav__subnav {
-  padding: 0;
+  padding-block: 0;
   margin: 0;
 }
 .ipa-app .pf-v6-c-nav .pf-v6-c-nav__link {
@@ -215,7 +215,7 @@
   color: var(--ipa-ink);
 }
 .ipa-app .pf-v6-c-nav__list .pf-v6-c-nav__list .pf-v6-c-nav__link {
-  padding-left: 2.5rem;
+  padding-inline-start: 2.5rem;
   color: var(--ipa-muted);
 }
 .ipa-app .pf-v6-c-nav .pf-v6-c-nav__link:hover {
