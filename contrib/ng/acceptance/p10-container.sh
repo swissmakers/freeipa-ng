@@ -210,6 +210,8 @@ scenario_a() {
 		return 1
 	fi
 	check "$NGC1: healthcheck ready" ng_exec "$NGC1" /usr/libexec/ipa-ng/container/healthcheck ready
+	check "$NGC1: CA backup persisted on the volume" in_ct "$NGC1" \
+		'test -L /root/cacert.p12 && test -s /data/root/cacert.p12 && test "$(stat -c %a /data/root/cacert.p12)" = 600'
 	check "$NGC1: healthcheck startup and live" in_ct "$NGC1" '/usr/libexec/ipa-ng/container/healthcheck startup && /usr/libexec/ipa-ng/container/healthcheck live'
 	check "$NGC1: the image HEALTHCHECK passes" podman healthcheck run "$NGC1"
 	check "$NGC1: the logrotate, ipa-ccache-sweep and ipa-healthcheck timers are active" \

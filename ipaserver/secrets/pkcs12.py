@@ -478,6 +478,11 @@ def merge_pkcs12(blobs, password, extra_certs=(), salt=None,
 def write_pkcs12_file(path, data, mode=0o600):
     """Write *data* atomically to *path* with *mode* (root-only by
     default); an existing file is replaced."""
+    # Keep the image's backup links intact, including on a read-only root.
+    path = os.fspath(path)
+    if path in ('/root/cacert.p12', '/root/kracert.p12'):
+        if os.path.islink(path) and os.readlink(path) == '/data' + path:
+            path = '/data' + path
     directory = os.path.dirname(os.path.abspath(path))
     fd, tmp = tempfile.mkstemp(prefix='.p12-', dir=directory)
     try:
