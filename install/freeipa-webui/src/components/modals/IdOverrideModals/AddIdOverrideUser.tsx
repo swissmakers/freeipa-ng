@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { MutableRefObject, useEffect, useRef, useState } from "react";
 // PatternFly
 import {
@@ -46,6 +47,7 @@ interface PropsToAddUser {
 }
 
 const AddIDOverrideUserModal = (props: PropsToAddUser) => {
+  const { t } = useTranslation();
   // Search size limit of the IPA configuration (truncation is reported)
   const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
@@ -391,7 +393,7 @@ const AddIDOverrideUserModal = (props: PropsToAddUser) => {
       onClick={onCloseErrorModal}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -438,7 +440,7 @@ const AddIDOverrideUserModal = (props: PropsToAddUser) => {
       variant="link"
       onClick={cleanAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

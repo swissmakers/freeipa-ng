@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import { Content, ContentVariants, Button } from "@patternfly/react-core";
@@ -37,6 +38,7 @@ interface PropsToDeleteGroups {
 }
 
 const DeleteHostGroups = (props: PropsToDeleteGroups) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // Define the column names that will be displayed on the confirmation table.
@@ -194,7 +196,7 @@ const DeleteHostGroups = (props: PropsToDeleteGroups) => {
       variant="link"
       onClick={closeModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

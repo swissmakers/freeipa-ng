@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -41,6 +42,7 @@ interface PropsToAddModal {
 }
 
 const AddDnsZoneModal = (props: PropsToAddModal) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // API calls
@@ -249,7 +251,7 @@ const AddDnsZoneModal = (props: PropsToAddModal) => {
       variant="link"
       onClick={cleanAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

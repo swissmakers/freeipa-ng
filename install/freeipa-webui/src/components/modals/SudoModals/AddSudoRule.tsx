@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import { Button, TextArea } from "@patternfly/react-core";
@@ -25,6 +26,7 @@ interface PropsToAddGroup {
 }
 
 const AddSudoRule = (props: PropsToAddGroup) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const [executeRuleAddCommand] = useAddSudoRuleMutation();
 
@@ -189,7 +191,7 @@ const AddSudoRule = (props: PropsToAddGroup) => {
       onClick={onCloseErrorModal}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -224,7 +226,7 @@ const AddSudoRule = (props: PropsToAddGroup) => {
       onClick={cleanAndCloseModal}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

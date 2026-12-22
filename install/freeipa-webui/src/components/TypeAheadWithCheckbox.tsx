@@ -27,7 +27,6 @@ type TypeAheadWithCheckboxProps<T> = {
   selected: string[];
   setSelected: (selected: string[]) => void;
   creationProps?: CreationProps<T>;
-  isDisabled?: boolean;
 };
 
 const NO_RESULTS = "no results";
@@ -43,7 +42,6 @@ export const TypeAheadWithCheckbox = <T,>({
   selected,
   setSelected,
   creationProps,
-  isDisabled,
 }: TypeAheadWithCheckboxProps<T>) => {
   // This is to allow mutations to options property
   const [localOptions, setLocalOptions] = useState<SelectOptionProps[]>(
@@ -113,8 +111,6 @@ export const TypeAheadWithCheckbox = <T,>({
       }
     }
 
-    // This sucks, but we're forced to, due to how isOpenCallback
-    // works, with memo the we onOpenChange is fired
     // eslint-disable-next-line @eslint-react/hooks-extra/no-direct-set-state-in-use-effect
     setAvailableOptions(newSelectOptions);
     // We mutate options, if we don't, we end up with the same issue as above...
@@ -300,7 +296,6 @@ export const TypeAheadWithCheckbox = <T,>({
       innerRef={toggleRef}
       isExpanded={isOpen}
       isFullWidth
-      isDisabled={isDisabled}
     >
       <TextInputGroup isPlain>
         <TextInputGroupMain

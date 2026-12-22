@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 import { Button } from "@patternfly/react-core";
 // Redux
@@ -21,6 +22,7 @@ interface EnableDisableRuleModalProps {
 }
 
 const EnableDisableRuleModal = (props: EnableDisableRuleModalProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // RPC calls
@@ -81,7 +83,7 @@ const EnableDisableRuleModal = (props: EnableDisableRuleModalProps) => {
       variant="link"
       onClick={onClose}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

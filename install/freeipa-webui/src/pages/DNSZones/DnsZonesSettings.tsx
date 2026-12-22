@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -64,6 +65,7 @@ interface DnsZonesSettingsProps {
 }
 
 const DnsZonesSettings = (props: DnsZonesSettingsProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("dns-zones-settings");
 
@@ -228,7 +230,7 @@ const DnsZonesSettings = (props: DnsZonesSettingsProps) => {
       isDisabled={isDnsZoneEnabled}
       onClick={() => setIsEnableDisableOpen(true)}
     >
-      Enable
+      {t("common:actions.enable")}
     </DropdownItem>,
     <DropdownItem
       data-cy="dns-zones-tab-settings-kebab-disable"
@@ -236,14 +238,14 @@ const DnsZonesSettings = (props: DnsZonesSettingsProps) => {
       isDisabled={!isDnsZoneEnabled}
       onClick={() => setIsEnableDisableOpen(true)}
     >
-      Disable
+      {t("common:actions.disable")}
     </DropdownItem>,
     <DropdownItem
       data-cy="dns-zones-tab-settings-kebab-delete"
       key="delete"
       onClick={() => setIsDeleteOpen(true)}
     >
-      Delete
+      {t("common:actions.delete")}
     </DropdownItem>,
     <DropdownItem
       data-cy="dns-zones-tab-settings-kebab-add-permission"
@@ -279,7 +281,7 @@ const DnsZonesSettings = (props: DnsZonesSettingsProps) => {
           data-cy="dns-zones-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -292,7 +294,7 @@ const DnsZonesSettings = (props: DnsZonesSettingsProps) => {
           isDisabled={!props.isModified || isDataLoading}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -306,7 +308,7 @@ const DnsZonesSettings = (props: DnsZonesSettingsProps) => {
           type="submit"
           form="dns-zones-settings-form"
         >
-          Save
+          {t("common:actions.save")}
         </Button>
       ),
     },
@@ -344,7 +346,7 @@ const DnsZonesSettings = (props: DnsZonesSettingsProps) => {
         <Sidebar isPanelRight>
           <SidebarPanel variant="sticky">
             <HelpTextWithIconLayout
-              textContent="Help"
+              textContent={t("common:help.title")}
               onClick={() => dispatch(toggleHelpPanel())}
               icon={
                 <OutlinedQuestionCircleIcon className="pf-v6-u-primary-color-100 pf-v6-u-mr-sm" />

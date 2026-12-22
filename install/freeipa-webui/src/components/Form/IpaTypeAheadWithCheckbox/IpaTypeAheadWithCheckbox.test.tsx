@@ -227,27 +227,20 @@ describe("IpaTypeAheadWithCheckbox Component", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders as read-only when metadata indicates non-writable", () => {
-    const readOnlyMetadata = {
-      objects: {
-        selfservice: {
-          name: "selfservice",
-          takes_params: [],
-        },
-      },
-    };
+  it("disables changes when the attribute only has read access", () => {
+    render(
+      <IpaTypeAheadWithCheckbox
+        {...defaultProps}
+        ipaObject={{
+          ...defaultProps.ipaObject,
+          attributelevelrights: { attrs: "rsc" },
+        }}
+      />
+    );
 
-    const readOnlyProps = {
-      ...defaultProps,
-      metadata: readOnlyMetadata,
-    };
-
-    render(<IpaTypeAheadWithCheckbox {...readOnlyProps} />);
-
-    const toggle = screen.getByRole("button", {
-      name: /multi typeahead checkbox menu toggle/i,
-    });
-    expect(toggle).toBeInTheDocument();
+    expect(screen.getByText("cn, sn")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
   });
 
   it("displays singular 'item' for a single selected value", () => {

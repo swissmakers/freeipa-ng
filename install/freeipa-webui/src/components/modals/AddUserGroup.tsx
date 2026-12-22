@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import { Button, TextArea } from "@patternfly/react-core";
@@ -46,6 +47,7 @@ const groupTypeOptions: SelectOptionProps[] = [
 ];
 
 const AddUserGroup = (props: PropsToAddGroup) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const [executeGroupAddCommand] = useAddGroupMutation();
 
@@ -268,7 +270,7 @@ const AddUserGroup = (props: PropsToAddGroup) => {
       variant="link"
       onClick={onCloseErrorModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -302,7 +304,7 @@ const AddUserGroup = (props: PropsToAddGroup) => {
       variant="link"
       onClick={cleanAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

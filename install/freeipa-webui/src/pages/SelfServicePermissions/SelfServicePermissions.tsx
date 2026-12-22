@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useMemo, useState } from "react";
 import {
   Flex,
@@ -41,6 +42,7 @@ import GlobalErrors from "src/components/errors/GlobalErrors";
 import ModalErrors from "src/components/errors/ModalErrors";
 
 const SelfServicePermissions = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   useUpdateRoute({ pathname: "selfservice-permissions" });
@@ -256,7 +258,7 @@ const SelfServicePermissions = () => {
           isDisabled={isFetching}
           dataCy="selfservice-permissions-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -268,7 +270,7 @@ const SelfServicePermissions = () => {
           onClickHandler={() => setShowDeleteModal(true)}
           dataCy="selfservice-permissions-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -280,7 +282,7 @@ const SelfServicePermissions = () => {
           isDisabled={isFetching}
           dataCy="selfservice-permissions-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -292,7 +294,7 @@ const SelfServicePermissions = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -317,7 +319,7 @@ const SelfServicePermissions = () => {
         <TitleLayout
           id="selfservice-permissions-title"
           headingLevel="h1"
-          text="Self service permissions"
+          text={t("nav:items.selfservice-permissions")}
         />
       </PageSection>
       <PageSection hasBodyWrapper={false} isFilled={false}>

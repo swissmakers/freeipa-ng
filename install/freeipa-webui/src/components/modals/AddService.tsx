@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useState } from "react";
 // PatternFly
@@ -41,6 +42,7 @@ interface PropsToAddService {
 }
 
 const AddService = (props: PropsToAddService) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const [executeServiceAddCommand] = useAddServiceMutation();
 
@@ -475,7 +477,7 @@ const AddService = (props: PropsToAddService) => {
       variant="link"
       onClick={onCloseErrorModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -510,7 +512,7 @@ const AddService = (props: PropsToAddService) => {
       variant="link"
       onClick={cleanAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

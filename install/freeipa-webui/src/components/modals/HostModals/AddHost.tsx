@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -33,6 +34,7 @@ interface PropsToAddHost {
 }
 
 const AddHost = (props: PropsToAddHost) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // Define 'executeCommand' to add user data to IPA server
@@ -369,7 +371,7 @@ const AddHost = (props: PropsToAddHost) => {
       variant="link"
       onClick={onCloseErrorModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -403,7 +405,7 @@ const AddHost = (props: PropsToAddHost) => {
       variant="link"
       onClick={cleanAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

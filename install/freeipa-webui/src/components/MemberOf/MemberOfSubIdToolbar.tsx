@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -30,6 +31,7 @@ interface MemberOfSubIdToolbarProps {
 }
 
 const MemberOfSubIdToolbar = (props: MemberOfSubIdToolbarProps) => {
+  const { t } = useTranslation();
   return (
     <Toolbar>
       <ToolbarContent>
@@ -41,7 +43,7 @@ const MemberOfSubIdToolbar = (props: MemberOfSubIdToolbarProps) => {
             isDisabled={!props.refreshButtonEnabled}
             onClick={props.onRefreshButtonClick}
           >
-            Refresh
+            {t("common:actions.refresh")}
           </Button>
         </ToolbarItem>
         <ToolbarItem id="auto-assign-button">
@@ -65,7 +67,7 @@ const MemberOfSubIdToolbar = (props: MemberOfSubIdToolbarProps) => {
               <Content component={ContentVariants.p}>
                 <OutlinedQuestionCircleIcon className="pf-v6-u-primary-color-100 pf-v6-u-mr-sm" />
                 <Content component={ContentVariants.a} isVisitedLink>
-                  Help
+                  {t("common:help.title")}
                 </Content>
               </Content>
             )}

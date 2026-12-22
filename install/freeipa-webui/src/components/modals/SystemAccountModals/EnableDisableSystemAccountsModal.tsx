@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button } from "@patternfly/react-core";
@@ -29,6 +30,7 @@ interface EnableDisableSystemAccountsModalProps {
 const EnableDisableSystemAccountsModal = (
   props: EnableDisableSystemAccountsModalProps
 ) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // RPC calls
@@ -91,7 +93,7 @@ const EnableDisableSystemAccountsModal = (
       variant="secondary"
       onClick={onCloseWithoutClearingElements}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

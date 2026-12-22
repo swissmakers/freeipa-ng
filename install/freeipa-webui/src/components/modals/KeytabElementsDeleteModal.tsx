@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button, Content, ContentVariants } from "@patternfly/react-core";
@@ -23,6 +24,7 @@ interface PropsToDelete {
 }
 
 const KeytabElementsDeleteModal = (props: PropsToDelete) => {
+  const { t } = useTranslation();
   // Modal fields
   const fields = [
     {
@@ -86,7 +88,7 @@ const KeytabElementsDeleteModal = (props: PropsToDelete) => {
         props.operationType + "-keytab-" + props.elementType + "s-delete-modal"
       }
     >
-      Delete
+      {t("common:actions.delete")}
     </Button>,
     <Button
       data-cy="modal-button-cancel"
@@ -94,7 +96,7 @@ const KeytabElementsDeleteModal = (props: PropsToDelete) => {
       variant="link"
       onClick={closeModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

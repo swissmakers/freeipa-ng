@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import {
@@ -28,6 +29,7 @@ interface PropsToActivateUsers {
 }
 
 const ActivateStageUsers = (props: PropsToActivateUsers) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // Define 'executeUserStageCommand' to activate user data to IPA server
@@ -124,7 +126,7 @@ const ActivateStageUsers = (props: PropsToActivateUsers) => {
       onClick={closeModal}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

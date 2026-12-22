@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -49,6 +50,7 @@ interface PropsToPwPolicySettings {
 }
 
 const PasswordPolicySettings = (props: PropsToPwPolicySettings) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("password-policies-settings");
 
@@ -163,7 +165,7 @@ const PasswordPolicySettings = (props: PropsToPwPolicySettings) => {
           data-cy="password-policies-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -176,7 +178,7 @@ const PasswordPolicySettings = (props: PropsToPwPolicySettings) => {
           isDisabled={!props.isModified || isDataLoading}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -190,7 +192,7 @@ const PasswordPolicySettings = (props: PropsToPwPolicySettings) => {
           type="submit"
           form="password-policies-settings-form"
         >
-          Save
+          {t("common:actions.save")}
         </Button>
       ),
     },
@@ -203,7 +205,7 @@ const PasswordPolicySettings = (props: PropsToPwPolicySettings) => {
         <Sidebar isPanelRight>
           <SidebarPanel variant="sticky">
             <HelpTextWithIconLayout
-              textContent="Help"
+              textContent={t("common:help.title")}
               icon={
                 <OutlinedQuestionCircleIcon className="pf-v6-u-primary-color-100 pf-v6-u-mr-sm" />
               }

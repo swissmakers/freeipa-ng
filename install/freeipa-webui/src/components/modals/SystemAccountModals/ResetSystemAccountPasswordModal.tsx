@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button } from "@patternfly/react-core";
@@ -27,6 +28,7 @@ interface ResetSystemAccountPasswordModalProps {
 const ResetSystemAccountPasswordModal = (
   props: ResetSystemAccountPasswordModalProps
 ) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   const [saveSysAccount] = useSaveSysAccountMutation();
@@ -154,7 +156,7 @@ const ResetSystemAccountPasswordModal = (
       onClick={cleanAndClose}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button, Content, ContentVariants } from "@patternfly/react-core";
@@ -19,6 +20,7 @@ interface propsToUnlockUser {
 }
 
 const UnlockUser = (props: propsToUnlockUser) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // RPC hooks
@@ -97,7 +99,7 @@ const UnlockUser = (props: propsToUnlockUser) => {
       onClick={props.onClose}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

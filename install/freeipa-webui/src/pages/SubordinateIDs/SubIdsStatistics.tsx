@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -33,6 +34,7 @@ interface SubidStats {
 }
 
 const SubIdsStatistics = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("subordinate-id-statistics");
 
@@ -84,7 +86,7 @@ const SubIdsStatistics = () => {
           onClick={onRefresh}
           isDisabled={isFetching}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -96,7 +98,7 @@ const SubIdsStatistics = () => {
       key: 2,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -148,7 +150,7 @@ const SubIdsStatistics = () => {
   return (
     <>
       <PageLayout
-        title="Subordinate ID Statistics"
+        title={t("nav:items.subordinate-id-statistics")}
         pathname="subordinate-id-statistics"
         hasAlerts={true}
         toolbarItems={toolbarItems}

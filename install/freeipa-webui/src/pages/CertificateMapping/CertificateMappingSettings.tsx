@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -59,6 +60,7 @@ interface CertificateMappingSettingsProps {
 }
 
 const CertificateMappingSettings = (props: CertificateMappingSettingsProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("certificate-mapping-settings");
 
@@ -178,7 +180,7 @@ const CertificateMappingSettings = (props: CertificateMappingSettingsProps) => {
       isDisabled={isRuleEnabled}
       onClick={() => setIsEnableDisableOpen(true)}
     >
-      Enable
+      {t("common:actions.enable")}
     </DropdownItem>,
     <DropdownItem
       data-cy="certificate-mapping-tab-settings-kebab-disable"
@@ -186,14 +188,14 @@ const CertificateMappingSettings = (props: CertificateMappingSettingsProps) => {
       isDisabled={!isRuleEnabled}
       onClick={() => setIsEnableDisableOpen(true)}
     >
-      Disable
+      {t("common:actions.disable")}
     </DropdownItem>,
     <DropdownItem
       data-cy="certificate-mapping-tab-settings-kebab-delete"
       key="delete"
       onClick={() => setIsDeleteOpen(true)}
     >
-      Delete
+      {t("common:actions.delete")}
     </DropdownItem>,
   ];
 
@@ -207,7 +209,7 @@ const CertificateMappingSettings = (props: CertificateMappingSettingsProps) => {
           data-cy="certificate-mapping-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -220,7 +222,7 @@ const CertificateMappingSettings = (props: CertificateMappingSettingsProps) => {
           isDisabled={!props.isModified || isDataLoading}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -234,7 +236,7 @@ const CertificateMappingSettings = (props: CertificateMappingSettingsProps) => {
           type="submit"
           form="certificate-mapping-settings-form"
         >
-          Save
+          {t("common:actions.save")}
         </Button>
       ),
     },
@@ -278,7 +280,7 @@ const CertificateMappingSettings = (props: CertificateMappingSettingsProps) => {
         <Sidebar isPanelRight>
           <SidebarPanel variant="sticky">
             <HelpTextWithIconLayout
-              textContent="Help"
+              textContent={t("common:help.title")}
               icon={
                 <OutlinedQuestionCircleIcon className="pf-v6-u-primary-color-100 pf-v6-u-mr-sm" />
               }

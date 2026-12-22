@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import { ipaPrimaryKey } from "src/utils/selectedPerPage";
 import React, { useState } from "react";
 import { Button, Content, ContentVariants } from "@patternfly/react-core";
@@ -54,6 +55,7 @@ interface PropsToDisableEnableUsers {
 }
 
 const DisableEnableUsers = (props: PropsToDisableEnableUsers) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // Define 'executeEnableDisableCommand' to add user data to IPA server
@@ -284,7 +286,7 @@ const DisableEnableUsers = (props: PropsToDisableEnableUsers) => {
       form="users-enable-disable-users-modal"
       data-cy="modal-button-disable"
     >
-      Disable
+      {t("common:actions.disable")}
     </Button>,
     <Button
       key="cancel-disable-user"
@@ -292,7 +294,7 @@ const DisableEnableUsers = (props: PropsToDisableEnableUsers) => {
       onClick={closeModal}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -326,7 +328,7 @@ const DisableEnableUsers = (props: PropsToDisableEnableUsers) => {
       form="users-enable-disable-users-modal"
       data-cy="modal-button-enable"
     >
-      Enable
+      {t("common:actions.enable")}
     </Button>,
     <Button
       key="cancel-enable-user"
@@ -334,7 +336,7 @@ const DisableEnableUsers = (props: PropsToDisableEnableUsers) => {
       onClick={closeModal}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

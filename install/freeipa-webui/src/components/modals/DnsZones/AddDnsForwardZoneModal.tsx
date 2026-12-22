@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -49,6 +50,7 @@ const defaultDnsForwardZoneAddPayload: BaseDnsForwardZoneAddPayload = {
 };
 
 const AddDnsForwardZoneModalInner = (props: PropsToAddModal) => {
+  const { t } = useTranslation();
   // API calls
   const [addDnsForwardZone] = useAddDnsForwardZoneMutation();
 
@@ -286,7 +288,7 @@ const AddDnsForwardZoneModalInner = (props: PropsToAddModal) => {
         props.onClose();
       }}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

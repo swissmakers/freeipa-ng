@@ -96,7 +96,7 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
       type="submit"
       form="add-user-certificate-form"
     >
-      Add
+      {t("common:actions.add")}
     </SecondaryButton>,
     <Button
       data-cy="modal-button-cancel"
@@ -104,7 +104,7 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
       variant="link"
       onClick={onClickCancelTextAreaCertificates}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

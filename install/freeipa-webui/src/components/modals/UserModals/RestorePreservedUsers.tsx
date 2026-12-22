@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button, Content, ContentVariants } from "@patternfly/react-core";
@@ -24,6 +25,7 @@ interface PropsToPreservedUsers {
 }
 
 const RestorePreservedUsers = (props: PropsToPreservedUsers) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // Define 'executeUserRestoreCommand' to restore a preserved user
@@ -126,7 +128,7 @@ const RestorePreservedUsers = (props: PropsToPreservedUsers) => {
       onClick={closeModal}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

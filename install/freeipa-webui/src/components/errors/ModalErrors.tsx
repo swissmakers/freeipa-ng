@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button } from "@patternfly/react-core";
@@ -11,6 +12,7 @@ interface ModalErrorProps {
 }
 
 const ModalErrors = ({ errors, dataCy }: ModalErrorProps) => {
+  const { t } = useTranslation();
   const [isModalErrorOpen, setIsModalErrorOpen] = React.useState(false);
   const [errorTitle, setErrorTitle] = React.useState("");
   const [errorMessage, setErrorMessage] = React.useState("");
@@ -40,7 +42,7 @@ const ModalErrors = ({ errors, dataCy }: ModalErrorProps) => {
       variant="link"
       onClick={onCloseErrorModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

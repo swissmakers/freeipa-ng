@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 import { Button, Content, ContentVariants } from "@patternfly/react-core";
 // Layouts
@@ -47,6 +48,7 @@ interface PropsToDisableEnableRules {
 }
 
 const DisableEnableSudoRules = (props: PropsToDisableEnableRules) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // Define 'executeEnableDisableCommand' to add rules to IPA server
@@ -276,7 +278,7 @@ const DisableEnableSudoRules = (props: PropsToDisableEnableRules) => {
       type="submit"
       form="sudorules-enable-disable-modal"
     >
-      Disable
+      {t("common:actions.disable")}
     </Button>,
     <Button
       data-cy="modal-button-cancel"
@@ -284,7 +286,7 @@ const DisableEnableSudoRules = (props: PropsToDisableEnableRules) => {
       variant="link"
       onClick={closeModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -318,7 +320,7 @@ const DisableEnableSudoRules = (props: PropsToDisableEnableRules) => {
       type="submit"
       form="sudorules-enable-disable-modal"
     >
-      Enable
+      {t("common:actions.enable")}
     </Button>,
     <Button
       data-cy="modal-button-cancel"
@@ -326,7 +328,7 @@ const DisableEnableSudoRules = (props: PropsToDisableEnableRules) => {
       variant="link"
       onClick={closeModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

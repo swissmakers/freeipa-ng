@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
 // PatternFly
@@ -79,6 +80,7 @@ export const mandatoryFields: Record<DnsRecordType, string[]> = {
 };
 
 const AddDnsRecordsModal = (props: PropsToAddModal) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // Options
@@ -512,7 +514,7 @@ const AddDnsRecordsModal = (props: PropsToAddModal) => {
       onClick={cleanAndCloseModal}
       data-cy={"add-dns-records-modal-cancel-button"}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

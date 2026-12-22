@@ -135,10 +135,10 @@ const HostGroupsSettings = (props: PropsToGroupsSettings) => {
           type="submit"
           form="host-groups-settings-form"
           isLoading={isSaving}
-          spinnerAriaValueText="Saving"
-          spinnerAriaLabel="Saving"
+          spinnerAriaValueText={t("common:labels.saving")}
+          spinnerAriaLabel={t("common:labels.saving")}
         >
-          {isSaving ? "Saving" : "Save"}
+          {isSaving ? t("common:labels.saving") : t("common:actions.save")}
         </Button>
       ),
     },

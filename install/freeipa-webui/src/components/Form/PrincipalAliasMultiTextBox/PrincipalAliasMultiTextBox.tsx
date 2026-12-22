@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button } from "@patternfly/react-core";
@@ -75,6 +76,7 @@ const getObjectID = (from: string, ipaObject: IPAObject) => {
 };
 
 const PrincipalAliasMultiTextBox = (props: PrincipalAliasMultiTextBoxProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // RTK hooks
@@ -166,7 +168,7 @@ const PrincipalAliasMultiTextBox = (props: PrincipalAliasMultiTextBoxProps) => {
       variant="link"
       onClick={onCloseDeletionConfModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -271,7 +273,7 @@ const PrincipalAliasMultiTextBox = (props: PrincipalAliasMultiTextBoxProps) => {
       variant="link"
       onClick={onCloseTextInputModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

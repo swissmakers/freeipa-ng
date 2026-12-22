@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Content, ContentVariants, Button } from "@patternfly/react-core";
@@ -39,6 +40,7 @@ interface PropsToDelete {
 }
 
 const DeleteModal = (props: PropsToDelete) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // API calls
@@ -187,7 +189,7 @@ const DeleteModal = (props: PropsToDelete) => {
       variant="link"
       onClick={props.onClose}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

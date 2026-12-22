@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import {
@@ -42,6 +43,7 @@ interface PropsToDeleteHosts {
 }
 
 const DeleteHosts = (props: PropsToDeleteHosts) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // Define the column names that will be displayed on the confirmation table.
@@ -211,7 +213,7 @@ const DeleteHosts = (props: PropsToDeleteHosts) => {
       variant="link"
       onClick={closeModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

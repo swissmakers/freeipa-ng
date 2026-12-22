@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // Patternfly
 import { Td, Th, Tr } from "@patternfly/react-table";
@@ -35,6 +36,7 @@ interface PropsToInclusiveExclusiveSection {
 }
 
 const InclusiveExclusiveSection = (props: PropsToInclusiveExclusiveSection) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // ACI attributes to use in Inclusive/Exclusive sections
@@ -320,7 +322,7 @@ const InclusiveExclusiveSection = (props: PropsToInclusiveExclusiveSection) => {
       variant="link"
       onClick={onChangeAddModalVisibility}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

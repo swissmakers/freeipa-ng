@@ -18,7 +18,7 @@ describe("IpaPACType Component", () => {
 
   const mockMetadata = {
     objects: {
-      user: {
+      service: {
         name: "service",
         takes_params: [
           {

@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button, TextArea, TextInput } from "@patternfly/react-core";
@@ -31,6 +32,7 @@ interface PropsToAddRuleModal {
 }
 
 const AddRuleModal = (props: PropsToAddRuleModal) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // API calls
@@ -241,7 +243,7 @@ const AddRuleModal = (props: PropsToAddRuleModal) => {
       form="add-modal-form"
       type="submit"
     >
-      Add
+      {t("common:actions.add")}
     </Button>,
     <Button
       data-cy="modal-button-cancel"
@@ -249,7 +251,7 @@ const AddRuleModal = (props: PropsToAddRuleModal) => {
       variant="link"
       onClick={cleanAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

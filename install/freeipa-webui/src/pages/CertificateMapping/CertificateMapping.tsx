@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -49,6 +50,7 @@ import DeleteMultipleRulesModal from "src/components/modals/CertificateMapping/D
 import EnableDisableMultipleRulesModal from "src/components/modals/CertificateMapping/EnableDisableMultipleRules";
 
 const CertificateMappingPage = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("certificate-mapping");
 
@@ -298,7 +300,7 @@ const CertificateMappingPage = () => {
           onClickHandler={refreshData}
           isDisabled={isFetching}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -310,7 +312,7 @@ const CertificateMappingPage = () => {
           isDisabled={isDeleteButtonDisabled || isFetching}
           onClickHandler={() => setShowDeleteModal(true)}
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -322,7 +324,7 @@ const CertificateMappingPage = () => {
           isDisabled={isFetching}
           onClickHandler={() => setShowAddModal(true)}
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -334,7 +336,7 @@ const CertificateMappingPage = () => {
           isDisabled={isDisableButtonDisabled || isFetching}
           onClickHandler={onDisableOperation}
         >
-          Disable
+          {t("common:actions.disable")}
         </SecondaryButton>
       ),
     },
@@ -346,7 +348,7 @@ const CertificateMappingPage = () => {
           isDisabled={isEnableButtonDisabled || isFetching}
           onClickHandler={onEnableOperation}
         >
-          Enable
+          {t("common:actions.enable")}
         </SecondaryButton>
       ),
     },
@@ -358,7 +360,7 @@ const CertificateMappingPage = () => {
       key: 9,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -384,7 +386,7 @@ const CertificateMappingPage = () => {
         <TitleLayout
           id="Certificate Identity mapping rules page"
           headingLevel="h1"
-          text="Certificate Identity mapping rules"
+          text={t("nav:items.cert-id-mapping-rules")}
         />
       </PageSection>
       <PageSection hasBodyWrapper={false} isFilled={false}>

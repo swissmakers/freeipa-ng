@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button, PaginationVariant, TextInput } from "@patternfly/react-core";
@@ -35,6 +36,7 @@ interface PropsToMembersExternal {
 }
 
 const MembersExternal = (props: PropsToMembersExternal) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // Get parameters from URL
@@ -119,7 +121,7 @@ const MembersExternal = (props: PropsToMembersExternal) => {
       form={props.id}
       type="submit"
     >
-      Add
+      {t("common:actions.add")}
     </Button>,
     <Button
       data-cy="cancel-new-external"
@@ -127,7 +129,7 @@ const MembersExternal = (props: PropsToMembersExternal) => {
       variant="link"
       onClick={() => setShowAddModal(false)}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

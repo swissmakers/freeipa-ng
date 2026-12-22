@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // Button
 import { Button, Flex, FlexItem, TextInput } from "@patternfly/react-core";
@@ -14,6 +15,7 @@ interface IPAddressWithPortInputListProps {
 }
 
 const IPAddressWithPortInputList = (props: IPAddressWithPortInputListProps) => {
+  const { t } = useTranslation();
   // Change element on list handle
   const onChangeHandler = (value: IPAddressWithPort, idx: number) => {
     // Update ipaObject
@@ -104,7 +106,7 @@ const IPAddressWithPortInputList = (props: IPAddressWithPortInputListProps) => {
                   props.setList(props.list.filter((_, i) => i !== idx))
                 }
               >
-                Delete
+                {t("common:actions.delete")}
               </Button>
             </FlexItem>
           </Flex>
@@ -119,7 +121,7 @@ const IPAddressWithPortInputList = (props: IPAddressWithPortInputListProps) => {
           props.setList([...props.list, { ipAddress: "", port: null }])
         }
       >
-        Add
+        {t("common:actions.add")}
       </Button>
     </>
   );

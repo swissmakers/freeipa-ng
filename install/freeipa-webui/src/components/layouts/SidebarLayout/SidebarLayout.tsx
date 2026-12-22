@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -16,6 +17,7 @@ interface SidebarLayoutProps {
 }
 
 const SidebarLayout = (props: SidebarLayoutProps) => {
+  const { t } = useTranslation();
   // Utility functions
   const parseNameToId = (name: string) => {
     return name.toLowerCase().replace(/ /g, "-");
@@ -27,7 +29,7 @@ const SidebarLayout = (props: SidebarLayoutProps) => {
       <Sidebar isPanelRight>
         <SidebarPanel variant="sticky">
           <HelpTextWithIconLayout
-            textContent="Help"
+            textContent={t("common:help.title")}
             onClick={props.onHelpClick}
           />
           <JumpLinks

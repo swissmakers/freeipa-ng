@@ -288,10 +288,10 @@ const ServicesSettings = (props: PropsToServicesSettings) => {
           isDisabled={!props.isModified || isSaving}
           onClick={onSave}
           isLoading={isSaving}
-          spinnerAriaValueText="Saving"
-          spinnerAriaLabel="Saving"
+          spinnerAriaValueText={t("common:labels.saving")}
+          spinnerAriaLabel={t("common:labels.saving")}
         >
-          {isSaving ? "Saving" : "Save"}
+          {isSaving ? t("common:labels.saving") : t("common:actions.save")}
         </Button>
       ),
     },

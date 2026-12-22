@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 import { Content, ContentVariants, Button } from "@patternfly/react-core";
 import ModalWithFormLayout from "src/components/layouts/ModalWithFormLayout";
@@ -29,6 +30,7 @@ interface DeleteSelfServicePermissionsModalProps {
 const DeleteSelfServicePermissionsModal = (
   props: DeleteSelfServicePermissionsModalProps
 ) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   const [executeDeleteCommand] = useDeleteSelfServicePermissionsMutation();
@@ -158,7 +160,7 @@ const DeleteSelfServicePermissionsModal = (
       onClick={props.onClose}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

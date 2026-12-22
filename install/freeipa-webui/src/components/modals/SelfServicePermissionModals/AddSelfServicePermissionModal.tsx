@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 import { Button } from "@patternfly/react-core";
 import ModalWithFormLayout, {
@@ -20,6 +21,7 @@ interface PropsToAddModal {
 }
 
 const AddSelfServicePermissionModal = (props: PropsToAddModal) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const [addSelfServicePermission] = useAddSelfServicePermissionMutation();
 
@@ -160,7 +162,7 @@ const AddSelfServicePermissionModal = (props: PropsToAddModal) => {
       form="add-modal-form"
       type="submit"
     >
-      Add
+      {t("common:actions.add")}
     </Button>,
     <Button
       data-cy="modal-button-cancel"
@@ -168,7 +170,7 @@ const AddSelfServicePermissionModal = (props: PropsToAddModal) => {
       variant="link"
       onClick={cleanAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

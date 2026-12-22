@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 import {
   Button,
@@ -47,6 +48,7 @@ interface PropsToSettings {
 }
 
 const SelfServicePermissionsSettings = (props: PropsToSettings) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   const [saveSelfServicePermission] = useSaveSelfServicePermissionMutation();
@@ -120,7 +122,7 @@ const SelfServicePermissionsSettings = (props: PropsToSettings) => {
           data-cy="selfservice-permissions-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -133,7 +135,7 @@ const SelfServicePermissionsSettings = (props: PropsToSettings) => {
           isDisabled={!props.isModified || isSaving || props.isDataLoading}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -152,10 +154,10 @@ const SelfServicePermissionsSettings = (props: PropsToSettings) => {
           type="submit"
           form="selfservice-permissions-settings-form"
           isLoading={isSaving}
-          spinnerAriaValueText="Saving"
-          spinnerAriaLabel="Saving"
+          spinnerAriaValueText={t("common:labels.saving")}
+          spinnerAriaLabel={t("common:labels.saving")}
         >
-          {isSaving ? "Saving" : "Save"}
+          {isSaving ? t("common:labels.saving") : t("common:actions.save")}
         </Button>
       ),
     },
@@ -166,7 +168,7 @@ const SelfServicePermissionsSettings = (props: PropsToSettings) => {
       <Sidebar isPanelRight>
         <SidebarPanel variant="sticky">
           <HelpTextWithIconLayout
-            textContent="Help"
+            textContent={t("common:help.title")}
             onClick={props.onOpenContextualPanel}
           />
         </SidebarPanel>

@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -37,6 +38,7 @@ interface PropsToAddRule {
 }
 
 const AddRule = (props: PropsToAddRule) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // API calls
@@ -200,7 +202,7 @@ const AddRule = (props: PropsToAddRule) => {
       spinnerAriaLabel="Adding"
       isDisabled={buttonDisabled}
     >
-      Add
+      {t("common:actions.add")}
     </Button>,
     <Button
       data-cy={"modal-button-cancel"}
@@ -208,7 +210,7 @@ const AddRule = (props: PropsToAddRule) => {
       variant="link"
       onClick={cleanAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

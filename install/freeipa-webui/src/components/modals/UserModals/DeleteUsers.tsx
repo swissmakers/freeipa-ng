@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import {
@@ -52,6 +53,7 @@ interface PropsToDeleteUsers {
 }
 
 const DeleteUsers = (props: PropsToDeleteUsers) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // Redirect
@@ -299,7 +301,7 @@ const DeleteUsers = (props: PropsToDeleteUsers) => {
       variant="link"
       onClick={closeModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -351,7 +353,7 @@ const DeleteUsers = (props: PropsToDeleteUsers) => {
       variant="link"
       onClick={closeModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 import { Button, Content, ContentVariants } from "@patternfly/react-core";
 // Layouts
@@ -47,6 +48,7 @@ interface PropsToDisableEnableHBACRules {
 }
 
 const DisableEnableHBACRules = (props: PropsToDisableEnableHBACRules) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // Define 'executeEnableDisableCommand' to add rules to IPA server
@@ -274,7 +276,7 @@ const DisableEnableHBACRules = (props: PropsToDisableEnableHBACRules) => {
       form="hbacrules-enable-disable-hbacrules-modal"
       data-cy="modal-button-disable"
     >
-      Disable
+      {t("common:actions.disable")}
     </Button>,
     <Button
       key="cancel-disable-hacbrule"
@@ -282,7 +284,7 @@ const DisableEnableHBACRules = (props: PropsToDisableEnableHBACRules) => {
       onClick={closeModal}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -316,7 +318,7 @@ const DisableEnableHBACRules = (props: PropsToDisableEnableHBACRules) => {
       form="hbacrules-enable-disable-hbacrules-modal"
       data-cy="modal-button-enable"
     >
-      Enable
+      {t("common:actions.enable")}
     </Button>,
     <Button
       key="cancel-enable-hbacrule"
@@ -324,7 +326,7 @@ const DisableEnableHBACRules = (props: PropsToDisableEnableHBACRules) => {
       onClick={closeModal}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

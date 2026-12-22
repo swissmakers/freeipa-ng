@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "src/i18n";
 import { SelectOptionProps } from "@patternfly/react-core";
 import {
   IPAParamDefinition,
@@ -17,6 +18,7 @@ interface IPAParamDefinitionTypeAheadWithCheckbox extends IPAParamDefinition {
 const IpaTypeAheadWithCheckbox = (
   props: IPAParamDefinitionTypeAheadWithCheckbox
 ) => {
+  const { t } = useTranslation();
   const propName = props.propertyName || props.name;
   const { readOnly, value } = getParamProperties(props);
 
@@ -42,6 +44,14 @@ const IpaTypeAheadWithCheckbox = (
     return [...props.options, ...extraOptions];
   }, [props.options, selectedValues, props.dataCy]);
 
+  if (readOnly) {
+    return (
+      <div className="ipa-value" data-cy={props.dataCy} id={props.id}>
+        {selectedValues.join(", ") || t("labels.none")}
+      </div>
+    );
+  }
+
   const setSelected = (selected: string[]) => {
     if (props.onChange) {
       props.onChange({ ...props.ipaObject, [propName]: selected });
@@ -55,7 +65,6 @@ const IpaTypeAheadWithCheckbox = (
       options={mergedOptions}
       selected={selectedValues}
       setSelected={setSelected}
-      isDisabled={readOnly}
     />
   );
 };

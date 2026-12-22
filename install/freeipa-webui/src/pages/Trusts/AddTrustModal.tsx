@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -42,6 +43,7 @@ const externalTrustCheckboxMessage =
   "Establish external trust to a domain in another forest. The trust is not transitive beyond the domain.";
 
 const AddTrustModal = (props: PropsToAddTrustModal) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // API calls
@@ -474,7 +476,7 @@ const AddTrustModal = (props: PropsToAddTrustModal) => {
       type="submit"
       form="add-trust-modal"
     >
-      Add
+      {t("common:actions.add")}
     </Button>,
     <Button
       data-cy={"modal-button-cancel"}
@@ -482,7 +484,7 @@ const AddTrustModal = (props: PropsToAddTrustModal) => {
       variant="link"
       onClick={cleanAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

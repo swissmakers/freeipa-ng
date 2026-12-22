@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import {
@@ -44,6 +45,7 @@ interface PropsToIDViewSettings {
 // WIP - placeholder until settings page is actually fully implemented
 
 const IDViewSettings = (props: PropsToIDViewSettings) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // API
@@ -118,7 +120,7 @@ const IDViewSettings = (props: PropsToIDViewSettings) => {
           data-cy="id-views-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -131,7 +133,7 @@ const IDViewSettings = (props: PropsToIDViewSettings) => {
           isDisabled={!props.isModified}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -143,12 +145,12 @@ const IDViewSettings = (props: PropsToIDViewSettings) => {
           data-cy="id-views-tab-settings-button-save"
           isDisabled={!props.isModified || isSaving}
           isLoading={isSaving}
-          spinnerAriaValueText="Saving"
-          spinnerAriaLabel="Saving"
+          spinnerAriaValueText={t("common:labels.saving")}
+          spinnerAriaLabel={t("common:labels.saving")}
           type="submit"
           form="id-views-settings-form"
         >
-          {isSaving ? "Saving" : "Save"}
+          {isSaving ? t("common:labels.saving") : t("common:actions.save")}
         </Button>
       ),
     },

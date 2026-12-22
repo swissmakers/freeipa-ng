@@ -210,12 +210,12 @@ const AutoMemSettings = (props: PropsToSettings) => {
           data-cy="auto-member-tab-settings-button-save"
           isDisabled={!props.isModified || isSaving}
           isLoading={isSaving}
-          spinnerAriaValueText="Saving"
-          spinnerAriaLabel="Saving"
+          spinnerAriaValueText={t("common:labels.saving")}
+          spinnerAriaLabel={t("common:labels.saving")}
           type="submit"
           form="auto-member-settings-form"
         >
-          {isSaving ? "Saving" : "Save"}
+          {isSaving ? t("common:labels.saving") : t("common:actions.save")}
         </Button>
       ),
     },

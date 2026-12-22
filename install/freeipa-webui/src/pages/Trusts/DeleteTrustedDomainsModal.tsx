@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button, Content, ContentVariants } from "@patternfly/react-core";
@@ -32,6 +33,7 @@ interface DeleteTrustedDomainsModalProps {
 }
 
 const DeleteTrustedDomainsModal = (props: DeleteTrustedDomainsModalProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // RPC calls
@@ -156,7 +158,7 @@ const DeleteTrustedDomainsModal = (props: DeleteTrustedDomainsModalProps) => {
       variant="link"
       onClick={props.onClose}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

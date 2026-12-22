@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -48,6 +49,7 @@ interface PropsToIssueNewCertificate {
 }
 
 const IssueNewCertificate = (props: PropsToIssueNewCertificate) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // RPC hooks
@@ -381,7 +383,7 @@ const IssueNewCertificate = (props: PropsToIssueNewCertificate) => {
       variant="link"
       onClick={resetFieldsAndClose}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

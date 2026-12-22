@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button, TextInput } from "@patternfly/react-core";
@@ -24,6 +25,7 @@ interface PropsToResetPassword {
 }
 
 const ResetPassword = (props: PropsToResetPassword) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // Get current logged-in user info
@@ -256,7 +258,7 @@ const ResetPassword = (props: PropsToResetPassword) => {
       onClick={resetFieldsAndCloseModal}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
   return (

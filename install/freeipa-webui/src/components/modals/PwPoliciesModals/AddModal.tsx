@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button } from "@patternfly/react-core";
@@ -33,6 +34,7 @@ interface PropsToAddModal {
 }
 
 const AddModal = (props: PropsToAddModal) => {
+  const { t } = useTranslation();
   // Search size limit of the IPA configuration (truncation is reported)
   const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
@@ -211,7 +213,7 @@ const AddModal = (props: PropsToAddModal) => {
       form="add-modal-form"
       type="submit"
     >
-      Add
+      {t("common:actions.add")}
     </Button>,
     <Button
       data-cy="modal-button-cancel"
@@ -219,7 +221,7 @@ const AddModal = (props: PropsToAddModal) => {
       variant="link"
       onClick={cleanAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -78,6 +79,7 @@ interface PropsToTableWithOpModals {
 }
 
 const TableWithOpModals = (props: PropsToTableWithOpModals) => {
+  const { t } = useTranslation();
   // States
   const [selectedRows, setSelectedRows] = React.useState<Set<string | number>>(
     () => new Set()
@@ -250,7 +252,7 @@ const TableWithOpModals = (props: PropsToTableWithOpModals) => {
             onClick={props.onOpenAddModal}
             data-cy="add-button"
           >
-            Add
+            {t("common:actions.add")}
           </Button>
         </ToolbarItem>
         {props.hasCheckboxes && (

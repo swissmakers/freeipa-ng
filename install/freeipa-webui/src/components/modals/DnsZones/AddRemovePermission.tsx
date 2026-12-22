@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button } from "@patternfly/react-core";
@@ -22,6 +23,7 @@ interface AddRemovePermissionProps {
 }
 
 const AddRemovePermission = (props: AddRemovePermissionProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // RPC calls
@@ -83,7 +85,7 @@ const AddRemovePermission = (props: AddRemovePermissionProps) => {
       variant="secondary"
       onClick={props.onClose}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

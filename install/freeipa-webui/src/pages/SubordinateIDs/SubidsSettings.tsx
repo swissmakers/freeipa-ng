@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -45,6 +46,7 @@ interface PropsToSubidSettings {
 }
 
 const SubidSettings = (props: PropsToSubidSettings) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("subordinate-ids-settings");
 
@@ -129,7 +131,7 @@ const SubidSettings = (props: PropsToSubidSettings) => {
           data-cy="subids-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -142,7 +144,7 @@ const SubidSettings = (props: PropsToSubidSettings) => {
           isDisabled={!props.isModified || isDataLoading}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -156,7 +158,7 @@ const SubidSettings = (props: PropsToSubidSettings) => {
           type="submit"
           form="subids-settings-form"
         >
-          Save
+          {t("common:actions.save")}
         </Button>
       ),
     },
@@ -168,7 +170,7 @@ const SubidSettings = (props: PropsToSubidSettings) => {
         <Sidebar isPanelRight>
           <SidebarPanel variant="sticky">
             <HelpTextWithIconLayout
-              textContent="Help"
+              textContent={t("common:help.title")}
               icon={
                 <OutlinedQuestionCircleIcon className="pf-v6-u-primary-color-100 pf-v6-u-mr-sm" />
               }

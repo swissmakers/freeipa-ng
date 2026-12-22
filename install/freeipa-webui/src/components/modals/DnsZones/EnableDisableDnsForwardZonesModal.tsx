@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button } from "@patternfly/react-core";
@@ -27,6 +28,7 @@ interface EnableDisableDnsForwardZonesModalProps {
 const EnableDisableDnsForwardZonesModal = (
   props: EnableDisableDnsForwardZonesModalProps
 ) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // RPC calls
@@ -88,7 +90,7 @@ const EnableDisableDnsForwardZonesModal = (
       variant="secondary"
       onClick={onCloseWithoutClearingElements}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

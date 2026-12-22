@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import { Content, ContentVariants, Button } from "@patternfly/react-core";
@@ -40,6 +41,7 @@ interface PropsToDeleteRules {
 }
 
 const DeleteSudoRule = (props: PropsToDeleteRules) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
@@ -201,7 +203,7 @@ const DeleteSudoRule = (props: PropsToDeleteRules) => {
       variant="link"
       onClick={closeModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

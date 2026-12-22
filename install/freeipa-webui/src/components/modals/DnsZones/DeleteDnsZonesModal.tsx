@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -38,6 +39,7 @@ interface DeleteDnsZonesModalProps {
 }
 
 const DeleteDnsZonesModal = (props: DeleteDnsZonesModalProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
@@ -197,7 +199,7 @@ const DeleteDnsZonesModal = (props: DeleteDnsZonesModalProps) => {
       variant="link"
       onClick={props.onClose}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

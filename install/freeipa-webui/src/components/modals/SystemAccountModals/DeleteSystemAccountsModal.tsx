@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Content, ContentVariants, Button } from "@patternfly/react-core";
@@ -33,6 +34,7 @@ interface DeleteSystemAccountsModalProps {
 }
 
 const DeleteSystemAccountsModal = (props: DeleteSystemAccountsModalProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
@@ -188,7 +190,7 @@ const DeleteSystemAccountsModal = (props: DeleteSystemAccountsModalProps) => {
       onClick={props.onClose}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

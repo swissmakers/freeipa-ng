@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 import { Button } from "@patternfly/react-core";
 // Redux
@@ -26,6 +27,7 @@ interface EnableDisableTrustedDomainsProps {
 const EnableDisableTrustedDomainsModal = (
   props: EnableDisableTrustedDomainsProps
 ) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // RPC calls
@@ -97,7 +99,7 @@ const EnableDisableTrustedDomainsModal = (
       variant="secondary"
       onClick={onCloseWithoutClearingElements}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

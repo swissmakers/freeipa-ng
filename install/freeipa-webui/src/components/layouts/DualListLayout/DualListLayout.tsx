@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { ReactNode, useState } from "react";
 // PatternFly
 import {
@@ -128,6 +129,7 @@ const asItems = (options: string[]): Item[] =>
 // Dual list layout for updating an existing table, or for performing actions
 // against entries
 const DualListTableLayoutInner = (props: DualListProps) => {
+  const { t } = useTranslation();
   // Search size limit of the IPA configuration (truncation is reported)
   const searchLimit = useSearchSizeLimit();
   const [availableOptions, setAvailableOptions] = useState<Item[]>(() =>
@@ -249,7 +251,7 @@ const DualListTableLayoutInner = (props: DualListProps) => {
       variant="link"
       onClick={props.onCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -453,7 +455,7 @@ const DualListTableLayoutInner = (props: DualListProps) => {
                 onClick={onAddExternalValue}
                 isDisabled={externalValue === ""}
               >
-                Add
+                {t("common:actions.add")}
               </Button>
             </FlexItem>
           </Flex>

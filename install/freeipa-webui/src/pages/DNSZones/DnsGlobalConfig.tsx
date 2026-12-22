@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -45,6 +46,7 @@ import KebabLayout from "src/components/layouts/KebabLayout";
 import ModalWithFormLayout from "src/components/layouts/ModalWithFormLayout";
 
 const DnsGlobalConfig = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("dns-global-config");
 
@@ -189,7 +191,7 @@ const DnsGlobalConfig = () => {
           data-cy="dns-global-config-button-refresh"
           onClick={dnsConfigData.refetch}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -202,7 +204,7 @@ const DnsGlobalConfig = () => {
           onClick={onRevert}
           isDisabled={!dnsConfigData.modified || isDataLoading}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -216,7 +218,7 @@ const DnsGlobalConfig = () => {
           form="dns-global-config-form"
           type="submit"
         >
-          Save
+          {t("common:actions.save")}
         </Button>
       ),
     },
@@ -257,14 +259,14 @@ const DnsGlobalConfig = () => {
     <>
       <PageWithGrayBorderLayout
         id="dns-global-config-page"
-        pageTitle="DNS Global Configuration"
+        pageTitle={t("nav:items.dns-global-config")}
         toolbarItems={toolbarItems}
       >
         <>
           <Sidebar isPanelRight className="pf-v6-u-mb-0">
             <SidebarPanel variant="sticky">
               <HelpTextWithIconLayout
-                textContent="Help"
+                textContent={t("common:help.title")}
                 onClick={() => dispatch(toggleHelpPanel())}
                 icon={
                   <OutlinedQuestionCircleIcon className="pf-v6-u-primary-color-100 pf-v6-u-mr-sm" />
@@ -379,7 +381,7 @@ const DnsGlobalConfig = () => {
                 data-cy="dns-global-config-modal-update-system-dns-records-cancel"
                 key="cancel"
               >
-                Cancel
+                {t("common:actions.cancel")}
               </Button>,
             ]}
           />

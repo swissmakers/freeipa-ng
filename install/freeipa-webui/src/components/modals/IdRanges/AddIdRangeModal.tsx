@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -47,6 +48,7 @@ const autoPrivateGroupsOptions = [
 // Fields will follow the shared ModalWithFormLayout.Field shape
 
 const AddIdRangeModal = (props: PropsToAddModal) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // API
@@ -379,7 +381,7 @@ const AddIdRangeModal = (props: PropsToAddModal) => {
       variant="link"
       onClick={cleanAndClose}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

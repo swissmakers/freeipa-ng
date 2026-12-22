@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -36,6 +37,7 @@ interface PropsToAdd {
 }
 
 const InnerMemberOfAddModal = (props: PropsToAdd) => {
+  const { t } = useTranslation();
   // Dual list data
   const availableItemsIDs = React.useMemo(
     () => props.availableItems.map((d) => d.key),
@@ -124,7 +126,7 @@ const InnerMemberOfAddModal = (props: PropsToAdd) => {
       variant="link"
       onClick={props.onCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

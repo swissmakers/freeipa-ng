@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -42,6 +43,7 @@ interface PropsToTable {
 }
 
 const NetgroupsMemberTable = (props: PropsToTable) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   const [saveNetgroup] = useSaveNetgroupMutation();
@@ -553,7 +555,7 @@ const NetgroupsMemberTable = (props: PropsToTable) => {
             variant="link"
             onClick={closeExternalModal}
           >
-            Cancel
+            {t("common:actions.cancel")}
           </Button>
         </ModalFooter>
       </Modal>

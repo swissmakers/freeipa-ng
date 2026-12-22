@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button, Checkbox, TextArea } from "@patternfly/react-core";
@@ -24,6 +25,7 @@ interface PropsToAddModal {
 }
 
 const AddSystemAccountModal = (props: PropsToAddModal) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // API calls
@@ -217,7 +219,7 @@ const AddSystemAccountModal = (props: PropsToAddModal) => {
       form="add-modal-form"
       type="submit"
     >
-      Add
+      {t("common:actions.add")}
     </Button>,
     <Button
       data-cy="modal-button-cancel"
@@ -225,7 +227,7 @@ const AddSystemAccountModal = (props: PropsToAddModal) => {
       variant="link"
       onClick={cleanAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

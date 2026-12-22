@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -36,6 +37,7 @@ import PageWithGrayBorderLayout from "src/components/layouts/PageWithGrayBorderL
 import IpaCheckbox from "src/components/Form/IpaCheckbox";
 
 const CertificateMappingGlobalConfig = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("certificate-mapping-global-config");
 
@@ -122,7 +124,7 @@ const CertificateMappingGlobalConfig = () => {
           data-cy="certificate-mapping-global-config-button-refresh"
           onClick={certMapConfigData.refetch}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -135,7 +137,7 @@ const CertificateMappingGlobalConfig = () => {
           isDisabled={!certMapConfigData.modified || isDataLoading}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -149,7 +151,7 @@ const CertificateMappingGlobalConfig = () => {
           type="submit"
           form="certificate-mapping-global-config-form"
         >
-          Save
+          {t("common:actions.save")}
         </Button>
       ),
     },
@@ -177,13 +179,13 @@ const CertificateMappingGlobalConfig = () => {
     <>
       <PageWithGrayBorderLayout
         id="certificate-id-mapping-global-config-page"
-        pageTitle="Certificate Identity Mapping Global Configuration"
+        pageTitle={t("nav:items.cert-id-mapping-global-config")}
         toolbarItems={toolbarFields}
       >
         <Sidebar isPanelRight className="pf-v6-u-mb-0">
           <SidebarPanel variant="sticky">
             <HelpTextWithIconLayout
-              textContent="Help"
+              textContent={t("common:help.title")}
               onClick={() => dispatch(toggleHelpPanel())}
               icon={
                 <OutlinedQuestionCircleIcon className="pf-v6-u-primary-color-100 pf-v6-u-mr-sm" />

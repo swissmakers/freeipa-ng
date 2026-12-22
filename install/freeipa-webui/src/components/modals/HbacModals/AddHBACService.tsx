@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import { Button, TextArea } from "@patternfly/react-core";
@@ -25,6 +26,7 @@ interface PropsToAddGroup {
 }
 
 const AddHBACService = (props: PropsToAddGroup) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const [executeServiceAddCommand] = useAddHbacServiceMutation();
 
@@ -191,7 +193,7 @@ const AddHBACService = (props: PropsToAddGroup) => {
       onClick={onCloseErrorModal}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -226,7 +228,7 @@ const AddHBACService = (props: PropsToAddGroup) => {
       variant="link"
       onClick={cleanAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

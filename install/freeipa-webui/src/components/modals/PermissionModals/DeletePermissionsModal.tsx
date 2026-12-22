@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Content, ContentVariants, Button } from "@patternfly/react-core";
@@ -31,6 +32,7 @@ interface DeletePermissionsModalProps {
 }
 
 const DeletePermissionsModal = (props: DeletePermissionsModalProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // RPC calls
@@ -162,7 +164,7 @@ const DeletePermissionsModal = (props: DeletePermissionsModalProps) => {
       onClick={props.onClose}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

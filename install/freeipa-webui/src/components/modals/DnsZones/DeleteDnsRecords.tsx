@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -44,6 +45,7 @@ interface DeleteDnsRecordsModalProps {
 }
 
 const DeleteDnsRecordsModal = (props: DeleteDnsRecordsModalProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // RPC calls
@@ -257,7 +259,7 @@ const DeleteDnsRecordsModal = (props: DeleteDnsRecordsModalProps) => {
       onClick={props.onClose}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

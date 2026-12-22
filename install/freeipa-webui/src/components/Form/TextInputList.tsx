@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // Button
 import { TextInput, Button, Flex, FlexItem } from "@patternfly/react-core";
@@ -11,6 +12,7 @@ interface TextInputListProps {
 }
 
 const TextInputList = (props: TextInputListProps) => {
+  const { t } = useTranslation();
   // Add element on list handler
   const onAddHandler = () => {
     props.setList([...props.list, ""]);
@@ -69,7 +71,7 @@ const TextInputList = (props: TextInputListProps) => {
                 name={"remove-" + props.name + "-" + idx}
                 onClick={() => onRemoveHandler(idx)}
               >
-                Delete
+                {t("common:actions.delete")}
               </Button>
             </FlexItem>
           </Flex>
@@ -82,7 +84,7 @@ const TextInputList = (props: TextInputListProps) => {
         name={"add-" + props.name}
         onClick={onAddHandler}
       >
-        Add
+        {t("common:actions.add")}
       </Button>
     </div>
   );

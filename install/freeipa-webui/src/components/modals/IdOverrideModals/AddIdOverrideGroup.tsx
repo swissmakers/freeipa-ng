@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { MutableRefObject, useEffect, useRef, useState } from "react";
 // PatternFly
 import {
@@ -46,6 +47,7 @@ interface PropsToAddGroup {
 }
 
 const AddIDOverrideGroupModal = (props: PropsToAddGroup) => {
+  const { t } = useTranslation();
   // Search size limit of the IPA configuration (truncation is reported)
   const searchLimit = useSearchSizeLimit();
   const dispatch = useAppDispatch();
@@ -279,7 +281,7 @@ const AddIDOverrideGroupModal = (props: PropsToAddGroup) => {
       onClick={onCloseErrorModal}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -325,7 +327,7 @@ const AddIDOverrideGroupModal = (props: PropsToAddGroup) => {
       variant="link"
       onClick={cleanAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

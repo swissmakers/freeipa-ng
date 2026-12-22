@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button, Content, ContentVariants } from "@patternfly/react-core";
@@ -17,6 +18,7 @@ interface PropsToDelete {
 }
 
 const RemoveNetgroupMembersModal = (props: PropsToDelete) => {
+  const { t } = useTranslation();
   const label = props.label ? props.label : props.elementType;
 
   // Modal fields
@@ -64,7 +66,7 @@ const RemoveNetgroupMembersModal = (props: PropsToDelete) => {
       variant="link"
       onClick={props.closeModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

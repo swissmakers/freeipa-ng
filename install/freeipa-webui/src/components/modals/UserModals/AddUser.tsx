@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -53,6 +54,7 @@ interface PropsToAddUser {
 }
 
 const AddUser = (props: PropsToAddUser) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // Retrieve API version from environment data
@@ -486,7 +488,7 @@ const AddUser = (props: PropsToAddUser) => {
       variant="link"
       onClick={onCloseErrorModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -520,7 +522,7 @@ const AddUser = (props: PropsToAddUser) => {
       variant="link"
       onClick={cleanAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

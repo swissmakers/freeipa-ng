@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -37,6 +38,7 @@ interface DeleteOtpTokensModalProps {
 }
 
 const DeleteOtpTokensModal = (props: DeleteOtpTokensModalProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
@@ -194,7 +196,7 @@ const DeleteOtpTokensModal = (props: DeleteOtpTokensModalProps) => {
       variant="link"
       onClick={props.onClose}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

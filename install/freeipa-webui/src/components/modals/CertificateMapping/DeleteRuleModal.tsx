@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button } from "@patternfly/react-core";
@@ -21,6 +22,7 @@ interface DeleteRuleModalProps {
 }
 
 const DeleteRuleModal = (props: DeleteRuleModalProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
@@ -71,7 +73,7 @@ const DeleteRuleModal = (props: DeleteRuleModalProps) => {
       type="submit"
       form="delete-certrule-modal"
     >
-      Delete
+      {t("common:actions.delete")}
     </Button>,
     <Button
       data-cy="modal-button-cancel"
@@ -79,7 +81,7 @@ const DeleteRuleModal = (props: DeleteRuleModalProps) => {
       variant="link"
       onClick={onClose}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

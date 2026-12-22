@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
@@ -20,6 +21,7 @@ type SubIdParams = {
 
 // eslint-disable-next-line react/prop-types
 const SubIdTabs = ({ section }) => {
+  const { t } = useTranslation();
   const { ipauniqueid } = useSafeParams<SubIdParams>(["ipauniqueid"]);
   const navigate = useNavigate();
   const pathname = "subordinate-ids";
@@ -105,7 +107,7 @@ const SubIdTabs = ({ section }) => {
           <Tab
             eventKey={"settings"}
             name="settings-details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
           >
             <SubidSettings
               subId={subidSettingsData.subid}

@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -21,6 +22,7 @@ interface PropsToDelete {
 }
 
 const MemberOfDeleteModal = (props: React.PropsWithChildren<PropsToDelete>) => {
+  const { t } = useTranslation();
   const onDelete = () => {
     props.onDelete();
   };
@@ -50,7 +52,7 @@ const MemberOfDeleteModal = (props: React.PropsWithChildren<PropsToDelete>) => {
       variant="link"
       onClick={props.onCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

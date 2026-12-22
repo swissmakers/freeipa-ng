@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -54,6 +55,7 @@ interface DnsForwardZonesSettingsProps {
 }
 
 const DnsForwardZonesSettings = (props: DnsForwardZonesSettingsProps) => {
+  const { t } = useTranslation();
   // Alerts to show in the UI
   const dispatch = useAppDispatch();
   useContextualHelpTopic("dns-forward-zones-settings");
@@ -147,7 +149,7 @@ const DnsForwardZonesSettings = (props: DnsForwardZonesSettingsProps) => {
           data-cy="dns-forward-zones-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -160,7 +162,7 @@ const DnsForwardZonesSettings = (props: DnsForwardZonesSettingsProps) => {
           isDisabled={!props.isModified || isDataLoading}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -174,7 +176,7 @@ const DnsForwardZonesSettings = (props: DnsForwardZonesSettingsProps) => {
           type="submit"
           form="dns-forward-zones-tab-settings-form"
         >
-          Save
+          {t("common:actions.save")}
         </Button>
       ),
     },
@@ -197,7 +199,7 @@ const DnsForwardZonesSettings = (props: DnsForwardZonesSettingsProps) => {
         <Sidebar isPanelRight>
           <SidebarPanel variant="sticky">
             <HelpTextWithIconLayout
-              textContent="Help"
+              textContent={t("common:help.title")}
               icon={
                 <OutlinedQuestionCircleIcon className="pf-v6-u-primary-color-100 pf-v6-u-mr-sm" />
               }

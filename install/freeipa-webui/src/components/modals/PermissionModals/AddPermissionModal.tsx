@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useMemo } from "react";
 // PatternFly
 import { Button, Checkbox, Grid, GridItem } from "@patternfly/react-core";
@@ -80,6 +81,7 @@ const generateAttrs = (
 };
 
 const AddPermissionModal = (props: PropsToAddModal) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // API calls
@@ -378,7 +380,7 @@ const AddPermissionModal = (props: PropsToAddModal) => {
       form="add-modal-form"
       type="submit"
     >
-      Add
+      {t("common:actions.add")}
     </Button>,
     <Button
       data-cy="modal-button-cancel"
@@ -386,7 +388,7 @@ const AddPermissionModal = (props: PropsToAddModal) => {
       variant="link"
       onClick={cleanAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

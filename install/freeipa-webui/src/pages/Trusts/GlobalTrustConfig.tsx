@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -37,6 +38,7 @@ import IpaTextInput from "src/components/Form/IpaTextInput";
 import IpaSelect from "src/components/Form/IpaSelect";
 
 const GlobalTrustConfig = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("trusts-global-config");
 
@@ -134,7 +136,7 @@ const GlobalTrustConfig = () => {
           data-cy="trusts-global-config-button-refresh"
           onClick={trustsConfigData.refetch}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -147,7 +149,7 @@ const GlobalTrustConfig = () => {
           onClick={onRevert}
           isDisabled={!trustsConfigData.modified || isDataLoading}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -161,7 +163,7 @@ const GlobalTrustConfig = () => {
           form="trusts-global-config-form"
           type="submit"
         >
-          Save
+          {t("common:actions.save")}
         </Button>
       ),
     },
@@ -188,13 +190,13 @@ const GlobalTrustConfig = () => {
     <>
       <PageWithGrayBorderLayout
         id="trusts-global-config-page"
-        pageTitle="Global Trust Configuration"
+        pageTitle={t("nav:items.trusts-config")}
         toolbarItems={toolbarFields}
       >
         <Sidebar isPanelRight className="pf-v6-u-mb-0">
           <SidebarPanel variant="sticky">
             <HelpTextWithIconLayout
-              textContent="Help"
+              textContent={t("common:help.title")}
               onClick={() => dispatch(toggleHelpPanel())}
               icon={
                 <OutlinedQuestionCircleIcon className="pf-v6-u-primary-color-100 pf-v6-u-mr-sm" />

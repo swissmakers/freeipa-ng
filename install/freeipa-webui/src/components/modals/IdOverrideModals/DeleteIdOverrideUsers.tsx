@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import { Content, ContentVariants, Button } from "@patternfly/react-core";
@@ -38,6 +39,7 @@ interface PropsToDelete {
 }
 
 const DeleteIdOverrideUsersModal = (props: PropsToDelete) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // Define the column names that will be displayed on the confirmation table.
@@ -189,7 +191,7 @@ const DeleteIdOverrideUsersModal = (props: PropsToDelete) => {
       variant="link"
       onClick={closeModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

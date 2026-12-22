@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // Patternfly
 import { Td, Th, Tr } from "@patternfly/react-table";
@@ -24,6 +25,7 @@ interface PropsToSudoRuleOptions {
 }
 
 const SudoRuleOptions = (props: PropsToSudoRuleOptions) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // States
@@ -286,7 +288,7 @@ const SudoRuleOptions = (props: PropsToSudoRuleOptions) => {
       variant="link"
       onClick={onChangeAddModalVisibility}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

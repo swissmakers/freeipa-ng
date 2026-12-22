@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button, Content, ContentVariants } from "@patternfly/react-core";
@@ -33,6 +34,7 @@ interface DeleteMultipleRulesModalProps {
 }
 
 const DeleteMultipleRulesModal = (props: DeleteMultipleRulesModalProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // RPC calls
@@ -177,7 +179,7 @@ const DeleteMultipleRulesModal = (props: DeleteMultipleRulesModalProps) => {
       variant="link"
       onClick={props.onClose}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

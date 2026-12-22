@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import { Button, Content, ContentVariants } from "@patternfly/react-core";
@@ -33,6 +34,7 @@ interface PropsToStagePreservedUsers {
 }
 
 const StagePreservedUsers = (props: PropsToStagePreservedUsers) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // Define 'executeUserStageCommand' to stage a preserved user
@@ -191,7 +193,7 @@ const StagePreservedUsers = (props: PropsToStagePreservedUsers) => {
       onClick={closeModal}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

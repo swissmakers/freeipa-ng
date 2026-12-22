@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
 import { useNavigate } from "react-router";
@@ -23,6 +24,7 @@ interface SelfServicePermissionsTabsProps {
 const SelfServicePermissionsTabs = ({
   section,
 }: SelfServicePermissionsTabsProps) => {
+  const { t } = useTranslation();
   const { aciname } = useSafeParams<AcinameParams>(["aciname"]);
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
@@ -108,7 +110,7 @@ const SelfServicePermissionsTabs = ({
           <Tab
             eventKey={"settings"}
             name="settings-details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
           >
             <SelfServicePermissionsSettings
               permission={permissionSettingsData.permission}

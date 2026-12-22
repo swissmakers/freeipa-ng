@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 import { Content, ContentVariants, Button } from "@patternfly/react-core";
 import ModalWithFormLayout from "src/components/layouts/ModalWithFormLayout";
@@ -24,6 +25,7 @@ interface DeleteDelegationsModalProps {
 }
 
 const DeleteDelegationsModal = (props: DeleteDelegationsModalProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   const [executeDeleteCommand] = useDeleteDelegationsMutation();
@@ -176,7 +178,7 @@ const DeleteDelegationsModal = (props: DeleteDelegationsModalProps) => {
       onClick={props.onClose}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

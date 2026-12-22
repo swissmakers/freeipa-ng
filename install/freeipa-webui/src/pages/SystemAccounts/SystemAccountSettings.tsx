@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import {
@@ -55,6 +56,7 @@ interface PropsToSettings {
 }
 
 const SystemAccountSettings = (props: PropsToSettings) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // API
@@ -159,7 +161,7 @@ const SystemAccountSettings = (props: PropsToSettings) => {
       isDisabled={isAccountEnabled}
       onClick={() => openEnableDisableModal("enable")}
     >
-      Enable
+      {t("common:actions.enable")}
     </DropdownItem>,
     <DropdownItem
       data-cy="sysaccount-tab-settings-kebab-disable"
@@ -167,14 +169,14 @@ const SystemAccountSettings = (props: PropsToSettings) => {
       isDisabled={!isAccountEnabled}
       onClick={() => openEnableDisableModal("disable")}
     >
-      Disable
+      {t("common:actions.disable")}
     </DropdownItem>,
     <DropdownItem
       data-cy="sysaccount-tab-settings-kebab-delete"
       key="delete"
       onClick={() => setIsDeleteModalOpen(true)}
     >
-      Delete
+      {t("common:actions.delete")}
     </DropdownItem>,
   ];
 
@@ -188,7 +190,7 @@ const SystemAccountSettings = (props: PropsToSettings) => {
           data-cy="sysaccount-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -201,7 +203,7 @@ const SystemAccountSettings = (props: PropsToSettings) => {
           isDisabled={!props.isModified || isSaving || props.isDataLoading}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -215,10 +217,10 @@ const SystemAccountSettings = (props: PropsToSettings) => {
           type="submit"
           form="sysaccount-settings-form"
           isLoading={isSaving}
-          spinnerAriaValueText="Saving"
-          spinnerAriaLabel="Saving"
+          spinnerAriaValueText={t("common:labels.saving")}
+          spinnerAriaLabel={t("common:labels.saving")}
         >
-          {isSaving ? "Saving" : "Save"}
+          {isSaving ? t("common:labels.saving") : t("common:actions.save")}
         </Button>
       ),
     },
@@ -245,7 +247,7 @@ const SystemAccountSettings = (props: PropsToSettings) => {
       <Sidebar isPanelRight>
         <SidebarPanel variant="sticky">
           <HelpTextWithIconLayout
-            textContent="Help"
+            textContent={t("common:help.title")}
             onClick={props.onOpenContextualPanel}
           />
         </SidebarPanel>

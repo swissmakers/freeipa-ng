@@ -134,7 +134,9 @@ const HBACServicesTabs = ({ section }) => {
           <Tab
             eventKey={"memberof"}
             name="memberof-details"
-            title={<TabTitleText>Is member of</TabTitleText>}
+            title={
+              <TabTitleText>{t("common:workspace.memberships")}</TabTitleText>
+            }
             data-cy="hbac-service-is-member-of-tab"
           >
             <HBACServicesMemberOf hbacService={hbacSrv} tabSection={section} />

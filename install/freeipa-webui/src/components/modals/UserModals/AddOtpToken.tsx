@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import { ipaPrimaryKey } from "src/utils/selectedPerPage";
 import React from "react";
 // Self-service variant (non-admin profiles: type and description only)
@@ -68,6 +69,7 @@ interface PropsToAddOtpToken {
 }
 
 const AddOtpToken = (props: PropsToAddOtpToken) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // RPC hooks
@@ -604,7 +606,7 @@ const AddOtpToken = (props: PropsToAddOtpToken) => {
       type="submit"
       form="add-otp-token-form"
     >
-      Add
+      {t("common:actions.add")}
     </Button>,
     <Button
       data-cy="modal-button-cancel"
@@ -612,7 +614,7 @@ const AddOtpToken = (props: PropsToAddOtpToken) => {
       variant="link"
       onClick={onResetFieldsAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

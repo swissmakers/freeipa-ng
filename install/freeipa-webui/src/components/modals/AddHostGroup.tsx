@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import { Button, TextArea } from "@patternfly/react-core";
@@ -28,6 +29,7 @@ interface PropsToAddGroup {
 }
 
 const AddHostGroup = (props: PropsToAddGroup) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const [executeGroupAddCommand] = useAddHostGroupMutation();
 
@@ -198,7 +200,7 @@ const AddHostGroup = (props: PropsToAddGroup) => {
       variant="link"
       onClick={onCloseErrorModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -233,7 +235,7 @@ const AddHostGroup = (props: PropsToAddGroup) => {
       variant="link"
       onClick={cleanAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

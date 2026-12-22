@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -50,6 +51,7 @@ interface DnsServersSettingsProps {
 }
 
 const DnsServersSettings = (props: DnsServersSettingsProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("dns-servers-settings");
 
@@ -158,7 +160,7 @@ const DnsServersSettings = (props: DnsServersSettingsProps) => {
           data-cy="dns-servers-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -171,7 +173,7 @@ const DnsServersSettings = (props: DnsServersSettingsProps) => {
           isDisabled={!props.isModified || isDataLoading}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -185,7 +187,7 @@ const DnsServersSettings = (props: DnsServersSettingsProps) => {
           type="submit"
           form="dns-servers-tab-settings-form"
         >
-          Save
+          {t("common:actions.save")}
         </Button>
       ),
     },
@@ -197,7 +199,7 @@ const DnsServersSettings = (props: DnsServersSettingsProps) => {
         <Sidebar isPanelRight>
           <SidebarPanel variant="sticky">
             <HelpTextWithIconLayout
-              textContent="Help"
+              textContent={t("common:help.title")}
               onClick={() => dispatch(toggleHelpPanel())}
               icon={
                 <OutlinedQuestionCircleIcon className="pf-v6-u-primary-color-100 pf-v6-u-mr-sm" />

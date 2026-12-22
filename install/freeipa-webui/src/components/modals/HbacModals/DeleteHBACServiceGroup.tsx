@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import { Content, ContentVariants, Button } from "@patternfly/react-core";
@@ -40,6 +41,7 @@ interface PropsToDeleteServices {
 }
 
 const DeleteHBACServiceGroup = (props: PropsToDeleteServices) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // Define the column names that will be displayed on the confirmation table.
@@ -197,7 +199,7 @@ const DeleteHBACServiceGroup = (props: PropsToDeleteServices) => {
       onClick={closeModal}
       data-cy="modal-button-cancel"
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

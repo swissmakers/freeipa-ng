@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button } from "@patternfly/react-core";
@@ -21,6 +22,7 @@ interface PropsToResetPassword {
 }
 
 const HostSetPassword = (props: PropsToResetPassword) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // RPC hooks
@@ -141,7 +143,7 @@ const HostSetPassword = (props: PropsToResetPassword) => {
       variant="link"
       onClick={resetFieldsAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
   return (

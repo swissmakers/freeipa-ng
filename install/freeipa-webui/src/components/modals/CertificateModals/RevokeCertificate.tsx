@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -37,6 +38,7 @@ interface PropsToRevokeCertificate {
 }
 
 const RevokeCertificate = (props: PropsToRevokeCertificate) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const REVOCATION_REASONS = {
     0: "Unspecified",
@@ -201,7 +203,7 @@ const RevokeCertificate = (props: PropsToRevokeCertificate) => {
       variant="link"
       onClick={onCancel}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

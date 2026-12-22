@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button, Content } from "@patternfly/react-core";
@@ -21,6 +22,7 @@ interface PropsToRebuildAutoMembership {
 
 // TODO: Use this component in those places where the Rebuild auto membership modal is used
 const RebuildAutoMembership = (props: PropsToRebuildAutoMembership) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // RPC hook
@@ -89,7 +91,7 @@ const RebuildAutoMembership = (props: PropsToRebuildAutoMembership) => {
       variant="link"
       onClick={props.onClose}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

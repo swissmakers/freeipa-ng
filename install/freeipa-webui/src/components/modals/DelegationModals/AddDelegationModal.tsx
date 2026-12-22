@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 import { Button, SelectOptionProps } from "@patternfly/react-core";
 import ModalWithFormLayout, {
@@ -36,6 +37,7 @@ interface PropsToAddModal {
 }
 
 const AddDelegationModal = (props: PropsToAddModal) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const [addDelegation] = useAddDelegationMutation();
   const groupsQuery = useFindGroupsQuery(undefined, { skip: !props.isOpen });
@@ -280,7 +282,7 @@ const AddDelegationModal = (props: PropsToAddModal) => {
       form="add-modal-form"
       type="submit"
     >
-      Add
+      {t("common:actions.add")}
     </Button>,
     <Button
       data-cy="modal-button-cancel"
@@ -288,7 +290,7 @@ const AddDelegationModal = (props: PropsToAddModal) => {
       variant="link"
       onClick={cleanAndCloseModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 

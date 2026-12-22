@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 import {
   Button,
@@ -22,6 +23,7 @@ interface PropsToTable extends IPAParamDefinition {
 }
 
 const ConfigObjectclassTable = (props: PropsToTable) => {
+  const { t } = useTranslation();
   const { value } = getParamProperties(props);
   const values = value ? (value as string[]) : [];
 
@@ -58,7 +60,7 @@ const ConfigObjectclassTable = (props: PropsToTable) => {
                   size="sm"
                   isDisabled={values.length < 2}
                 >
-                  Remove
+                  {t("common:actions.remove")}
                 </Button>
               </TableText>
             );
@@ -134,7 +136,7 @@ const ConfigObjectclassTable = (props: PropsToTable) => {
             type="submit"
             form="add-oc-modal"
           >
-            Add
+            {t("common:actions.add")}
           </Button>
           ,
           <Button
@@ -143,7 +145,7 @@ const ConfigObjectclassTable = (props: PropsToTable) => {
             variant="link"
             onClick={() => setIsOpen(false)}
           >
-            Cancel
+            {t("common:actions.cancel")}
           </Button>
         </ModalFooter>
       </Modal>

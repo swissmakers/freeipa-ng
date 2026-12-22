@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -52,6 +53,7 @@ import GlobalErrors from "src/components/errors/GlobalErrors";
 import ModalErrors from "src/components/errors/ModalErrors";
 
 const SudoCmds = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("sudo-command-groups");
 
@@ -329,7 +331,7 @@ const SudoCmds = () => {
           isDisabled={isBatchFetching}
           dataCy="sudo-command-groups-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -341,7 +343,7 @@ const SudoCmds = () => {
           onClickHandler={onDeleteHandler}
           dataCy="sudo-command-groups-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -353,7 +355,7 @@ const SudoCmds = () => {
           isDisabled={isBatchFetching}
           dataCy="sudo-command-groups-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -365,7 +367,7 @@ const SudoCmds = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -391,7 +393,7 @@ const SudoCmds = () => {
           <TitleLayout
             id="sudocmdgroup title"
             headingLevel="h1"
-            text="Sudo command groups"
+            text={t("nav:items.sudo-command-groups")}
           />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>

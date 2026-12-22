@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button } from "@patternfly/react-core";
@@ -29,6 +30,7 @@ interface EnableDisableOtpTokensModalProps {
 const EnableDisableOtpTokensModal = (
   props: EnableDisableOtpTokensModalProps
 ) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // RPC calls
@@ -93,7 +95,7 @@ const EnableDisableOtpTokensModal = (
       variant="secondary"
       onClick={onCloseWithoutClearingElements}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
