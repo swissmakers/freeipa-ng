@@ -2,7 +2,7 @@
 
 ## Source repository
 
-Publish one main repository named `freeipa-ng`. It already includes:
+Publish one main repository named `freeipa-ng`. It includes the following components.
 
 - The server, client, native CA/KRA, schemas and tests.
 - `install/freeipa-webui/` and `install/ui/`.
@@ -11,18 +11,47 @@ Publish one main repository named `freeipa-ng`. It already includes:
 
 There are no Git submodules. The sibling upstream checkouts used during
 local development are not required. Do not upload the parent workspace.
-The sibling `ansible-freeipa` and `ipa-tuura` checkouts are external projects;
-they are not required by this build and should not be uploaded as part of it.
+The sibling `ansible-freeipa` and `ipa-tuura` checkouts are external projects.
+Leave them out of the upload.
 No separate source upload is required for the UI, container, healthcheck or
 Windows agent. Keep them together so API, schema and release versions match.
 
-## Prepare a clean export
+## Publish the reviewed history
 
-Do not push or mirror the existing local Git history. Earlier commits contain
-private operational records. Moving a file or adding it to `.gitignore` does
-not remove its history.
+Use the reviewed public checkout for the first push. Its `main` branch
+retains the upstream commits and the fork's merge structure. Earlier
+versions of private operations documents have been excluded. A commit
+that changed only an excluded file can have the same tree as its parent.
+The private development repository must stay separate. Copying its Git
+directory or merging an unfiltered branch can bring those records back.
 
-From the source checkout:
+Before publishing, review the commit history and all reachable objects,
+check the branch and remote, and compare the source tree ID with the
+tested revision. The working tree check covers current files only.
+
+```sh
+git status --short --branch
+git remote -v
+git rev-parse 'HEAD^{tree}'
+git fsck --connectivity-only
+python3 contrib/ng/public-tree.py check
+```
+
+A full `git fsck` reports malformed author dates in 142 historical FreeIPA
+commits. Compare the results with the original upstream history. Preserving
+those objects keeps the common base for future merges. A receiving server
+that rejects these objects may require a separate import plan.
+
+Publish only the reviewed `main` branch. Keep backups, original commit maps
+and local tags private. After publication, use the public branch for
+development. Fetch the FreeIPA repository as an additional upstream remote
+and record the origin of selected fixes with `git cherry-pick -x`. Verify
+both fresh installation and upgrade paths before tagging a release.
+
+## Optional source snapshot
+
+To distribute a copy of the current files without history, run the following
+from a clean checkout.
 
 ```sh
 python3 contrib/ng/public-tree.py check
@@ -33,24 +62,11 @@ The destination must not exist. The exporter copies current public source,
 including uncommitted work, without `.git`, private operations, local tool
 settings or generated dependencies. It checks for private infrastructure
 references, unsafe links and credential containers outside test fixtures.
-Site-specific strings can be listed in `_internal/publication-deny.txt`;
-that local list is also excluded. This is a focused check, not a substitute
-for reviewing the release contents.
+List site-specific strings in `_internal/publication-deny.txt`. The exporter
+excludes that list. Review the release contents separately.
 
-Inspect the export, then initialize it with your own identity:
-
-```sh
-cd /tmp/freeipa-ng-public
-git init -b main
-git add .
-git diff --cached --stat
-git commit -s -m "Initial freeipa-ng public source"
-```
-
-Create the new repository and add its remote only when the release is ready.
-Do not copy `.git` from the development checkout. Use a credential/secret scan
-on the export before the first push. Keep upstream license files, copyright
-notices, contributor records and synthetic test fixtures.
+Keep upstream license files, copyright notices, contributor records and
+synthetic test fixtures in both formats.
 
 ## Build and test the exported source
 
@@ -60,7 +76,7 @@ Manual dispatch of `ng-checks.yml` accepts a digest-pinned FreeIPA 4.13.4 image
 for replica/conversion acceptance. Those gates require sufficient disk and
 memory for the build and isolated servers.
 
-Before publication, confirm:
+Complete these checks before publication.
 
 1. The exact exported revision builds and passes the applicable release gates.
 2. Readme links and example commands work without local sibling repositories.

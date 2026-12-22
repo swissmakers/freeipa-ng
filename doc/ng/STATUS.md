@@ -2,7 +2,26 @@
 
 Updated 2026-12-22. Version 5.0.0, API 2.260.
 
-## Verified candidate
+## December maintenance branch
+
+The fork started from FreeIPA master commit `746e35bf0` (a 4.14.0
+development snapshot). FreeIPA 4.13.4 is a migration baseline. The branch
+includes 70 selected upstream changes, each with the source commit ID in
+its message. This includes fixes from the 4.13 maintenance series and
+later changes on master. It does not establish parity with every upstream
+release or cover the entire AD trust and DNSSEC feature sets.
+
+The initial maintenance image passed the Web UI build, 960 UI tests,
+nine native test programs and 31 runtime checks. An isolated archive
+conversion retained the directory inventory and CA records after enabling
+directory privacy and restarting. A fresh realm passed 13 privacy and
+readiness checks. Healthcheck passed 478 tests with one skip. Across the
+server suite and the rerun of three corrected test modules, 5,491 cases
+passed and 44 were skipped. The installer tests passed 156 assertions
+and seven static checks. The final KDB and Samba backup backports were
+added after the initial conversion rehearsal.
+
+## Earlier candidate
 
 The original candidate was built as RPMs and a container image. The Web UI
 and runtime image checks below reflect the December update. Other results

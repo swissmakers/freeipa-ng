@@ -99,10 +99,10 @@ privacy changes that applications and administrators need to account for.
 | `ipatests/` | Server/client tests and synthetic compatibility fixtures |
 | `doc/ng/` | Architecture, migration, privacy and release documentation |
 
-One public `freeipa-ng` repository is sufficient. Container images, RPM
-repositories and signed Windows installers are release artifacts, not separate
-source repositories. [Publication instructions](doc/ng/publication.md) explain
-how to export the source without private material or old Git history.
+One public `freeipa-ng` repository is sufficient. Distribute container images,
+RPMs and signed Windows installers as release artifacts. The
+[publication guide](doc/ng/publication.md) covers the reviewed Git history
+and optional source snapshots.
 
 ## Status and contributing
 
