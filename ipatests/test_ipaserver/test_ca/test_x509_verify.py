@@ -52,9 +52,9 @@ def test_verify_signature_algorithms():
                                         alg_input)
         with pytest.raises(errors.SignatureVerificationError):
             verify.verify_signature(public, signature, DATA + b'x', alg)
+        altered = bytes([signature[0] ^ 1]) + signature[1:]
         with pytest.raises(errors.SignatureVerificationError):
-            verify.verify_signature(public, b'\x00' + signature[1:], DATA,
-                                    alg)
+            verify.verify_signature(public, altered, DATA, alg)
     with pytest.raises(errors.SignatureVerificationError, match='non-EC'):
         verify.verify_signature(rsa_key.public_key(), b'x', DATA,
                                 'SHA256withEC')

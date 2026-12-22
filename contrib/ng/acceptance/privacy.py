@@ -4,7 +4,7 @@ import ldap
 import requests
 import subprocess
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 if not os.path.exists('/run/.containerenv'):
     raise RuntimeError('Run only inside the disposable acceptance container')
@@ -14,10 +14,11 @@ if api.env.realm != 'REVIEW.TEST':
 api.finalize()
 api.Backend.ldap2.connect(autobind=True)
 password = 'ReviewOnly-2026-User'
+expires = datetime.now(timezone.utc) + timedelta(days=1)
 if os.environ.get('PRIVACY_VERIFY_ONLY') != '1':
     for uid in ('alice', 'bob', 'reader'):
         api.Command.user_add(uid, givenname=uid, sn='Review', userpassword=password)
-        api.Command.user_mod(uid, krbpasswordexpiration=datetime(2030, 1, 1, tzinfo=timezone.utc))
+        api.Command.user_mod(uid, krbpasswordexpiration=expires)
     api.Command.group_add('custom-app-users')
     api.Command.group_add_member('custom-app-users', user=['alice','bob'])
     api.Command.role_add_member('LDAP Reader', user=['reader'])
@@ -110,7 +111,7 @@ changed='ReviewOnly-2026-Changed'
 result=rpc('passwd',['alice'],{'current_password':password,'password':changed})
 assert not result['error'],result
 api.Command.user_mod('alice', userpassword=password)
-api.Command.user_mod('alice', krbpasswordexpiration=datetime(2030, 1, 1, tzinfo=timezone.utc))
+api.Command.user_mod('alice', krbpasswordexpiration=expires)
 print('PASS own password change with current password')
 
 if api.Command.kra_is_enabled()['result']:

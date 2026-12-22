@@ -192,8 +192,23 @@ ca_healthy() {
 	in_ct "$1" 'ipa-ca status --json > /dev/null && curl -sf "http://$(hostname -f)/ca/admin/ca/getStatus" | grep -q running'
 }
 
-podman_diff_empty() {
-	[ -z "$(podman diff "$1")" ]
+rootfs_unchanged() {
+	local changes line expected actual
+	local paths=()
+	changes=$(podman diff "$1") || return 1
+	[ -z "$changes" ] && return 0
+	# Rootless overlay can copy up mount parents without changing files.
+	while IFS= read -r line; do
+		case "$line" in
+			'C /etc'|'C /var'|'C /var/lib'|'C /var/lib/sss') paths+=("${line#C }") ;;
+			*) echo "$line"; return 1 ;;
+		esac
+	done <<< "$changes"
+	local fmt='%F %u:%g %a'
+	expected=$(podman run --rm --network none --pull never --entrypoint /usr/bin/stat \
+		-e LC_ALL=C "$IMAGE" -c "$fmt" "${paths[@]}") || return 1
+	actual=$(ng_exec "$1" env LC_ALL=C stat -c "$fmt" "${paths[@]}") || return 1
+	[ "$actual" = "$expected" ]
 }
 
 # -- scenario a ---------------------------------------------------------------
@@ -216,7 +231,7 @@ scenario_a() {
 	check "$NGC1: the image HEALTHCHECK passes" podman healthcheck run "$NGC1"
 	check "$NGC1: the logrotate, ipa-ccache-sweep and ipa-healthcheck timers are active" \
 		in_ct "$NGC1" 'systemctl -q is-active logrotate.timer ipa-ccache-sweep.timer ipa-healthcheck.timer && systemctl list-timers --all --no-legend | grep -c -E "(logrotate|ipa-ccache-sweep|ipa-healthcheck)\.timer" | grep -qx 3'
-	check "$NGC1: podman diff is empty" podman_diff_empty "$NGC1"
+	check "$NGC1: root files and mount parent permissions unchanged" rootfs_unchanged "$NGC1"
 	check "$NGC1: no PASSWORD in /proc/1/environ" no_password_in_environ "$NGC1"
 	check "$NGC1: the passwords are in no file on /data" password_nowhere_on_data "$NGC1"
 	check "$NGC1: the option files in /run/ipa are removed" \
@@ -265,8 +280,8 @@ scenario_b() {
 	fi
 	check "$NGC2: healthcheck ready" ng_exec "$NGC2" /usr/libexec/ipa-ng/container/healthcheck ready
 	check "$NGC2: the CA answers over the FQDN (getStatus, ipa-ca status)" ca_healthy "$NGC2"
-	check "$NGC2: podman diff is empty (read-write root file system)" podman_diff_empty "$NGC2"
-	check "$NGC1: podman diff is still empty" podman_diff_empty "$NGC1"
+	check "$NGC2: root files and mount parent permissions unchanged (read-write root file system)" rootfs_unchanged "$NGC2"
+	check "$NGC1: root files and mount parent permissions still unchanged" rootfs_unchanged "$NGC1"
 	check "$NGC2: no PASSWORD in /proc/1/environ" no_password_in_environ "$NGC2"
 	check "$NGC2: the admin password is in no file on /data" \
 		in_ct "$NGC2" "! grep -rlaF -e '$ADMIN_PASSWORD' /data"

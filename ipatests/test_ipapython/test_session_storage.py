@@ -12,7 +12,8 @@ import pytest
 from ipapython import session_storage
 
 
-def test_session_storage_file_cache(tmp_path, monkeypatch):
+@pytest.fixture
+def file_cache(tmp_path, monkeypatch):
     """Exercise the native ABI without a KDC or an existing user's cache."""
     storage = session_storage
     monkeypatch.setenv('KRB5CCNAME', 'FILE:{}'.format(tmp_path / 'ccache'))
@@ -41,6 +42,12 @@ def test_session_storage_file_cache(tmp_path, monkeypatch):
         if context:
             storage.krb5_free_context(context)
 
+    return principal_name
+
+
+def test_session_storage_file_cache(file_cache):
+    storage = session_storage
+    principal_name = file_cache
     storage.store_data(principal_name, 'test-key', b'synthetic-value')
     assert storage.get_data(principal_name, 'test-key') == b'synthetic-value'
     storage.remove_data(principal_name, 'test-key')
@@ -55,11 +62,8 @@ class test_session_storage:
     """
 
     @pytest.fixture(autouse=True)
-    def session_storage_setup(self):
-        # TODO: set up test user and kinit to it
-        # tmpdir = tempfile.mkdtemp(prefix = "tmp-")
-        # os.environ['KRB5CCNAME'] = 'FILE:%s/ccache' % tmpdir
-        self.principal = 'admin'
+    def session_storage_setup(self, file_cache):
+        self.principal = file_cache
         self.key = 'X-IPA-test-session-storage'
         self.data = b'Test Data'
 
@@ -67,12 +71,11 @@ class test_session_storage:
         session_storage.store_data(self.principal, self.key, self.data)
 
     def test_02(self):
+        session_storage.store_data(self.principal, self.key, self.data)
         data = session_storage.get_data(self.principal, self.key)
         assert(data == self.data)
 
     def test_03(self):
+        session_storage.store_data(self.principal, self.key, self.data)
         session_storage.remove_data(self.principal, self.key)
-        try:
-            session_storage.get_data(self.principal, self.key)
-        except session_storage.KRB5Error:
-            pass
+        assert session_storage.get_data(self.principal, self.key) is None

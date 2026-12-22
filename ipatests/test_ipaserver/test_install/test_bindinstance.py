@@ -38,7 +38,7 @@ def bind():
         yield instance
 
 
-def setup(instance):
+def setup_bind_template(instance):
     instance.setup_templating(
         fqdn='ipa.example.test', realm_name='EXAMPLE.TEST',
         domain_name='example.test')
@@ -48,7 +48,7 @@ def setup(instance):
 def test_named_not_installed(bind):
     """Servers without the DNS role have no named binary (upgrade)."""
     with named_installed(False), mock.patch.object(ipautil, 'run') as run:
-        sub_dict = setup(bind)
+        sub_dict = setup_bind_template(bind)
     run.assert_not_called()
     assert sub_dict['FQDN'] == 'ipa.example.test'
     assert sub_dict['NAMED_DELEGATION_ONLY_CATEGORY'] == DELEGATION_ONLY
@@ -62,7 +62,7 @@ def test_named_version(bind, version, category):
     output = 'BIND {} (Extended Support Version) <id:>\n'.format(version)
     with named_installed(True), mock.patch.object(
             ipautil, 'run', return_value=mock.Mock(output=output)):
-        sub_dict = setup(bind)
+        sub_dict = setup_bind_template(bind)
     assert sub_dict['NAMED_DELEGATION_ONLY_CATEGORY'] == category
 
 
@@ -70,4 +70,4 @@ def test_named_version_unparsable(bind):
     with named_installed(True), mock.patch.object(
             ipautil, 'run', return_value=mock.Mock(output='garbage')):
         with pytest.raises(RuntimeError, match="Couldn't parse BIND version"):
-            setup(bind)
+            setup_bind_template(bind)
