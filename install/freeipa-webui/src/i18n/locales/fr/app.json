@@ -11,7 +11,7 @@
     "intro": "FreeIPA-ng repose sur FreeIPA. Son autorité de certification et son service de récupération de clés intégrés remplacent Dogtag et Tomcat. Les clients Kerberos et LDAP existants restent utilisables.",
     "privacy": "Les nouvelles installations protègent par défaut la confidentialité de l’annuaire. Chaque personne peut gérer son profil et changer son mot de passe. Des droits supplémentaires sont nécessaires pour consulter les autres profils.",
     "installation": "Cette installation",
-    "maintainer": "Swissmakers GmbH développe et maintient FreeIPA-ng. Cette entreprise suisse de cybersécurité se spécialise dans la protection des identités et la sécurisation des annuaires."
+    "maintainer": "Swissmakers GmbH développe et maintient FreeIPA-ng. Cette entreprise suisse de cybersécurité est reconnue pour la rigueur de son ingénierie et son expertise dans le durcissement des systèmes informatiques."
   },
   "customization": {
     "language": "Langue",

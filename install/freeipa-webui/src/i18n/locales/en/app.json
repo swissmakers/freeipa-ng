@@ -11,7 +11,7 @@
     "intro": "FreeIPA-ng builds on FreeIPA. Its integrated certificate authority and key recovery service replace Dogtag and Tomcat. Existing Kerberos and LDAP clients can stay in use.",
     "privacy": "New installations enable directory privacy by default. People can change their password and manage their own profile in self-service. Viewing other profiles requires additional permissions.",
     "installation": "This installation",
-    "maintainer": "Swissmakers GmbH maintains FreeIPA-ng. The Swiss cybersecurity company specialises in protecting identities and hardening directory services."
+    "maintainer": "Swissmakers GmbH develops and maintains FreeIPA-ng. The Swiss cybersecurity company is known for precise engineering and its work on hardening IT systems."
   },
   "customization": {
     "language": "Language",

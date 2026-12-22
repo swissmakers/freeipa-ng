@@ -11,7 +11,7 @@
     "intro": "FreeIPA-ng baut auf FreeIPA auf. Die integrierte Zertifizierungsstelle und der Schlüsseldienst ersetzen Dogtag und Tomcat. Bestehende Kerberos- und LDAP-Clients lassen sich weiterverwenden.",
     "privacy": "Bei Neuinstallationen ist der Verzeichnisschutz aktiv. Im Self-Service können Benutzer ihr Passwort ändern und ihr eigenes Profil verwalten. Für den Zugriff auf andere Profile brauchen sie zusätzliche Rechte.",
     "installation": "Diese Installation",
-    "maintainer": "Swissmakers GmbH entwickelt und pflegt FreeIPA-ng. Das Schweizer Cybersicherheitsunternehmen ist auf den Schutz von Identitäten und die Härtung von Verzeichnisdiensten spezialisiert."
+    "maintainer": "Swissmakers GmbH entwickelt und pflegt FreeIPA-ng. Das Schweizer Cybersicherheitsunternehmen steht für präzises Engineering und die sorgfältige Härtung von IT-Systemen."
   },
   "customization": {
     "language": "Sprache",

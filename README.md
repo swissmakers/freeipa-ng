@@ -1,10 +1,14 @@
 # freeipa-ng
 
-freeipa-ng is a modernized, hardened version of FreeIPA developed by
-Swissmakers GmbH, a cyber security company. It builds on FreeIPA and its
-contributors, keeps the LDAP, Kerberos, DNS and FreeIPA management interfaces,
-and replaces Dogtag with a native Python certificate authority and key
-recovery service.
+freeipa-ng is a modernized, hardened version of FreeIPA. Swissmakers GmbH,
+a Swiss cybersecurity company known for precise engineering and IT system
+hardening, develops and maintains the project.
+
+The project builds on the work of the FreeIPA community. It keeps the LDAP,
+Kerberos, DNS and FreeIPA management interfaces and replaces Dogtag with a
+native Python certificate authority and key recovery service.
+
+[Compare the classic FreeIPA and freeipa-ng interfaces in screenshots](comparision.md)
 
 It is designed for existing FreeIPA deployments as well as new realms.
 Existing enrolled clients, identities, certificates and vaults can be retained
@@ -12,6 +16,9 @@ through the documented migration paths. Compatibility is tested against
 FreeIPA 4.13.4 with Dogtag 11.9. Other versions, custom profiles, hardware
 security modules and platform combinations need their own migration rehearsal.
 See [compatibility and migration](doc/ng/migration.md) before changing a server.
+
+The fork is based on the October 21, 2026 snapshot of FreeIPA's development
+branch at [746e35bf0](https://github.com/freeipa/freeipa/commit/746e35bf02b483d2207ec84a7d4381711318f6ef).
 
 ## What changes
 
