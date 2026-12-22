@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -56,6 +57,7 @@ interface TrustedDomainsProps {
 }
 
 const TrustedDomains = (props: TrustedDomainsProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("trusted-domains");
 
@@ -312,7 +314,7 @@ const TrustedDomains = (props: TrustedDomainsProps) => {
           onClickHandler={refreshData}
           isDisabled={isTableLoading}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -324,7 +326,7 @@ const TrustedDomains = (props: TrustedDomainsProps) => {
           dataCy="trusted-domains-button-delete"
           onClickHandler={() => setShowDeleteModal(true)}
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -336,7 +338,7 @@ const TrustedDomains = (props: TrustedDomainsProps) => {
           dataCy="trusted-domains-button-disable"
           onClickHandler={onDisableOperation}
         >
-          Disable
+          {t("common:actions.disable")}
         </SecondaryButton>
       ),
     },
@@ -348,7 +350,7 @@ const TrustedDomains = (props: TrustedDomainsProps) => {
           dataCy="trusted-domains-button-enable"
           onClickHandler={onEnableOperation}
         >
-          Enable
+          {t("common:actions.enable")}
         </SecondaryButton>
       ),
     },
@@ -372,7 +374,7 @@ const TrustedDomains = (props: TrustedDomainsProps) => {
       key: 9,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -394,7 +396,7 @@ const TrustedDomains = (props: TrustedDomainsProps) => {
   const spinner = (
     <Content className="pf-v6-u-m-xl">
       <Content component="h3">
-        <i>Loading data</i>
+        <i>{t("common:labels.loadingData")}</i>
         <Spinner isInline size="xl" className="pf-v6-u-ml-md" />
       </Content>
     </Content>

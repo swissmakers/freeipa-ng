@@ -257,11 +257,7 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
                 metadata={props.metadata}
               />
             </FormGroup>
-            <FormGroup
-              label={t("user.ssh")}
-              fieldId="ipasshpubkey"
-              role="group"
-            >
+            <FormGroup fieldId="ipasshpubkey" role="group">
               <IpaSshPublicKeys
                 dataCy="user-tab-settings-ssh-public-keys"
                 ipaObject={ipaObject}
@@ -296,6 +292,7 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
               <FormGroup
                 label={t("self-service:profile.attributes.usercertificate")}
                 fieldId="usercertificate"
+                className="ipa-profile-certs"
                 role="group"
               >
                 <IpaCertificates

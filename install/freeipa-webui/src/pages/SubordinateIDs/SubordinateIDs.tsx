@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -43,6 +44,7 @@ import {
 import AddModal from "src/components/modals/SubIdsModals/AddModal";
 
 const SubordinateIDs = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("subordinate-ids");
 
@@ -162,8 +164,12 @@ const SubordinateIDs = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search subordinate IDs"
-          placeholder="Search subordinate IDs"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.subordinate-ids-group"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.subordinate-ids-group"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -181,7 +187,7 @@ const SubordinateIDs = () => {
           onClickHandler={refreshData}
           isDisabled={isBatchFetching}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -193,7 +199,7 @@ const SubordinateIDs = () => {
           isDisabled={isBatchFetching}
           onClickHandler={onOpenAddModal}
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -205,7 +211,7 @@ const SubordinateIDs = () => {
       key: 5,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -232,7 +238,7 @@ const SubordinateIDs = () => {
           <TitleLayout
             id="Subordinate IDs page"
             headingLevel="h1"
-            text="Subordinate IDs"
+            text={t("nav:items.subordinate-ids-group")}
           />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>

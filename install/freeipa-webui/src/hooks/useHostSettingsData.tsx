@@ -47,22 +47,16 @@ const useHostSettings = (hostId: string): HostSettingsData => {
     isLoading: metadataLoading || isFullDataLoading,
     isFetching: hostFullDataQuery.isFetching,
     modified,
+    certData: hostFullData?.cert,
     setModified,
     metadata,
     resetValues: () => {},
-    originalHost: host,
+    originalHost: hostFullData?.host ?? {},
     setHost,
     refetch: hostFullDataQuery.refetch,
     host,
     modifiedValues: () => host,
   } as HostSettingsData;
-
-  if (hostFullData) {
-    settings.originalHost = hostFullData.host || {};
-    settings.certData = hostFullData.cert;
-  } else {
-    settings.originalHost = {};
-  }
 
   const getModifiedValues = (): Partial<Host> => {
     if (!hostFullData || !hostFullData.host) {
@@ -108,6 +102,7 @@ const useHostSettings = (hostId: string): HostSettingsData => {
   }, [host, hostFullData]);
 
   const onResetValues = () => {
+    if (hostFullData?.host) setHost({ ...hostFullData.host });
     setModified(false);
   };
   settings.resetValues = onResetValues;

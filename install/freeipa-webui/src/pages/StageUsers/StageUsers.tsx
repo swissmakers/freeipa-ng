@@ -1,3 +1,4 @@
+import { updateSelection } from "src/utils/selectedPerPage";
 import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
@@ -177,40 +178,10 @@ const StageUsers = () => {
     setSelectedUsers(emptyList);
   };
 
-  const updateSelectedUsers = (users: User[], isSelected: boolean) => {
-    let newSelectedUsers: User[] = [];
-    if (isSelected) {
-      newSelectedUsers = JSON.parse(JSON.stringify(selectedUsers));
-      for (let i = 0; i < users.length; i++) {
-        if (
-          selectedUsers.find(
-            (selectedUser) => selectedUser.uid[0] === users[i].uid[0]
-          )
-        ) {
-          // Already in the list
-          continue;
-        }
-        // Add user to list
-        newSelectedUsers.push(users[i]);
-      }
-    } else {
-      // Remove user
-      for (let i = 0; i < selectedUsers.length; i++) {
-        let found = false;
-        for (let ii = 0; ii < users.length; ii++) {
-          if (selectedUsers[i].uid[0] === users[ii].uid[0]) {
-            found = true;
-            break;
-          }
-        }
-        if (!found) {
-          // Keep this valid selected entry
-          newSelectedUsers.push(selectedUsers[i]);
-        }
-      }
-    }
-    setSelectedUsers(newSelectedUsers);
-    setIsDeleteButtonDisabled(newSelectedUsers.length === 0);
+  const updateSelectedUsers = (items: User[], select: boolean) => {
+    setSelectedUsers((current) =>
+      updateSelection(current, items, select, (item) => item.uid)
+    );
   };
 
   // - Helper method to set the selected users from the table

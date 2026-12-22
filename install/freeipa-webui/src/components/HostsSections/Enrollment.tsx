@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -19,6 +20,7 @@ interface PropsToEnrollment {
 }
 
 const Enrollment = (props: PropsToEnrollment) => {
+  const { t } = useTranslation("misc-config");
   // Icons
   const presentIcon = (
     <Icon>
@@ -36,7 +38,11 @@ const Enrollment = (props: PropsToEnrollment) => {
     <Flex direction={{ default: "column", lg: "row" }}>
       <FlexItem flex={{ default: "flex_1" }}>
         <Form>
-          <FormGroup label="Kerberos key" fieldId="kerberos-key" role="group">
+          <FormGroup
+            label={t("host.kerberos")}
+            fieldId="kerberos-key"
+            role="group"
+          >
             <Flex>
               <FlexItem>
                 {props.host.has_keytab ? presentIcon : missingIcon}
@@ -44,8 +50,8 @@ const Enrollment = (props: PropsToEnrollment) => {
               <FlexItem>
                 <Content>
                   {props.host.has_keytab
-                    ? "Kerberos key present, Host provisioned"
-                    : "Kerberos key not present, Host not provisioned"}
+                    ? t("host.present")
+                    : t("host.missing")}
                 </Content>
               </FlexItem>
             </Flex>
@@ -55,7 +61,7 @@ const Enrollment = (props: PropsToEnrollment) => {
       <FlexItem flex={{ default: "flex_1" }}>
         <Form>
           <FormGroup
-            label="One-time password"
+            label={t("host.otp")}
             fieldId="one-time-password"
             role="group"
           >
@@ -66,8 +72,8 @@ const Enrollment = (props: PropsToEnrollment) => {
               <FlexItem>
                 <Content>
                   {props.host.has_password
-                    ? "One-Time Password Present"
-                    : "One-Time Password Not Present"}
+                    ? t("host.present")
+                    : t("host.missing")}
                 </Content>
               </FlexItem>
             </Flex>

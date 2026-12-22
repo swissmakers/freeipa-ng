@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -45,6 +46,7 @@ import AddIdRangeModal from "src/components/modals/IdRanges/AddIdRangeModal";
 import DeleteModal from "src/components/modals/IdRanges/DeleteModal";
 
 const IdRanges = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("id-ranges");
 
@@ -209,8 +211,12 @@ const IdRanges = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search ID ranges"
-          placeholder="Search ID ranges"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.id-ranges"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.id-ranges"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -228,7 +234,7 @@ const IdRanges = () => {
           onClickHandler={refreshData}
           isDisabled={isFetching || !queryDerived.ready}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -242,7 +248,7 @@ const IdRanges = () => {
           dataCy="id-ranges-button-delete"
           onClickHandler={() => setShowDeleteModal(true)}
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -254,7 +260,7 @@ const IdRanges = () => {
           dataCy="id-ranges-button-add"
           onClickHandler={() => setShowAddModal(true)}
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -266,7 +272,7 @@ const IdRanges = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -290,7 +296,11 @@ const IdRanges = () => {
     <>
       <div>
         <PageSection hasBodyWrapper={false}>
-          <TitleLayout id="ID ranges page" headingLevel="h1" text="ID ranges" />
+          <TitleLayout
+            id="ID ranges page"
+            headingLevel="h1"
+            text={t("nav:items.id-ranges")}
+          />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>
           <Flex direction={{ default: "column" }}>

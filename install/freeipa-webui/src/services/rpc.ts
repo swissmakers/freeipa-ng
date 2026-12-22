@@ -1,3 +1,4 @@
+import { ipaPrimaryKey } from "src/utils/selectedPerPage";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // RTK Query
 import { createApi, FetchBaseQueryError } from "@reduxjs/toolkit/query/react";
@@ -127,6 +128,7 @@ export interface Command {
 
 // Basic Payload for getting lists of entries
 export interface GenericPayload {
+  userFilters?: { nsaccountlock?: boolean; ou?: string; title?: string };
   method: string;
   searchValue: string;
   /**
@@ -198,9 +200,6 @@ export const getCommand = (commandData: Command) => {
   };
   return payloadWithParams;
 };
-
-/** @deprecated same as getCommand (the version is handled centrally). */
-export const getCommandNoVersion = getCommand;
 
 /**
  * Batch of commands. The second argument is ignored and only kept for
@@ -363,6 +362,17 @@ export const api = createApi({
           sizelimit: sizeLimit,
         };
 
+        const onlyActive =
+          objName === "user" &&
+          payloadData.userFilters?.nsaccountlock === false;
+        if (objName === "user" && payloadData.userFilters) {
+          const { ou, title, nsaccountlock } = payloadData.userFilters;
+          if (ou) params["ou"] = ou;
+          if (title) params["title"] = title;
+          if (nsaccountlock) params["nsaccountlock"] = true;
+          // Older accounts can lack nsAccountLock altogether.
+          if (onlyActive) params.pkey_only = false;
+        }
         if (timelimit) {
           params["timelimit"] = timelimit;
         }
@@ -440,15 +450,21 @@ export const api = createApi({
         // If no error: cast and assign 'uids'
         const idResponseData = getGroupIDsResult.data as FindRPCResponse;
         const ids: string[] = [];
-        const itemsCount = idResponseData.result.result.length as number;
+        const entries = idResponseData.result.result as unknown as {
+          nsaccountlock?: boolean;
+        }[];
+        const matches: unknown[] = onlyActive
+          ? entries.filter((entry) => !entry.nsaccountlock)
+          : entries;
+        const itemsCount = matches.length;
         for (let i = startIdxValue; i < itemsCount && i < stopIdx; i++) {
           let id;
           if (objName === "host") {
-            id = idResponseData.result.result[i] as fqdnType;
+            id = matches[i] as fqdnType;
           } else if (objName === "service") {
-            id = idResponseData.result.result[i] as servicesType;
+            id = matches[i] as servicesType;
           } else if (objName === "user" || objName === "stageuser") {
-            id = idResponseData.result.result[i] as UIDType;
+            id = matches[i] as UIDType;
           } else if (
             // CN types
             objName === "group" ||
@@ -461,11 +477,11 @@ export const api = createApi({
             objName === "sudorule" ||
             objName === "sudocmdgroup"
           ) {
-            id = idResponseData.result.result[i] as cnType;
+            id = matches[i] as cnType;
           } else if (objName === "role") {
-            id = idResponseData.result.result[i] as roleType;
+            id = matches[i] as roleType;
           } else if (objName === "sudocmd") {
-            id = idResponseData.result.result[i] as sudoCmdType;
+            id = matches[i] as sudoCmdType;
           } else {
             // Unknown, should never happen
             return {
@@ -478,7 +494,7 @@ export const api = createApi({
           }
 
           if (id !== undefined) {
-            ids.push(id[objAttr][0] as string);
+            ids.push(ipaPrimaryKey(id[objAttr]));
           }
         }
 

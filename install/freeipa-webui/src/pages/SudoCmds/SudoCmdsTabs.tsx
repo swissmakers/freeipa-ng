@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
@@ -24,6 +25,7 @@ type SudoCmdsParams = {
 
 // eslint-disable-next-line react/prop-types
 const SudoCmdsTabs = ({ section }) => {
+  const { t } = useTranslation();
   // Get location (React Router DOM) and get state data
   const { sudocmd } = useSafeParams<SudoCmdsParams>(["sudocmd"]);
   const navigate = useNavigate();
@@ -117,7 +119,7 @@ const SudoCmdsTabs = ({ section }) => {
           <Tab
             eventKey={"settings"}
             name="settings-details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
           >
             <SudoCmdsSettings
               cmd={settingsData.cmd}

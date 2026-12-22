@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import {
@@ -64,6 +65,7 @@ const KEY_NAMES = [
 ];
 
 const RadiusServers = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   useUpdateRoute({ pathname: "radius-servers" });
@@ -231,8 +233,10 @@ const RadiusServers = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search RADIUS servers"
-          placeholder="Search"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.radius-servers"),
+          })}
+          placeholder={t("common:actions.search")}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -250,7 +254,7 @@ const RadiusServers = () => {
           isDisabled={isFetching}
           dataCy="radius-servers-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -262,7 +266,7 @@ const RadiusServers = () => {
           onClickHandler={() => setShowDeleteModal(true)}
           dataCy="radius-servers-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -274,7 +278,7 @@ const RadiusServers = () => {
           isDisabled={isFetching}
           dataCy="radius-servers-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -286,7 +290,7 @@ const RadiusServers = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -311,7 +315,7 @@ const RadiusServers = () => {
         <TitleLayout
           id="radius-servers-title"
           headingLevel="h1"
-          text="RADIUS servers"
+          text={t("nav:items.radius-servers")}
         />
       </PageSection>
       <PageSection hasBodyWrapper={false} isFilled={false}>

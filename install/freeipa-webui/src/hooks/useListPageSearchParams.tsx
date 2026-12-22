@@ -1,10 +1,14 @@
 import { useSearchParams } from "react-router";
 import { MembershipDirection } from "src/components/MemberOf/MemberOfToolbar";
-import { getPreferences, usePreferences } from "src/preferences/preferences";
+import {
+  getPreferences,
+  usePreferences,
+  MAX_PAGE_SIZE,
+} from "src/preferences/preferences";
 
 export const parsePage = (value: string | null): number => {
-  const parsedValue = parseInt(value || "1", 10);
-  return isNaN(parsedValue) ? 1 : parsedValue;
+  const page = Number(value);
+  return Number.isSafeInteger(page) && page > 0 ? page : 1;
 };
 
 /**
@@ -15,8 +19,10 @@ export const parsePerPage = (
   value: string | null,
   defaultPerPage: number = getPreferences().tablePageSize
 ): number => {
-  const parsedValue = parseInt(value || String(defaultPerPage), 10);
-  return isNaN(parsedValue) ? 1 : parsedValue;
+  const size = Number(value);
+  return Number.isInteger(size) && size > 0 && size <= MAX_PAGE_SIZE
+    ? size
+    : defaultPerPage;
 };
 
 const parseMembership = (value: string | null): MembershipDirection =>
@@ -52,6 +58,7 @@ const useListPageSearchParams = () => {
       : Math.max(1, newPerPage);
     setParams(
       (currentParams) => {
+        currentParams.delete("p");
         if (nextPerPage !== tablePageSize) {
           currentParams.set("size", nextPerPage.toString(10));
         } else {

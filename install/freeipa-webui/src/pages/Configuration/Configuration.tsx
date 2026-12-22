@@ -220,7 +220,7 @@ const Configuration = () => {
           variant="secondary"
           onClick={onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -233,7 +233,7 @@ const Configuration = () => {
           isDisabled={!configData.modified}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -269,7 +269,11 @@ const Configuration = () => {
   return (
     <>
       <PageSection hasBodyWrapper={false} isFilled>
-        <TitleLayout id="config title" headingLevel="h1" text="Configuration" />
+        <TitleLayout
+          id="config title"
+          headingLevel="h1"
+          text={t("nav:items.configuration")}
+        />
       </PageSection>
       <PageSection
         hasBodyWrapper={false}
@@ -280,7 +284,7 @@ const Configuration = () => {
         <Sidebar isPanelRight>
           <SidebarPanel variant="sticky">
             <HelpTextWithIconLayout
-              textContent="Help"
+              textContent={t("common:help.title")}
               onClick={() => dispatch(toggleHelpPanel())}
             />
             <JumpLinks

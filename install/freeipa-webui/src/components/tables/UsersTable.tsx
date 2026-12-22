@@ -1,3 +1,4 @@
+import { ipaPrimaryKey } from "src/utils/selectedPerPage";
 import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
@@ -12,10 +13,6 @@ import SkeletonOnTableLayout from "src/components/layouts/Skeleton/SkeletonOnTab
 import { checkEqualStatus } from "src/utils/utils";
 // React Router DOM
 import { Link } from "react-router";
-// Icons
-import { CheckIcon } from "@patternfly/react-icons";
-import { MinusIcon } from "@patternfly/react-icons";
-
 interface UsersData {
   isUserSelectable: (user: User) => boolean;
   selectedUsers: User[];
@@ -40,6 +37,7 @@ interface PaginationData {
 }
 
 interface PropsToTable {
+  hiddenColumns?: string[];
   shownElementsList: User[];
   from: "active-users" | "stage-users" | "preserved-users";
   showTableRows: boolean;
@@ -54,13 +52,13 @@ const UsersTable = (props: PropsToTable) => {
   const shownUsersList = [...props.shownElementsList];
 
   const columnNames = {
-    uid: t("users.columns.uid"),
+    uid: t("common:workspace.loginId"),
     givenname: t("users.columns.givenname"),
     sn: t("users.columns.sn"),
     nsaccountlock: t("common:labels.status"),
     uidnumber: t("users.columns.uidnumber"),
     mail: t("users.columns.mail"),
-    telephonenumber: t("users.columns.telephonenumber"),
+    telephonenumber: t("common:workspace.phone"),
     title: t("users.columns.title"),
   };
 
@@ -74,7 +72,8 @@ const UsersTable = (props: PropsToTable) => {
   const isUserSelected = (user: User) => {
     if (
       props.usersData.selectedUsers.find(
-        (selectedUser) => selectedUser.uid[0] === user.uid[0]
+        (selectedUser) =>
+          ipaPrimaryKey(selectedUser.uid) === ipaPrimaryKey(user.uid)
       )
     ) {
       return true;
@@ -92,7 +91,11 @@ const UsersTable = (props: PropsToTable) => {
   // On selecting one single row
   const onSelectUser = (user: User, rowIndex: number, isSelecting: boolean) => {
     // If the user is shift + selecting the checkboxes, then all intermediate checkboxes should be selected
-    if (shifting && recentSelectedRowIndex !== null) {
+    if (
+      shifting &&
+      recentSelectedRowIndex !== null &&
+      recentSelectedRowIndex < props.shownElementsList.length
+    ) {
       const numberSelected = rowIndex - recentSelectedRowIndex;
       const intermediateIndexes =
         numberSelected > 0
@@ -201,110 +204,86 @@ const UsersTable = (props: PropsToTable) => {
     };
   }, []);
 
-  // Helper method: Set styles depending on the status
-  const setStyleOnStatus = (status: boolean) => {
-    return status
-      ? { color: "var(--pf-t--global--text--color--subtle)" }
-      : undefined;
-  };
-
-  // Defining table header and body from here to avoid passing specific names to the Table Layout
+  const columns = (
+    ["uidnumber", "mail", "title", "telephonenumber"] as const
+  ).filter((k) => !props.hiddenColumns?.includes(k));
+  const status = props.from !== "stage-users";
   const header = (
     <Tr>
-      <Th modifier="wrap" aria-label={t("common:actions.select")}></Th>
-      <Th modifier="wrap">{columnNames.uid}</Th>
-      <Th modifier="wrap">{columnNames.givenname}</Th>
-      <Th modifier="wrap">{columnNames.sn}</Th>
-      {props.from !== "stage-users" ? (
-        <Th modifier="wrap">{columnNames.nsaccountlock}</Th>
-      ) : null}
-      <Th modifier="wrap">{columnNames.uidnumber}</Th>
-      <Th modifier="wrap">{columnNames.mail}</Th>
-      <Th modifier="wrap">{columnNames.telephonenumber}</Th>
-      <Th modifier="wrap">{columnNames.title}</Th>
+      <Th modifier="wrap" aria-label={t("common:actions.select")} />
+      <Th>{t("common:labels.name")}</Th>
+      <Th>{columnNames.uid}</Th>
+      {columns.map((k) => (
+        <Th modifier="wrap" key={k}>
+          {columnNames[k]}
+        </Th>
+      ))}
+      {status && <Th>{columnNames.nsaccountlock}</Th>}
     </Tr>
   );
 
-  const body = shownUsersList.map((user, rowIndex) => (
-    <Tr key={user.uid} id={user.uid}>
-      <Td
-        dataLabel="checkbox"
-        select={{
-          rowIndex,
-          onSelect: (_event, isSelecting) =>
-            onSelectUser(user, rowIndex, isSelecting),
-          isSelected: isUserSelected(user),
-          isDisabled: !props.usersData.isUserSelectable(user),
-        }}
-      />
-      <Td
-        style={setStyleOnStatus(user.nsaccountlock)}
-        dataLabel={columnNames.uid}
-      >
-        <Link to={"/" + props.from + "/" + user.uid} state={user}>
-          {user.uid}
-        </Link>
-      </Td>
-      <Td
-        style={setStyleOnStatus(user.nsaccountlock)}
-        dataLabel={columnNames.givenname}
-      >
-        {user.givenname}
-      </Td>
-      <Td
-        style={setStyleOnStatus(user.nsaccountlock)}
-        dataLabel={columnNames.sn}
-      >
-        {user.sn}
-      </Td>
-      {props.from !== "stage-users" ? (
+  const body = shownUsersList.map((user, rowIndex) => {
+    const uid = ipaPrimaryKey(user.uid);
+    const name =
+      [ipaPrimaryKey(user.givenname), ipaPrimaryKey(user.sn)]
+        .filter(Boolean)
+        .join(" ") ||
+      ipaPrimaryKey(user.cn) ||
+      uid;
+    return (
+      <Tr key={uid} id={uid}>
         <Td
-          style={setStyleOnStatus(user.nsaccountlock)}
-          dataLabel={columnNames.nsaccountlock}
-        >
-          {user.nsaccountlock ? (
-            <>
-              <MinusIcon /> {t("common:labels.disabled")}
-            </>
-          ) : (
-            <>
-              <CheckIcon /> {t("common:labels.enabled")}
-            </>
-          )}
+          select={{
+            rowIndex,
+            onSelect: (_event, isSelecting) =>
+              onSelectUser(user, rowIndex, isSelecting),
+            isSelected: isUserSelected(user),
+            isDisabled: !props.usersData.isUserSelectable(user),
+          }}
+        />
+        <Td dataLabel={t("common:labels.name")}>
+          <Link
+            to={"/" + props.from + "/" + encodeURIComponent(uid)}
+            state={user}
+          >
+            {name}
+          </Link>
         </Td>
-      ) : null}
-      <Td
-        style={setStyleOnStatus(user.nsaccountlock)}
-        dataLabel={columnNames.uidnumber}
-      >
-        {user.uidnumber}
-      </Td>
-      <Td
-        style={setStyleOnStatus(user.nsaccountlock)}
-        dataLabel={columnNames.mail}
-      >
-        {user.mail !== undefined && user.mail.join(", ")}
-      </Td>
-      <Td
-        style={setStyleOnStatus(user.nsaccountlock)}
-        dataLabel={columnNames.telephonenumber}
-      >
-        {user.telephonenumber !== undefined && user.telephonenumber.join(", ")}
-      </Td>
-      <Td
-        style={setStyleOnStatus(user.nsaccountlock)}
-        dataLabel={columnNames.title}
-      >
-        {user.title}
-      </Td>
-    </Tr>
-  ));
+        <Td dataLabel={columnNames.uid}>
+          <span className="ipa-mono">{uid}</span>
+        </Td>
+        {columns.map((k) => {
+          const value = user[k];
+          return (
+            <Td key={k} dataLabel={columnNames[k]}>
+              {Array.isArray(value) ? value.join(", ") : value}
+            </Td>
+          );
+        })}
+        {status && (
+          <Td dataLabel={columnNames.nsaccountlock}>
+            <span
+              className={
+                user.nsaccountlock ? "ipa-status disabled" : "ipa-status valid"
+              }
+            >
+              {t(
+                user.nsaccountlock
+                  ? "common:labels.disabled"
+                  : "common:workspace.active"
+              )}
+            </span>
+          </Td>
+        )}
+      </Tr>
+    );
+  });
 
   const skeleton = (
     <SkeletonOnTableLayout
       rows={4}
-      colSpan={9}
-      screenreaderText={"Loading table rows"}
+      colSpan={columns.length + (status ? 4 : 3)}
+      screenreaderText={t("common:table.loadingRows")}
     />
   );
 

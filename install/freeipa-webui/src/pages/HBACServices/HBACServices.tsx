@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -52,6 +53,7 @@ import GlobalErrors from "src/components/errors/GlobalErrors";
 import ModalErrors from "src/components/errors/ModalErrors";
 
 const HBACServices = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("hbac-services");
 
@@ -318,8 +320,12 @@ const HBACServices = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search HBAC services"
-          placeholder="Search HBAC services"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.hbac-services"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.hbac-services"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -337,7 +343,7 @@ const HBACServices = () => {
           isDisabled={isBatchFetching}
           dataCy="hbac-services-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -349,7 +355,7 @@ const HBACServices = () => {
           onClickHandler={onDeleteHandler}
           dataCy="hbac-services-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -361,7 +367,7 @@ const HBACServices = () => {
           isDisabled={isBatchFetching}
           dataCy="hbac-services-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -373,7 +379,7 @@ const HBACServices = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -399,7 +405,7 @@ const HBACServices = () => {
           <TitleLayout
             id="hbacservices title"
             headingLevel="h1"
-            text="HBAC services"
+            text={t("nav:items.hbac-services")}
           />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>

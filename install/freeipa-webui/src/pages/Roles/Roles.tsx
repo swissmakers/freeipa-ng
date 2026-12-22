@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useMemo, useState } from "react";
 // PatternFly
 import {
@@ -51,6 +52,7 @@ import GlobalErrors from "src/components/errors/GlobalErrors";
 import ModalErrors from "src/components/errors/ModalErrors";
 
 const Roles = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("roles");
 
@@ -225,8 +227,10 @@ const Roles = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search roles"
-          placeholder="Search"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.roles"),
+          })}
+          placeholder={t("common:actions.search")}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -244,7 +248,7 @@ const Roles = () => {
           isDisabled={isFetching}
           dataCy="roles-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -256,7 +260,7 @@ const Roles = () => {
           onClickHandler={() => setShowDeleteModal(true)}
           dataCy="roles-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -268,7 +272,7 @@ const Roles = () => {
           isDisabled={isFetching}
           dataCy="roles-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -280,7 +284,7 @@ const Roles = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -302,7 +306,11 @@ const Roles = () => {
   return (
     <div>
       <PageSection hasBodyWrapper={false}>
-        <TitleLayout id="roles-title" headingLevel="h1" text="Roles" />
+        <TitleLayout
+          id="roles-title"
+          headingLevel="h1"
+          text={t("nav:items.roles")}
+        />
       </PageSection>
       <PageSection hasBodyWrapper={false} isFilled={false}>
         <Flex direction={{ default: "column" }}>

@@ -36,7 +36,8 @@ const simpleValues = new Set([
   "nshostlocation",
   "userclass",
   "nsosversion",
-  "nshardwardplatform",
+  "nshardwareplatform",
+  "ipaassignedidview",
 ]);
 const dateValues = new Set([]);
 

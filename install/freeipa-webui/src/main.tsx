@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./main.css";
+import "./theme/workspace.css";
 // react router dom
 import { BrowserRouter } from "react-router";
 // Redux

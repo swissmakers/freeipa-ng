@@ -450,6 +450,8 @@ export interface SudoCmdGroup {
 }
 
 export interface Host {
+  ipaassignedidview?: string;
+  ipasshpubkey?: string[];
   dn: string;
   attributelevelrights: Record<string, unknown>;
   description: string;

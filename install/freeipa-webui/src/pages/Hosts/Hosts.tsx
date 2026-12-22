@@ -1,3 +1,5 @@
+import { updateSelection } from "src/utils/selectedPerPage";
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -63,6 +65,7 @@ import {
 } from "../../services/rpcHosts";
 
 const Hosts = () => {
+  const { t } = useTranslation("misc-config");
   const dispatch = useAppDispatch();
   useContextualHelpTopic("hosts");
 
@@ -192,40 +195,10 @@ const Hosts = () => {
   };
 
   // Show table rows
-  const updateSelectedHosts = (hosts: Host[], isSelected: boolean) => {
-    let newSelectedHosts: Host[] = [];
-    if (isSelected) {
-      newSelectedHosts = JSON.parse(JSON.stringify(selectedHosts));
-      for (let i = 0; i < hosts.length; i++) {
-        if (
-          selectedHosts.find(
-            (selectedUser) => selectedUser.fqdn[0] === hosts[i].fqdn[0]
-          )
-        ) {
-          // Already in the list
-          continue;
-        }
-        // Add user to list
-        newSelectedHosts.push(hosts[i]);
-      }
-    } else {
-      // Remove host
-      for (let i = 0; i < selectedHosts.length; i++) {
-        let found = false;
-        for (let ii = 0; ii < hosts.length; ii++) {
-          if (selectedHosts[i].fqdn[0] === hosts[ii].fqdn[0]) {
-            found = true;
-            break;
-          }
-        }
-        if (!found) {
-          // Keep this valid selected entry
-          newSelectedHosts.push(selectedHosts[i]);
-        }
-      }
-    }
-    setSelectedHostsList(newSelectedHosts);
-    setIsDeleteButtonDisabled(newSelectedHosts.length === 0);
+  const updateSelectedHosts = (items: Host[], select: boolean) => {
+    setSelectedHostsList((current) =>
+      updateSelection(current, items, select, (item) => item.fqdn)
+    );
   };
 
   // - Helper method to set the selected users from the table
@@ -301,7 +274,7 @@ const Hosts = () => {
       onClick={onRebuildAutoMembership}
       form="rebuild-auto-membership-modal"
     >
-      OK
+      {t("common:actions.ok")}
     </Button>,
     <Button
       data-cy="modal-button-cancel"
@@ -309,7 +282,7 @@ const Hosts = () => {
       variant="link"
       onClick={() => setIsMembershipModalOpen(!isMembershipModalOpen)}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -336,7 +309,7 @@ const Hosts = () => {
       component="button"
       onClick={() => setIsMembershipModalOpen(!isMembershipModalOpen)}
     >
-      Rebuild auto membership
+      {t("host.rebuild")}
     </DropdownItem>,
   ];
 
@@ -449,8 +422,8 @@ const Hosts = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search hosts"
-          placeholder="Search hosts"
+          ariaLabel={t("host.search")}
+          placeholder={t("host.search")}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -468,7 +441,7 @@ const Hosts = () => {
           isDisabled={isBatchFetching}
           dataCy="hosts-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -480,7 +453,7 @@ const Hosts = () => {
           onClickHandler={onDeleteHandler}
           dataCy="hosts-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -492,7 +465,7 @@ const Hosts = () => {
           isDisabled={isBatchFetching || isDisabledDueError}
           dataCy="hosts-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -518,7 +491,7 @@ const Hosts = () => {
       key: 8,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -541,7 +514,11 @@ const Hosts = () => {
     <>
       <div>
         <PageSection hasBodyWrapper={false}>
-          <TitleLayout id="Hosts title" headingLevel="h1" text="Hosts" />
+          <TitleLayout
+            id="Hosts title"
+            headingLevel="h1"
+            text={t("nav:items.hosts")}
+          />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>
           <Flex direction={{ default: "column" }}>

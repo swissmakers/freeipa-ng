@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import {
@@ -43,6 +44,7 @@ interface PropsToSettings {
 }
 
 const RolesSettings = (props: PropsToSettings) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // API
@@ -115,7 +117,7 @@ const RolesSettings = (props: PropsToSettings) => {
           data-cy="roles-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -128,7 +130,7 @@ const RolesSettings = (props: PropsToSettings) => {
           isDisabled={!props.isModified}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -157,7 +159,7 @@ const RolesSettings = (props: PropsToSettings) => {
       <Sidebar isPanelRight>
         <SidebarPanel variant="sticky">
           <HelpTextWithIconLayout
-            textContent="Help"
+            textContent={t("common:help.title")}
             onClick={props.onOpenContextualPanel}
           />
         </SidebarPanel>

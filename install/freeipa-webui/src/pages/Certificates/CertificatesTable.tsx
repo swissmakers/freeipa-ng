@@ -1,4 +1,5 @@
 import React from "react";
+import CopyButton from "src/components/CopyButton";
 // PatternFly
 import {
   Bullseye,
@@ -24,7 +25,11 @@ import { useTranslation } from "src/i18n";
 // RPC
 import { CertificateEntry } from "src/services/rpcCertificates";
 // Utils
-import { certificateUrl, formatIpaDate } from "src/utils/certificateUtils";
+import {
+  certificateUrl,
+  formatIpaDate,
+  parseIpaDate,
+} from "src/utils/certificateUtils";
 // Components
 import CertificateStatusLabel from "./CertificateStatusLabel";
 
@@ -48,11 +53,11 @@ interface CertificatesTableProps {
 }
 
 const COLUMNS: CertSortColumn[] = [
-  "serialNumber",
   "subject",
   "cacn",
   "validNotAfter",
   "status",
+  "serialNumber",
 ];
 
 /**
@@ -67,7 +72,7 @@ const CertificatesTable = (props: CertificatesTableProps) => {
   const header: Record<CertSortColumn, string> = {
     serialNumber: t("columns.serialNumber"),
     subject: t("columns.subject"),
-    cacn: t("columns.issuingCa"),
+    cacn: "CA",
     validNotAfter: t("columns.validNotAfter"),
     status: t("columns.status"),
   };
@@ -85,6 +90,27 @@ const CertificatesTable = (props: CertificatesTableProps) => {
     columnIndex: index,
   });
 
+  const expiry = (cert: CertificateEntry) => {
+    const date = parseIpaDate(cert.validNotAfter);
+    const remaining = date
+      ? Math.ceil((date.getTime() - Date.now()) / 86400000)
+      : 0;
+    return (
+      <>
+        {formatIpaDate(cert.validNotAfter, language)}
+        {date &&
+          cert.status === "VALID" &&
+          remaining > 0 &&
+          remaining <= 30 && (
+            <small className="ipa-expiry">
+              {new Intl.RelativeTimeFormat(language, {
+                numeric: "auto",
+              }).format(remaining, "day")}
+            </small>
+          )}
+      </>
+    );
+  };
   const rows = props.isLoading
     ? Array.from({ length: 5 }, (_, idx) => (
         <Tr key={`skeleton-${idx}`}>
@@ -101,34 +127,60 @@ const CertificatesTable = (props: CertificatesTableProps) => {
           id={cert.serialNumber}
           data-cy={`certificates-table-row-${cert.serialNumber}`}
         >
-          <Td dataLabel={header.serialNumber}>
+          <Td dataLabel={header.subject} modifier="breakWord">
             {cert.status !== undefined ? (
-              <Link
-                to={certificateUrl(cert.serialNumber, cert.cacn)}
-                data-cy={`certificates-link-${cert.serialNumber}`}
-              >
-                {cert.serialNumber}
+              <Link to={certificateUrl(cert.serialNumber, cert.cacn)}>
+                {cert.subject || cert.serialNumber}
               </Link>
             ) : (
-              cert.serialNumber
+              cert.subject
             )}
-          </Td>
-          <Td dataLabel={header.subject} modifier="breakWord">
-            {cert.subject}
           </Td>
           <Td dataLabel={header.cacn}>{cert.cacn ?? ""}</Td>
           <Td dataLabel={header.validNotAfter} modifier="nowrap">
-            {formatIpaDate(cert.validNotAfter, language)}
+            {expiry(cert)}
           </Td>
           <Td dataLabel={header.status}>
             {cert.status !== undefined ? (
               <CertificateStatusLabel
+                compact
                 status={cert.status}
                 revocationReason={cert.revocationReason}
               />
             ) : (
               t("list.notIssuedByIpa")
             )}
+          </Td>
+          <Td dataLabel={header.serialNumber}>
+            <div className="ipa-serial">
+              {cert.status !== undefined ? (
+                <Link
+                  to={certificateUrl(cert.serialNumber, cert.cacn)}
+                  data-cy={`certificates-link-${cert.serialNumber}`}
+                >
+                  <span
+                    className="ipa-mono"
+                    title={cert.serialNumber}
+                    aria-hidden="true"
+                  >
+                    {cert.serialNumber.length > 18
+                      ? cert.serialNumber.slice(0, 8) +
+                        "…" +
+                        cert.serialNumber.slice(-7)
+                      : cert.serialNumber}
+                  </span>
+                  <span className="pf-v6-screen-reader">
+                    {cert.serialNumber}
+                  </span>
+                </Link>
+              ) : (
+                cert.serialNumber
+              )}
+              <CopyButton
+                value={cert.serialNumber}
+                label={t("common:actions.copy") + " " + header.serialNumber}
+              />
+            </div>
           </Td>
         </Tr>
       ));
@@ -148,7 +200,7 @@ const CertificatesTable = (props: CertificatesTableProps) => {
               key={column}
               sort={sortParams(column, index)}
               modifier="wrap"
-              width={column === "subject" ? 40 : undefined}
+              width={column === "subject" ? 30 : undefined}
             >
               {header[column]}
             </Th>

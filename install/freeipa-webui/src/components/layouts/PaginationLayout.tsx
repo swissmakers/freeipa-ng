@@ -122,6 +122,7 @@ const PaginationLayout = <T,>(props: PropsToPaginationPrep<T>) => {
           : DEFAULT_PER_PAGE_OPTIONS
       }
       titles={{
+        items: t("pagination.items"),
         itemsPerPage: t("pagination.itemsPerPage"),
         perPageSuffix: t("pagination.perPageSuffix"),
         ofWord: t("pagination.ofWord"),

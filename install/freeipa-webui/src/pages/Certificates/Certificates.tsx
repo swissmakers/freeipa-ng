@@ -18,7 +18,12 @@ import {
   PaginationVariant,
   SearchInput,
 } from "@patternfly/react-core";
-import { EllipsisVIcon, FilterIcon } from "@patternfly/react-icons";
+import {
+  EllipsisVIcon,
+  FilterIcon,
+  PlusIcon,
+  RedoIcon,
+} from "@patternfly/react-icons";
 // Router
 import { useSearchParams } from "react-router";
 // i18n
@@ -34,8 +39,11 @@ import useSearchSizeLimit from "src/hooks/useSearchSizeLimit";
 import {
   CertificateEntry,
   useCertFindQuery,
+  useCertInventoryQuery,
+  CertificateView,
 } from "src/services/rpcCertificates";
-import { describeError } from "src/services/rpcErrors";
+import { useAppSelector } from "src/store/hooks";
+import { describeError, getRpcError } from "src/services/rpcErrors";
 // Utils
 import {
   activeFilterOptions,
@@ -93,12 +101,28 @@ const sortCertificates = (list: CertificateEntry[], sort: CertSort) => {
   });
 };
 
-/**
- * Certificates search page (legacy certificate.js cert search facet:
- * columns serial number, subject, issuing CA and status, all cert_find
- * search options, "Issue" for any principal). The search criteria are kept
- * in the URL, so searches can be bookmarked and shared.
- */
+const views: CertificateView[] = [
+  "valid",
+  "expiring",
+  "expired",
+  "revoked",
+  "all",
+];
+const statusByView: Record<CertificateView, string> = {
+  valid: "VALID",
+  expiring: "VALID",
+  expired: "EXPIRED",
+  revoked: "",
+  all: "",
+};
+const sortKeys = {
+  serialNumber: "serial_number",
+  validNotAfter: "valid_not_after",
+  subject: "subject",
+  status: "status",
+  cacn: "cacn",
+};
+
 const Certificates = () => {
   const { t } = useTranslation("certificates");
   useUpdateRoute({ pathname: PATHNAME });
@@ -113,22 +137,90 @@ const Certificates = () => {
     () => filtersFromParams(new URLSearchParams(paramsKey)),
     [paramsKey]
   );
-  const findOptions = React.useMemo(
-    () => buildCertFindOptions(filters, sizeLimit),
-    [filters, sizeLimit]
-  );
-  const query = useCertFindQuery(findOptions);
-  const isLoading = query.isFetching;
-
   const [sort, setSort] = React.useState<CertSort>({
-    column: "serialNumber",
+    column: "validNotAfter",
     direction: "asc",
   });
-  const sorted = React.useMemo(
-    () => sortCertificates(query.data?.certificates ?? [], sort),
-    [query.data, sort]
+  const apiVersion = useAppSelector((state) =>
+    String(state.global.environment.api_version ?? "")
   );
-  const shown = sorted.slice((page - 1) * perPage, page * perPage);
+  const [major, minor] = apiVersion.split(".").map(Number);
+  const supported = major === 2 && minor >= 260;
+  const options = activeFilterOptions(filters);
+  const advanced = options.some(
+    (k) => k !== "subject" && k !== "cacn" && k !== "status"
+  );
+  const requested = params.get("view");
+  const view =
+    views.find((v) => v === requested) ??
+    (options.length > 0 ? "all" : "valid");
+  const useOverview = !advanced && !filters.status;
+  const inventory = useCertInventoryQuery(
+    {
+      view,
+      offset: (page - 1) * perPage,
+      limit: perPage,
+      sort: sortKeys[sort.column],
+      descending: sort.direction === "desc",
+      ...(filters.subject ? { subject: filters.subject } : {}),
+      ...(filters.cacn ? { cacn: filters.cacn } : {}),
+    },
+    { skip: !supported || !useOverview, refetchOnMountOrArgChange: true }
+  );
+  const serverPage =
+    supported && useOverview && getRpcError(inventory.error)?.code !== 905;
+  const chosenStatus = useOverview ? statusByView[view] : filters.status;
+  const findOptions = buildCertFindOptions(
+    { ...filters, status: chosenStatus },
+    useOverview ? 0 : sizeLimit
+  );
+  const search = useCertFindQuery(findOptions, {
+    skip: serverPage,
+    refetchOnMountOrArgChange: true,
+  });
+  const query = serverPage ? inventory : search;
+  const isLoading = query.isFetching;
+  const sorted = React.useMemo(() => {
+    if (serverPage) return inventory.currentData?.certificates ?? [];
+    let entries = search.currentData?.certificates ?? [];
+    if (useOverview && view === "revoked")
+      entries = entries.filter(
+        (c) => c.status === "REVOKED" || c.status === "REVOKED_EXPIRED"
+      );
+    if (useOverview && view === "expiring") {
+      const now = Date.now();
+      entries = entries.filter((c) => {
+        const end = parseIpaDate(c.validNotAfter)?.getTime();
+        return end !== undefined && end >= now && end <= now + 30 * 86400000;
+      });
+    }
+    return sortCertificates(entries, sort);
+  }, [
+    inventory.currentData,
+    search.currentData,
+    serverPage,
+    useOverview,
+    view,
+    sort,
+  ]);
+  const total = serverPage
+    ? (inventory.currentData?.count ?? 0)
+    : sorted.length;
+  const shown = serverPage
+    ? sorted
+    : sorted.slice((page - 1) * perPage, page * perPage);
+  const viewLabels: Record<CertificateView, string> = {
+    valid: t("status.valid"),
+    expired: t("status.expired"),
+    revoked: t("status.revoked"),
+    expiring: t("inventory.expiring"),
+    all: t("inventory.all"),
+  };
+  const selectView = (v: CertificateView) => {
+    const next = filtersToParams({ ...filters, status: "" }, params);
+    next.set("view", v);
+    setParams(next, { replace: true });
+  };
 
   const [subjectInput, setSubjectInput] = React.useState(filters.subject);
   const [lastSubject, setLastSubject] = React.useState(filters.subject);
@@ -144,11 +236,16 @@ const Certificates = () => {
   const [showStatusModal, setShowStatusModal] = React.useState(false);
 
   const applyFilters = (next: CertSearchFilters) => {
-    setParams(filtersToParams(next, params), { replace: true });
+    const updated = filtersToParams(next, params);
+    if (next.status || advanced || filters.status) updated.delete("view");
+    else updated.set("view", view);
+    setParams(updated, { replace: true });
   };
 
   const setFilter = (option: "subject" | "status" | "cacn", value: string) =>
-    applyFilters({ ...filters, [option]: value });
+    option === "status" && !value && !advanced
+      ? selectView("all")
+      : applyFilters({ ...filters, [option]: value });
 
   const removeFilter = (option: FilterOption) =>
     applyFilters(withoutFilter(filters, option));
@@ -160,7 +257,7 @@ const Certificates = () => {
     setParams(next, { replace: true });
   };
 
-  const activeOptions = activeFilterOptions(filters);
+  const activeOptions = options;
 
   const filterValue = (option: FilterOption): string => {
     if (option === "exactly") return t("common:labels.yes");
@@ -271,13 +368,13 @@ const Certificates = () => {
       element: (
         <Button
           data-cy="certificates-button-refresh"
-          variant="secondary"
-          size="sm"
+          variant="plain"
+          icon={<RedoIcon />}
+          aria-label={t("common:actions.refresh")}
+          title={t("common:actions.refresh")}
           onClick={() => query.refetch()}
           isDisabled={isLoading}
-        >
-          {t("common:actions.refresh")}
-        </Button>
+        ></Button>
       ),
     },
     {
@@ -285,11 +382,11 @@ const Certificates = () => {
       element: (
         <Button
           data-cy="certificates-button-issue"
-          variant="secondary"
-          size="sm"
+          variant="primary"
+          icon={<PlusIcon />}
           onClick={() => setShowIssueModal(true)}
         >
-          {t("list.issue")}
+          {t("common:workspace.issue")}
         </Button>
       ),
     },
@@ -322,7 +419,7 @@ const Certificates = () => {
       element: (
         <PaginationLayout
           list={sorted}
-          totalCount={sorted.length}
+          totalCount={total}
           widgetId="pagination-options-menu-top"
           isCompact
         />
@@ -332,19 +429,64 @@ const Certificates = () => {
     },
   ];
 
+  const headerItems = toolbarItems.filter((item) =>
+    [
+      "certificates-toolbar-refresh",
+      "certificates-toolbar-issue",
+      "certificates-toolbar-kebab",
+    ].includes(item.id)
+  );
+  const filterItems = toolbarItems.filter(
+    (item) =>
+      !headerItems.includes(item) &&
+      item.variant !== "separator" &&
+      (item.id !== "certificates-toolbar-status" ||
+        advanced ||
+        isAdvancedOpen ||
+        !!filters.status)
+  );
   return (
-    <div>
+    <div className="ipa-inventory">
       <PageSection hasBodyWrapper={false}>
-        <TitleLayout
-          id="certificates-title"
-          headingLevel="h1"
-          text={t("nav:items.certificates")}
-        />
+        <div className="ipa-page-heading">
+          <TitleLayout
+            id="certificates-title"
+            headingLevel="h1"
+            text={t("nav:items.certificates")}
+          />
+          <CertificatesToolbar items={headerItems} />
+        </div>
+        {!advanced && (
+          <div
+            className="ipa-switch"
+            role="group"
+            aria-label={t("inventory.tabs")}
+          >
+            {views.map((v) => {
+              const count =
+                serverPage && !inventory.currentData?.truncated
+                  ? inventory.currentData?.counts[v]
+                  : undefined;
+              return (
+                <button
+                  key={v}
+                  data-cy={"cert-view-" + v}
+                  type="button"
+                  aria-pressed={useOverview && view === v}
+                  onClick={() => selectView(v)}
+                >
+                  {viewLabels[v]}
+                  {count !== undefined && <span>{count}</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </PageSection>
       <PageSection hasBodyWrapper={false} isFilled={false}>
         <Flex direction={{ default: "column" }}>
           <FlexItem>
-            <CertificatesToolbar items={toolbarItems} />
+            <CertificatesToolbar items={filterItems} />
           </FlexItem>
           {activeOptions.length > 0 && (
             <FlexItem>
@@ -412,15 +554,24 @@ const Certificates = () => {
                   certificates={shown}
                   isLoading={isLoading}
                   sort={sort}
-                  onSort={setSort}
+                  onSort={(next) => {
+                    setSort(next);
+                    const copy = new URLSearchParams(params);
+                    copy.delete("p");
+                    setParams(copy, { replace: true });
+                  }}
                 />
-                {!isLoading && query.data?.truncated && (
+                {!isLoading && query.currentData?.truncated && (
                   <Alert
                     isInline
                     isPlain
                     variant="info"
                     className="pf-v6-u-mt-sm"
-                    title={t("list.truncatedHint", { count: sorted.length })}
+                    title={
+                      serverPage
+                        ? t("inventory.partial")
+                        : t("list.truncatedHint", { count: sorted.length })
+                    }
                     data-cy="certificates-truncated"
                   />
                 )}
@@ -430,7 +581,7 @@ const Certificates = () => {
           <FlexItem>
             <PaginationLayout
               list={sorted}
-              totalCount={sorted.length}
+              totalCount={total}
               variant={PaginationVariant.bottom}
               widgetId="pagination-options-menu-bottom"
             />

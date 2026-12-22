@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -48,6 +49,7 @@ interface PropsToOverrides {
 }
 
 const IDViewsOverrideUsers = (props: PropsToOverrides) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   const globalErrors = useApiError([]);
@@ -204,8 +206,12 @@ const IDViewsOverrideUsers = (props: PropsToOverrides) => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search users"
-          placeholder="Search users"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.users"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.users"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -222,7 +228,7 @@ const IDViewsOverrideUsers = (props: PropsToOverrides) => {
           dataCy="id-views-tab-override-users-button-refresh"
           onClickHandler={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -234,7 +240,7 @@ const IDViewsOverrideUsers = (props: PropsToOverrides) => {
           isDisabled={isDeleteButtonDisabled || isBatchFetching}
           onClickHandler={onDeleteHandler}
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -246,7 +252,7 @@ const IDViewsOverrideUsers = (props: PropsToOverrides) => {
           onClickHandler={onAddClickHandler}
           isDisabled={isBatchFetching}
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },

@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
@@ -22,6 +23,7 @@ import { NotFound } from "src/components/errors/PageErrors";
 import { UidParams, useSafeParams } from "src/utils/paramsUtils";
 
 const StageUsersTabs = () => {
+  const { t } = useTranslation();
   const { uid } = useSafeParams<UidParams>(["uid"]);
   const dispatch = useAppDispatch();
   useContextualHelpTopic("stage-users-settings");
@@ -97,7 +99,7 @@ const StageUsersTabs = () => {
           <Tab
             eventKey={0}
             name="details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
           >
             <UserSettings
               originalUser={userSettingsData.originalUser}

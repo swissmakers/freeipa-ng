@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -47,6 +48,7 @@ interface MemberOfToolbarProps {
 }
 
 const MemberOfToolbar = (props: MemberOfToolbarProps) => {
+  const { t } = useTranslation();
   const onMembershipDirectionChange = (
     selected,
     direction: MembershipDirection
@@ -82,7 +84,7 @@ const MemberOfToolbar = (props: MemberOfToolbarProps) => {
             isDisabled={!props.refreshButtonEnabled}
             onClick={props.onRefreshButtonClick}
           >
-            Refresh
+            {t("common:actions.refresh")}
           </Button>
         </ToolbarItem>
         <ToolbarItem id="delete-button">
@@ -93,7 +95,7 @@ const MemberOfToolbar = (props: MemberOfToolbarProps) => {
             isDisabled={!props.deleteButtonEnabled}
             onClick={props.onDeleteButtonClick}
           >
-            Delete
+            {t("common:actions.delete")}
           </Button>
         </ToolbarItem>
         <ToolbarItem id="add-button">
@@ -104,7 +106,7 @@ const MemberOfToolbar = (props: MemberOfToolbarProps) => {
             isDisabled={!props.addButtonEnabled}
             onClick={props.onAddButtonClick}
           >
-            Add
+            {t("common:actions.add")}
           </Button>
         </ToolbarItem>
         {/* Membership direction will show only if `membershipDirectionEnabled` is true */}
@@ -131,7 +133,7 @@ const MemberOfToolbar = (props: MemberOfToolbarProps) => {
               >
                 <ToggleGroupItem
                   data-cy="member-of-toggle-group-item-direct"
-                  text="Direct"
+                  text={t("self-service:memberOf.direct")}
                   name="user-memberof-group-type-radio-direct"
                   buttonId="direct"
                   isSelected={props.membershipDirection === "direct"}
@@ -141,7 +143,7 @@ const MemberOfToolbar = (props: MemberOfToolbarProps) => {
                 />
                 <ToggleGroupItem
                   data-cy="member-of-toggle-group-item-indirect"
-                  text="Indirect"
+                  text={t("self-service:memberOf.indirect")}
                   name="user-memberof-group-type-radio-indirect"
                   buttonId="indirect"
                   isSelected={props.membershipDirection === "indirect"}
@@ -161,7 +163,7 @@ const MemberOfToolbar = (props: MemberOfToolbarProps) => {
           <>
             {props.helpIconEnabled && (
               <HelpTextWithIconLayout
-                textContent="Help"
+                textContent={t("common:help.title")}
                 onClick={props.onHelpIconClick}
               />
             )}

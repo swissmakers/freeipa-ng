@@ -1,3 +1,5 @@
+import { useTranslation } from "src/i18n";
+import { ipaPrimaryKey } from "src/utils/selectedPerPage";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import { Td, Th, Tr } from "@patternfly/react-table";
@@ -40,20 +42,22 @@ interface PropsToTable {
 }
 
 const HostsTable = (props: PropsToTable) => {
+  const { t } = useTranslation("misc-config");
   // Retrieve hosts data from props
   const shownHostsList = [...props.shownElementsList];
 
   // Column names
   const columnNames = {
-    fqdn: "Host name",
-    description: "Description",
-    enrolled: "Enrolled",
+    fqdn: t("host.name"),
+    description: t("common:labels.description"),
+    enrolled: t("host.enrolled"),
   };
 
   const isHostSelected = (host: Host) => {
     if (
       props.hostsData.selectedHosts.find(
-        (selectedHost) => selectedHost.fqdn[0] === host.fqdn[0]
+        (selectedHost) =>
+          ipaPrimaryKey(selectedHost.fqdn) === ipaPrimaryKey(host.fqdn)
       )
     ) {
       return true;
@@ -71,7 +75,11 @@ const HostsTable = (props: PropsToTable) => {
   // On selecting one single row
   const onSelectHost = (host: Host, rowIndex: number, isSelecting: boolean) => {
     // If the host is shift + selecting the checkboxes, then all intermediate checkboxes should be selected
-    if (shifting && recentSelectedRowIndex !== null) {
+    if (
+      shifting &&
+      recentSelectedRowIndex !== null &&
+      recentSelectedRowIndex < props.shownElementsList.length
+    ) {
       const numberSelected = rowIndex - recentSelectedRowIndex;
       const intermediateIndexes =
         numberSelected > 0
@@ -162,7 +170,6 @@ const HostsTable = (props: PropsToTable) => {
   const body = shownHostsList.map((host, rowIndex) => (
     <Tr key={host.fqdn} id={host.fqdn}>
       <Td
-        dataLabel="checkbox"
         select={{
           rowIndex,
           onSelect: (_event, isSelecting) =>
@@ -178,7 +185,7 @@ const HostsTable = (props: PropsToTable) => {
       </Td>
       <Td dataLabel={columnNames.description}>{host.description}</Td>
       <Td dataLabel={columnNames.enrolled}>
-        {host.has_keytab ? "True" : "False"}
+        {host.has_keytab ? t("common:labels.yes") : t("common:labels.no")}
       </Td>
     </Tr>
   ));

@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import { Button, Flex, Form, FormGroup } from "@patternfly/react-core";
@@ -35,6 +36,7 @@ interface PropsToSettings {
 }
 
 const HBACServiceGroupsSettings = (props: PropsToSettings) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // API
@@ -110,7 +112,7 @@ const HBACServiceGroupsSettings = (props: PropsToSettings) => {
           data-cy="hbac-service-groups-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -123,7 +125,7 @@ const HBACServiceGroupsSettings = (props: PropsToSettings) => {
           isDisabled={!props.isModified}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },

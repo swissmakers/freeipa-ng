@@ -181,7 +181,7 @@ const PermissionsSettings = (props: PropsToSettings) => {
           data-cy="permissions-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -194,7 +194,7 @@ const PermissionsSettings = (props: PropsToSettings) => {
           isDisabled={!props.isModified || isSaving || props.isDataLoading}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },

@@ -18,6 +18,7 @@ interface CertificateStatusLabelProps {
   /** cert_show has no `status`, only `revoked`. */
   revoked?: boolean;
   dataCy?: string;
+  compact?: boolean;
 }
 
 /** Status of a certificate as a coloured label (legacy status_widget). */
@@ -36,6 +37,10 @@ const CertificateStatusLabel = (props: CertificateStatusLabelProps) => {
       ? t("status.revokedWithReason", { reason: t(`reasons.${reasonKey}`) })
       : t(`status.${certStatusKey(status)}`);
 
+  if (props.compact)
+    return (
+      <span className={"ipa-status " + certStatusKey(status)}>{text}</span>
+    );
   return (
     <Label
       data-cy={props.dataCy}

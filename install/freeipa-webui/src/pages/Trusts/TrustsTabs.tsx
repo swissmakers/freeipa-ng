@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
@@ -18,6 +19,7 @@ import { CnParams, useSafeParams } from "src/utils/paramsUtils";
 import TrustedDomains from "./TrustedDomains";
 
 const TrustsTabs = ({ section }: { section: string }) => {
+  const { t } = useTranslation();
   const { cn } = useSafeParams<CnParams>(["cn"]);
   const navigate = useNavigate();
   const pathname = "trusts";
@@ -84,7 +86,7 @@ const TrustsTabs = ({ section }: { section: string }) => {
           <Tab
             eventKey="settings"
             name="settings-details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
             data-cy="trusts-tab-settings"
           >
             <TrustsSettings

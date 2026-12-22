@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -51,6 +52,7 @@ interface PropsToSettingsTableLayout {
 // are ideal in a crowded page where space is limited
 
 const SettingsTableLayout = (props: PropsToSettingsTableLayout) => {
+  const { t } = useTranslation();
   const extraId = props.extraID ? props.extraID : "";
   const entryCount = props.entryCount ?? props.list.length;
   // Prepare ID for the Add buttons
@@ -86,7 +88,7 @@ const SettingsTableLayout = (props: PropsToSettingsTableLayout) => {
                 isDisabled={props.isDeleteDisabled || false}
                 onClickHandler={props.onDeleteModal}
               >
-                Delete
+                {t("common:actions.delete")}
               </SecondaryButton>
               <SecondaryButton
                 dataCy={"settings-button-add-" + props.name}
@@ -95,7 +97,7 @@ const SettingsTableLayout = (props: PropsToSettingsTableLayout) => {
                 onClickHandler={props.onAddModal}
                 id={addButtonId}
               >
-                Add {props.entryType.toLowerCase()}s
+                {t("actions.add")}
               </SecondaryButton>
             </FlexItem>
             <FlexItem align={{ default: "alignRight" }}>
@@ -129,10 +131,7 @@ const SettingsTableLayout = (props: PropsToSettingsTableLayout) => {
         <EmptyState
           headingLevel="h6"
           titleText={
-            "No " +
-            props.entryType.toLowerCase() +
-            "s " +
-            (entryCount > 0 ? " found" : "")
+            entryCount > 0 ? t("messages.noResults") : t("workspace.unassigned")
           }
           variant={EmptyStateVariant.xs}
         >
@@ -144,7 +143,7 @@ const SettingsTableLayout = (props: PropsToSettingsTableLayout) => {
                 isDisabled={props.isAddDisabled || false}
                 id={addButtonId}
               >
-                Add {props.entryType.toLowerCase()}s
+                {t("actions.add")}
               </SecondaryButton>
             </EmptyStateActions>
           </EmptyStateBody>

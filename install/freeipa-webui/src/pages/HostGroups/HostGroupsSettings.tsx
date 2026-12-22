@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import { Button, Flex, Form, FormGroup } from "@patternfly/react-core";
@@ -32,6 +33,7 @@ interface PropsToGroupsSettings {
 }
 
 const HostGroupsSettings = (props: PropsToGroupsSettings) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // API
@@ -106,7 +108,7 @@ const HostGroupsSettings = (props: PropsToGroupsSettings) => {
           data-cy="host-groups-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -119,7 +121,7 @@ const HostGroupsSettings = (props: PropsToGroupsSettings) => {
           isDisabled={!props.isModified}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },

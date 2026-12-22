@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -59,6 +60,7 @@ interface OtpTokensSettingsProps {
 }
 
 const OtpTokensSettings = (props: OtpTokensSettingsProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("otp-tokens-settings");
 
@@ -240,7 +242,7 @@ const OtpTokensSettings = (props: OtpTokensSettingsProps) => {
       key="delete"
       onClick={() => setIsDeleteModalOpen(true)}
     >
-      Delete
+      {t("common:actions.delete")}
     </DropdownItem>,
   ];
 
@@ -254,7 +256,7 @@ const OtpTokensSettings = (props: OtpTokensSettingsProps) => {
           data-cy="otp-tokens-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -267,7 +269,7 @@ const OtpTokensSettings = (props: OtpTokensSettingsProps) => {
           onClick={onRevert}
           isDisabled={!props.isModified || isDataLoading}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -280,7 +282,7 @@ const OtpTokensSettings = (props: OtpTokensSettingsProps) => {
           onClick={onSave}
           isDisabled={!props.isModified || isDataLoading || !isVendorValid}
         >
-          Save
+          {t("common:actions.save")}
         </Button>
       ),
     },
@@ -311,7 +313,7 @@ const OtpTokensSettings = (props: OtpTokensSettingsProps) => {
         <Sidebar isPanelRight>
           <SidebarPanel variant="sticky">
             <HelpTextWithIconLayout
-              textContent="Help"
+              textContent={t("common:help.title")}
               icon={
                 <OutlinedQuestionCircleIcon className="pf-v6-u-primary-color-100 pf-v6-u-mr-sm" />
               }

@@ -77,7 +77,7 @@ describe("IpaCertificateMappingData", () => {
   };
 
   const defaultProps: PropsToIpaCertificateMappingData = {
-    ipaObject: {},
+    ipaObject: { attributelevelrights: { ipacertmapdata: "rw" } },
     onChange: mockOnChange,
     metadata: mockMetadata,
     onRefresh: mockOnRefresh,
@@ -86,6 +86,22 @@ describe("IpaCertificateMappingData", () => {
   afterEach(() => {
     vi.clearAllMocks();
     cleanup();
+  });
+
+  it("respects read-only mapping rights", async () => {
+    await act(async () => {
+      renderWithAlerts(
+        <IpaCertificateMappingData
+          {...defaultProps}
+          ipaObject={{
+            ipacertmapdata: ["sample"],
+            attributelevelrights: { ipacertmapdata: "r" },
+          }}
+        />
+      );
+    });
+    expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
   });
 
   it("should render the component", async () => {
@@ -447,7 +463,7 @@ describe("IpaCertificateMappingData", () => {
     const TEST_NAME = "test_cert";
     const props: PropsToIpaCertificateMappingData = {
       ...defaultProps,
-      ipaObject: { ipacertmapdata: [TEST_NAME] },
+      ipaObject: { ...defaultProps.ipaObject, ipacertmapdata: [TEST_NAME] },
     };
 
     await act(async () => {
@@ -501,7 +517,7 @@ describe("IpaCertificateMappingData", () => {
     const TEST_ERROR_MESSAGE = "test error message";
     const props: PropsToIpaCertificateMappingData = {
       ...defaultProps,
-      ipaObject: { ipacertmapdata: [TEST_NAME] },
+      ipaObject: { ...defaultProps.ipaObject, ipacertmapdata: [TEST_NAME] },
     };
 
     await act(async () => {

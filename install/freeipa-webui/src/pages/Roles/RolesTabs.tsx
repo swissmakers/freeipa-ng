@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
@@ -44,6 +45,7 @@ const getTabKeyFromSection = (section?: string): string => {
 };
 
 const RolesTabs = ({ section }: RolesTabsProps) => {
+  const { t } = useTranslation();
   const { cn } = useSafeParams<CnParams>(["cn"]);
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
@@ -142,7 +144,7 @@ const RolesTabs = ({ section }: RolesTabsProps) => {
           <Tab
             eventKey={"settings"}
             name="settings-details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
           >
             <RolesSettings
               role={roleSettingsData.role}
@@ -160,7 +162,7 @@ const RolesTabs = ({ section }: RolesTabsProps) => {
           <Tab
             eventKey={"member"}
             name={"member-details"}
-            title={<TabTitleText>Members</TabTitleText>}
+            title={<TabTitleText>{t("common:workspace.members")}</TabTitleText>}
           >
             <RolesMembers
               role={partialRoleToRole(roleSettingsData.role)}
@@ -170,7 +172,7 @@ const RolesTabs = ({ section }: RolesTabsProps) => {
           <Tab
             eventKey={"privileges"}
             name={"privileges-details"}
-            title={<TabTitleText>Privileges</TabTitleText>}
+            title={<TabTitleText>{t("nav:items.privileges")}</TabTitleText>}
           >
             <RolesPrivileges role={partialRoleToRole(roleSettingsData.role)} />
           </Tab>

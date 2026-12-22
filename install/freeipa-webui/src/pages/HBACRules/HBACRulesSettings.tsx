@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import {
@@ -60,6 +61,7 @@ interface PropsToSettings {
 }
 
 const HBACRulesSettings = (props: PropsToSettings) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("hbac-rules-settings");
 
@@ -205,7 +207,7 @@ const HBACRulesSettings = (props: PropsToSettings) => {
           data-cy="hbac-rules-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -218,7 +220,7 @@ const HBACRulesSettings = (props: PropsToSettings) => {
           isDisabled={!props.isModified}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -258,7 +260,7 @@ const HBACRulesSettings = (props: PropsToSettings) => {
         <Sidebar isPanelRight>
           <SidebarPanel variant="sticky">
             <HelpTextWithIconLayout
-              textContent="Help"
+              textContent={t("common:help.title")}
               icon={
                 <OutlinedQuestionCircleIcon className="pf-v6-u-primary-color-100 pf-v6-u-mr-sm" />
               }
@@ -271,7 +273,7 @@ const HBACRulesSettings = (props: PropsToSettings) => {
               expandable={{ default: "expandable", md: "nonExpandable" }}
             >
               <JumpLinksItem key={0} href="#hbacrule-settings">
-                Settings
+                {t("common:labels.settings")}
               </JumpLinksItem>
               <JumpLinksItem key={1} href="#usercategory">
                 Who the rule applies to

@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -40,6 +41,7 @@ export interface PropsToIpaCertificateMappingData {
 }
 
 const IpaCertificateMappingData = (props: PropsToIpaCertificateMappingData) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   const { value } = getParamProperties({
@@ -48,7 +50,11 @@ const IpaCertificateMappingData = (props: PropsToIpaCertificateMappingData) => {
     metadata: props.metadata,
     objectName: "user",
   });
-  // TODO: Use 'readOnly' in the fields (right now is 'undefined')
+  // Dedicated mapping commands can write this no_update attribute.
+  const rights = props.ipaObject.attributelevelrights as
+    | Record<string, string>
+    | undefined;
+  const canManage = !!(rights?.ipacertmapdata ?? rights?.["*"])?.includes("w");
   // RPC hooks
   const [addCertMapData] = useAddCertMapDataMutation();
   const [removeCertMapData] = useRemoveCertMapDataMutation();
@@ -124,7 +130,7 @@ const IpaCertificateMappingData = (props: PropsToIpaCertificateMappingData) => {
       spinnerAriaLabelledBy="Deleting"
       spinnerAriaLabel="Deleting"
     >
-      {modalSpinning ? "Deleting" : "Delete"}
+      {t(modalSpinning ? "common:labels.deleting" : "common:actions.delete")}
     </Button>,
     <Button
       data-cy="modal-button-cancel"
@@ -132,7 +138,7 @@ const IpaCertificateMappingData = (props: PropsToIpaCertificateMappingData) => {
       variant="link"
       onClick={onCloseDeletionModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -198,6 +204,7 @@ const IpaCertificateMappingData = (props: PropsToIpaCertificateMappingData) => {
 
   // Add data (API call)
   const onAddCertificateMappingData = () => {
+    if (!canManage) return;
     // Prepare payload
     let payload;
 
@@ -248,6 +255,7 @@ const IpaCertificateMappingData = (props: PropsToIpaCertificateMappingData) => {
 
   // Remove data (API call)
   const onRemoveCertificateMappingData = (idx: number) => {
+    if (!canManage) return;
     // Prepare payload
     const payload = [
       [props.ipaObject.uid],
@@ -313,7 +321,7 @@ const IpaCertificateMappingData = (props: PropsToIpaCertificateMappingData) => {
       spinnerAriaLabel="Adding"
       name={"add-certificate-mapping-data-modal"}
     >
-      {modalSpinning ? "Adding" : "Add"}
+      {t(modalSpinning ? "common:labels.adding" : "common:actions.add")}
     </SecondaryButton>,
     <Button
       data-cy="modal-button-cancel"
@@ -322,7 +330,7 @@ const IpaCertificateMappingData = (props: PropsToIpaCertificateMappingData) => {
       onClick={onClose}
       name={"cancel-certificate.mapping-data-modal"}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -344,11 +352,12 @@ const IpaCertificateMappingData = (props: PropsToIpaCertificateMappingData) => {
                 </FlexItem>
                 <FlexItem>
                   <SecondaryButton
+                    isDisabled={!canManage}
                     dataCy="user-tab-settings-button-delete-certificate-mapping-data"
                     onClickHandler={() => onDeleteCertMapData(idx)}
                     name={"remove-certificate-mapping-data-" + idx}
                   >
-                    Delete
+                    {t("common:actions.delete")}
                   </SecondaryButton>
                 </FlexItem>
               </Flex>
@@ -357,11 +366,12 @@ const IpaCertificateMappingData = (props: PropsToIpaCertificateMappingData) => {
         : null}
 
       <SecondaryButton
+        isDisabled={!canManage}
         dataCy="user-tab-settings-button-add-certificate-mapping-data"
         name={"add-certificate-mapping-data"}
         onClickHandler={() => setIsOpen(true)}
       >
-        Add
+        {t("common:actions.add")}
       </SecondaryButton>
       <Modal
         data-cy={"add-certificate-mapping-data-modal"}

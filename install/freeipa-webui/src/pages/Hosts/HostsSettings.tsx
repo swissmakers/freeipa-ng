@@ -1,16 +1,7 @@
+import { RedoIcon } from "@patternfly/react-icons";
 import React, { useState } from "react";
 // PatternFly
-import {
-  Button,
-  Content,
-  DropdownItem,
-  Flex,
-  JumpLinks,
-  JumpLinksItem,
-  Sidebar,
-  SidebarContent,
-  SidebarPanel,
-} from "@patternfly/react-core";
+import { Button, Content, DropdownItem, Flex } from "@patternfly/react-core";
 // Data types
 import { Host, Metadata } from "src/utils/datatypes/globalDataTypes";
 // Redux
@@ -27,7 +18,7 @@ import HostSetPassword from "src/components/modals/HostModals/HostSetPassword";
 import IssueNewCertificate from "src/components/modals/CertificateModals/IssueNewCertificate";
 import ConfirmationModal from "src/components/modals/ConfirmationModal";
 // Layouts
-import HelpTextWithIconLayout from "src/components/layouts/HelpTextWithIconLayout";
+import { useTranslation } from "src/i18n";
 import TitleLayout from "src/components/layouts/TitleLayout";
 import KebabLayout from "src/components/layouts/KebabLayout";
 import ModalWithFormLayout from "src/components/layouts/ModalWithFormLayout";
@@ -39,7 +30,7 @@ import HostCertificate from "src/components/HostsSections/HostCertificate";
 import AllowedRetrieveKeytab from "src/components/HostsSections/AllowedRetrieveKeytab";
 import AllowedCreateKeytab from "src/components/HostsSections/AllowedCreateKeytab";
 // RPC
-import { ErrorResult } from "src/services/rpc";
+import { describeError, getRpcError } from "src/services/rpcErrors";
 import {
   useSaveHostMutation,
   useAutoMemberRebuildHostsMutation,
@@ -47,6 +38,7 @@ import {
 } from "src/services/rpcHosts";
 
 interface PropsToHostsSettings {
+  panel: "settings" | "certificates" | "keytab";
   host: Partial<Host>;
   originalHost: Partial<Host>;
   metadata: Metadata;
@@ -63,11 +55,12 @@ interface PropsToHostsSettings {
 }
 
 const HostsSettings = (props: PropsToHostsSettings) => {
+  const { t } = useTranslation("misc-config");
   const dispatch = useAppDispatch();
   const modalErrors = useApiError([]);
 
   // API save the host
-  const [saveHost] = useSaveHostMutation();
+  const [saveHost, { isLoading: isSaving }] = useSaveHostMutation();
 
   // Automember rebuild command
   const [executeAutoMemberRebuild] = useAutoMemberRebuildHostsMutation();
@@ -81,7 +74,6 @@ const HostsSettings = (props: PropsToHostsSettings) => {
 
   // Kebab
   const [isKebabOpen, setIsKebabOpen] = useState(false);
-  const [isSaving, setSaving] = useState(false);
 
   // 'Set password' option
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
@@ -117,7 +109,7 @@ const HostsSettings = (props: PropsToHostsSettings) => {
       spinnerAriaLabelledBy="Unprovisioning"
       spinnerAriaLabel="Unprovisioning"
     >
-      {modalSpinning ? "Unprovisioning" : "Unprovision"}
+      {t("host.unprovision")}
     </Button>,
     <Button
       data-cy="modal-button-cancel"
@@ -125,7 +117,7 @@ const HostsSettings = (props: PropsToHostsSettings) => {
       variant="link"
       onClick={onCloseUnprovisionHostModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -233,7 +225,7 @@ const HostsSettings = (props: PropsToHostsSettings) => {
       type="submit"
       form="rebuild-auto-membership-modal"
     >
-      OK
+      {t("common:actions.ok")}
     </Button>,
     <Button
       data-cy="modal-button-cancel"
@@ -241,7 +233,7 @@ const HostsSettings = (props: PropsToHostsSettings) => {
       variant="link"
       onClick={() => setIsMembershipModalOpen(!isMembershipModalOpen)}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -252,7 +244,7 @@ const HostsSettings = (props: PropsToHostsSettings) => {
       component="button"
       onClick={() => setIsMembershipModalOpen(!isMembershipModalOpen)}
     >
-      Rebuild auto membership
+      {t("host.rebuild")}
     </DropdownItem>,
     <DropdownItem
       key="unprovision"
@@ -261,7 +253,7 @@ const HostsSettings = (props: PropsToHostsSettings) => {
       component="button"
       isDisabled={!props.host.has_keytab}
     >
-      Unprovision
+      {t("host.unprovision")}
     </DropdownItem>,
     <DropdownItem
       key="set-one-time-password"
@@ -269,7 +261,7 @@ const HostsSettings = (props: PropsToHostsSettings) => {
       onClick={() => setIsPasswordModalOpen(true)}
       component="button"
     >
-      Set one-time password
+      {t("host.setOtp")}
     </DropdownItem>,
     <DropdownItem
       key="new certificate"
@@ -277,7 +269,7 @@ const HostsSettings = (props: PropsToHostsSettings) => {
       data-cy="hosts-tab-settings-kebab-new-certificate"
       onClick={() => setIsCertModalOpen(true)}
     >
-      New certificate
+      {t("self-service:user.actions.newCertificate")}
     </DropdownItem>,
   ];
 
@@ -296,34 +288,27 @@ const HostsSettings = (props: PropsToHostsSettings) => {
   const onSave = () => {
     const modifiedValues = props.modifiedValues();
     modifiedValues.fqdn = props.host.fqdn;
-    setSaving(true);
-
     saveHost(modifiedValues).then((response) => {
-      if ("data" in response) {
-        if (response.data?.result) {
-          // Show toast notification: success
-          dispatch(
-            addAlert({
-              name: "save-success",
-              title: "Host modified",
-              variant: "success",
-            })
-          );
-        } else if (response.data?.error) {
-          // Show toast notification: error
-          const errorMessage = response.data.error as ErrorResult;
-          dispatch(
-            addAlert({
-              name: "save-error",
-              title: errorMessage.message,
-              variant: "danger",
-            })
-          );
-        }
-        // Reset values. Disable 'revert' and 'save' buttons
-        props.onResetValues();
-        setSaving(false);
+      const error =
+        "error" in response ? response.error : getRpcError(response.data);
+      if (error || !response.data?.result) {
+        dispatch(
+          addAlert({
+            name: "save-error",
+            title: describeError(error),
+            variant: "danger",
+          })
+        );
+        return;
       }
+      dispatch(
+        addAlert({
+          name: "save-success",
+          title: t("host.saved"),
+          variant: "success",
+        })
+      );
+      props.onResetValues();
     });
   };
 
@@ -333,7 +318,7 @@ const HostsSettings = (props: PropsToHostsSettings) => {
     dispatch(
       addAlert({
         name: "revert-success",
-        title: "Host data reverted",
+        title: t("host.reverted"),
         variant: "success",
       })
     );
@@ -343,30 +328,36 @@ const HostsSettings = (props: PropsToHostsSettings) => {
   const confirmationQuestion = [
     {
       id: "question-text",
-      pfComponent: (
-        <Content component="p">
-          <b>Warning</b> In case of a high number of users, hosts or groups, the
-          rebuild task may require high CPU usage. This can severely impact
-          server performance. Typically this only needs to be done once after
-          importing raw data into the server. Are you sure you want to rebuild
-          the auto memberships?
-        </Content>
-      ),
+      pfComponent: <Content component="p">{t("host.rebuildHint")}</Content>,
     },
   ];
 
   // Toolbar
   const toolbarFields = [
     {
+      key: -1,
+      element: (
+        <span className="ipa-change-state">
+          {t(
+            props.isModified
+              ? "common:workspace.dirty"
+              : "common:workspace.saved"
+          )}
+        </span>
+      ),
+    },
+    {
       key: 0,
+      toolbarItemAlignment: { default: "alignEnd" as const },
       element: (
         <Button
           data-cy="hosts-tab-settings-button-refresh"
-          variant="secondary"
+          variant="plain"
+          aria-label={t("common:actions.refresh")}
+          title={t("common:actions.refresh")}
+          icon={<RedoIcon />}
           onClick={props.onRefresh}
-        >
-          Refresh
-        </Button>
+        />
       ),
     },
     {
@@ -378,7 +369,7 @@ const HostsSettings = (props: PropsToHostsSettings) => {
           isDisabled={!props.isModified}
           onClick={onRevert}
         >
-          Revert
+          {t("common:workspace.discard")}
         </Button>
       ),
     },
@@ -394,7 +385,7 @@ const HostsSettings = (props: PropsToHostsSettings) => {
           spinnerAriaValueText="Saving"
           spinnerAriaLabel="Saving"
         >
-          {isSaving ? "Saving" : "Save"}
+          {t("common:actions.save")}
         </Button>
       ),
     },
@@ -417,42 +408,14 @@ const HostsSettings = (props: PropsToHostsSettings) => {
 
   return (
     <TabLayout id="settings-page" toolbarItems={toolbarFields}>
-      <Sidebar isPanelRight>
-        <SidebarPanel variant="sticky">
-          <HelpTextWithIconLayout
-            textContent="Help"
-            onClick={props.onOpenContextualPanel}
-          />
-          <JumpLinks
-            isVertical
-            label="Jump to section"
-            scrollableSelector="#settings-page"
-            expandable={{ default: "expandable", md: "nonExpandable" }}
-          >
-            <JumpLinksItem key={0} href="#host-settings">
-              Host settings
-            </JumpLinksItem>
-            <JumpLinksItem key={1} href="#enrollment">
-              Enrollment
-            </JumpLinksItem>
-            <JumpLinksItem key={2} href="#host-certificate">
-              Host certificate
-            </JumpLinksItem>
-            <JumpLinksItem key={3} href="#allow-retrieve-keytab">
-              Allow to retrieve keytab
-            </JumpLinksItem>
-            <JumpLinksItem key={4} href="#allow-create-keytab">
-              Allow to create keytab
-            </JumpLinksItem>
-          </JumpLinks>
-        </SidebarPanel>
-        <SidebarContent className="pf-v6-u-mr-xl">
-          <Flex direction={{ default: "column" }} flex={{ default: "flex_1" }}>
+      <Flex direction={{ default: "column" }} className="ipa-host-sections">
+        {props.panel === "settings" && (
+          <>
             <TitleLayout
               key={0}
               headingLevel="h2"
               id="host-settings"
-              text="Host settings"
+              text={t("host.data")}
             />
             <HostSettings
               host={props.host}
@@ -464,14 +427,18 @@ const HostsSettings = (props: PropsToHostsSettings) => {
               key={1}
               headingLevel="h2"
               id="enrollment"
-              text="Enrollment"
+              text={t("host.enrollment")}
             />
             <Enrollment host={props.host} />
+          </>
+        )}
+        {props.panel === "certificates" && (
+          <>
             <TitleLayout
               key={2}
               headingLevel="h2"
               id="host-certificate"
-              text="Host certificate"
+              text={t("nav:items.certificates")}
             />
             <HostCertificate
               host={props.host}
@@ -480,11 +447,15 @@ const HostsSettings = (props: PropsToHostsSettings) => {
               onRefresh={props.onRefresh}
               certData={props.certData}
             />
+          </>
+        )}
+        {props.panel === "keytab" && (
+          <>
             <TitleLayout
               key={3}
               headingLevel="h2"
               id="allow-retrieve-keytab"
-              text="Allow to retrieve keytab"
+              text={t("host.retrieve")}
             />
             <AllowedRetrieveKeytab
               host={props.host}
@@ -494,15 +465,15 @@ const HostsSettings = (props: PropsToHostsSettings) => {
               key={4}
               headingLevel="h2"
               id="allow-create-keytab"
-              text="Allow to create keytab"
+              text={t("host.create")}
             />
             <AllowedCreateKeytab
               host={props.host}
               onRefresh={props.onRefresh}
             />
-          </Flex>
-        </SidebarContent>
-      </Sidebar>
+          </>
+        )}
+      </Flex>
       <ModalErrors errors={modalErrors.getAll()} dataCy="hosts-modal-error" />
       {isMembershipModalOpen && (
         <ModalWithFormLayout
@@ -510,7 +481,7 @@ const HostsSettings = (props: PropsToHostsSettings) => {
           variantType="medium"
           modalPosition="top"
           offPosition="76px"
-          title="Confirmation"
+          title={t("host.confirm")}
           formId="rebuild-auto-membership-modal"
           fields={confirmationQuestion}
           show={isMembershipModalOpen}
@@ -537,11 +508,11 @@ const HostsSettings = (props: PropsToHostsSettings) => {
       />
       <ConfirmationModal
         dataCy="unprovision-host-modal"
-        title={"Unprovision host"}
+        title={t("host.unprovision")}
         isOpen={isUnprovisionHostModalOpen}
         onClose={onCloseUnprovisionHostModal}
         actions={unprovisionHostModalActions}
-        messageText={"Unprovision/disable this host?"}
+        messageText={t("host.unprovisionConfirm")}
         messageObj={props.host.fqdn ? props.host.fqdn : ""}
         formId="unprovision-host-form"
         onSubmit={() =>

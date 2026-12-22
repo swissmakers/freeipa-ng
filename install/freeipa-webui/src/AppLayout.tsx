@@ -29,10 +29,14 @@ import ThemeToggle from "./components/UserMenu/ThemeToggle";
 import { useTranslation } from "./i18n";
 import ProductBrand from "./branding/ProductBrand";
 
-import { useAppDispatch } from "src/store/hooks";
+import { QuestionCircleIcon } from "@patternfly/react-icons";
+import { useAppDispatch, useAppSelector } from "src/store/hooks";
 import { toggleHelpPanel } from "src/store/Global/contextual-help-slice";
 
 const AppLayout = () => {
+  const domain = useAppSelector(({ global }) =>
+    String(global.environment?.domain || global.environment?.realm || "")
+  );
   const dispatch = useAppDispatch();
   const { t } = useTranslation("app");
 
@@ -48,10 +52,12 @@ const AppLayout = () => {
           <ToolbarItem>
             <Button
               data-cy="toolbar-help"
+              icon={<QuestionCircleIcon />}
+              aria-label={t("common:help.title")}
               variant="plain"
               onClick={() => dispatch(toggleHelpPanel())}
             >
-              {t("common:help.title")}
+              <span className="ipa-help-label">{t("common:help.title")}</span>
             </Button>
           </ToolbarItem>
           <ToolbarItem>
@@ -66,7 +72,7 @@ const AppLayout = () => {
   );
 
   const Header = (
-    <Masthead>
+    <Masthead display={{ default: "inline" }}>
       <MastheadMain>
         <MastheadToggle>
           <PageToggleButton
@@ -79,6 +85,11 @@ const AppLayout = () => {
         <MastheadBrand>
           <MastheadLogo className="pf-v6-u-display-flex">
             <ProductBrand />
+            {domain && (
+              <span className="ipa-realm" title={domain}>
+                {domain}
+              </span>
+            )}
           </MastheadLogo>
         </MastheadBrand>
       </MastheadMain>

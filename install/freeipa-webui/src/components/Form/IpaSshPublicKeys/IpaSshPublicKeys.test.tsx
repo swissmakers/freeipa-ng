@@ -14,10 +14,8 @@ import { renderWithAlerts } from "src/utils/testUtils";
  */
 const shouldFail = (payload) => {
   // For create
-  if ("ipasshpubkey" in payload["params"][1]) {
-    return (payload["params"][1]["ipasshpubkey"][0] as string).includes(
-      "fail create"
-    );
+  if ("addattr" in payload["params"][1]) {
+    return (payload["params"][1]["addattr"] as string).includes("fail create");
   }
 
   // For delete
@@ -210,6 +208,34 @@ describe("IpaSshPublicKeys Component", () => {
     });
   });
 
+  it("allows read-only host keys to be inspected without write controls", async () => {
+    renderWithAlerts(
+      <IpaSshPublicKeys
+        {...defaultProps}
+        from="hosts"
+        metadata={{
+          objects: { ...mockMetadata.objects, host: mockMetadata.objects.user },
+        }}
+        ipaObject={{
+          fqdn: "vm.example.test",
+          ipasshpubkey: ["ssh-ed25519 AAAA ops"],
+          sshpubkeyfp: ["SHA256:abcdef ops (ssh-ed25519)"],
+          attributelevelrights: { ipasshpubkey: "r" },
+        }}
+      />
+    );
+    expect(
+      screen.queryByRole("button", { name: "Add Key" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Actions/ })
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show Key" }));
+    expect(await screen.findByRole("textbox")).toHaveAttribute("readonly");
+    expect(screen.getByRole("textbox")).not.toBeDisabled();
+    expect(screen.getByText("SHA256:abcdef")).toBeInTheDocument();
+  });
+
   it("should add key", async () => {
     const TEST_KEY = "test";
     await genericAddKey(TEST_KEY);
@@ -249,8 +275,8 @@ describe("IpaSshPublicKeys Component", () => {
     const TEST_KEY = "test";
     await genericAddKey(TEST_KEY);
 
-    // Verify Delete button exists
-    const deleteButton = screen.getByRole("button", {
+    fireEvent.click(screen.getByRole("button", { name: /Actions/ }));
+    const deleteButton = await screen.findByRole("menuitem", {
       name: /Delete/i,
     });
     expect(deleteButton).toBeInTheDocument();
@@ -278,7 +304,7 @@ describe("IpaSshPublicKeys Component", () => {
 
     // Verify Delete button no longer exists
     const deleteNewButton = screen.queryByRole("button", {
-      name: /Delete/i,
+      name: /Actions/i,
     });
     expect(deleteNewButton).not.toBeInTheDocument();
   });
@@ -287,8 +313,8 @@ describe("IpaSshPublicKeys Component", () => {
     const FAIL_KEY = "fail delete";
     await genericAddKey(FAIL_KEY);
 
-    // Verify Delete button exists
-    const deleteButton = screen.getByRole("button", {
+    fireEvent.click(screen.getByRole("button", { name: /Actions/ }));
+    const deleteButton = await screen.findByRole("menuitem", {
       name: /Delete/i,
     });
     expect(deleteButton).toBeInTheDocument();
@@ -316,7 +342,7 @@ describe("IpaSshPublicKeys Component", () => {
 
     // Verify Delete button still exists
     const deleteNewButton = screen.queryByRole("button", {
-      name: /Delete/i,
+      name: /Actions/i,
     });
     expect(deleteNewButton).toBeInTheDocument();
   });

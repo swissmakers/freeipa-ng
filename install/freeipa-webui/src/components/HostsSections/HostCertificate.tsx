@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Flex, FlexItem, Form, FormGroup } from "@patternfly/react-core";
@@ -20,6 +21,7 @@ interface PropsToHostSettings {
 }
 
 const HostCertificate = (props: PropsToHostSettings) => {
+  const { t } = useTranslation("misc-config");
   const { ipaObject, recordOnChange } = asRecord(
     props.host,
     props.onHostChange
@@ -30,7 +32,7 @@ const HostCertificate = (props: PropsToHostSettings) => {
       <FlexItem flex={{ default: "flex_1" }}>
         <Form className="pf-v6-u-mb-lg">
           <FormGroup
-            label="Certificates"
+            aria-label={t("nav:items.certificates")}
             fieldId="usercertificate"
             role="group"
           >

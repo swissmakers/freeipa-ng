@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -47,6 +48,7 @@ interface TrustsSettingsProps {
 }
 
 const TrustsSettings = (props: TrustsSettingsProps) => {
+  const { t } = useTranslation();
   // Alerts to show in the UI
   const dispatch = useAppDispatch();
   useContextualHelpTopic("trusts-settings");
@@ -149,7 +151,7 @@ const TrustsSettings = (props: TrustsSettingsProps) => {
           data-cy="trusts-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -162,7 +164,7 @@ const TrustsSettings = (props: TrustsSettingsProps) => {
           isDisabled={!props.isModified || isDataLoading}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -176,7 +178,7 @@ const TrustsSettings = (props: TrustsSettingsProps) => {
           type="submit"
           form="trusts-settings-form"
         >
-          Save
+          {t("common:actions.save")}
         </Button>
       ),
     },
@@ -193,7 +195,7 @@ const TrustsSettings = (props: TrustsSettingsProps) => {
         <Sidebar isPanelRight>
           <SidebarPanel variant="sticky">
             <HelpTextWithIconLayout
-              textContent="Help"
+              textContent={t("common:help.title")}
               onClick={() => dispatch(toggleHelpPanel())}
             />
             <JumpLinks

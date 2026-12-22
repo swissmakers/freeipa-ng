@@ -1,3 +1,18 @@
+import { updateSelection } from "src/utils/selectedPerPage";
+import { useSearchParams } from "react-router";
+import {
+  ColumnsIcon,
+  PlusIcon,
+  RedoIcon,
+  FilterIcon,
+} from "@patternfly/react-icons";
+import {
+  FormSelect,
+  FormSelectOption,
+  Dropdown,
+  DropdownList,
+  MenuToggle,
+} from "@patternfly/react-core";
 import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // Self-service variant (non-admin profiles)
@@ -26,7 +41,6 @@ import { ToolbarItem } from "src/components/layouts/ToolbarLayout";
 import { useAppSelector, useAppDispatch } from "src/store/hooks";
 // Layouts
 import TitleLayout from "src/components/layouts/TitleLayout";
-import HelpTextWithIconLayout from "src/components/layouts/HelpTextWithIconLayout";
 import KebabLayout from "src/components/layouts/KebabLayout";
 import SecondaryButton from "src/components/layouts/SecondaryButton";
 import ToolbarLayout from "src/components/layouts/ToolbarLayout";
@@ -45,7 +59,6 @@ import DisableEnableUsers from "src/components/modals/UserModals/DisableEnableUs
 import { addAlert } from "src/store/Global/alerts-slice";
 import useUpdateRoute from "src/hooks/useUpdateRoute";
 import useListPageSearchParams from "src/hooks/useListPageSearchParams";
-import { toggleHelpPanel } from "src/store/Global/contextual-help-slice";
 // Utils
 import { API_VERSION_BACKUP, isUserSelectable } from "src/utils/utils";
 import {
@@ -87,6 +100,22 @@ const ActiveUsers = () => {
   // URL parameters: page number, page size, search value
   const { page, perPage, searchValue } = useListPageSearchParams();
 
+  const [params, setParams] = useSearchParams();
+  const lock = params.get("locked");
+  const title = params.get("title") || "";
+  const ou = params.get("ou") || "";
+  const [showFilters, setShowFilters] = useState(!!(title || ou));
+  const [showColumns, setShowColumns] = useState(false);
+  const [hidden, setHidden] = useState<string[]>(["uidnumber"]);
+  const changeFilter = (values: Record<string, string>) => {
+    const next = new URLSearchParams(params);
+    for (const [k, v] of Object.entries(values)) {
+      if (v) next.set(k, v);
+      else next.delete(k);
+    }
+    next.delete("p");
+    setParams(next, { replace: true });
+  };
   // Handle API calls errors
   const globalErrors = useApiError([]);
   const modalErrors = useApiError([]);
@@ -102,6 +131,12 @@ const ActiveUsers = () => {
   // Derived states - what we get from API
   const userDataResponse = useGettingActiveUserQuery({
     searchValue: searchValue,
+    userFilters: {
+      title,
+      ou,
+      nsaccountlock:
+        lock === "true" ? true : lock === "false" ? false : undefined,
+    },
     sizeLimit: 0,
     apiVersion: apiVersion || API_VERSION_BACKUP,
     startIdx: firstUserIdx,
@@ -212,6 +247,8 @@ const ActiveUsers = () => {
 
   const [selectedUsers, setSelectedUsers] = useState<User[]>([]);
 
+  useEffect(() => setSelectedUsers([]), [lock, title, ou, searchValue]);
+
   const clearSelectedUsers = () => {
     const emptyList: User[] = [];
     setSelectedUsers(emptyList);
@@ -231,7 +268,7 @@ const ActiveUsers = () => {
     );
 
     // Prepare payload
-    const userList = selectedUsers.map((user) => user.uid[0]);
+    const userList = selectedUsers.map((user) => ipaPrimaryKey(user.uid));
 
     executeAutoMemberRebuild(userList).then((result) => {
       if ("data" in result) {
@@ -282,7 +319,7 @@ const ActiveUsers = () => {
       type="submit"
       form="rebuild-auto-membership-modal"
     >
-      OK
+      {t("common:actions.ok")}
     </Button>,
     <Button
       data-cy="modal-button-cancel"
@@ -290,7 +327,7 @@ const ActiveUsers = () => {
       variant="link"
       onClick={() => setIsMembershipModalOpen(!isMembershipModalOpen)}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -299,13 +336,7 @@ const ActiveUsers = () => {
     {
       id: "question-text",
       pfComponent: (
-        <Content component="p">
-          <b>Warning</b> In case of a high number of users, hosts or groups, the
-          rebuild task may require high CPU usage. This can severely impact
-          server performance. Typically this only needs to be done once after
-          importing raw data into the server. Are you sure you want to rebuild
-          the auto memberships?
-        </Content>
+        <Content component="p">{t("common:workspace.actionWarning")}</Content>
       ),
     },
   ];
@@ -320,7 +351,7 @@ const ActiveUsers = () => {
       component="button"
       onClick={() => setIsMembershipModalOpen(!isMembershipModalOpen)}
     >
-      Rebuild auto membership
+      {t("common:workspace.rebuild")}
     </DropdownItem>,
   ];
 
@@ -387,40 +418,10 @@ const ActiveUsers = () => {
   // - Selectable checkboxes on table
   const selectableUsersTable = activeUsersList.filter(isUserSelectable); // elements per Table
 
-  const updateSelectedUsers = (users: User[], isSelected: boolean) => {
-    let newSelectedUsers: User[] = [];
-    if (isSelected) {
-      newSelectedUsers = JSON.parse(JSON.stringify(selectedUsers));
-      for (let i = 0; i < users.length; i++) {
-        if (
-          selectedUsers.find(
-            (selectedUser) => selectedUser.uid[0] === users[i].uid[0]
-          )
-        ) {
-          // Already in the list
-          continue;
-        }
-        // Add user to list
-        newSelectedUsers.push(users[i]);
-      }
-    } else {
-      // Remove user
-      for (let i = 0; i < selectedUsers.length; i++) {
-        let found = false;
-        for (let ii = 0; ii < users.length; ii++) {
-          if (selectedUsers[i].uid[0] === users[ii].uid[0]) {
-            found = true;
-            break;
-          }
-        }
-        if (!found) {
-          // Keep this valid selected entry
-          newSelectedUsers.push(selectedUsers[i]);
-        }
-      }
-    }
-    setSelectedUsers(newSelectedUsers);
-    setIsDeleteButtonDisabled(newSelectedUsers.length === 0);
+  const updateSelectedUsers = (items: User[], select: boolean) => {
+    setSelectedUsers((current) =>
+      updateSelection(current, items, select, (item) => item.uid)
+    );
   };
 
   // - Helper method to set the selected users from the table
@@ -511,7 +512,7 @@ const ActiveUsers = () => {
           dataCy="search"
           name="search"
           ariaLabel={t("users.searchAria")}
-          placeholder={t("users.searchAria")}
+          placeholder={t("common:workspace.userSearch")}
           isDisabled={isBatchFetching}
         />
       ),
@@ -520,18 +521,34 @@ const ActiveUsers = () => {
     },
     {
       key: 2,
-      toolbarItemVariant: ToolbarItemVariant.separator,
+      element: (
+        <FormSelect
+          aria-label={t("common:labels.status")}
+          value={lock ?? ""}
+          onChange={(_, value) => changeFilter({ locked: value })}
+        >
+          <FormSelectOption value="" label={t("common:workspace.allStatus")} />
+          <FormSelectOption
+            value="false"
+            label={t("common:workspace.active")}
+          />
+          <FormSelectOption value="true" label={t("common:labels.disabled")} />
+        </FormSelect>
+      ),
     },
     {
       key: 3,
       element: (
-        <SecondaryButton
-          dataCy="active-users-button-refresh"
-          onClickHandler={refreshUsersData}
-          isDisabled={isBatchFetching}
+        <Button
+          data-cy="users-more-filters"
+          variant="secondary"
+          icon={<FilterIcon />}
+          aria-expanded={showFilters}
+          onClick={() => setShowFilters(!showFilters)}
         >
-          {t("common:actions.refresh")}
-        </SecondaryButton>
+          {t("common:workspace.filters")}
+          {ou || title ? " (" + (Number(!!ou) + Number(!!title)) + ")" : ""}
+        </Button>
       ),
     },
     {
@@ -543,18 +560,6 @@ const ActiveUsers = () => {
           onClickHandler={onDeleteHandler}
         >
           {t("common:actions.delete")}
-        </SecondaryButton>
-      ),
-    },
-    {
-      key: 5,
-      element: (
-        <SecondaryButton
-          dataCy="active-users-button-add"
-          onClickHandler={onAddClickHandler}
-          isDisabled={isBatchFetching}
-        >
-          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -583,60 +588,150 @@ const ActiveUsers = () => {
       ),
     },
     {
-      key: 8,
-      element: (
-        <KebabLayout
-          dataCy="active-users-kebab"
-          onDropdownSelect={onDropdownSelect}
-          onKebabToggle={onKebabToggle}
-          idKebab="main-dropdown-kebab"
-          isKebabOpen={kebabIsOpen}
-          dropdownItems={isBatchFetching ? [] : dropdownItems}
-          isDisabled={isBatchFetching}
-        />
-      ),
-    },
-    {
       key: 9,
-      toolbarItemVariant: ToolbarItemVariant.separator,
-    },
-    {
-      key: 10,
-      element: (
-        <HelpTextWithIconLayout
-          textContent={t("common:help.title")}
-          onClick={() => dispatch(toggleHelpPanel())}
-        />
-      ),
-    },
-    {
-      key: 11,
-      element: (
-        <PaginationLayout
-          list={activeUsersList}
-          totalCount={totalCount}
-          widgetId="pagination-options-menu-top"
-          isCompact={true}
-        />
-      ),
       toolbarItemAlignment: { default: "alignEnd" },
+      element: (
+        <Dropdown
+          data-cy="users-columns"
+          isOpen={showColumns}
+          onOpenChange={setShowColumns}
+          popperProps={{ position: "right" }}
+          toggle={(ref) => (
+            <MenuToggle
+              data-cy="users-toggle-columns"
+              ref={ref}
+              icon={<ColumnsIcon />}
+              isExpanded={showColumns}
+              onClick={() => setShowColumns(!showColumns)}
+            >
+              {t("common:workspace.columns")}
+            </MenuToggle>
+          )}
+        >
+          <DropdownList>
+            {(["uidnumber", "mail", "title", "telephonenumber"] as const).map(
+              (k) => (
+                <DropdownItem
+                  data-cy={"users-column-" + k}
+                  key={k}
+                  role="menuitemcheckbox"
+                  aria-checked={!hidden.includes(k)}
+                  onClick={() =>
+                    setHidden((current) =>
+                      current.includes(k)
+                        ? current.filter((x) => x !== k)
+                        : [...current, k]
+                    )
+                  }
+                >
+                  <span aria-hidden="true">
+                    {hidden.includes(k) ? "　" : "✓"}
+                  </span>{" "}
+                  {t(`users.columns.${k}`)}
+                </DropdownItem>
+              )
+            )}
+          </DropdownList>
+        </Dropdown>
+      ),
     },
   ];
 
   // Render 'Active users'
   return (
-    <div>
+    <div className="ipa-users">
       <PageSection hasBodyWrapper={false} variant={PageSectionVariants.default}>
-        <TitleLayout
-          id="active users title"
-          headingLevel="h1"
-          text={t("nav:items.active-users")}
-        />
+        <div className="ipa-page-heading">
+          <div className="ipa-value">
+            <TitleLayout
+              id="active-users-title"
+              headingLevel="h1"
+              text={t("nav:items.active-users")}
+            />
+            {!isBatchFetching && (
+              <small>
+                {t("common:workspace.entries", { count: totalCount })}
+              </small>
+            )}
+          </div>
+          <div className="ipa-value">
+            <Button
+              variant="plain"
+              data-cy="active-users-button-refresh"
+              onClick={refreshUsersData}
+              isDisabled={isBatchFetching}
+              icon={<RedoIcon />}
+              aria-label={t("common:actions.refresh")}
+              title={t("common:actions.refresh")}
+            />
+            <Button
+              data-cy="active-users-button-add"
+              onClick={onAddClickHandler}
+              isDisabled={isBatchFetching}
+              variant="primary"
+              icon={<PlusIcon />}
+            >
+              {t("common:workspace.addUser")}
+            </Button>
+            <KebabLayout
+              dataCy="active-users-kebab"
+              onDropdownSelect={onDropdownSelect}
+              onKebabToggle={onKebabToggle}
+              idKebab="main-dropdown-kebab"
+              isKebabOpen={kebabIsOpen}
+              dropdownItems={isBatchFetching ? [] : dropdownItems}
+              isDisabled={isBatchFetching}
+            />
+          </div>
+        </div>
       </PageSection>
       <PageSection hasBodyWrapper={false} isFilled={false}>
         <Flex direction={{ default: "column" }}>
           <FlexItem>
-            <ToolbarLayout toolbarItems={toolbarItems} />
+            <ToolbarLayout
+              toolbarItems={toolbarItems.filter(
+                (item) =>
+                  selectedUsers.length > 0 ||
+                  ![4, 6, 7].includes(Number(item.key))
+              )}
+            />
+            {showFilters && (
+              <form
+                className="ipa-value ipa-filter"
+                key={JSON.stringify([ou, title])}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const form = new FormData(e.currentTarget);
+                  changeFilter({
+                    title: String(form.get("title") || "").trim(),
+                    ou: String(form.get("ou") || "").trim(),
+                  });
+                }}
+              >
+                <label>
+                  {t("users.columns.title")}
+                  <input name="title" defaultValue={title} />
+                </label>
+                <label>
+                  {t("common:workspace.unit")}
+                  <input name="ou" defaultValue={ou} />
+                </label>
+                <Button data-cy="users-apply-filters" type="submit">
+                  {t("common:actions.apply")}
+                </Button>
+                <Button
+                  data-cy="users-clear-filters"
+                  variant="link"
+                  type="button"
+                  onClick={() => {
+                    changeFilter({ title: "", ou: "", locked: "" });
+                    setShowFilters(false);
+                  }}
+                >
+                  {t("common:actions.clearFilters")}
+                </Button>
+              </form>
+            )}
           </FlexItem>
           <FlexItem>
             <OuterScrollContainer>
@@ -645,6 +740,7 @@ const ActiveUsers = () => {
                   <GlobalErrors errors={globalErrors.getAll()} />
                 ) : (
                   <UsersTable
+                    hiddenColumns={hidden}
                     shownElementsList={activeUsersList}
                     from="active-users"
                     showTableRows={!isBatchFetching}
@@ -704,7 +800,7 @@ const ActiveUsers = () => {
           variantType="medium"
           modalPosition="top"
           offPosition="76px"
-          title="Confirmation"
+          title={t("common:workspace.rebuild")}
           formId="rebuild-auto-membership-modal"
           fields={confirmationQuestion}
           show={isMembershipModalOpen}

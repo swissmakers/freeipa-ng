@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -47,6 +48,7 @@ import AddModal from "src/components/modals/IdpReferences/AddModal";
 import DeleteModal from "src/components/modals/IdpReferences/DeleteModal";
 
 const IdpReferences = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("idp-references");
 
@@ -280,7 +282,7 @@ const IdpReferences = () => {
           onClickHandler={refreshData}
           isDisabled={isFetching}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -292,7 +294,7 @@ const IdpReferences = () => {
           isDisabled={isDeleteButtonDisabled || isFetching}
           onClickHandler={onOpenDeleteModal}
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -304,7 +306,7 @@ const IdpReferences = () => {
           isDisabled={isFetching}
           onClickHandler={onOpenAddModal}
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -316,7 +318,7 @@ const IdpReferences = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -343,7 +345,7 @@ const IdpReferences = () => {
           <TitleLayout
             id="Identity Provider references page"
             headingLevel="h1"
-            text="Identity Provider references"
+            text={t("nav:items.identity-provider-references")}
           />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>

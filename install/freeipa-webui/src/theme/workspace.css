@@ -1,0 +1,954 @@
+:root {
+  --ipa-page: #fff;
+  --ipa-shell: #f6f8fa;
+  --ipa-surface: #fff;
+  --ipa-input: #fff;
+  --ipa-ink: #1b2735;
+  --ipa-muted: #455b6e;
+  --ipa-line: #d6dfe8;
+  --ipa-field: #8b9fb1;
+  --ipa-blue: #005b9e;
+  --ipa-active: #e0effc;
+  --ipa-stripe: #006bbb;
+  --ipa-good: #176b53;
+  --ipa-warning: #875400;
+  --ipa-dim: #e6ebf1;
+  --ipa-mono:
+    ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --ipa-pad: clamp(1rem, 2.55vw, 2.5rem);
+}
+:root.pf-v6-theme-dark {
+  --ipa-page: #191e24;
+  --ipa-shell: #11151a;
+  --ipa-surface: #202730;
+  --ipa-input: #141a21;
+  --ipa-ink: #edf2f7;
+  --ipa-muted: #acbbca;
+  --ipa-line: #323c47;
+  --ipa-field: #526577;
+  --ipa-blue: #87c6ff;
+  --ipa-active: #203448;
+  --ipa-stripe: #61b3ff;
+  --ipa-good: #79d8ba;
+  --ipa-warning: #ffcd79;
+  --ipa-dim: #28323e;
+}
+:is(.ipa-app, .pf-v6-c-modal-box, .pf-v6-c-menu, .pf-v6-c-popover) {
+  --pf-t--global--text--color--regular: var(--ipa-ink);
+  --pf-t--global--text--color--subtle: var(--ipa-muted);
+  --pf-t--global--background--color--primary--default: var(--ipa-page);
+  --pf-t--global--background--color--secondary--default: var(--ipa-shell);
+  --pf-t--global--border--color--default: var(--ipa-line);
+  --pf-t--global--border--color--regular: var(--ipa-field);
+  --pf-t--global--font--size--body--default: 0.9375rem;
+  --pf-t--global--border--radius--medium: 0.5rem;
+  --pf-t--global--border--radius--small: 0.3125rem;
+  --pf-t--global--text--color--link--default: var(--ipa-blue);
+  color: var(--ipa-ink);
+  font-size: 0.9375rem;
+}
+.ipa-app {
+  --pf-v6-c-page--inset: 0;
+  --pf-v6-c-page__sidebar--Width--base: 15rem;
+  --pf-v6-c-page__sidebar--MarginInlineEnd: 0;
+  --pf-v6-c-page__main-container--MaxHeight: 100%;
+  --pf-v6-c-page__main-container--BorderRadius: 0;
+  --pf-v6-c-page__main-container--MarginInlineEnd: 0;
+  --pf-v6-c-page__main-container--MarginInlineStart: 0;
+  background: var(--ipa-shell);
+}
+.ipa-app .pf-v6-c-page__main-container {
+  background: var(--ipa-page);
+  border: 0;
+  box-shadow: none;
+}
+.ipa-app .pf-v6-c-page__main-section {
+  padding-inline: var(--ipa-pad);
+  padding-block: 1rem;
+}
+.ipa-app .pf-v6-c-page__main-section + .pf-v6-c-page__main-section {
+  padding-block-start: 0;
+}
+.ipa-app .pf-v6-c-page__main-section:has(> .pf-v6-c-tabs) {
+  padding-block: 0;
+}
+.ipa-app .pf-v6-c-page__main-section .pf-v6-c-page__main-section {
+  padding-inline: 0 !important;
+}
+.ipa-app .pf-v6-c-masthead,
+.ipa-app .pf-v6-c-masthead .pf-v6-c-toolbar {
+  background: var(--ipa-shell);
+}
+.ipa-app .pf-v6-c-masthead {
+  padding: 0 1.15rem;
+  min-height: 4rem;
+  border-bottom: 1px solid var(--ipa-line);
+}
+.ipa-app .pf-v6-c-masthead__logo {
+  align-items: center;
+  width: auto;
+}
+.ipa-app .pf-v6-c-masthead__main,
+.ipa-app .pf-v6-c-masthead__brand {
+  align-self: center;
+}
+.ipa-app .pf-v6-c-masthead .pf-v6-c-menu-toggle:not(.pf-m-plain) {
+  background: none;
+}
+.ipa-app
+  .pf-v6-c-nav
+  :is(
+    .pf-v6-c-nav__list,
+    .pf-v6-c-nav__item,
+    .pf-v6-c-nav__link,
+    .pf-v6-c-nav__link-text
+  ) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ipa-app .pf-v6-c-nav__link-text {
+  hyphens: auto;
+}
+.ipa-app .pf-v6-c-nav :is(.pf-v6-c-nav__item, .pf-v6-c-nav__subnav) {
+  margin-inline: 0;
+}
+.ipa-app .pf-v6-c-nav__link[aria-current="page"] {
+  color: var(--ipa-blue);
+  box-shadow: inset 3px 0 var(--ipa-stripe);
+  background: var(--ipa-active);
+}
+.ipa-app .pf-v6-c-page__main-tabs {
+  padding: 0;
+}
+.ipa-app .pf-v6-c-tabs.ipa-tabs {
+  margin-inline: var(--ipa-pad);
+}
+.ipa-app .pf-v6-c-tabs.ipa-tabs .pf-v6-c-tabs__link {
+  padding-inline: 0;
+  font-weight: 600;
+}
+.ipa-app .pf-v6-c-page__main-tabs .ipa-tab-content {
+  padding: 1.5rem var(--ipa-pad);
+}
+.ipa-app .pf-v6-c-tabs__item.pf-m-current {
+  background: none;
+}
+.ipa-app .pf-v6-c-tabs:not(.pf-m-vertical) .pf-v6-c-tabs__item:before {
+  border: 0;
+  background: none;
+}
+.ipa-app .pf-v6-c-tabs:not(.pf-m-vertical) .pf-v6-c-tabs__item:after {
+  display: none;
+}
+.ipa-app .pf-v6-c-tabs:not(.pf-m-vertical) .pf-v6-c-tabs__link {
+  border-radius: 0;
+}
+.ipa-app .pf-v6-c-tabs__link:after {
+  background: none;
+}
+.ipa-app .pf-v6-c-tabs__list {
+  border-bottom: 1px solid var(--ipa-line);
+}
+.ipa-app .pf-v6-c-masthead .ipa-brand {
+  font-size: 1.1875rem;
+}
+.ipa-realm {
+  display: inline-block;
+  margin-left: 1.4rem;
+  padding-left: 1.4rem;
+  border-left: 1px solid var(--ipa-line);
+  font: 0.8rem/1.6 var(--ipa-mono);
+  color: var(--ipa-muted);
+  max-width: 28vw;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  align-self: center;
+}
+.ipa-app .pf-v6-c-masthead .pf-v6-c-menu-toggle {
+  background: none;
+  color: var(--ipa-ink);
+}
+.ipa-app .pf-v6-c-masthead .pf-v6-c-menu-toggle:before {
+  border: 0;
+}
+.ipa-app .pf-v6-c-masthead .pf-v6-c-menu-toggle:hover {
+  background: var(--ipa-dim);
+}
+.ipa-app .pf-v6-c-page__sidebar {
+  background: var(--ipa-shell);
+  border-right: 1px solid var(--ipa-line);
+}
+.ipa-app .pf-v6-c-page__sidebar-body {
+  padding: 1.15rem 0.8rem;
+  min-width: 0;
+  width: 100%;
+}
+.ipa-nav-label {
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  color: var(--ipa-muted);
+  padding: 0 0.7rem 1rem;
+}
+.ipa-nav-title {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-weight: 500;
+  min-width: 0;
+}
+.ipa-nav-title svg {
+  flex: none;
+  color: var(--ipa-muted);
+  width: 1rem;
+}
+.ipa-app .pf-v6-c-nav__list {
+  gap: 0.18rem;
+}
+.ipa-app .pf-v6-c-nav__subnav {
+  padding: 0;
+  margin: 0;
+}
+.ipa-app .pf-v6-c-nav .pf-v6-c-nav__link {
+  border-radius: 0.32rem;
+  padding: 0.52rem 0.7rem;
+  line-height: 1.42;
+  font-size: 0.9rem;
+  color: var(--ipa-ink);
+}
+.ipa-app .pf-v6-c-nav__list .pf-v6-c-nav__list .pf-v6-c-nav__link {
+  padding-left: 2.5rem;
+  color: var(--ipa-muted);
+}
+.ipa-app .pf-v6-c-nav .pf-v6-c-nav__link:hover {
+  background: var(--ipa-surface);
+  color: var(--ipa-ink);
+}
+.ipa-app .pf-v6-c-nav .pf-v6-c-nav__link.pf-m-current {
+  color: var(--ipa-blue);
+  background: var(--ipa-active);
+  box-shadow: inset 3px 0 var(--ipa-stripe);
+}
+.ipa-app .pf-v6-c-nav__toggle-icon {
+  font-size: 0.65rem;
+  color: var(--ipa-muted);
+}
+.ipa-app .pf-v6-c-nav__item.pf-m-expanded {
+  margin-bottom: 0.45rem;
+}
+.ipa-app :is(h1, h1.pf-v6-c-title) {
+  font: 600 1.9rem/1.26 var(--pf-t--global--font--family--heading);
+  letter-spacing: -0.033em;
+  overflow-wrap: anywhere;
+}
+.ipa-app :is(h2, h2.pf-v6-c-title) {
+  font: 600 1.23rem/1.35 var(--pf-t--global--font--family--heading);
+  letter-spacing: -0.015em;
+}
+.ipa-app :is(a, .pf-v6-c-button.pf-m-link) {
+  color: var(--ipa-blue);
+  text-decoration: none;
+}
+.ipa-app :is(a, .pf-v6-c-button.pf-m-link):hover {
+  text-decoration: underline;
+}
+.ipa-app .pf-v6-c-breadcrumb {
+  font-size: 0.9rem;
+}
+.ipa-app .pf-v6-c-tabs {
+  background: transparent;
+}
+.ipa-app .pf-v6-c-tabs__list {
+  gap: 1.65rem;
+}
+.ipa-app .pf-v6-c-tabs:not(.pf-m-vertical) .pf-v6-c-tabs__link {
+  font-size: 0.9375rem;
+  padding: 0.9rem 0;
+  background: transparent;
+  color: var(--ipa-muted);
+}
+.ipa-app .pf-v6-c-tabs:not(.pf-m-vertical) .pf-m-current > .pf-v6-c-tabs__link {
+  color: var(--ipa-blue);
+}
+.ipa-app .pf-v6-c-tabs:not(.pf-m-vertical) .pf-v6-c-tabs__link:before {
+  border: 0;
+}
+.ipa-app .pf-v6-c-tabs__link:hover {
+  color: var(--ipa-ink);
+}
+.ipa-app .pf-v6-c-tabs:before {
+  border-color: var(--ipa-line);
+}
+:is(.ipa-app, .pf-v6-c-modal-box) .pf-v6-c-button {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+:is(.ipa-app, .pf-v6-c-modal-box) .pf-v6-c-button.pf-m-plain {
+  color: var(--ipa-muted);
+}
+:is(.ipa-app, .pf-v6-c-modal-box)
+  .pf-v6-c-button.pf-m-secondary:not(.pf-m-danger, :disabled, .pf-m-disabled) {
+  color: var(--ipa-ink);
+  --pf-v6-c-button--after--BorderColor: var(--ipa-field);
+}
+:is(.ipa-app, .pf-v6-c-modal-box) .pf-v6-c-button.pf-m-secondary:after {
+  border-color: var(--ipa-field);
+}
+:is(.ipa-app, .pf-v6-c-modal-box)
+  .pf-v6-c-button:is(.pf-m-secondary, .pf-m-plain):hover:not(
+    :disabled,
+    .pf-m-disabled
+  ) {
+  color: var(--ipa-blue);
+  background: var(--ipa-active);
+}
+.pf-v6-theme-dark
+  :is(.ipa-app, .pf-v6-c-modal-box)
+  .pf-v6-c-button.pf-m-primary:not(.pf-m-danger, :disabled, .pf-m-disabled) {
+  background: #75bcff;
+  color: #081c31;
+  font-weight: 600;
+}
+.pf-v6-theme-dark
+  :is(.ipa-app, .pf-v6-c-modal-box)
+  .pf-v6-c-button.pf-m-primary:not(
+    .pf-m-danger,
+    :disabled,
+    .pf-m-disabled
+  ):hover {
+  background: #9bd0ff;
+}
+:is(.ipa-app, .pf-v6-c-modal-box)
+  .pf-v6-c-button:is(.pf-m-disabled, :disabled, [aria-disabled="true"]) {
+  color: var(--ipa-muted);
+  background: var(--ipa-dim);
+  opacity: 0.78;
+}
+:is(.ipa-app, .pf-v6-c-modal-box)
+  .pf-v6-c-button:is(.pf-m-disabled, :disabled):after {
+  border-color: transparent;
+}
+:is(.ipa-app, .pf-v6-c-modal-box)
+  .pf-v6-c-button:is(.pf-m-plain, .pf-m-link):is(.pf-m-disabled, :disabled) {
+  background: transparent;
+  opacity: 0.58;
+}
+:is(.ipa-app, .pf-v6-c-modal-box)
+  :is(
+    .pf-v6-c-form-control,
+    .pf-v6-c-text-input-group,
+    .pf-v6-c-menu-toggle:not(.pf-m-plain)
+  ) {
+  font-size: 0.91rem;
+  background: var(--ipa-input);
+  color: var(--ipa-ink);
+}
+:is(.ipa-app, .pf-v6-c-modal-box)
+  :is(
+    .pf-v6-c-form-control,
+    .pf-v6-c-text-input-group,
+    .pf-v6-c-menu-toggle
+  ):not(
+    :focus-within,
+    :hover,
+    .pf-m-error,
+    .pf-m-success,
+    .pf-m-warning,
+    .pf-m-plain,
+    .pf-m-expanded
+  ):before {
+  border-color: var(--ipa-field);
+}
+:is(.ipa-app, .pf-v6-c-modal-box)
+  .pf-v6-c-form-control:is(.pf-m-disabled, .pf-m-readonly, :has(:disabled)) {
+  background: var(--ipa-shell);
+  color: var(--ipa-muted);
+}
+.ipa-app .pf-v6-c-form-control.pf-m-readonly.pf-m-plain {
+  background: transparent;
+}
+:is(.ipa-app, .pf-v6-c-modal-box)
+  .pf-v6-c-form-control
+  :is(input, textarea, select):is(:disabled, [readonly]) {
+  background: transparent;
+  color: var(--ipa-muted);
+  -webkit-text-fill-color: var(--ipa-muted);
+  opacity: 1;
+}
+:is(.ipa-app, .pf-v6-c-modal-box)
+  .pf-v6-c-form-control:has([readonly])
+  :is(input, textarea)[readonly] {
+  color: var(--ipa-ink);
+  -webkit-text-fill-color: var(--ipa-ink);
+}
+:is(.ipa-app, .pf-v6-c-modal-box) :is(input, textarea)::placeholder {
+  color: var(--ipa-muted);
+}
+.ipa-app .pf-v6-c-form {
+  gap: 1.1rem;
+}
+.ipa-app .pf-v6-c-form__label {
+  color: var(--ipa-muted);
+  font-size: 0.875rem;
+}
+.ipa-app .pf-v6-c-form__group {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ipa-app .pf-v6-c-toolbar {
+  padding-block: 0.55rem;
+}
+.ipa-app .pf-v6-c-toolbar__content {
+  padding-inline: 0;
+}
+.ipa-app .pf-v6-c-toolbar__content-section {
+  gap: 0.65rem;
+}
+.ipa-app .pf-v6-c-toolbar.pf-m-sticky {
+  background: var(--ipa-page);
+  border-block-start: 1px solid var(--ipa-line);
+}
+.ipa-app .pf-v6-c-toolbar:has(.ipa-change-state) {
+  padding: 0.7rem var(--ipa-pad) !important;
+}
+.ipa-app
+  .pf-v6-c-toolbar:has(.ipa-change-state)
+  .pf-v6-c-toolbar__item:first-child {
+  margin-right: auto;
+}
+.ipa-change-state,
+.ipa-page-heading small,
+.ipa-key-modal small {
+  color: var(--ipa-muted);
+  font-size: 0.875rem;
+}
+.ipa-app .pf-v6-c-table {
+  font-size: 0.91rem;
+  --pf-v6-c-table--cell--PaddingInlineStart: 1rem;
+  --pf-v6-c-table--cell--PaddingInlineEnd: 1rem;
+}
+.ipa-app .pf-v6-c-table :is(td, th) {
+  padding-block: 0.68rem;
+  border-color: var(--ipa-line);
+}
+.ipa-app .pf-v6-c-table tr {
+  border-color: var(--ipa-line);
+}
+.ipa-app .pf-v6-c-table thead th {
+  background: var(--ipa-surface);
+  color: var(--ipa-muted);
+  font-size: 0.86rem;
+  border-block: 1px solid var(--ipa-line);
+}
+.ipa-app .pf-v6-c-table tbody tr:hover {
+  background: var(--ipa-surface);
+}
+.ipa-app .pf-v6-c-table tbody a {
+  font-weight: 600;
+}
+.ipa-app .pf-v6-c-table tr.pf-m-selected {
+  background: var(--ipa-active);
+}
+.ipa-app .pf-v6-c-pagination {
+  font-size: 0.875rem;
+  color: var(--ipa-muted);
+}
+.ipa-page-heading,
+.ipa-value,
+.ipa-key-tools,
+.ipa-profile-id,
+.ipa-serial,
+.ipa-key-row,
+.ipa-fingerprint dd {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+.ipa-page-heading,
+.ipa-key-tools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.ipa-page-heading {
+  padding-top: 0.75rem;
+  gap: 1rem;
+}
+.ipa-value {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.ipa-app .ipa-page-heading .pf-v6-c-toolbar {
+  width: auto;
+  padding: 0;
+}
+.ipa-switch {
+  display: flex;
+  overflow-x: auto;
+  gap: 1.85rem;
+  border-bottom: 1px solid var(--ipa-line);
+  margin-top: 1.1rem;
+}
+.ipa-switch button {
+  color: var(--ipa-muted);
+  font-weight: 500;
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  white-space: nowrap;
+  border: 0;
+  background: none;
+  padding: 0.9rem 0;
+  cursor: pointer;
+}
+.ipa-switch button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--ipa-stripe);
+  color: var(--ipa-blue);
+}
+.ipa-switch button:hover {
+  color: var(--ipa-ink);
+}
+.ipa-switch span,
+.ipa-mono,
+.ipa-key-info code,
+.ipa-fingerprint code,
+.ipa-principal {
+  font: 0.825rem/1.6 var(--ipa-mono);
+  background: none;
+  color: inherit;
+}
+.ipa-serial .ipa-mono {
+  white-space: nowrap;
+}
+.ipa-expiry {
+  color: var(--ipa-warning);
+  padding-left: 0.45rem;
+}
+.ipa-status {
+  font-weight: 600;
+  font-size: 0.86rem;
+  color: var(--ipa-muted);
+  white-space: nowrap;
+}
+.ipa-status:before {
+  display: inline-block;
+  content: "";
+  width: 0.44rem;
+  height: 0.44rem;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 0.48rem;
+  vertical-align: middle;
+}
+.ipa-status.valid {
+  color: var(--ipa-good);
+}
+.ipa-filter {
+  align-items: end;
+  margin-block: 0.7rem;
+}
+.ipa-filter label {
+  color: var(--ipa-muted);
+  font-size: 0.85rem;
+}
+.ipa-filter input,
+.ipa-key-value {
+  display: block;
+  background: var(--ipa-input);
+  color: var(--ipa-ink);
+  border: 1px solid var(--ipa-field);
+  padding: 0.55rem;
+  border-radius: 0.325rem;
+  margin-top: 0.4rem;
+}
+.ipa-avatar {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ipa-active);
+  color: var(--ipa-blue);
+  height: 1.9rem;
+  width: 1.9rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.ipa-profile-id .ipa-avatar {
+  width: 4rem;
+  height: 4rem;
+  font-size: 1.4rem;
+}
+.ipa-profile-id {
+  gap: 1.15rem;
+}
+.ipa-profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 24%);
+  gap: clamp(1.6rem, 4vw, 5rem);
+  padding-block: 0.75rem;
+}
+.ipa-profile-grid:not(:has(aside)) {
+  grid-template-columns: 1fr;
+}
+.ipa-profile-grid aside {
+  padding-left: 1.75rem;
+  border-left: 1px solid var(--ipa-line);
+  overflow-wrap: anywhere;
+}
+.ipa-profile-grid aside button {
+  display: flex;
+  margin-bottom: 1.1rem;
+  text-align: start;
+}
+.ipa-profile-grid :is(h2, dt) {
+  margin-bottom: 0.75rem;
+}
+.ipa-profile-grid :is(dl, section, details) {
+  border-bottom: 1px solid var(--ipa-line);
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+.ipa-profile-grid summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.ipa-profile-grid details[open] summary {
+  margin-bottom: 1rem;
+}
+.ipa-profile-grid :is(dd, dt),
+.ipa-key-details :is(dd, dt) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ipa-profile-grid dt,
+.ipa-key-details dt,
+.ipa-key-modal form label {
+  font-size: 0.875rem;
+  color: var(--ipa-muted);
+  margin-bottom: 0.28rem;
+}
+.ipa-profile-grid dt {
+  margin-top: 1rem;
+}
+.ipa-app .ipa-host-grid,
+.ipa-fields,
+.ipa-key-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.15rem 1.35rem;
+}
+.ipa-app .ipa-host-grid {
+  column-gap: clamp(1.75rem, 3vw, 3.2rem);
+}
+.ipa-host-grid > div {
+  min-width: 0;
+}
+.ipa-host-grid > div + div .pf-v6-c-form__group + .pf-v6-c-form__group {
+  padding-top: 1rem;
+  border-top: 1px solid var(--ipa-line);
+}
+.ipa-key-tools {
+  margin-bottom: 0.35rem;
+}
+.ipa-key-row {
+  padding: 0.72rem 0;
+  gap: 0.6rem;
+  color: var(--ipa-muted);
+}
+.ipa-key-row + .ipa-key-row {
+  border-top: 1px solid var(--ipa-line);
+}
+.ipa-key-info {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.86rem;
+}
+.ipa-key-info strong {
+  color: var(--ipa-ink);
+  margin-right: 0.35rem;
+}
+.ipa-key-info code {
+  display: block;
+  color: var(--ipa-muted);
+  padding: 0;
+}
+.ipa-app .ipa-copy.pf-m-plain {
+  padding: 0.35rem;
+  min-width: 2rem;
+  font-size: 0.85rem;
+}
+.ipa-copy-error {
+  color: var(--ipa-warning);
+  font-size: 0.875rem;
+  white-space: normal;
+}
+.pf-v6-c-modal-box,
+.pf-v6-c-menu {
+  background: var(--ipa-surface);
+  border: 1px solid var(--ipa-line);
+}
+.pf-v6-c-modal-box {
+  border-radius: 0.75rem;
+}
+.pf-v6-c-modal-box.ipa-key-modal {
+  width: min(44rem, 96vw);
+}
+.ipa-key-modal .pf-v6-c-modal-box__header {
+  border-bottom: 1px solid var(--ipa-line);
+  padding-bottom: 1.35rem;
+}
+.ipa-key-modal .pf-v6-c-modal-box__body {
+  padding-block: 1.3rem;
+}
+.ipa-key-modal .pf-v6-c-modal-box__footer {
+  border-top: 1px solid var(--ipa-line);
+  padding-block: 1rem;
+  justify-content: flex-end;
+}
+.ipa-key-modal small {
+  margin-right: auto;
+}
+.ipa-key-details {
+  margin-bottom: 1.25rem;
+}
+.ipa-fingerprint {
+  grid-column: 1/-1;
+}
+.ipa-fingerprint dd {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.ipa-key-value {
+  font: 0.865rem/1.55 var(--ipa-mono);
+  width: 100%;
+  max-height: 38vh;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  resize: vertical;
+  padding: 1rem;
+  margin-top: 0.6rem;
+}
+:is(.ipa-app, .ipa-key-modal) :focus-visible {
+  outline: 2px solid var(--ipa-stripe);
+  outline-offset: -2px;
+}
+.ipa-app .pf-v6-c-form-control:has(select),
+.ipa-app .pf-v6-c-form-control > select {
+  background-color: var(--ipa-input);
+  color: var(--ipa-ink);
+}
+.ipa-app .pf-v6-c-table :is(.pf-v6-c-table__button, .pf-v6-c-table__sort) {
+  background: transparent;
+}
+.ipa-app .pf-v6-c-table .pf-v6-c-table__button {
+  padding-block: 0.35rem;
+  color: var(--ipa-muted);
+}
+.ipa-app
+  .pf-v6-c-table
+  .pf-v6-c-table__sort.pf-m-selected
+  .pf-v6-c-table__button {
+  color: var(--ipa-blue);
+}
+.ipa-app .ipa-serial a {
+  font-weight: 400;
+  color: var(--ipa-muted);
+}
+.ipa-key-tools > span {
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+.ipa-key-tools small {
+  color: var(--ipa-muted);
+  padding-left: 0.25rem;
+  font-size: 0.84rem;
+}
+.ipa-host-grid .pf-v6-l-grid {
+  gap: 0.85rem 1rem;
+}
+.ipa-host-grid .pf-v6-l-grid__item {
+  grid-column: span 6;
+}
+.ipa-host-grid .pf-v6-c-check__label {
+  font-size: 0.9rem;
+}
+.ipa-status.expired {
+  color: var(--ipa-warning);
+}
+.ipa-status:is(.revoked, .revokedExpired) {
+  color: var(--pf-t--global--color--status--danger--default);
+}
+.ipa-key-modal .pf-v6-c-button:is(.pf-m-primary, .pf-m-secondary) {
+  border-radius: 0.3rem;
+}
+.ipa-key-modal .pf-v6-c-button:after {
+  border-radius: inherit;
+}
+.ipa-inventory .pf-v6-c-search-input,
+.ipa-users .pf-v6-c-search-input {
+  width: min(24rem, 84vw);
+}
+.ipa-profile-form > section > .pf-v6-l-flex {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
+}
+.ipa-profile-form > section > .pf-v6-l-flex > div,
+.ipa-profile-form > section > .pf-v6-l-flex > div > form {
+  display: contents;
+}
+.ipa-profile-form > section .pf-v6-c-form__group {
+  min-width: 0;
+}
+@media (max-width: 66rem) {
+  .ipa-app .ipa-host-grid {
+    grid-template-columns: 1fr;
+  }
+  .ipa-profile-grid {
+    gap: 1.25rem;
+  }
+}
+@media (max-width: 48rem) {
+  .ipa-profile-grid,
+  .ipa-fields,
+  .ipa-profile-form > section > .pf-v6-l-flex {
+    grid-template-columns: 1fr;
+  }
+  .ipa-host-grid .pf-v6-l-grid__item {
+    grid-column: span 12;
+  }
+  .ipa-profile-grid aside {
+    border-left: 0;
+    padding: 0;
+  }
+  .ipa-app .pf-v6-c-masthead {
+    min-height: 3.5rem;
+    padding: 0 0.5rem;
+  }
+  .ipa-app .pf-v6-c-masthead .pf-v6-c-menu-toggle__text,
+  .ipa-app .ipa-help-label,
+  .ipa-realm,
+  .ipa-change-state {
+    display: none;
+  }
+  .ipa-app :is(h1, h1.pf-v6-c-title) {
+    font-size: 1.42rem;
+  }
+  .ipa-switch {
+    gap: 1rem;
+  }
+  .ipa-key-row {
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  .ipa-key-info {
+    flex-basis: calc(100% - 2rem);
+  }
+  .ipa-key-modal .pf-v6-c-modal-box__footer small {
+    flex-basis: 100%;
+  }
+  .ipa-app .pf-v6-c-toolbar__item {
+    max-width: 100%;
+  }
+  .ipa-app .pf-v6-c-toolbar:has(.ipa-change-state) {
+    padding-inline: 0.4rem !important;
+  }
+  .ipa-app
+    .pf-v6-c-toolbar:has(.ipa-change-state)
+    .pf-v6-c-toolbar__content-section {
+    gap: 0.2rem;
+  }
+}
+@media (max-width: 36rem) {
+  .ipa-app .pf-v6-c-masthead .ipa-brand {
+    font-size: 0;
+  }
+}
+
+.ipa-app .pf-v6-c-tabs.ipa-tabs .pf-m-current > .pf-v6-c-tabs__link {
+  box-shadow: none;
+}
+.ipa-app .ipa-host-grid .pf-v6-l-grid .pf-v6-l-grid__item {
+  grid-column-end: span 6;
+}
+.ipa-app .pf-v6-c-table .pf-v6-c-table__check:before {
+  display: none;
+}
+.ipa-app .pf-v6-c-table .pf-v6-c-table__check {
+  width: 2.4rem;
+}
+.ipa-key-modal .pf-v6-c-modal-box__footer > * {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.ipa-key-modal .pf-v6-c-modal-box__footer .pf-v6-c-button {
+  flex-shrink: 0;
+  min-width: max-content;
+}
+.ipa-key-modal .pf-v6-c-modal-box__footer {
+  flex-wrap: wrap;
+}
+.ipa-key-modal .pf-v6-c-modal-box__footer .pf-v6-c-action-group {
+  width: 100%;
+  justify-content: flex-end;
+}
+@media (max-width: 48rem) {
+  .ipa-app .pf-v6-c-table tbody tr:has(.pf-v6-c-table__check) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2rem;
+    gap: 0.45rem;
+    padding-inline: 0.6rem;
+  }
+  .ipa-app
+    .pf-v6-c-table
+    tbody
+    tr:has(.pf-v6-c-table__check)
+    > td:not(.pf-v6-c-table__check, .pf-v6-c-table__action) {
+    grid-column: 1;
+    grid-template-columns: 6.25rem minmax(0, 1fr);
+    padding: 0;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .ipa-app .pf-v6-c-table tbody tr .pf-v6-c-table__check {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    padding: 0;
+    margin: 0;
+    align-self: start;
+    width: 2rem;
+  }
+  .ipa-app .ipa-host-grid .pf-v6-l-grid .pf-v6-l-grid__item {
+    grid-column-end: span 12;
+  }
+  .ipa-app .pf-v6-c-toolbar:has(.ipa-change-state) .pf-v6-c-button {
+    padding-inline: 0.6rem;
+  }
+  .ipa-app .pf-v6-c-masthead .pf-v6-c-menu-toggle {
+    margin-inline-end: 0 !important;
+  }
+  .ipa-key-modal .pf-v6-c-modal-box__footer .pf-v6-c-button {
+    padding-inline: 0.75rem;
+  }
+  .ipa-key-modal .pf-v6-c-modal-box__footer small {
+    display: block;
+    width: 100%;
+  }
+  .ipa-switch {
+    flex-wrap: wrap;
+    gap: 0 1rem;
+  }
+  .ipa-switch button {
+    font-size: 0.87rem;
+    padding-block: 0.55rem;
+  }
+  .ipa-inventory .ipa-page-heading {
+    padding-top: 0;
+  }
+}

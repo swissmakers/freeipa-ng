@@ -121,16 +121,27 @@ describe("IpaToggleGroup Component", () => {
       expect(toggleGroupItem).toHaveAttribute("type", "button");
 
       // Has correct id
-      expect(toggleGroupItem).toHaveAttribute(
-        "id",
+      expect(toggleGroupItem).toHaveAccessibleName(
         defaultProps.options[idx].label
       );
+      expect(toggleGroupItem.id).toBeTruthy();
 
       // Check inner span text
       expect(toggleGroupItem.children.length).toBe(1);
       const span = toggleGroupItem.children[0];
       expect(span.innerHTML).toBe(defaultProps.options[idx].label);
     });
+  });
+
+  it("uses distinct IDs when two rules have the same labels", () => {
+    render(
+      <>
+        <IpaToggleGroup {...defaultProps} />
+        <IpaToggleGroup {...defaultProps} />
+      </>
+    );
+    const ids = screen.getAllByRole("button").map((button) => button.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it("disables buttons if readOnly is true", () => {
@@ -146,10 +157,10 @@ describe("IpaToggleGroup Component", () => {
       expect(toggleGroupItem).toHaveAttribute("type", "button");
 
       // Has correct id
-      expect(toggleGroupItem).toHaveAttribute(
-        "id",
+      expect(toggleGroupItem).toHaveAccessibleName(
         defaultProps.options[idx].label
       );
+      expect(toggleGroupItem.id).toBeTruthy();
 
       // Check inner span text
       expect(toggleGroupItem.children.length).toBe(1);
@@ -241,10 +252,10 @@ describe("IpaToggleGroup Component", () => {
       expect(toggleGroupItem).toHaveAttribute("type", "button");
 
       // Has correct id
-      expect(toggleGroupItem).toHaveAttribute(
-        "id",
+      expect(toggleGroupItem).toHaveAccessibleName(
         biggerProps.options[idx].label
       );
+      expect(toggleGroupItem.id).toBeTruthy();
 
       // Check inner span text
       expect(toggleGroupItem.children.length).toBe(1);

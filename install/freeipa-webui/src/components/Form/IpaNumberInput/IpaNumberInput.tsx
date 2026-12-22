@@ -85,9 +85,11 @@ const IpaNumberInput = (props: IPAParamDefinitionNumberInput) => {
     onChange(newValue);
   };
 
+  const generatedId = React.useId();
+  const inputId = props.id ?? generatedId;
   return (
     <NumberInput
-      id={props.id + "-group"}
+      id={inputId + "-group"}
       name={props.name}
       value={numberValue}
       onMinus={onMinus}
@@ -104,7 +106,7 @@ const IpaNumberInput = (props: IPAParamDefinitionNumberInput) => {
       isDisabled={isDisabled}
       widthChars={props.numCharsShown || 1}
       className={props.className || ""}
-      inputProps={{ id: props.id, "data-cy": props.dataCy }}
+      inputProps={{ id: inputId, "data-cy": props.dataCy }}
     />
   );
 };

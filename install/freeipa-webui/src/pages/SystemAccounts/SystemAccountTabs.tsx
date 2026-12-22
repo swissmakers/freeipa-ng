@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import {
@@ -41,6 +42,7 @@ interface SystemAccountTabsProps {
 const pathname = "system-accounts";
 
 const SystemAccountTabs = ({ section }: SystemAccountTabsProps) => {
+  const { t } = useTranslation();
   const { uid } = useSafeParams<UidParams>(["uid"]);
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
@@ -149,7 +151,7 @@ const SystemAccountTabs = ({ section }: SystemAccountTabsProps) => {
           <Tab
             eventKey={"settings"}
             name="settings-details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
           >
             <SystemAccountSettings
               sysAccount={sysAccountSettingsData.sysAccount}
@@ -167,7 +169,9 @@ const SystemAccountTabs = ({ section }: SystemAccountTabsProps) => {
           <Tab
             eventKey={"member_role"}
             name="memberof-details"
-            title={<TabTitleText>Is a member of</TabTitleText>}
+            title={
+              <TabTitleText>{t("common:workspace.memberships")}</TabTitleText>
+            }
           >
             <SystemAccountMemberOf
               sysAccount={partialSysAccountToSysAccount(

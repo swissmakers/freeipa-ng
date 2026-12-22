@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import {
@@ -43,6 +44,7 @@ interface PropsToSettings {
 }
 
 const PrivilegesSettings = (props: PropsToSettings) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   const [savePrivilege] = useSavePrivilegeMutation();
@@ -112,7 +114,7 @@ const PrivilegesSettings = (props: PropsToSettings) => {
           data-cy="privileges-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -125,7 +127,7 @@ const PrivilegesSettings = (props: PropsToSettings) => {
           isDisabled={!props.isModified}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -153,7 +155,7 @@ const PrivilegesSettings = (props: PropsToSettings) => {
       <Sidebar isPanelRight>
         <SidebarPanel variant="sticky">
           <HelpTextWithIconLayout
-            textContent="Help"
+            textContent={t("common:help.title")}
             onClick={props.onOpenContextualPanel}
           />
         </SidebarPanel>

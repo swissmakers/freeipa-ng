@@ -13,8 +13,6 @@ interface PropsToTab {
 // Float the tab content
 const TabLayout = (props: PropsToTab) => {
   const style: React.CSSProperties = {
-    overflowY: "auto",
-    maxHeight: "100dvh",
     minHeight: `var(--tab-layout-calc)`,
   };
 
@@ -26,7 +24,7 @@ const TabLayout = (props: PropsToTab) => {
           id={props.id}
           style={style}
           isFilled
-          className="pf-v6-u-pl-xl pf-v6-u-mb-0" // Slightly centers the content and removes the bottom margin
+          className="ipa-tab-content"
         >
           {props.children}
         </PageSection>
@@ -34,6 +32,7 @@ const TabLayout = (props: PropsToTab) => {
           <FlexItem
             style={{
               marginTop: 0,
+              zIndex: 3,
               position: "sticky",
               bottom: 0,
             }}

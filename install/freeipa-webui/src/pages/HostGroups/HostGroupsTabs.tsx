@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
@@ -23,6 +24,7 @@ import { CnParams, useSafeParams } from "src/utils/paramsUtils";
 
 // eslint-disable-next-line react/prop-types
 const HostGroupsTabs = ({ section }) => {
+  const { t } = useTranslation();
   // Get location (React Router DOM) and get state data
   const { cn } = useSafeParams<CnParams>(["cn"]);
   const navigate = useNavigate();
@@ -131,7 +133,7 @@ const HostGroupsTabs = ({ section }) => {
           <Tab
             eventKey={"settings"}
             name="settings-details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
           >
             <HostGroupsSettings
               hostGroup={hostGroupSettingsData.hostGroup}
@@ -148,21 +150,25 @@ const HostGroupsTabs = ({ section }) => {
           <Tab
             eventKey={"member"}
             name="member-details"
-            title={<TabTitleText>Members</TabTitleText>}
+            title={<TabTitleText>{t("common:workspace.members")}</TabTitleText>}
           >
             <HostGroupsMembers hostGroup={hostgroup} tabSection={section} />
           </Tab>
           <Tab
             eventKey={"memberof"}
             name="memberof-details"
-            title={<TabTitleText>Is a member of</TabTitleText>}
+            title={
+              <TabTitleText>{t("common:workspace.memberships")}</TabTitleText>
+            }
           >
             <HostGroupsMemberOf hostGroup={hostgroup} tabSection={section} />
           </Tab>
           <Tab
             eventKey={"manager"}
             name="manager-details"
-            title={<TabTitleText>Member managers</TabTitleText>}
+            title={
+              <TabTitleText>{t("common:workspace.managers")}</TabTitleText>
+            }
           >
             <HostGroupsMemberManagers
               hostGroup={hostgroup}

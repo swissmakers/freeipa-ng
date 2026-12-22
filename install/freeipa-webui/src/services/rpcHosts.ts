@@ -1,3 +1,4 @@
+import { ipaPrimaryKey } from "src/utils/selectedPerPage";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
   api,
@@ -137,7 +138,7 @@ const extendedApi = api.injectEndpoints({
           params: [[fqdn], params],
         });
       },
-      invalidatesTags: ["FullHost"],
+      invalidatesTags: (data) => (data?.result ? ["FullHost"] : []),
     }),
     removeHosts: build.mutation<BatchRPCResponse, RemoveHostsPayload>({
       query: (payload) => {
@@ -145,7 +146,10 @@ const extendedApi = api.injectEndpoints({
         payload.hosts.map((host) => {
           const payloadItem = {
             method: "host_del",
-            params: [[host.fqdn[0]], { updatedns: payload.updateDns }],
+            params: [
+              [ipaPrimaryKey(host.fqdn)],
+              { updatedns: payload.updateDns },
+            ],
           } as Command;
           hostsToDeletePayload.push(payloadItem);
         });

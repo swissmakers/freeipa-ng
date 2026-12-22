@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useMemo, useState } from "react";
 import {
   Button,
@@ -57,6 +58,7 @@ const ATTRIBUTE_OPTIONS = SELF_SERVICE_ATTRS.map((attr) => ({
 }));
 
 const DelegationsSettings = (props: PropsToSettings) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const [saveDelegation] = useDelegationModMutation();
   const groupsQuery = useFindGroupsQuery();
@@ -152,7 +154,7 @@ const DelegationsSettings = (props: PropsToSettings) => {
           data-cy="delegations-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -165,7 +167,7 @@ const DelegationsSettings = (props: PropsToSettings) => {
           isDisabled={!props.isModified || isSaving || isFormDataLoading}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -198,7 +200,7 @@ const DelegationsSettings = (props: PropsToSettings) => {
       <Sidebar isPanelRight>
         <SidebarPanel variant="sticky">
           <HelpTextWithIconLayout
-            textContent="Help"
+            textContent={t("common:help.title")}
             onClick={props.onOpenContextualPanel}
           />
         </SidebarPanel>

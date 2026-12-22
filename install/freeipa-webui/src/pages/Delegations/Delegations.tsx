@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useMemo, useState } from "react";
 import {
   Flex,
@@ -38,6 +39,7 @@ import useApiError from "src/hooks/useApiError";
 import GlobalErrors from "src/components/errors/GlobalErrors";
 
 const Delegations = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   useUpdateRoute({ pathname: "delegations" });
@@ -231,8 +233,10 @@ const Delegations = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search delegations"
-          placeholder="Search"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.delegations"),
+          })}
+          placeholder={t("common:actions.search")}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -250,7 +254,7 @@ const Delegations = () => {
           isDisabled={isBatchFetching}
           dataCy="delegations-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -262,7 +266,7 @@ const Delegations = () => {
           onClickHandler={() => setShowDeleteModal(true)}
           dataCy="delegations-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -274,7 +278,7 @@ const Delegations = () => {
           isDisabled={isBatchFetching}
           dataCy="delegations-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -286,7 +290,7 @@ const Delegations = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -311,7 +315,7 @@ const Delegations = () => {
         <TitleLayout
           id="delegations-title"
           headingLevel="h1"
-          text="Delegations"
+          text={t("nav:items.delegations")}
         />
       </PageSection>
       <PageSection hasBodyWrapper={false} isFilled={false}>

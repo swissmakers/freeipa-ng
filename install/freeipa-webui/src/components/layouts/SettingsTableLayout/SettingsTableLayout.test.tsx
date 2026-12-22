@@ -92,10 +92,8 @@ describe("SettingsTableLayout Component", () => {
     renderWithRouter(<SettingsTableLayout {...emptyProps} />);
 
     // Check EmptyState is rendered
-    expect(screen.getByText("No users")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Add users/i })
-    ).toBeInTheDocument();
+    expect(screen.getByText("No entries assigned")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Add$/i })).toBeInTheDocument();
   });
 
   it("should disable Add button in EmptyState when isAddDisabled is true", () => {
@@ -108,7 +106,7 @@ describe("SettingsTableLayout Component", () => {
 
     renderWithRouter(<SettingsTableLayout {...emptyProps} />);
 
-    const addButton = screen.getByRole("button", { name: /Add users/i });
+    const addButton = screen.getByRole("button", { name: /^Add$/i });
     expect(addButton).toBeDisabled();
   });
 

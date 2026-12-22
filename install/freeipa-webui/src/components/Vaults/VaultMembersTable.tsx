@@ -1,3 +1,4 @@
+import { getPreferences } from "src/preferences/preferences";
 import React from "react";
 // PatternFly
 import {
@@ -60,7 +61,9 @@ const VaultMembersTable = (props: PropsToVaultMembersTable) => {
   const [filter, setFilter] = React.useState("");
   const [committedFilter, setCommittedFilter] = React.useState("");
   const [page, setPage] = React.useState(1);
-  const [perPage, setPerPage] = React.useState(10);
+  const [perPage, setPerPage] = React.useState(
+    () => getPreferences().tablePageSize
+  );
   const [selection, setSelected] = React.useState<string[]>([]);
   const [showAdd, setShowAdd] = React.useState(false);
   const [showRemove, setShowRemove] = React.useState(false);

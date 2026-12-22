@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -54,6 +55,7 @@ import { useGetHostsListQuery } from "../../services/rpcHosts";
 import { useGettingServicesQuery } from "../../services/rpcServices";
 
 const Services = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("services");
 
@@ -346,8 +348,12 @@ const Services = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search services"
-          placeholder="Search services"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.services"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.services"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -365,7 +371,7 @@ const Services = () => {
           isDisabled={isBatchFetching}
           dataCy="services-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -377,7 +383,7 @@ const Services = () => {
           onClickHandler={onDeleteHandler}
           dataCy="services-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -389,7 +395,7 @@ const Services = () => {
           onClickHandler={onAddClickHandler}
           dataCy="services-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -401,7 +407,7 @@ const Services = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -425,7 +431,11 @@ const Services = () => {
     <>
       <div>
         <PageSection hasBodyWrapper={false}>
-          <TitleLayout id="Services title" headingLevel="h1" text="Services" />
+          <TitleLayout
+            id="Services title"
+            headingLevel="h1"
+            text={t("nav:items.services")}
+          />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>
           <Flex direction={{ default: "column" }}>

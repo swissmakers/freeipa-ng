@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -48,6 +49,7 @@ import DeleteOtpTokensModal from "./DeleteOtpTokensModal";
 import EnableDisableOtpTokensModal from "./EnableDisableOtpTokensModal";
 
 const OtpTokens = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("otp-tokens");
 
@@ -265,8 +267,10 @@ const OtpTokens = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search OTP tokens"
-          placeholder="Search"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.otp-tokens"),
+          })}
+          placeholder={t("common:actions.search")}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -284,7 +288,7 @@ const OtpTokens = () => {
           onClickHandler={refreshData}
           isDisabled={isFetching}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -296,7 +300,7 @@ const OtpTokens = () => {
           dataCy="otp-tokens-button-delete"
           onClickHandler={() => setShowDeleteModal(true)}
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -308,7 +312,7 @@ const OtpTokens = () => {
           dataCy="otp-tokens-button-add"
           onClickHandler={() => setShowAddModal(true)}
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -320,7 +324,7 @@ const OtpTokens = () => {
           dataCy="otp-tokens-button-enable"
           onClickHandler={onEnableOperation}
         >
-          Enable
+          {t("common:actions.enable")}
         </SecondaryButton>
       ),
     },
@@ -332,7 +336,7 @@ const OtpTokens = () => {
           dataCy="otp-tokens-button-disable"
           onClickHandler={onDisableOperation}
         >
-          Disable
+          {t("common:actions.disable")}
         </SecondaryButton>
       ),
     },
@@ -340,7 +344,7 @@ const OtpTokens = () => {
       key: 8,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -366,7 +370,7 @@ const OtpTokens = () => {
           <TitleLayout
             id="otp-tokens page"
             headingLevel="h1"
-            text="OTP tokens"
+            text={t("nav:items.otp-tokens")}
           />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>

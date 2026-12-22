@@ -534,11 +534,14 @@ const KeytabTable = (props: PropsToTable) => {
   return (
     <div className={props.className}>
       <SettingsTableLayout
-        ariaLabel={props.entryType + " table in host create keytabs"}
+        ariaLabel={[props.from, props.opType, "keytab", props.entryType].join(
+          " "
+        )}
+        extraID={props.opType + "-keytab"}
         variant="compact"
         hasBorders={true}
-        name={"ipaallowedtoperform_write_keys_" + props.entryType}
-        tableId={"create-keytab-" + props.entryType + "-table"}
+        name={props.entryAttr}
+        tableId={props.opType + "-keytab-" + props.entryType + "-table"}
         isStickyHeader={false}
         tableHeader={usersHeader}
         tableBody={usersBody}

@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -60,6 +61,7 @@ import {
 } from "../../services/rpcIDViews";
 
 const IDViews = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("id-views");
 
@@ -450,8 +452,12 @@ const IDViews = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search ID views"
-          placeholder="Search ID views"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.id-views"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.id-views"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -469,7 +475,7 @@ const IDViews = () => {
           onClickHandler={refreshViewsData}
           isDisabled={isBatchFetching}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -481,7 +487,7 @@ const IDViews = () => {
           isDisabled={isDeleteButtonDisabled || isBatchFetching}
           onClickHandler={onDeleteHandler}
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -493,7 +499,7 @@ const IDViews = () => {
           onClickHandler={onAddClickHandler}
           isDisabled={isBatchFetching}
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -519,7 +525,7 @@ const IDViews = () => {
       key: 8,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -542,7 +548,11 @@ const IDViews = () => {
     <>
       <div>
         <PageSection hasBodyWrapper={false}>
-          <TitleLayout id="Views title" headingLevel="h1" text="ID views" />
+          <TitleLayout
+            id="Views title"
+            headingLevel="h1"
+            text={t("nav:items.id-views")}
+          />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>
           <Flex direction={{ default: "column" }}>

@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Label, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
@@ -12,6 +13,7 @@ interface PropsToAllowRetrieveKeytab {
 }
 
 const AllowedRetrieveKeytab = (props: PropsToAllowRetrieveKeytab) => {
+  const { t } = useTranslation("misc-config");
   const [activeTabKey, setActiveTabKey] = React.useState<string | number>(0);
 
   let fqdn = "";
@@ -50,7 +52,7 @@ const AllowedRetrieveKeytab = (props: PropsToAllowRetrieveKeytab) => {
         eventKey={0}
         title={
           <TabTitleText>
-            Users <Label isCompact>{user_count}</Label>
+            {t("nav:items.users")} <Label isCompact>{user_count}</Label>
           </TabTitleText>
         }
         aria-label="user groups for reading keytabs"
@@ -71,7 +73,7 @@ const AllowedRetrieveKeytab = (props: PropsToAllowRetrieveKeytab) => {
         eventKey={1}
         title={
           <TabTitleText>
-            User Groups <Label isCompact>{group_count}</Label>
+            {t("nav:items.user-groups")} <Label isCompact>{group_count}</Label>
           </TabTitleText>
         }
         aria-label="user groups for reading keytabs"
@@ -92,7 +94,7 @@ const AllowedRetrieveKeytab = (props: PropsToAllowRetrieveKeytab) => {
         eventKey={2}
         title={
           <TabTitleText>
-            Hosts <Label isCompact>{host_count}</Label>
+            {t("nav:items.hosts")} <Label isCompact>{host_count}</Label>
           </TabTitleText>
         }
         aria-label="hosts for reading keytabs"
@@ -113,7 +115,8 @@ const AllowedRetrieveKeytab = (props: PropsToAllowRetrieveKeytab) => {
         eventKey={3}
         title={
           <TabTitleText>
-            Host Groups <Label isCompact>{hostgroup_count}</Label>
+            {t("nav:items.host-groups")}{" "}
+            <Label isCompact>{hostgroup_count}</Label>
           </TabTitleText>
         }
         aria-label="hostser groups for reading keytabs"

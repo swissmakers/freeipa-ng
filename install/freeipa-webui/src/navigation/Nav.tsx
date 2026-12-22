@@ -1,6 +1,16 @@
 import { Nav, NavExpandable, NavItem, NavList } from "@patternfly/react-core";
 import React from "react";
 import { NavLink } from "react-router";
+import {
+  UsersIcon,
+  ShieldAltIcon,
+  KeyIcon,
+  NetworkWiredIcon,
+  ServerIcon,
+  UserIcon,
+  MobileAltIcon,
+  LockIcon,
+} from "@patternfly/react-icons";
 // Navigation
 import { getNavigationRoutes, getTitleByPath } from "./NavRoutes";
 import type { MenuNode } from "./types";
@@ -30,6 +40,16 @@ const pathToId = (nodes: MenuNode[], activeId: string): string[] => {
 };
 
 // Renders 'Navigation' from the menu registry of the current profile
+const icons: Record<string, React.ReactNode> = {
+  identity: <UsersIcon />,
+  policy: <ShieldAltIcon />,
+  authentication: <KeyIcon />,
+  "network-services": <NetworkWiredIcon />,
+  "ipa-server": <ServerIcon />,
+  profile: <UserIcon />,
+  "otp-tokens": <MobileAltIcon />,
+  "vaults-group": <LockIcon />,
+};
 const Navigation = () => {
   const dispatch = useAppDispatch();
   const { t } = useTranslation("nav");
@@ -60,12 +80,21 @@ const Navigation = () => {
   };
 
   const renderNode = (node: MenuNode, parents: MenuNode[]): React.ReactNode => {
+    const label =
+      parents.length === 0 ? (
+        <span className="ipa-nav-title">
+          {icons[node.id]}
+          {t(node.labelKey)}
+        </span>
+      ) : (
+        t(node.labelKey)
+      );
     if (node.children && node.children.length > 0) {
       const isActive = activeChain.includes(node.id);
       return (
         <NavExpandable
           key={node.id}
-          title={t(node.labelKey)}
+          title={label}
           isActive={isActive}
           isExpanded={isActive}
           data-cy={`nav-${node.id}`}
@@ -82,7 +111,7 @@ const Navigation = () => {
         onClick={() => onSelectLink(node, parents)}
       >
         <NavLink to={node.path} data-cy={`nav-link-${node.id}`}>
-          {t(node.labelKey)}
+          {label}
         </NavLink>
       </NavItem>
     );
@@ -90,6 +119,13 @@ const Navigation = () => {
 
   return (
     <Nav aria-label={t("app:masthead.toggleNavigation")}>
+      <div className="ipa-nav-label">
+        {t(
+          configurationSettings.profile === "admin"
+            ? "common:workspace.admin"
+            : "common:workspace.own"
+        )}
+      </div>
       <NavList>{navigationRoutes.map((node) => renderNode(node, []))}</NavList>
     </Nav>
   );

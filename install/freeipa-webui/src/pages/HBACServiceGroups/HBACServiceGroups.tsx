@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -55,6 +56,7 @@ import GlobalErrors from "src/components/errors/GlobalErrors";
 import ModalErrors from "src/components/errors/ModalErrors";
 
 const HBACServiceGroups = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("hbac-service-groups");
 
@@ -323,8 +325,12 @@ const HBACServiceGroups = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search HBAC service groups"
-          placeholder="Search HBAC service groups"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.hbac-service-groups"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.hbac-service-groups"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -342,7 +348,7 @@ const HBACServiceGroups = () => {
           isDisabled={isBatchFetching}
           dataCy="hbac-service-groups-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -354,7 +360,7 @@ const HBACServiceGroups = () => {
           onClickHandler={onDeleteHandler}
           dataCy="hbac-service-groups-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -366,7 +372,7 @@ const HBACServiceGroups = () => {
           isDisabled={isBatchFetching}
           dataCy="hbac-service-groups-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -378,7 +384,7 @@ const HBACServiceGroups = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -404,7 +410,7 @@ const HBACServiceGroups = () => {
           <TitleLayout
             id="hbacservicegroups title"
             headingLevel="h1"
-            text="HBAC service groups"
+            text={t("nav:items.hbac-service-groups")}
           />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>

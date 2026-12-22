@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Table, Tr, Th, Td, Thead, Tbody } from "@patternfly/react-table";
@@ -54,6 +55,7 @@ const skeleton = (
 );
 
 export default function ManagedByHostsTable(props: ManagedByHostsTableProps) {
+  const { t } = useTranslation();
   const { hosts } = props;
   if (!hosts || hosts.length <= 0) {
     return (
@@ -100,7 +102,9 @@ export default function ManagedByHostsTable(props: ManagedByHostsTableProps) {
     >
       <Thead>
         <Tr>
-          {props.onCheckItemsChange && <Th />}
+          {props.onCheckItemsChange && (
+            <Th aria-label={t("table.selectRows")} />
+          )}
           <Th modifier="wrap">Host name</Th>
           <Th modifier="wrap">Description</Th>
         </Tr>

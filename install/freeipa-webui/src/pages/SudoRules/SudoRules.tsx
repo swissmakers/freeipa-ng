@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -53,6 +54,7 @@ import GlobalErrors from "src/components/errors/GlobalErrors";
 import ModalErrors from "src/components/errors/ModalErrors";
 
 const SudoRules = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("sudo-rules");
 
@@ -363,8 +365,12 @@ const SudoRules = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search sudo rules"
-          placeholder="Search sudo rules"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.sudo-rules"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.sudo-rules"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -382,7 +388,7 @@ const SudoRules = () => {
           isDisabled={isBatchFetching}
           dataCy="sudo-rules-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -394,7 +400,7 @@ const SudoRules = () => {
           onClickHandler={onDeleteHandler}
           dataCy="sudo-rules-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -406,7 +412,7 @@ const SudoRules = () => {
           isDisabled={isBatchFetching}
           dataCy="sudo-rules-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -418,7 +424,7 @@ const SudoRules = () => {
           onClickHandler={() => onEnableDisableHandler(true)}
           dataCy="sudo-rules-button-disable"
         >
-          Disable
+          {t("common:actions.disable")}
         </SecondaryButton>
       ),
     },
@@ -430,7 +436,7 @@ const SudoRules = () => {
           onClickHandler={() => onEnableDisableHandler(false)}
           dataCy="sudo-rules-button-enable"
         >
-          Enable
+          {t("common:actions.enable")}
         </SecondaryButton>
       ),
     },
@@ -442,7 +448,7 @@ const SudoRules = () => {
       key: 10,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -468,7 +474,7 @@ const SudoRules = () => {
           <TitleLayout
             id="sudorules title"
             headingLevel="h1"
-            text="Sudo rules"
+            text={t("nav:items.sudo-rules")}
           />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>

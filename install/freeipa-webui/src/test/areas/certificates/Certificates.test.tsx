@@ -80,13 +80,18 @@ const LocationProbe = () => {
   );
 };
 
-const renderPage = (route = "/certificates") =>
+const renderPage = (route = "/certificates", api_version = "2.257") =>
   renderWithProviders(
     <Routes>
       <Route path="/certificates" element={<Certificates />} />
       <Route path="/certificates/:serial" element={<LocationProbe />} />
     </Routes>,
-    { route, metadata: adminMetadata() }
+    {
+      route,
+      metadata: adminMetadata({
+        environment: { ...adminMetadata().environment, api_version },
+      }),
+    }
   );
 
 const lastFind = () => {
@@ -115,16 +120,77 @@ afterEach(() => {
 
 // generous timeouts: the suite runs in parallel with other heavy suites
 describe("Certificates search page", { timeout: 20000 }, () => {
-  it("lists the certificates with exact serial numbers and the legacy columns", async () => {
+  it("uses cert_find if the replica has not yet registered cert_inventory", async () => {
+    server = mockIpaServer({
+      handlers: handlers({
+        cert_inventory: () => rpcError(905, "CommandError", "unknown command"),
+      }),
+    });
+    renderPage("/certificates", "2.260");
+    await screen.findByRole("link", { name: SERIAL_CA });
+    expect(lastFindOptions()).toEqual({ status: "VALID", sizelimit: 0 });
+  });
+
+  it("includes expired revocations on older replicas", async () => {
+    server = mockIpaServer({
+      handlers: handlers({
+        cert_find: () =>
+          findOutput([CERTS[0], { ...CERTS[1], status: "REVOKED_EXPIRED" }]),
+      }),
+    });
+    renderPage("/certificates?view=revoked");
+    await screen.findByRole("link", { name: SERIAL_REVOKED });
+    expect(row(SERIAL_CA)).toBeNull();
+    expect(lastFindOptions()).toEqual({ sizelimit: 0 });
+  });
+
+  it("requests the next 50 certificates after sorting the entire visible inventory", async () => {
+    server = mockIpaServer({
+      handlers: handlers({
+        cert_inventory: () => ({
+          ...findOutput([CERTS[0]]),
+          count: 93,
+          counts: {
+            valid: 93,
+            all: 369,
+            expired: 269,
+            revoked: 7,
+            expiring: 34,
+          },
+        }),
+      }),
+    });
+    renderPage("/certificates?p=2", "2.260");
+    await screen.findByRole("link", { name: SERIAL_CA });
+    expect(server.callsOf("cert_inventory")[0].options).toMatchObject({
+      view: "valid",
+      limit: 50,
+      offset: 50,
+      sort: "valid_not_after",
+      descending: false,
+    });
+    expect(
+      screen.getByRole("button", { name: /Next 30 days.*34/ })
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /Next 30 days.*34/ }));
+    await waitFor(() =>
+      expect(server.callsOf("cert_inventory").at(-1)?.options).toMatchObject({
+        view: "expiring",
+        offset: 0,
+      })
+    );
+    expect(server.callsOf("cert_find")).toHaveLength(0);
+  });
+  it("supports the complete all view on older servers", async () => {
     server = mockIpaServer({ handlers: handlers() });
-    renderPage();
+    renderPage("/certificates?view=all");
 
     const link = await screen.findByRole("link", { name: SERIAL_CA });
     expect(link).toHaveAttribute("href", `/certificates/${SERIAL_CA}?cacn=ipa`);
     for (const column of [
       "Serial number",
       "Subject",
-      "Issuing CA",
+      "CA",
       "Expires on",
       "Status",
     ]) {
@@ -144,9 +210,9 @@ describe("Certificates search page", { timeout: 20000 }, () => {
       within(external).getByText("Not issued by the IPA CA")
     ).toBeInTheDocument();
 
-    // no criteria argument (it would return nothing), configured size limit
+    // no criteria argument, no client-side sorting of a truncated first page
     expect(lastFind().args).toEqual([]);
-    expect(lastFind().options).toMatchObject({ sizelimit: 100 });
+    expect(lastFind().options).toMatchObject({ sizelimit: 0 });
   });
 
   it("sends every search option of the URL to cert_find and shows them as filters", async () => {
@@ -192,7 +258,9 @@ describe("Certificates search page", { timeout: 20000 }, () => {
     expect(lastFind().options.subject).toBe("web");
 
     fireEvent.click(screen.getByRole("button", { name: "Clear all filters" }));
-    await waitFor(() => expect(lastFindOptions()).toEqual({ sizelimit: 100 }));
+    await waitFor(() =>
+      expect(lastFindOptions()).toEqual({ status: "VALID", sizelimit: 0 })
+    );
   });
 
   it("filters by subject, status and issuing CA from the toolbar", async () => {
@@ -207,6 +275,7 @@ describe("Certificates search page", { timeout: 20000 }, () => {
     fireEvent.keyDown(search, { key: "Enter", code: "Enter" });
     await waitFor(() => expect(lastFind().options.subject).toBe("ngcertprobe"));
 
+    fireEvent.click(screen.getByRole("button", { name: "Advanced search" }));
     fireEvent.change(screen.getByLabelText("Filter by status"), {
       target: { value: "VALID" },
     });
@@ -338,7 +407,7 @@ describe("Certificates search page", { timeout: 20000 }, () => {
     const { store } = renderPage();
     await screen.findByRole("link", { name: SERIAL_CA });
 
-    fireEvent.click(screen.getByRole("button", { name: "Issue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Issue certificate" }));
     const dialog = await screen.findByRole("dialog", {
       name: "Issue new certificate",
     });
@@ -439,7 +508,9 @@ describe("Certificates search page", { timeout: 20000 }, () => {
       }),
     });
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Issue" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Issue certificate" })
+    );
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText(/Principal/), {
       target: { value: "x" },
@@ -507,7 +578,9 @@ describe("Certificates search page", { timeout: 20000 }, () => {
     expect(
       await screen.findByRole("columnheader", { name: "Seriennummer" })
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Ausstellen" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Zertifikat ausstellen" })
+    ).toBeVisible();
     // the status label of the revoked certificate (the status filter of the
     // search panel has an option with the same text)
     expect(

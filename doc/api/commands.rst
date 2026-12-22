@@ -66,6 +66,7 @@ IPA API Commands
    caacl_remove_user.md
    caacl_show.md
    cert_find.md
+   cert_inventory.md
    cert_remove_hold.md
    cert_request.md
    cert_revoke.md

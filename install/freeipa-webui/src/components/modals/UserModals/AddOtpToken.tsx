@@ -1,3 +1,4 @@
+import { ipaPrimaryKey } from "src/utils/selectedPerPage";
 import React from "react";
 // Self-service variant (non-admin profiles: type and description only)
 import { withSelfServiceVariant } from "src/components/SelfService/withSelfServiceVariant";
@@ -83,7 +84,9 @@ const AddOtpToken = (props: PropsToAddOtpToken) => {
       if (activeUsersListData !== undefined) {
         setOwnersToSelect([
           NO_SELECTION_OPTION,
-          ...new Set(activeUsersListData.map((user) => user.uid[0])),
+          ...new Set(
+            activeUsersListData.map((user) => ipaPrimaryKey(user.uid))
+          ),
         ]);
       }
     }

@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -54,6 +55,7 @@ import { GenericPayload } from "../../services/rpc";
 import { useGettingGroupsQuery } from "../../services/rpcUserGroups";
 
 const UserGroups = () => {
+  const { t } = useTranslation();
   // Update current route data to Redux and highlight the current page in the Nav bar
   useUpdateRoute({ pathname: "user-groups" });
 
@@ -310,8 +312,12 @@ const UserGroups = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search user groups"
-          placeholder="Search user groups"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.user-groups"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.user-groups"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -329,7 +335,7 @@ const UserGroups = () => {
           isDisabled={isBatchFetching}
           dataCy="user-groups-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -341,7 +347,7 @@ const UserGroups = () => {
           onClickHandler={onDeleteHandler}
           dataCy="user-groups-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -353,7 +359,7 @@ const UserGroups = () => {
           isDisabled={isBatchFetching}
           dataCy="user-groups-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -365,7 +371,7 @@ const UserGroups = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -388,7 +394,11 @@ const UserGroups = () => {
     <>
       <div>
         <PageSection hasBodyWrapper={false}>
-          <TitleLayout id="Groups title" headingLevel="h1" text="User groups" />
+          <TitleLayout
+            id="Groups title"
+            headingLevel="h1"
+            text={t("nav:items.user-groups")}
+          />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>
           <Flex direction={{ default: "column" }}>

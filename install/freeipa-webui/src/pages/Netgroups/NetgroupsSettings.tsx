@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import {
@@ -47,6 +48,7 @@ interface PropsToGroupsSettings {
 }
 
 const NetgroupsSettings = (props: PropsToGroupsSettings) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // API
@@ -177,7 +179,7 @@ const NetgroupsSettings = (props: PropsToGroupsSettings) => {
           data-cy="netgroups-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -190,7 +192,7 @@ const NetgroupsSettings = (props: PropsToGroupsSettings) => {
           isDisabled={!props.isModified}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },

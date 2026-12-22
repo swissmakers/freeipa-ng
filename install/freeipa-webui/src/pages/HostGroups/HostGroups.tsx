@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -52,6 +53,7 @@ import { GenericPayload } from "../../services/rpc";
 import { useGettingHostGroupsQuery } from "../../services/rpcHostGroups";
 
 const HostGroups = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("host-groups");
 
@@ -320,8 +322,12 @@ const HostGroups = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search host groups"
-          placeholder="Search host groups"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.host-groups"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.host-groups"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -339,7 +345,7 @@ const HostGroups = () => {
           isDisabled={isBatchFetching}
           dataCy="host-groups-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -351,7 +357,7 @@ const HostGroups = () => {
           onClickHandler={onDeleteHandler}
           dataCy="host-groups-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -363,7 +369,7 @@ const HostGroups = () => {
           isDisabled={isBatchFetching || isDisabledDueError}
           dataCy="host-groups-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -375,7 +381,7 @@ const HostGroups = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -398,7 +404,11 @@ const HostGroups = () => {
     <>
       <div>
         <PageSection hasBodyWrapper={false}>
-          <TitleLayout id="Groups title" headingLevel="h1" text="Host groups" />
+          <TitleLayout
+            id="Groups title"
+            headingLevel="h1"
+            text={t("nav:items.host-groups")}
+          />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>
           <Flex direction={{ default: "column" }}>

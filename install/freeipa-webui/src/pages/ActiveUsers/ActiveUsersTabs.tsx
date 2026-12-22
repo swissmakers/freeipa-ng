@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // Self-service variant (non-admin profiles)
 import { withSelfServiceVariant } from "src/components/SelfService/withSelfServiceVariant";
@@ -40,6 +41,7 @@ import { UidParams, useSafeParams } from "src/utils/paramsUtils";
 
 // eslint-disable-next-line react/prop-types
 const ActiveUsersTabs = ({ memberof }) => {
+  const { t } = useTranslation();
   const { uid } = useSafeParams<UidParams>(["uid"]);
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
@@ -53,7 +55,7 @@ const ActiveUsersTabs = ({ memberof }) => {
     // Update breadcrumb route
     const currentPath: BreadCrumbItem[] = [
       {
-        name: "Active users",
+        name: t("nav:items.active-users"),
         url: "/active-users",
       },
       {
@@ -64,7 +66,7 @@ const ActiveUsersTabs = ({ memberof }) => {
     ];
     setBreadcrumbItems(currentPath);
     dispatch(updateBreadCrumbPath(currentPath));
-  }, [uid]);
+  }, [uid, t, dispatch]);
 
   React.useEffect(() => {
     if (!memberof) {
@@ -94,7 +96,9 @@ const ActiveUsersTabs = ({ memberof }) => {
   const user = userSettingsData.user;
   const titleText = (
     <div className="pf-v6-u-display-flex">
-      <div className="pf-v6-u-color-400">User:</div>
+      <div className="pf-v6-u-color-400">
+        {t("self-service:user.titlePrefix")}
+      </div>
       <div className="pf-v6-u-ml-sm">{uid}</div>
     </div>
   );
@@ -107,7 +111,7 @@ const ActiveUsersTabs = ({ memberof }) => {
           <Title headingLevel="h1">
             <div
               className="pf-v6-u-display-flex"
-              title={disabled ? "User is disabled" : ""}
+              title={disabled ? t("self-service:user.disabled") : ""}
             >
               {titleText}
               {disabled ? (
@@ -145,7 +149,7 @@ const ActiveUsersTabs = ({ memberof }) => {
             data-cy="active-users-tab-settings"
             eventKey={"settings"}
             name="details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
           >
             <UserSettings
               originalUser={userSettingsData.originalUser}
@@ -172,7 +176,9 @@ const ActiveUsersTabs = ({ memberof }) => {
             data-cy="active-users-tab-memberof"
             eventKey={"memberof"}
             name="memberof-details"
-            title={<TabTitleText>Is a member of</TabTitleText>}
+            title={
+              <TabTitleText>{t("common:workspace.memberships")}</TabTitleText>
+            }
           >
             <UserMemberOf
               user={partialUserToUser(user)}

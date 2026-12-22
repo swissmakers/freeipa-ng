@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect } from "react";
 // PatternFly
 import {
@@ -22,6 +23,7 @@ export interface PropsToIpaTextboxList extends IPAParamDefinition {
 }
 
 const IpaTextboxList = (props: PropsToIpaTextboxList) => {
+  const { t } = useTranslation();
   const { readOnly } = getParamProperties(props);
 
   // Helper to normalize the value from the IPA object (returns a string array)
@@ -165,7 +167,7 @@ const IpaTextboxList = (props: PropsToIpaTextboxList) => {
                   onClick={() => onRemoveHandler(idx)}
                   size="sm"
                 >
-                  Delete
+                  {t("actions.delete")}
                 </Button>
               </FlexItem>
             )}
@@ -179,7 +181,7 @@ const IpaTextboxList = (props: PropsToIpaTextboxList) => {
           name={"add-" + props.name}
           onClickHandler={onAddHandler}
         >
-          Add
+          {t("actions.add")}
         </SecondaryButton>
       )}
     </div>

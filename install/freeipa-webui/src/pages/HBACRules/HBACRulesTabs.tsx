@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
@@ -18,6 +19,7 @@ import { CnParams, useSafeParams } from "src/utils/paramsUtils";
 
 // eslint-disable-next-line react/prop-types
 const HBACRulesTabs = ({ section }) => {
+  const { t } = useTranslation();
   // Get location (React Router DOM) and get state data
   const { cn } = useSafeParams<CnParams>(["cn"]);
   const navigate = useNavigate();
@@ -91,7 +93,7 @@ const HBACRulesTabs = ({ section }) => {
           <Tab
             eventKey={"settings"}
             name="settings-details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
           >
             <HBACRulesSettings
               rule={settingsData.rule}

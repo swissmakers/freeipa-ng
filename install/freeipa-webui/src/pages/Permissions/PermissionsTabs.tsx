@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
 import { useNavigate } from "react-router";
@@ -28,6 +29,7 @@ const TAB_ROUTES: Record<string, (cn: string) => string> = {
 };
 
 const PermissionsTabs = ({ section }: PermissionsTabsProps) => {
+  const { t } = useTranslation();
   const { cn } = useSafeParams<CnParams>(["cn"]);
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
@@ -115,7 +117,7 @@ const PermissionsTabs = ({ section }: PermissionsTabsProps) => {
           <Tab
             eventKey={"settings"}
             name="settings-details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
           >
             <PermissionsSettings
               permission={permissionSettingsData.permission}
@@ -133,7 +135,7 @@ const PermissionsTabs = ({ section }: PermissionsTabsProps) => {
           <Tab
             eventKey={"privileges"}
             name="privileges-details"
-            title={<TabTitleText>Privileges</TabTitleText>}
+            title={<TabTitleText>{t("nav:items.privileges")}</TabTitleText>}
           >
             <PermissionsPrivileges
               permission={partialPermissionToPermission(

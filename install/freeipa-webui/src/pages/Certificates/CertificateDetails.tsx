@@ -66,6 +66,7 @@ import {
   certificateUrl,
   downloadFile,
   formatIpaDate,
+  parseIpaDate,
   revocationReasonKey,
   toPem,
 } from "src/utils/certificateUtils";
@@ -106,6 +107,16 @@ const CertificateDetails = () => {
 
   const query = useCertShowQuery({ serialNumber: serial, cacn });
   const cert = query.data;
+  const expires = parseIpaDate(cert?.validNotAfter);
+  const starts = parseIpaDate(cert?.validNotBefore);
+  const status =
+    expires && expires.getTime() < Date.now()
+      ? cert?.revoked
+        ? "REVOKED_EXPIRED"
+        : "EXPIRED"
+      : starts && starts.getTime() > Date.now() && !cert?.revoked
+        ? "INVALID"
+        : cert?.status;
 
   const [isDownloadOpen, setIsDownloadOpen] = React.useState(false);
   const [showRevoke, setShowRevoke] = React.useState(false);
@@ -144,6 +155,7 @@ const CertificateDetails = () => {
           <FlexItem>
             <CertificateStatusLabel
               dataCy="certificate-details-status"
+              status={status}
               revoked={cert.revoked}
               revocationReason={cert.revocationReason}
             />
@@ -425,7 +437,10 @@ const CertificateDetails = () => {
                 )}
                 {row(
                   t("details.status"),
-                  <CertificateStatusLabel revoked={cert.revoked} />,
+                  <CertificateStatusLabel
+                    status={status}
+                    revoked={cert.revoked}
+                  />,
                   "certificate-details-status-value"
                 )}
                 {isRevoked &&

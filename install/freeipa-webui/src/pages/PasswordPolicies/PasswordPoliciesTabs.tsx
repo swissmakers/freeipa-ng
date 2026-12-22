@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
@@ -16,6 +17,7 @@ import { CnParams, useSafeParams } from "src/utils/paramsUtils";
 
 // eslint-disable-next-line react/prop-types
 const PasswordPoliciesTabs = ({ section }) => {
+  const { t } = useTranslation();
   const { cn } = useSafeParams<CnParams>(["cn"]);
   const navigate = useNavigate();
   const pathname = "password-policies";
@@ -103,7 +105,7 @@ const PasswordPoliciesTabs = ({ section }) => {
           <Tab
             eventKey={"settings"}
             name="settings-details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
           >
             <PasswordPoliciesSettings
               pwPolicy={pwPolicySettingsData.pwPolicy}

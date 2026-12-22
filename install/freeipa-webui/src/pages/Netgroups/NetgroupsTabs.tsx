@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
@@ -21,6 +22,7 @@ import { CnParams, useSafeParams } from "src/utils/paramsUtils";
 
 // eslint-disable-next-line react/prop-types
 const NetgroupsTabs = ({ section }) => {
+  const { t } = useTranslation();
   // Get location (React Router DOM) and get state data
   const { cn } = useSafeParams<CnParams>(["cn"]);
   const navigate = useNavigate();
@@ -124,7 +126,7 @@ const NetgroupsTabs = ({ section }) => {
             data-cy="netgroups-tab-settings"
             eventKey={"settings"}
             name="settings-details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
           >
             <NetgroupsSettings
               netgroup={netgroupSettingsData.netgroup}
@@ -142,7 +144,7 @@ const NetgroupsTabs = ({ section }) => {
             data-cy={"netgroups-tab-member"}
             eventKey={"member"}
             name={"members-details"}
-            title={<TabTitleText>Members</TabTitleText>}
+            title={<TabTitleText>{t("common:workspace.members")}</TabTitleText>}
           >
             <NetgroupsMembers netgroup={netgroup} tabSection={section} />
           </Tab>
@@ -150,7 +152,9 @@ const NetgroupsTabs = ({ section }) => {
             data-cy="netgroups-tab-memberof"
             eventKey={"memberof"}
             name="memberof-details"
-            title={<TabTitleText>Is a member of</TabTitleText>}
+            title={
+              <TabTitleText>{t("common:workspace.memberships")}</TabTitleText>
+            }
           >
             <NetgroupsMemberOf
               netgroup={netgroup}

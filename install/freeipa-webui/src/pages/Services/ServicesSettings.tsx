@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import {
@@ -65,6 +66,7 @@ interface PropsToServicesSettings {
 }
 
 const ServicesSettings = (props: PropsToServicesSettings) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   const modalErrors = useApiError([]);
@@ -118,7 +120,7 @@ const ServicesSettings = (props: PropsToServicesSettings) => {
       variant="link"
       onClick={onCloseUnprovisionModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -260,7 +262,7 @@ const ServicesSettings = (props: PropsToServicesSettings) => {
           variant="secondary"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -273,7 +275,7 @@ const ServicesSettings = (props: PropsToServicesSettings) => {
           isDisabled={!props.isModified}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -316,7 +318,7 @@ const ServicesSettings = (props: PropsToServicesSettings) => {
       <Sidebar isPanelRight className="pf-v6-u-mt-lg">
         <SidebarPanel variant="sticky">
           <HelpTextWithIconLayout
-            textContent="Help"
+            textContent={t("common:help.title")}
             onClick={props.onOpenContextualPanel}
           />
           <JumpLinks

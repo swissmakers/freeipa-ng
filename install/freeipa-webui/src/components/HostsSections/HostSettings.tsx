@@ -1,13 +1,8 @@
-import React, { useState } from "react";
+import React from "react";
+import CopyButton from "../CopyButton";
 import DnsRecordLink from "src/components/DnsRecordsSections/DnsRecordLink";
 // PatternFly
-import {
-  Flex,
-  FlexItem,
-  Form,
-  FormGroup,
-  TextInput,
-} from "@patternfly/react-core";
+import { Flex, FlexItem, Form, FormGroup } from "@patternfly/react-core";
 // Data types
 import { Host, Metadata } from "../../utils/datatypes/globalDataTypes";
 // Forms
@@ -29,11 +24,6 @@ import useUpdateRoute from "src/hooks/useUpdateRoute";
 // i18n
 import { useTranslation } from "src/i18n";
 
-interface PrincipalAlias {
-  id: number | string;
-  alias: string;
-}
-
 interface PropsToHostSettings {
   host: Partial<Host>;
   metadata: Metadata;
@@ -41,77 +31,52 @@ interface PropsToHostSettings {
   onRefresh: () => void;
 }
 
-const AuthIndicatorsTypesMessage = () => (
-  <div>
-    <p>
-      Defines an allow list for Authentication indicators. Use <b>otp</b> to
-      allow OTP-based 2FA authentications. Use <b>radius</b> to allow
-      RADIUS-based 2FA authentications. Use <b>pkinit</b> to allow PKINIT-based
-      2FA authentications. Use <b>hardened</b> to allow brute-force hardened
-      password authentication by SPAKE or FAST. With <b>no indicator</b>{" "}
-      specified, all authentication mechanisms are allowed.
-    </p>
-  </div>
-);
+const AuthIndicatorsTypesMessage = () => {
+  const { t } = useTranslation("misc-config");
+  return <p>{t("host.authHelp")}</p>;
+};
 
 const HostSettings = (props: PropsToHostSettings) => {
   const { t } = useTranslation("misc-config");
-  // Host name - textbox (mandatory field)
-  let fqdn = "";
-  if (props.host.fqdn !== undefined) {
-    fqdn = props.host.fqdn;
-  }
-  const [hostName] = useState(fqdn);
-
-  // Update current route data to Redux and highlight the current page in the Nav bar
+  const hostName = props.host.fqdn ?? "";
   useUpdateRoute({ pathname: "hosts" });
-
-  // Get krb realms
-  const krbrealms = props.host.krbprincipalname;
-  const aliasList: PrincipalAlias[] = [];
-  for (let i = 0; krbrealms && krbrealms[i]; i++) {
-    aliasList.push({
-      id: i,
-      alias: krbrealms[i],
-    });
-  }
-
-  // Get 'ipaObject' and 'recordOnChange' to use in 'IpaTextInput'
   const { ipaObject, recordOnChange } = asRecord(
     props.host,
     props.onHostChange
   );
 
-  // Assigned ID view - data type unknown, treated as string from now
-  const [assignedIDView] = useState("");
-
-  // MAC Address validator
-  const validateMAC = (value: string) => {
-    const mac_regex = /^([a-fA-F0-9]{2}[:|\\-]?){5}[a-fA-F0-9]{2}$/;
-    return value.match(mac_regex) !== null ? true : false;
-  };
+  const validateMAC = (value: string) =>
+    /^(?:[\da-f]{12}|[\da-f]{2}([:-])(?:[\da-f]{2}\1){4}[\da-f]{2})$/i.test(
+      value
+    );
 
   return (
     <>
-      <Flex direction={{ default: "column", lg: "row" }}>
+      <Flex
+        className="ipa-host-grid"
+        direction={{ default: "column", lg: "row" }}
+      >
         <FlexItem flex={{ default: "flex_1" }}>
           <Form className="pf-v6-u-mb-lg">
-            <FormGroup label="Host name" fieldId="host-name">
-              <DnsRecordLink name={hostName}>
-                {t("navigation.dnsRecord")}
-              </DnsRecordLink>
-              <TextInput
-                data-cy="hosts-tab-settings-textbox-host-name"
-                id="host-name"
-                name="hostname"
-                value={hostName}
-                type="text"
-                aria-label="host name"
-                isDisabled
-              />
+            <FormGroup label={t("host.name")} fieldId="host-name">
+              <div className="ipa-value">
+                <span
+                  id="host-name"
+                  data-cy="hosts-tab-settings-textbox-host-name"
+                >
+                  {hostName}
+                </span>
+                <CopyButton
+                  label={t("common:actions.copy") + " " + hostName}
+                  value={hostName}
+                />
+                <DnsRecordLink name={hostName}>
+                  {t("navigation.dnsRecord")}
+                </DnsRecordLink>
+              </div>
             </FormGroup>
             <FormGroup
-              label="Kerberos principal alias"
+              label={t("user.principal")}
               fieldId="krbprincipalname"
               role="group"
             >
@@ -123,7 +88,10 @@ const HostSettings = (props: PropsToHostSettings) => {
                 from="hosts"
               />
             </FormGroup>
-            <FormGroup label="Description" fieldId="description">
+            <FormGroup
+              label={t("common:labels.description")}
+              fieldId="description"
+            >
               <IpaTextArea
                 dataCy="host-tab-settings-textbox-description"
                 name="description"
@@ -133,55 +101,63 @@ const HostSettings = (props: PropsToHostSettings) => {
                 metadata={props.metadata}
               />
             </FormGroup>
-            <FormGroup label="Class" fieldId="userclass">
+            <div className="ipa-fields">
+              <FormGroup label={t("host.locality")} fieldId="l">
+                <IpaTextInput
+                  dataCy="host-tab-settings-textbox-locality"
+                  name={"l"}
+                  ariaLabel={t("host.locality")}
+                  ipaObject={ipaObject}
+                  onChange={recordOnChange}
+                  objectName="host"
+                  metadata={props.metadata}
+                />
+              </FormGroup>
+              <FormGroup label={t("host.location")} fieldId="nshostlocation">
+                <IpaTextInput
+                  dataCy="host-tab-settings-textbox-location"
+                  name={"nshostlocation"}
+                  ariaLabel={t("host.location")}
+                  ipaObject={ipaObject}
+                  onChange={recordOnChange}
+                  objectName="host"
+                  metadata={props.metadata}
+                />
+              </FormGroup>
+              <FormGroup
+                label={t("host.platform")}
+                fieldId="nshardwareplatform"
+              >
+                <IpaTextInput
+                  dataCy="host-tab-settings-textbox-platform"
+                  name={"nshardwareplatform"}
+                  ariaLabel={t("host.platform")}
+                  ipaObject={ipaObject}
+                  onChange={recordOnChange}
+                  objectName="host"
+                  metadata={props.metadata}
+                />
+              </FormGroup>
+              <FormGroup label={t("host.os")} fieldId="nsosversion">
+                <IpaTextInput
+                  dataCy="host-tab-settings-textbox-os-version"
+                  name={"nsosversion"}
+                  ariaLabel={t("host.os")}
+                  ipaObject={ipaObject}
+                  onChange={recordOnChange}
+                  objectName="host"
+                  metadata={props.metadata}
+                />
+              </FormGroup>
+            </div>
+            <FormGroup
+              label={t("common:workspace.hostClass")}
+              fieldId="userclass"
+            >
               <IpaTextInput
                 dataCy="host-tab-settings-textbox-userclass"
                 name={"userclass"}
-                ariaLabel={"User class"}
-                ipaObject={ipaObject}
-                onChange={recordOnChange}
-                objectName="host"
-                metadata={props.metadata}
-              />
-            </FormGroup>
-            <FormGroup label="Locality" fieldId="l">
-              <IpaTextInput
-                dataCy="host-tab-settings-textbox-locality"
-                name={"l"}
-                ariaLabel={"Locality"}
-                ipaObject={ipaObject}
-                onChange={recordOnChange}
-                objectName="host"
-                metadata={props.metadata}
-              />
-            </FormGroup>
-            <FormGroup label="Location" fieldId="nshostlocation">
-              <IpaTextInput
-                dataCy="host-tab-settings-textbox-location"
-                name={"nshostlocation"}
-                ariaLabel={"Location"}
-                ipaObject={ipaObject}
-                onChange={recordOnChange}
-                objectName="host"
-                metadata={props.metadata}
-              />
-            </FormGroup>
-            <FormGroup label="Platform" fieldId="nshardwareplatform">
-              <IpaTextInput
-                dataCy="host-tab-settings-textbox-platform"
-                name={"nshardwareplatform"}
-                ariaLabel={"Platform"}
-                ipaObject={ipaObject}
-                onChange={recordOnChange}
-                objectName="host"
-                metadata={props.metadata}
-              />
-            </FormGroup>
-            <FormGroup label="Operating system" fieldId="nsosversion">
-              <IpaTextInput
-                dataCy="host-tab-settings-textbox-os-version"
-                name={"nsosversion"}
-                ariaLabel={"Operating system"}
+                ariaLabel={t("common:workspace.hostClass")}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="host"
@@ -192,11 +168,7 @@ const HostSettings = (props: PropsToHostSettings) => {
         </FlexItem>
         <FlexItem flex={{ default: "flex_1" }}>
           <Form>
-            <FormGroup
-              label="SSH public keys"
-              fieldId="ipasshpubkey"
-              role="group"
-            >
+            <FormGroup fieldId="ipasshpubkey" role="group">
               <IpaSshPublicKeys
                 dataCy="host-tab-settings-ssh-public-keys"
                 ipaObject={ipaObject}
@@ -206,20 +178,8 @@ const HostSettings = (props: PropsToHostSettings) => {
                 from={"hosts"}
               />
             </FormGroup>
-            <FormGroup label="MAC address" fieldId="macaddress" role="group">
-              <IpaTextboxList
-                dataCy="host-tab-settings-textbox-mac-address"
-                ipaObject={ipaObject}
-                onChange={recordOnChange}
-                objectName="host"
-                metadata={props.metadata}
-                name={"macaddress"}
-                ariaLabel={"MAC address"}
-                validator={validateMAC}
-              />
-            </FormGroup>
             <FormGroup
-              label="Authentication indicators"
+              label={t("host.auth")}
               fieldId="krbprincipalauthind"
               role="group"
               labelHelp={
@@ -227,12 +187,13 @@ const HostSettings = (props: PropsToHostSettings) => {
               }
             >
               <IpaCheckboxes
+                withGrid
                 dataCy="host-tab-settings-checkbox-auth-indicators"
                 name="krbprincipalauthind"
                 options={[
                   {
                     value: "otp",
-                    text: "Two-factor authentication (password + OTP)",
+                    text: t("user.twoFactor"),
                   },
                   {
                     value: "radius",
@@ -245,11 +206,11 @@ const HostSettings = (props: PropsToHostSettings) => {
                   },
                   {
                     value: "hardened",
-                    text: "Hardened password (by SPAKE or FAST)",
+                    text: t("user.hardened"),
                   },
                   {
                     value: "idp",
-                    text: "External Identity Provider",
+                    text: t("user.external"),
                   },
                   {
                     value: "passkey",
@@ -262,48 +223,49 @@ const HostSettings = (props: PropsToHostSettings) => {
                 metadata={props.metadata}
               />
             </FormGroup>
-            <FormGroup
-              label="Trusted for delegation"
-              fieldId="trusted-delegation"
-              role="group"
-            >
+            <FormGroup label={t("host.mac")} fieldId="macaddress" role="group">
+              <IpaTextboxList
+                dataCy="host-tab-settings-textbox-mac-address"
+                ipaObject={ipaObject}
+                onChange={recordOnChange}
+                objectName="host"
+                metadata={props.metadata}
+                name={"macaddress"}
+                ariaLabel={t("host.mac")}
+                validator={validateMAC}
+              />
+            </FormGroup>
+            <FormGroup fieldId="trusted-delegation" role="group">
               <IpaCheckbox
                 dataCy="host-tab-settings-checkbox-trusted-for-delegation"
                 name="ipakrbokasdelegate"
                 value="trustedForDelegation"
-                text="Trusted for delegation"
+                text={t("host.delegate")}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="host"
                 metadata={props.metadata}
               />
             </FormGroup>
-            <FormGroup
-              label="Trusted to authenticate as a user"
-              fieldId="trusted-auth-as-user"
-              role="group"
-            >
+            <FormGroup fieldId="trusted-auth-as-user" role="group">
               <IpaCheckbox
                 dataCy="host-tab-settings-checkbox-trusted-auth-as-user"
                 name="ipakrboktoauthasdelegate"
                 value="trustedAuthAsUser"
-                text="Trusted to authenticate as a user"
+                text={t("host.asUser")}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="host"
                 metadata={props.metadata}
               />
             </FormGroup>
-            <FormGroup label="Assigned ID view" fieldId="assigned-id-view">
-              <TextInput
-                data-cy="host-tab-settings-textbox-assigned-id-view"
+            <FormGroup label={t("host.idview")} fieldId="assigned-id-view">
+              <span
                 id="assigned-id-view"
-                name="ipaassignedidview"
-                value={assignedIDView}
-                type="text"
-                aria-label="assigned id view"
-                isDisabled
-              />
+                data-cy="host-tab-settings-textbox-assigned-id-view"
+              >
+                {props.host.ipaassignedidview || t("common:labels.none")}
+              </span>
             </FormGroup>
           </Form>
         </FlexItem>

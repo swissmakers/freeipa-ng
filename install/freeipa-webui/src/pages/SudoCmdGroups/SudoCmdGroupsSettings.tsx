@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import { Button, Flex, Form, FormGroup } from "@patternfly/react-core";
@@ -32,6 +33,7 @@ interface PropsToSettings {
 }
 
 const SudoCmdGroupsSettings = (props: PropsToSettings) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   // API
@@ -104,7 +106,7 @@ const SudoCmdGroupsSettings = (props: PropsToSettings) => {
           data-cy="sudo-cmd-groups-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -117,7 +119,7 @@ const SudoCmdGroupsSettings = (props: PropsToSettings) => {
           isDisabled={!props.isModified}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },

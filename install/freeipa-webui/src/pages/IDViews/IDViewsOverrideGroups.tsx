@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -52,6 +53,7 @@ interface PropsToOverrides {
 }
 
 const IDViewsOverrideGroups = (props: PropsToOverrides) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const globalErrors = useApiError([]);
 
@@ -202,8 +204,9 @@ const IDViewsOverrideGroups = (props: PropsToOverrides) => {
   const tooltipMsg = (
     <p>
       Searching only uses the <i>Group name</i>, <i>GID</i>, and{" "}
-      <i>Description</i> to find override groups. <b>WARNING</b> searching by
-      the <i>Group to override</i> value will not work
+      <i>{t("common:labels.description")}</i> to find override groups.{" "}
+      <b>WARNING</b> searching by the <i>Group to override</i> value will not
+      work
     </p>
   );
 
@@ -230,8 +233,12 @@ const IDViewsOverrideGroups = (props: PropsToOverrides) => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search groups"
-          placeholder="Search groups"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.groups"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.groups"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -248,7 +255,7 @@ const IDViewsOverrideGroups = (props: PropsToOverrides) => {
           dataCy="id-views-tab-override-groups-button-refresh"
           onClickHandler={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -260,7 +267,7 @@ const IDViewsOverrideGroups = (props: PropsToOverrides) => {
           isDisabled={isDeleteButtonDisabled || isBatchFetching}
           onClickHandler={onDeleteHandler}
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -272,7 +279,7 @@ const IDViewsOverrideGroups = (props: PropsToOverrides) => {
           onClickHandler={onAddClickHandler}
           isDisabled={isBatchFetching}
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },

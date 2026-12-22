@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -52,6 +53,7 @@ import { GenericPayload } from "../../services/rpc";
 import { useGettingNetgroupsQuery } from "../../services/rpcNetgroups";
 
 const Netgroups = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("netgroups");
 
@@ -310,8 +312,12 @@ const Netgroups = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search netgroups"
-          placeholder="Search netgroups"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.netgroups"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.netgroups"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -329,7 +335,7 @@ const Netgroups = () => {
           isDisabled={isBatchFetching}
           dataCy="netgroups-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -341,7 +347,7 @@ const Netgroups = () => {
           onClickHandler={onDeleteHandler}
           dataCy="netgroups-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -353,7 +359,7 @@ const Netgroups = () => {
           isDisabled={isBatchFetching}
           dataCy="netgroups-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -365,7 +371,7 @@ const Netgroups = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -391,7 +397,7 @@ const Netgroups = () => {
           <TitleLayout
             id="Netgroups title"
             headingLevel="h1"
-            text="Netgroups"
+            text={t("nav:items.netgroups")}
           />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>

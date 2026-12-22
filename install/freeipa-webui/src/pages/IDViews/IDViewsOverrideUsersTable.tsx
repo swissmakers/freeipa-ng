@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect } from "react";
 // PatternFly
 import { Td, Th, Tr } from "@patternfly/react-table";
@@ -46,6 +47,7 @@ interface PropsToTable {
 }
 
 const IDViewsOverrideUsersTable = (props: PropsToTable) => {
+  const { t } = useTranslation();
   // Retrieve views data from props
   const shownUsersList = [...props.shownElementsList];
 
@@ -89,7 +91,7 @@ const IDViewsOverrideUsersTable = (props: PropsToTable) => {
   // Defining table header and body from here to avoid passing specific names to the Table Layout
   const header = (
     <Tr>
-      <Th modifier="wrap"></Th>
+      <Th aria-label={t("table.selectRows")} />
       <Th modifier="wrap">{userColumnNames.ipaanchoruuid}</Th>
       <Th modifier="wrap">{userColumnNames.uid}</Th>
       <Th modifier="wrap">{userColumnNames.uidnumber}</Th>

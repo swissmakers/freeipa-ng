@@ -6,15 +6,9 @@ import {
   Dropdown,
   DropdownItem,
   DropdownList,
-  Flex,
-  JumpLinks,
-  JumpLinksItem,
   MenuToggle,
-  Sidebar,
-  SidebarContent,
-  SidebarPanel,
 } from "@patternfly/react-core";
-import { EllipsisVIcon } from "@patternfly/react-icons";
+import { EllipsisVIcon, RedoIcon } from "@patternfly/react-icons";
 // Data types
 import {
   IDPServer,
@@ -26,7 +20,6 @@ import {
 } from "src/utils/datatypes/globalDataTypes";
 // Layouts
 import TabLayout from "src/components/layouts/TabLayout";
-import TitleLayout from "src/components/layouts/TitleLayout";
 import { ToolbarItem } from "src/components/layouts/ToolbarLayout";
 // Field sections (attributelevelrights-aware, shared with the admin page)
 import UsersIdentity from "src/components/UsersSections/UsersIdentity";
@@ -76,6 +69,7 @@ interface SelfServiceUserSettingsProps {
   activeUsersList: Partial<User>[];
   /** The page shows the logged-in user (actions are only offered then). */
   isOwn: boolean;
+  security?: boolean;
 }
 
 type SectionId =
@@ -93,7 +87,10 @@ type SectionId =
 const SelfServiceUserSettings = (props: SelfServiceUserSettingsProps) => {
   const { t } = useTranslation("self-service");
   const dispatch = useAppDispatch();
-  useUpdateRoute({ pathname: "active-users", noBreadcrumb: true });
+  useUpdateRoute({
+    pathname: props.isOwn ? "profile" : "active-users",
+    noBreadcrumb: true,
+  });
 
   const caIsEnabled = useAppSelector((state) => state.global.caIsEnabled);
   const [saveUser, { isLoading: isSaving }] = useSaveUserMutation();
@@ -216,16 +213,30 @@ const SelfServiceUserSettings = (props: SelfServiceUserSettingsProps) => {
 
   const toolbarItems: ToolbarItem[] = [
     {
+      key: -1,
+      element: (
+        <span className="ipa-change-state">
+          {t(
+            props.isModified
+              ? "common:workspace.dirty"
+              : "common:workspace.saved"
+          )}
+        </span>
+      ),
+    },
+    {
       key: 0,
+      toolbarItemAlignment: { default: "alignEnd" },
       element: (
         <Button
           data-cy="user-tab-settings-button-refresh"
-          variant="secondary"
+          variant="plain"
+          aria-label={t("common:actions.refresh")}
+          title={t("common:actions.refresh")}
+          icon={<RedoIcon />}
           onClick={props.onRefresh}
           isDisabled={props.isDataLoading}
-        >
-          {t("common:actions.refresh")}
-        </Button>
+        />
       ),
     },
     {
@@ -237,7 +248,7 @@ const SelfServiceUserSettings = (props: SelfServiceUserSettingsProps) => {
           isDisabled={!props.isModified || isSaving}
           onClick={onRevert}
         >
-          {t("common:actions.revert")}
+          {t("common:workspace.discard")}
         </Button>
       ),
     },
@@ -257,55 +268,40 @@ const SelfServiceUserSettings = (props: SelfServiceUserSettingsProps) => {
     },
   ];
   if (props.isOwn) {
-    toolbarItems.push(
-      {
-        key: 3,
-        element: (
-          <Button
-            data-cy="user-tab-settings-change-password"
-            variant="secondary"
-            isDisabled={!canWrite(rights, "userpassword")}
-            onClick={() => setModal("password")}
-          >
-            {t("user.actions.changePassword")}
-          </Button>
-        ),
-      },
-      {
-        key: 4,
-        element: (
-          <Dropdown
-            data-cy="user-tab-settings-kebab-dropdown"
-            isOpen={isActionsOpen}
-            onOpenChange={setIsActionsOpen}
-            onSelect={() => setIsActionsOpen(false)}
-            popperProps={{ direction: "up", position: "right" }}
-            toggle={(toggleRef) => (
-              <MenuToggle
-                ref={toggleRef}
-                data-cy="user-tab-settings-kebab"
-                variant="plain"
-                aria-label={t("user.actions.label")}
-                isExpanded={isActionsOpen}
-                isDisabled={uid === ""}
-                onClick={() => setIsActionsOpen(!isActionsOpen)}
-                icon={<EllipsisVIcon />}
-              />
-            )}
-          >
-            <DropdownList>{actionItems}</DropdownList>
-          </Dropdown>
-        ),
-      }
-    );
+    toolbarItems.push({
+      key: 4,
+      element: (
+        <Dropdown
+          data-cy="user-tab-settings-kebab-dropdown"
+          isOpen={isActionsOpen}
+          onOpenChange={setIsActionsOpen}
+          onSelect={() => setIsActionsOpen(false)}
+          popperProps={{ direction: "up", position: "right" }}
+          toggle={(toggleRef) => (
+            <MenuToggle
+              ref={toggleRef}
+              data-cy="user-tab-settings-kebab"
+              variant="plain"
+              aria-label={t("user.actions.label")}
+              isExpanded={isActionsOpen}
+              isDisabled={uid === ""}
+              onClick={() => setIsActionsOpen(!isActionsOpen)}
+              icon={<EllipsisVIcon />}
+            />
+          )}
+        >
+          <DropdownList>{actionItems}</DropdownList>
+        </Dropdown>
+      ),
+    });
   }
 
   const sectionTitle: Record<SectionId, string> = {
-    identity: t("user.sections.identity"),
+    identity: t("common:workspace.personal"),
     account: t("user.sections.account"),
     passwordPolicy: t("user.sections.passwordPolicy"),
     kerberosTicket: t("user.sections.kerberosTicket"),
-    contact: t("user.sections.contact"),
+    contact: t("common:workspace.contact"),
     mailing: t("user.sections.mailing"),
     employee: t("user.sections.employee"),
     misc: t("user.sections.misc"),
@@ -407,36 +403,93 @@ const SelfServiceUserSettings = (props: SelfServiceUserSettingsProps) => {
           data-cy="user-tab-settings-read-only"
         />
       )}
-      <Sidebar isPanelRight>
-        <SidebarPanel variant="sticky">
-          <JumpLinks
-            isVertical
-            label={t("user.jumpTo")}
-            scrollableSelector="#settings-page"
-            expandable={{ default: "expandable", md: "nonExpandable" }}
-          >
-            {sections.map((section) => (
-              <JumpLinksItem key={section} href={"#" + anchor(section)}>
-                {sectionTitle[section]}
-              </JumpLinksItem>
-            ))}
-          </JumpLinks>
-        </SidebarPanel>
-        <SidebarContent className="pf-v6-u-mr-xl">
-          <Flex direction={{ default: "column" }} flex={{ default: "flex_1" }}>
-            {sections.map((section) => (
-              <React.Fragment key={section}>
-                <TitleLayout
-                  headingLevel="h2"
-                  id={anchor(section)}
-                  text={sectionTitle[section]}
-                />
+      <div className="ipa-profile-grid">
+        <div
+          className={props.security ? "ipa-security-form" : "ipa-profile-form"}
+        >
+          {(props.security
+            ? (["account", "passwordPolicy", "kerberosTicket"] as const)
+            : (["identity", "contact"] as const)
+          )
+            .filter((section) => sections.includes(section))
+            .map((section) => (
+              <section key={section} id={anchor(section)} tabIndex={-1}>
+                <h2>{sectionTitle[section]}</h2>
                 {sectionContent[section]}
-              </React.Fragment>
+              </section>
             ))}
-          </Flex>
-        </SidebarContent>
-      </Sidebar>
+          {!props.security &&
+            sections
+              .filter(
+                (section) => section !== "identity" && section !== "contact"
+              )
+              .map((section) => (
+                <details key={section} id={anchor(section)}>
+                  <summary>{sectionTitle[section]}</summary>
+                  {sectionContent[section]}
+                </details>
+              ))}
+        </div>
+        {props.isOwn && (
+          <aside>
+            <h2>{t("common:workspace.account")}</h2>
+            <dl>
+              {[
+                [t("common:workspace.loginId"), uid],
+                ["UID", props.user.uidnumber],
+                [t("misc-config:user.shell"), props.user.loginshell],
+              ].map(([label, value]) =>
+                value ? (
+                  <div key={String(label)}>
+                    <dt>{label}</dt>
+                    <dd className="ipa-mono">{value}</dd>
+                  </div>
+                ) : null
+              )}
+            </dl>
+            <h2>{t("common:workspace.security")}</h2>
+            <Button
+              data-cy="profile-add-token"
+              variant="link"
+              isInline
+              onClick={() => setModal("otp")}
+            >
+              {t("user.actions.addOtpToken")}
+            </Button>
+            <Button
+              data-cy="profile-show-keys"
+              variant="link"
+              isInline
+              onClick={() => {
+                const section = document.getElementById(anchor("account"));
+                if (section instanceof HTMLDetailsElement) section.open = true;
+                const keys = section?.querySelector<HTMLElement>(".ipa-keys");
+                keys?.scrollIntoView({ block: "center" });
+                keys?.querySelector("button")?.focus({ preventScroll: true });
+              }}
+            >
+              {t("misc-config:user.ssh")}
+            </Button>
+            {caIsEnabled && (
+              <Button
+                data-cy="profile-show-certificates"
+                variant="link"
+                isInline
+                onClick={() => {
+                  const section = document.getElementById(anchor("account"));
+                  if (section instanceof HTMLDetailsElement)
+                    section.open = true;
+                  section
+                    ?.querySelector(".ipa-profile-certs")
+                    ?.scrollIntoView({ block: "center" });
+                }}
+              >
+                {t("nav:items.certificates")}
+              </Button>
+            )}
+          </aside>
+        )}
+      </div>
       {props.isOwn && (
         <>
           <ChangeOwnPasswordModal

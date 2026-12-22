@@ -430,7 +430,7 @@ const AutoMemUserRules = () => {
           onClickHandler={refreshData}
           isDisabled={userGroupRulesData.isFetching}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -442,7 +442,7 @@ const AutoMemUserRules = () => {
           isDisabled={isDeleteButtonDisabled || userGroupRulesData.isFetching}
           onClickHandler={onOpenDeleteModal}
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -454,7 +454,7 @@ const AutoMemUserRules = () => {
           isDisabled={userGroupRulesData.isFetching}
           onClickHandler={onOpenAddModal}
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -466,7 +466,7 @@ const AutoMemUserRules = () => {
       key: 8,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -491,7 +491,7 @@ const AutoMemUserRules = () => {
         <TitleLayout
           id="Automember user groups title"
           headingLevel="h1"
-          text="User group rules"
+          text={t("nav:items.user-group-rules")}
         />
       </PageSection>
       <PageSection hasBodyWrapper={false} isFilled={false}>
@@ -560,14 +560,14 @@ const AutoMemUserRules = () => {
             type="submit"
             form="auto-member-default-user-rules-form"
           >
-            OK
+            {t("common:actions.ok")}
           </Button>,
           <SecondaryButton
             dataCy="modal-button-cancel"
             key="cancel"
             onClickHandler={onCancelDefaultGroup}
           >
-            Cancel
+            {t("common:actions.cancel")}
           </SecondaryButton>,
         ]}
         messageText={

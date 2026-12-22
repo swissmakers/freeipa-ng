@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Table, Tr, Th, Td, Thead, Tbody } from "@patternfly/react-table";
@@ -56,6 +57,7 @@ const skeleton = (
 );
 
 export default function MemberOfSubIdsTable(props: MemberOfSubIdsTableProps) {
+  const { t } = useTranslation();
   const { subIds } = props;
   if (!subIds || subIds.length <= 0) {
     // Return empty placeholder
@@ -106,7 +108,9 @@ export default function MemberOfSubIdsTable(props: MemberOfSubIdsTableProps) {
     >
       <Thead>
         <Tr>
-          {showCheckboxes && props.onCheckItemsChange && <Th />}
+          {showCheckboxes && props.onCheckItemsChange && (
+            <Th aria-label={t("table.selectRows")} />
+          )}
           <Th modifier="wrap">Unique ID</Th>
           <Th modifier="wrap">SubUID range start</Th>
           <Th modifier="wrap">SubGID range start</Th>

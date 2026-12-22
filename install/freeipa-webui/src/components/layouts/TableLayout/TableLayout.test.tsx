@@ -5,8 +5,12 @@ import { expect, test, describe } from "vitest";
 import TableLayout from "./TableLayout";
 
 const tableBody = [
-  <div key="1">Table Body Item</div>,
-  <div key="2">Table Body Item</div>,
+  <tr key="1">
+    <td>Table Body Item</td>
+  </tr>,
+  <tr key="2">
+    <td>Table Body Item</td>
+  </tr>,
 ];
 
 describe("TableLayout Component", () => {

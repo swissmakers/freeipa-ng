@@ -221,5 +221,13 @@
     "status": "Anforderungsstatus",
     "serialNumber": "Seriennummer",
     "noCertificate": "Für diese Anforderung wurde noch kein Zertifikat ausgestellt."
+  },
+  "inventory": {
+    "expiring": "Nächste 30 Tage",
+    "all": "Alle",
+    "hint": "Zeitangaben in UTC",
+    "tabs": "Zertifikatsansichten",
+    "partial": "Unvollständige Trefferliste. Bitte die Suche eingrenzen, um genaue Anzahlen zu sehen.",
+    "days": "in höchstens {{days}} Tagen"
   }
 }

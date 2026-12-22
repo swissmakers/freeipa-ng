@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -42,6 +43,7 @@ interface TableEntry {
 }
 
 const CertificateMappingMatch = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("certificate-mapping-match");
 
@@ -227,7 +229,7 @@ const CertificateMappingMatch = () => {
           <Sidebar isPanelRight>
             <SidebarPanel variant="sticky" className="pf-v6-u-pl-md">
               <HelpTextWithIconLayout
-                textContent="Help"
+                textContent={t("common:help.title")}
                 onClick={() => dispatch(toggleHelpPanel())}
                 icon={
                   <OutlinedQuestionCircleIcon className="pf-v6-u-primary-color-100" />

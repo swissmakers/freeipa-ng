@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
@@ -21,6 +22,7 @@ type DnsParams = {
 };
 
 const DnsServersTabs = ({ section }: { section: string }) => {
+  const { t } = useTranslation();
   const { idnsserverid } = useSafeParams<DnsParams>(["idnsserverid"]);
   const navigate = useNavigate();
   const pathname = "dns-servers";
@@ -95,7 +97,7 @@ const DnsServersTabs = ({ section }: { section: string }) => {
         >
           <Tab
             eventKey="settings"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
           />
         </Tabs>
       </PageSection>

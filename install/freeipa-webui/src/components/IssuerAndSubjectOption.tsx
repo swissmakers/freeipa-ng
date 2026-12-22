@@ -1,6 +1,6 @@
 import React from "react";
 // PatternFly
-import { Form, FormGroup, Radio } from "@patternfly/react-core";
+import { FormGroup, Radio } from "@patternfly/react-core";
 // Components
 import PopoverWithIconLayout from "./layouts/PopoverWithIconLayout";
 import InputRequiredText from "./layouts/InputRequiredText";
@@ -61,7 +61,7 @@ const IssuerAndSubjectOption = (props: PropsToIssuerAndSubjectOption) => {
         className="pf-v6-u-mb-md"
       />
       <div className="pf-v6-u-ml-lg pf-v6-u-mb-md" id="issuer-and-subject">
-        <Form>
+        <div className="pf-v6-c-form">
           <FormGroup
             label="Issuer"
             fieldId="issuer"
@@ -104,7 +104,7 @@ const IssuerAndSubjectOption = (props: PropsToIssuerAndSubjectOption) => {
               onChange={onChangeSubject}
             />
           </FormGroup>
-        </Form>
+        </div>
       </div>
     </>
   );

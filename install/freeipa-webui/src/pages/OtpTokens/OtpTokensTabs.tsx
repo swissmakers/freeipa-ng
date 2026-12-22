@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
@@ -18,6 +19,7 @@ import OtpTokensSettings from "./OtpTokensSettings";
 import OtpTokensManagedBy from "./OtpTokensManagedBy";
 
 const OtpTokensTabs = ({ section }: { section: string }) => {
+  const { t } = useTranslation();
   const { ipatokenuniqueid } = useSafeParams<IpatokenuniqueidParams>([
     "ipatokenuniqueid",
   ]);
@@ -87,7 +89,7 @@ const OtpTokensTabs = ({ section }: { section: string }) => {
           <Tab
             eventKey={"settings"}
             name="settings-details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
             data-cy="otp-tokens-tab-settings"
           >
             <OtpTokensSettings
@@ -107,7 +109,9 @@ const OtpTokensTabs = ({ section }: { section: string }) => {
           <Tab
             eventKey={"managedby"}
             name="managedby-details"
-            title={<TabTitleText>Is managed by</TabTitleText>}
+            title={
+              <TabTitleText>{t("common:workspace.management")}</TabTitleText>
+            }
             data-cy="otp-tokens-tab-managedby"
           >
             <OtpTokensManagedBy

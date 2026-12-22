@@ -68,6 +68,13 @@ const UserMenu = () => {
     }
   };
 
+  const initials = identity?.displayName
+    ?.trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
   const toggle = (toggleRef: React.Ref<MenuToggleElement>) => (
     <MenuToggle
       data-cy="toolbar-username"
@@ -77,7 +84,15 @@ const UserMenu = () => {
       isExpanded={isOpen}
       aria-label={t("masthead.userMenu")}
       className="pf-v6-u-mr-md"
-      icon={<Avatar src={branding.avatar} alt="" size="sm" />}
+      icon={
+        initials ? (
+          <span aria-hidden="true" className="ipa-avatar">
+            {initials}
+          </span>
+        ) : (
+          <Avatar src={branding.avatar} alt="" size="sm" />
+        )
+      }
     >
       {identity?.displayName ?? ""}
     </MenuToggle>

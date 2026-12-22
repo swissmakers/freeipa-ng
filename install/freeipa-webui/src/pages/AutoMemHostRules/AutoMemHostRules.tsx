@@ -428,7 +428,7 @@ const AutoMemHostRules = () => {
           onClickHandler={refreshData}
           isDisabled={hostGroupRulesData.isFetching}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -440,7 +440,7 @@ const AutoMemHostRules = () => {
           isDisabled={isDeleteButtonDisabled || hostGroupRulesData.isFetching}
           onClickHandler={onOpenDeleteModal}
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -452,7 +452,7 @@ const AutoMemHostRules = () => {
           isDisabled={hostGroupRulesData.isFetching}
           onClickHandler={onOpenAddModal}
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -464,7 +464,7 @@ const AutoMemHostRules = () => {
       key: 8,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -489,7 +489,7 @@ const AutoMemHostRules = () => {
         <TitleLayout
           id="Automember host groups title"
           headingLevel="h1"
-          text="Host group rules"
+          text={t("nav:items.host-group-rules")}
         />
       </PageSection>
       <PageSection hasBodyWrapper={false} isFilled={false}>
@@ -560,14 +560,14 @@ const AutoMemHostRules = () => {
             type="submit"
             form="auto-member-default-host-rules-form"
           >
-            OK
+            {t("common:actions.ok")}
           </Button>,
           <SecondaryButton
             key="cancel"
             onClickHandler={onCancelDefaultGroup}
             dataCy="modal-button-cancel"
           >
-            Cancel
+            {t("common:actions.cancel")}
           </SecondaryButton>,
         ]}
         messageText={

@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -52,6 +53,7 @@ import GlobalErrors from "src/components/errors/GlobalErrors";
 import ModalErrors from "src/components/errors/ModalErrors";
 
 const SudoCmds = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("sudo-commands");
 
@@ -309,8 +311,12 @@ const SudoCmds = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search sudo commands"
-          placeholder="Search sudo commands"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.sudo-commands"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.sudo-commands"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -328,7 +334,7 @@ const SudoCmds = () => {
           isDisabled={isBatchFetching}
           dataCy="sudo-commands-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -340,7 +346,7 @@ const SudoCmds = () => {
           onClickHandler={onDeleteHandler}
           dataCy="sudo-commands-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -352,7 +358,7 @@ const SudoCmds = () => {
           isDisabled={isBatchFetching}
           dataCy="sudo-commands-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -364,7 +370,7 @@ const SudoCmds = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -390,7 +396,7 @@ const SudoCmds = () => {
           <TitleLayout
             id="sudocmd title"
             headingLevel="h1"
-            text="Sudo commands"
+            text={t("nav:items.sudo-commands")}
           />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>

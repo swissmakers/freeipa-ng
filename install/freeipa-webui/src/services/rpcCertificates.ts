@@ -133,6 +133,19 @@ const toDetails = (raw: RawEntry): CertificateDetails => {
   };
 };
 
+export type CertificateView =
+  | "valid"
+  | "expiring"
+  | "expired"
+  | "revoked"
+  | "all";
+interface InventoryResult {
+  certificates: CertificateEntry[];
+  count: number;
+  counts: Partial<Record<CertificateView, number>>;
+  truncated: boolean;
+}
+
 interface CertFindResult {
   certificates: CertificateEntry[];
   truncated: boolean;
@@ -206,13 +219,42 @@ const CERT_OWNER_TAGS = [
 
 const certificatesApi = api.injectEndpoints({
   endpoints: (build) => ({
+    certInventory: build.query<
+      InventoryResult,
+      {
+        view: CertificateView;
+        offset: number;
+        limit: number;
+        sort: string;
+        descending: boolean;
+        subject?: string;
+        cacn?: string;
+      }
+    >({
+      query: (options) =>
+        getCommand({ method: "cert_inventory", params: [[], options] }),
+      extraOptions: { rejectRpcErrors: true, suppressTruncationWarning: true },
+      transformResponse: (response: FindRPCResponse) => {
+        const { result, count, truncated, counts } =
+          response.result as FindRPCResponse["result"] & {
+            counts: InventoryResult["counts"];
+          };
+        return {
+          certificates: Array.isArray(result) ? result.map(toEntry) : [],
+          count,
+          counts: counts ?? {},
+          truncated,
+        };
+      },
+      providesTags: [ipaObjectTag("cert")],
+    }),
     certFind: build.query<
       CertFindResult,
       Record<string, string | number | boolean | string[]>
     >({
       query: (options) =>
         getCommand({ method: "cert_find", params: [[], options] }),
-      extraOptions: { rejectRpcErrors: true },
+      extraOptions: { rejectRpcErrors: true, suppressTruncationWarning: true },
       transformResponse: (response: FindRPCResponse): CertFindResult => {
         const result = response.result?.result as unknown;
         return {
@@ -337,6 +379,7 @@ const certificatesApi = api.injectEndpoints({
 
 export const {
   useCertFindQuery,
+  useCertInventoryQuery,
   useCertShowQuery,
   useCertRevokeMutation,
   useCertRemoveHoldMutation,

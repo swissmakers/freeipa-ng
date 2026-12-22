@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import {
@@ -61,6 +62,7 @@ const deleteColumnNames = ["System account ID", "Description"];
 const deleteKeyNames = ["uid", "description"];
 
 const SystemAccounts = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   useUpdateRoute({ pathname: "system-accounts" });
@@ -242,8 +244,10 @@ const SystemAccounts = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search system accounts"
-          placeholder="Search"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.system-accounts"),
+          })}
+          placeholder={t("common:actions.search")}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -261,7 +265,7 @@ const SystemAccounts = () => {
           isDisabled={isBatchFetching}
           dataCy="system-accounts-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -273,7 +277,7 @@ const SystemAccounts = () => {
           onClickHandler={() => setShowDeleteModal(true)}
           dataCy="system-accounts-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -285,7 +289,7 @@ const SystemAccounts = () => {
           isDisabled={isBatchFetching}
           dataCy="system-accounts-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -297,7 +301,7 @@ const SystemAccounts = () => {
           onClickHandler={onDisableOperation}
           dataCy="system-accounts-button-disable"
         >
-          Disable
+          {t("common:actions.disable")}
         </SecondaryButton>
       ),
     },
@@ -309,7 +313,7 @@ const SystemAccounts = () => {
           onClickHandler={onEnableOperation}
           dataCy="system-accounts-button-enable"
         >
-          Enable
+          {t("common:actions.enable")}
         </SecondaryButton>
       ),
     },
@@ -321,7 +325,7 @@ const SystemAccounts = () => {
       key: 9,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -346,7 +350,7 @@ const SystemAccounts = () => {
         <TitleLayout
           id="system-accounts-title"
           headingLevel="h1"
-          text="System accounts"
+          text={t("nav:items.system-accounts")}
         />
       </PageSection>
       <PageSection hasBodyWrapper={false} isFilled={false}>

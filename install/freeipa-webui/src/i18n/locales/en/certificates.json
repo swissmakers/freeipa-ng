@@ -221,5 +221,13 @@
     "status": "Request status",
     "serialNumber": "Serial number",
     "noCertificate": "No certificate has been issued for this request yet."
+  },
+  "inventory": {
+    "expiring": "Next 30 days",
+    "all": "All",
+    "hint": "Times in UTC",
+    "tabs": "Certificate views",
+    "partial": "Incomplete results. Narrow the search to see accurate counts.",
+    "days": "within {{days}} days"
   }
 }

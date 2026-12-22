@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -45,6 +46,7 @@ import AddModal from "src/components/modals/PwPoliciesModals/AddModal";
 import DeleteModal from "src/components/modals/PwPoliciesModals/DeleteModal";
 
 const PasswordPolicies = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("password-policies");
 
@@ -275,8 +277,12 @@ const PasswordPolicies = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search password policies"
-          placeholder="Search password policies"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.password-policies"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.password-policies"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -294,7 +300,7 @@ const PasswordPolicies = () => {
           onClickHandler={refreshData}
           isDisabled={isFetching}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -306,7 +312,7 @@ const PasswordPolicies = () => {
           isDisabled={isDeleteButtonDisabled || isFetching}
           onClickHandler={onOpenDeleteModal}
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -318,7 +324,7 @@ const PasswordPolicies = () => {
           isDisabled={isFetching}
           onClickHandler={onOpenAddModal}
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -330,7 +336,7 @@ const PasswordPolicies = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -357,7 +363,7 @@ const PasswordPolicies = () => {
           <TitleLayout
             id="Password policies page"
             headingLevel="h1"
-            text="Password policies"
+            text={t("nav:items.password-policies")}
           />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>

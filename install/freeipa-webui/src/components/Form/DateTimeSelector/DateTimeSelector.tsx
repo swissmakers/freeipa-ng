@@ -113,9 +113,6 @@ const DateTimeSelector = (props: PropsToDateTimeSelector) => {
     <InputGroup>
       <DatePicker
         locale={language}
-        prevMonthAriaLabel={t("common:calendar.previous")}
-        nextMonthAriaLabel={t("common:calendar.next")}
-        yearInputAriaLabel={t("common:calendar.year")}
         buttonAriaLabel={t("common:calendar.open")}
         inputProps={{
           "data-cy": props.dataCy + "-date",

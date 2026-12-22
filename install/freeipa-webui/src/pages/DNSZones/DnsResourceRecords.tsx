@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -52,6 +53,7 @@ interface DnsResourceRecordsProps {
 }
 
 const DnsResourceRecords = (props: DnsResourceRecordsProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("dns-resource-records");
 
@@ -247,7 +249,7 @@ const DnsResourceRecords = (props: DnsResourceRecordsProps) => {
           isDisabled={isFetching}
           dataCy="refresh-dns-records"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -259,7 +261,7 @@ const DnsResourceRecords = (props: DnsResourceRecordsProps) => {
           onClickHandler={() => setShowDeleteModal(true)}
           dataCy="delete-dns-records"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -271,7 +273,7 @@ const DnsResourceRecords = (props: DnsResourceRecordsProps) => {
           onClickHandler={() => setShowAddModal(true)}
           dataCy="add-dns-records"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -283,7 +285,7 @@ const DnsResourceRecords = (props: DnsResourceRecordsProps) => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -305,7 +307,7 @@ const DnsResourceRecords = (props: DnsResourceRecordsProps) => {
   const spinner = (
     <Content className="pf-v6-u-m-xl">
       <Content component="h3">
-        <i>Loading data</i>
+        <i>{t("common:labels.loadingData")}</i>
         <Spinner isInline size="xl" className="pf-v6-u-ml-md" />
       </Content>
     </Content>

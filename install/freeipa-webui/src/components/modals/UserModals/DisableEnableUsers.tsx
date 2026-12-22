@@ -1,3 +1,4 @@
+import { ipaPrimaryKey } from "src/utils/selectedPerPage";
 import React, { useState } from "react";
 import { Button, Content, ContentVariants } from "@patternfly/react-core";
 // Layouts
@@ -64,7 +65,9 @@ const DisableEnableUsers = (props: PropsToDisableEnableUsers) => {
   // Define which action (enable | disable) based on 'optionSelected'
   const action = !props.optionSelected ? "enable" : "disable";
 
-  const users = props.selectedUsersData.selectedUsers.map((user) => user.uid);
+  const users = props.selectedUsersData.selectedUsers.map((user) =>
+    ipaPrimaryKey(user.uid)
+  );
 
   // List of fields
   const fields = [
@@ -145,7 +148,7 @@ const DisableEnableUsers = (props: PropsToDisableEnableUsers) => {
       selectedUsers.map((user) => {
         const payloadItem = {
           method: option,
-          params: [user.uid, changeStatusParams],
+          params: [[ipaPrimaryKey(user.uid)], changeStatusParams],
         } as Command;
 
         uidsToChangeStatusPayload.push(payloadItem);

@@ -2167,6 +2167,87 @@ Search for existing certificates.
         return ret
 
 
+def _inventory_date(entry):
+    value = entry.get('valid_not_after')
+    if value:
+        try:
+            return datetime.datetime.strptime(value, '%a %b %d %H:%M:%S %Y UTC')
+        except ValueError:
+            pass
+    return datetime.datetime.max
+
+
+def _inventory_page(entries, now, view, offset, limit, sort, reverse):
+    until = now + datetime.timedelta(days=30)
+    counts = dict(valid=0, expiring=0, expired=0, revoked=0, all=len(entries))
+    selected = []
+    for entry in entries:
+        expiry = _inventory_date(entry)
+        status = entry.get('status')
+        groups = []
+        if status == 'VALID':
+            groups.append('valid')
+            if now <= expiry <= until:
+                groups.append('expiring')
+        elif status == 'EXPIRED':
+            groups.append('expired')
+        elif status in ('REVOKED', 'REVOKED_EXPIRED'):
+            groups.append('revoked')
+        for group in groups:
+            counts[group] += 1
+        if view == 'all' or view in groups:
+            selected.append((entry, expiry))
+
+    def order(row):
+        entry, expiry = row
+        serial = int(entry['serial_number'])
+        if sort == 'valid_not_after':
+            return expiry, serial
+        if sort == 'serial_number':
+            return serial
+        return str(entry.get(sort, '')).casefold(), serial
+
+    selected.sort(key=order, reverse=reverse)
+    page = [row[0] for row in selected[offset:offset + limit]]
+    return dict(result=page, count=counts[view], counts=counts)
+
+
+@register()
+class cert_inventory(Command):
+    __doc__ = _('Count and page visible certificates by expiry and status.')
+    NO_CLI = True
+    takes_options = (
+        StrEnum('view?', values=('valid', 'expiring', 'expired', 'revoked',
+                                 'all')),
+        StrEnum('sort?', values=('valid_not_after', 'serial_number', 'subject',
+                                 'cacn', 'status')),
+        Flag('descending?'),
+        Int('offset?', minvalue=0),
+        Int('limit?', minvalue=1, maxvalue=1000),
+        Str('subject?'),
+        Str('cacn?'),
+    )
+    has_output = (
+        output.ListOfEntries('result'),
+        output.Output('count', int),
+        output.Output('counts', dict),
+        output.Output('truncated', bool),
+    )
+
+    def execute(self, view='valid', sort='valid_not_after', descending=False,
+                offset=0, limit=50, **options):
+        # Use cert_find so both CA operation rights and LDAP ACIs apply.
+        search = {k: options[k] for k in ('subject', 'cacn') if k in options}
+        data = self.api.Command.cert_find(sizelimit=0, **search)
+        now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+        page = _inventory_page(data['result'], now, view, offset, limit, sort,
+                               descending)
+        page['truncated'] = data['truncated']
+        if data['truncated']:
+            page['counts'] = {}
+        return page
+
+
 @register()
 class ca_is_enabled(Command):
     __doc__ = _('Checks if any of the servers has the CA service enabled.')

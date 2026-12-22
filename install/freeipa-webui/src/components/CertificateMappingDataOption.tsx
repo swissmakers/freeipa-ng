@@ -1,10 +1,10 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
   Button,
   Flex,
   FlexItem,
-  Form,
   FormGroup,
   Radio,
   TextArea,
@@ -28,6 +28,7 @@ interface PropsToCertificateMappingDataOption {
 const CertificateMappingDataOption = (
   props: PropsToCertificateMappingDataOption
 ) => {
+  const { t } = useTranslation();
   // Deep-copy of the data that will be used for a short-term copy on simple operations.
   const certificateMappingDataListCopy = structuredClone(
     props.certificateMappingDataList
@@ -114,7 +115,7 @@ const CertificateMappingDataOption = (
                 name="remove"
                 onClick={() => onRemoveCertificateMappingDataHandler(idx)}
               >
-                Delete
+                {t("common:actions.delete")}
               </Button>
             </FlexItem>
           </Flex>
@@ -127,7 +128,7 @@ const CertificateMappingDataOption = (
         isDisabled={!props.isCertMappingDataChecked}
         onClickHandler={onAddCertificateMappingDataHandler}
       >
-        Add
+        {t("common:actions.add")}
       </SecondaryButton>
     </>
   );
@@ -194,7 +195,7 @@ const CertificateMappingDataOption = (
                 name="remove"
                 onClick={() => onRemoveCertificateHandler(idx)}
               >
-                Delete
+                {t("common:actions.delete")}
               </Button>
             </FlexItem>
           </Flex>
@@ -207,7 +208,7 @@ const CertificateMappingDataOption = (
         isDisabled={!props.isCertMappingDataChecked}
         onClickHandler={onAddCertificateHandler}
       >
-        Add
+        {t("common:actions.add")}
       </SecondaryButton>
     </>
   );
@@ -231,7 +232,7 @@ const CertificateMappingDataOption = (
         className="pf-v6-u-mb-md"
       />
       <div className="pf-v6-u-ml-lg pf-v6-u-mb-md">
-        <Form>
+        <div className="pf-v6-c-form">
           <FormGroup
             label="Certificate mapping data"
             fieldId="certificate-mapping-data-modal"
@@ -254,7 +255,7 @@ const CertificateMappingDataOption = (
           >
             <>{certificateElement}</>
           </FormGroup>
-        </Form>
+        </div>
       </div>
     </>
   );

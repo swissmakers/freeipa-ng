@@ -23,7 +23,7 @@ export interface Preferences {
 export const PREFERENCES_STORAGE_KEY = "freeipa-ng.ui.preferences";
 
 export const DEFAULT_PREFERENCES: Preferences = {
-  tablePageSize: 10,
+  tablePageSize: 50,
   language: "auto",
   theme: "system",
 };

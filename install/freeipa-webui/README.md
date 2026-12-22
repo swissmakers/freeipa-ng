@@ -12,6 +12,23 @@ their own profile and can manage their password, OTP tokens and personal vaults.
 The server enforces directory privacy and write permissions independently of
 which menu the browser displays.
 
+## Lists and certificates
+
+Lists open with 50 rows unless the URL or a saved browser preference selects
+another size. The active user list supports account status, job title and
+organisational unit filters. Select a row to show bulk actions.
+
+The certificate list opens on valid certificates ordered by expiry. The next
+30 days are a subset of valid certificates. The revoked view includes expired
+revocations. Open All to inspect historical entries. A CA record does not
+identify the certificate currently installed on a service.
+
+API 2.260 adds `cert_inventory`. It runs `cert_find` with the caller's access,
+counts the visible records and returns the requested page. The CA search
+limit still applies. Large inventories should be filtered by subject or CA.
+The UI uses `cert_find` on older replicas and in advanced search. Advanced
+search has its own result limit, independent of the page size.
+
 ## Build and test
 
 From this directory with Node.js 22:

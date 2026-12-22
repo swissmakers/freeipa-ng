@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -48,6 +49,7 @@ import AddTrustModal from "./AddTrustModal";
 import DeleteTrustModal from "./DeleteTrustModal";
 
 const Trusts = () => {
+  const { t } = useTranslation();
   // Contextual help panel
 
   const dispatch = useAppDispatch();
@@ -239,8 +241,12 @@ const Trusts = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search trusts"
-          placeholder="Search trusts"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.trusts-group"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.trusts-group"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -258,7 +264,7 @@ const Trusts = () => {
           onClickHandler={refreshData}
           isDisabled={isFetching}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -270,7 +276,7 @@ const Trusts = () => {
           dataCy="trusts-button-delete"
           onClickHandler={() => setShowDeleteModal(true)}
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -282,7 +288,7 @@ const Trusts = () => {
           dataCy="trusts-button-add"
           onClickHandler={() => setShowAddModal(true)}
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -294,7 +300,7 @@ const Trusts = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -318,7 +324,11 @@ const Trusts = () => {
     <>
       <div>
         <PageSection hasBodyWrapper={false}>
-          <TitleLayout id="Trusts page" headingLevel="h1" text="Trusts" />
+          <TitleLayout
+            id="Trusts page"
+            headingLevel="h1"
+            text={t("nav:items.trusts-group")}
+          />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>
           <Flex direction={{ default: "column" }}>

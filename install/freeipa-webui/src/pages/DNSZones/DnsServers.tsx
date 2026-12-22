@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -41,6 +42,7 @@ import TableLayout from "src/components/layouts/TableLayout";
 import SkeletonOnTableLayout from "src/components/layouts/Skeleton/SkeletonOnTableLayout";
 
 const DnsServers = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("dns-servers");
 
@@ -114,8 +116,12 @@ const DnsServers = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search DNS servers"
-          placeholder="Search DNS servers"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.dns-servers"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.dns-servers"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -133,7 +139,7 @@ const DnsServers = () => {
           onClickHandler={refreshData}
           isDisabled={isFetching}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -145,7 +151,7 @@ const DnsServers = () => {
       key: 4,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -201,7 +207,7 @@ const DnsServers = () => {
           <TitleLayout
             id="DNS servers page"
             headingLevel="h1"
-            text="DNS servers"
+            text={t("nav:items.dns-servers")}
           />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>

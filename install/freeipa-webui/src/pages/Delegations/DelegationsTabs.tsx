@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 import { PageSection, Tab, Tabs, TabTitleText } from "@patternfly/react-core";
 import { useNavigate } from "react-router";
@@ -31,6 +32,7 @@ const TAB_ROUTES: Record<string, (aciname: string) => string> = {
 };
 
 const DelegationsTabs = ({ section }: DelegationsTabsProps) => {
+  const { t } = useTranslation();
   const { aciname } = useSafeParams<DelegationParams>(["aciname"]);
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
@@ -117,7 +119,7 @@ const DelegationsTabs = ({ section }: DelegationsTabsProps) => {
           <Tab
             eventKey={"settings"}
             name="settings-details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
           >
             <DelegationsSettings
               delegation={delegationSettingsData.delegation}

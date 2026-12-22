@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -40,6 +41,7 @@ import IpaTextInput from "src/components/Form/IpaTextInput";
 import PageWithGrayBorderLayout from "src/components/layouts/PageWithGrayBorderLayout";
 
 const KrbTicketPolicy = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("kerberos-ticket-policy");
 
@@ -159,7 +161,7 @@ const KrbTicketPolicy = () => {
           data-cy="krb-ticket-policy-button-refresh"
           onClick={krbTicketPolicyData.refetch}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -172,7 +174,7 @@ const KrbTicketPolicy = () => {
           isDisabled={!krbTicketPolicyData.modified || isDataLoading}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -186,7 +188,7 @@ const KrbTicketPolicy = () => {
           type="submit"
           form="krb-ticket-policy-form"
         >
-          Save
+          {t("common:actions.save")}
         </Button>
       ),
     },
@@ -217,7 +219,7 @@ const KrbTicketPolicy = () => {
           <Sidebar isPanelRight className="pf-v6-u-mb-0">
             <SidebarPanel variant="sticky">
               <HelpTextWithIconLayout
-                textContent="Help"
+                textContent={t("common:help.title")}
                 onClick={() => dispatch(toggleHelpPanel())}
                 icon={
                   <OutlinedQuestionCircleIcon className="pf-v6-u-primary-color-100 pf-v6-u-mr-sm" />
@@ -231,7 +233,7 @@ const KrbTicketPolicy = () => {
                 className="pf-v6-u-mt-md"
               >
                 <JumpLinksItem key={0} href="#krb-ticket-policy">
-                  Kerberos Ticket Policy
+                  {t("nav:items.kerberos-ticket-policy")}
                 </JumpLinksItem>
                 <JumpLinksItem key={1} href="#authentication-indicators">
                   Authentication indicators
@@ -243,7 +245,7 @@ const KrbTicketPolicy = () => {
                 key={0}
                 headingLevel="h2"
                 id="krb-ticket-policy"
-                text="Kerberos Ticket Policy"
+                text={t("nav:items.kerberos-ticket-policy")}
                 className="pf-v6-u-mt-0 pf-v6-u-ml-0 pf-v6-u-mb-md"
               />
               <Flex direction={{ default: "column", lg: "row" }}>

@@ -84,7 +84,7 @@ describe("Certificate authorities list", () => {
           ),
       },
     });
-    render("/certificate-authorities?search=sub&p=2");
+    render("/certificate-authorities?search=sub&p=2&size=10");
     expect(await screen.findByRole("link", { name: "sub11" })).toBeVisible();
     expect(screen.getByRole("link", { name: "sub12" })).toBeVisible();
     expect(screen.queryByRole("link", { name: "sub1" })).toBeNull();

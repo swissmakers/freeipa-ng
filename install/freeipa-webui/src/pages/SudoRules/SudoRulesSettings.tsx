@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Button, DropdownItem, Flex } from "@patternfly/react-core";
@@ -58,6 +59,7 @@ interface PropsToSudoRulesSettings {
 }
 
 const SudoRulesSettings = (props: PropsToSudoRulesSettings) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("sudo-rules-settings");
 
@@ -98,7 +100,7 @@ const SudoRulesSettings = (props: PropsToSudoRulesSettings) => {
       data-cy="sudo-rules-tab-settings-kebab-enable"
       isDisabled={isRuleEnabled}
     >
-      Enable
+      {t("common:actions.enable")}
     </DropdownItem>,
     <DropdownItem
       key="disable-sudo-rule"
@@ -106,14 +108,14 @@ const SudoRulesSettings = (props: PropsToSudoRulesSettings) => {
       data-cy="sudo-rules-tab-settings-kebab-disable"
       isDisabled={!isRuleEnabled}
     >
-      Disable
+      {t("common:actions.disable")}
     </DropdownItem>,
     <DropdownItem
       key="delete-sudo-rule"
       onClick={() => setIsDeleteModalOpen(true)}
       data-cy="sudo-rules-tab-settings-kebab-delete"
     >
-      Delete
+      {t("common:actions.delete")}
     </DropdownItem>,
   ];
 
@@ -705,7 +707,7 @@ const SudoRulesSettings = (props: PropsToSudoRulesSettings) => {
           variant="secondary"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -718,7 +720,7 @@ const SudoRulesSettings = (props: PropsToSudoRulesSettings) => {
           isDisabled={!props.isModified}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -968,7 +970,11 @@ const SudoRulesSettings = (props: PropsToSudoRulesSettings) => {
             flex={{ default: "flex_1" }}
             className="pf-v6-u-mt-xl"
           >
-            <TitleLayout headingLevel="h2" id="who" text="Access this host" />
+            <TitleLayout
+              headingLevel="h2"
+              id="access-this-host"
+              text="Access this host"
+            />
             <AccessThisHost
               rule={props.rule}
               ipaObject={ipaObject}

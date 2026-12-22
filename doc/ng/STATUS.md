@@ -1,22 +1,29 @@
 # Release status
 
-Updated 2026-11-01. Version 5.0.0, API 2.259.
+Updated 2026-12-22. Version 5.0.0, API 2.260.
 
 ## Verified candidate
 
-The review candidate built as RPMs and a container image. Validation covered:
+The original candidate was built as RPMs and a container image. The Web UI
+and runtime image checks below reflect the December update. Other results
+refer to the earlier candidate unless stated otherwise.
 
 | Check | Result |
 | --- | --- |
 | Server, native CA and installer suite | 5,441 passed, 21 skipped |
 | Review regression suite | 33 passed |
-| Web UI | 930 tests passed; production build passed |
-| UI lint | No errors; 695 existing warnings |
+| Web UI | 939 tests passed, production build passed |
+| UI lint | No errors, 689 warnings |
 | Native Automake tests | 8 programs passed |
 | Healthcheck | 478 passed, 1 skipped |
 | Container scripts | 154 assertions passed; 7 static-check groups passed |
-| Runtime image | 30 checks passed, including the no-Java/no-Dogtag guard |
+| Runtime image | 31 checks passed, including the no-Java/no-Dogtag guard |
 | Fresh DNS/KRA realm | Privacy, self-service and readiness acceptance passed |
+
+The December API update passed metadata validation and 485 server and CA tests.
+One optional oracle test was skipped. A browser pass loaded 227 routes with
+synthetic records. The route check covers rendering and console errors.
+It does not exercise every workflow against a running directory.
 
 Additional isolated checks covered upgraded directory permissions, client
 SSSD/NSS enrollment, Apache authentication/redirects and repair of changed

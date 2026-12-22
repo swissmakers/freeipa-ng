@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -48,6 +49,7 @@ import DeleteDnsZonesModal from "src/components/modals/DnsZones/DeleteDnsZonesMo
 import EnableDisableDnsZonesModal from "src/components/modals/DnsZones/EnableDisableDnsZonesModal";
 
 const DnsZones = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("dns-zones");
 
@@ -248,8 +250,12 @@ const DnsZones = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search DNS zones"
-          placeholder="Search DNS zones"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.dns-zones"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.dns-zones"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -267,7 +273,7 @@ const DnsZones = () => {
           onClickHandler={refreshData}
           isDisabled={isFetching}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -279,7 +285,7 @@ const DnsZones = () => {
           onClickHandler={() => setShowDeleteModal(true)}
           dataCy="dns-zones-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -291,7 +297,7 @@ const DnsZones = () => {
           onClickHandler={() => setShowAddModal(true)}
           dataCy="dns-zones-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -303,7 +309,7 @@ const DnsZones = () => {
           onClickHandler={onDisableOperation}
           dataCy="dns-zones-button-disable"
         >
-          Disable
+          {t("common:actions.disable")}
         </SecondaryButton>
       ),
     },
@@ -315,7 +321,7 @@ const DnsZones = () => {
           onClickHandler={onEnableOperation}
           dataCy="dns-zones-button-enable"
         >
-          Enable
+          {t("common:actions.enable")}
         </SecondaryButton>
       ),
     },
@@ -327,7 +333,7 @@ const DnsZones = () => {
       key: 9,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -351,7 +357,11 @@ const DnsZones = () => {
     <>
       <div>
         <PageSection hasBodyWrapper={false}>
-          <TitleLayout id="DNS zones page" headingLevel="h1" text="DNS zones" />
+          <TitleLayout
+            id="DNS zones page"
+            headingLevel="h1"
+            text={t("nav:items.dns-zones")}
+          />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>
           <Flex direction={{ default: "column" }}>

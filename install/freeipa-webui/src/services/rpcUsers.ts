@@ -232,7 +232,7 @@ const extendedApi = api.injectEndpoints({
           params: [[user.uid], params],
         });
       },
-      invalidatesTags: ["FullUser"],
+      invalidatesTags: (data) => (data?.result ? ["FullUser"] : []),
     }),
     saveStageUser: build.mutation<FindRPCResponse, Partial<User>>({
       query: (user) => {
@@ -602,7 +602,12 @@ const extendedApi = api.injectEndpoints({
 
 type UsersPayload = Pick<
   Omit<GenericPayload, "method">,
-  "searchValue" | "apiVersion" | "sizeLimit" | "startIdx" | "stopIdx"
+  | "searchValue"
+  | "apiVersion"
+  | "sizeLimit"
+  | "startIdx"
+  | "stopIdx"
+  | "userFilters"
 >;
 
 // Active Users

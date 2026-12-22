@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -53,6 +54,7 @@ import GlobalErrors from "src/components/errors/GlobalErrors";
 import ModalErrors from "src/components/errors/ModalErrors";
 
 const HBACRules = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("hbac-rules");
 
@@ -368,8 +370,12 @@ const HBACRules = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search HBAC rules"
-          placeholder="Search HBAC rules"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.hbac-rules"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.hbac-rules"),
+          })}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -387,7 +393,7 @@ const HBACRules = () => {
           isDisabled={isBatchFetching}
           dataCy="hbac-rules-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -399,7 +405,7 @@ const HBACRules = () => {
           onClickHandler={onDeleteHandler}
           dataCy="hbac-rules-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -411,7 +417,7 @@ const HBACRules = () => {
           isDisabled={isBatchFetching}
           dataCy="hbac-rules-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -423,7 +429,7 @@ const HBACRules = () => {
           onClickHandler={() => onEnableDisableHandler(true)}
           dataCy="hbac-rules-button-disable"
         >
-          Disable
+          {t("common:actions.disable")}
         </SecondaryButton>
       ),
     },
@@ -435,7 +441,7 @@ const HBACRules = () => {
           onClickHandler={() => onEnableDisableHandler(false)}
           dataCy="hbac-rules-button-enable"
         >
-          Enable
+          {t("common:actions.enable")}
         </SecondaryButton>
       ),
     },
@@ -447,7 +453,7 @@ const HBACRules = () => {
       key: 10,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -474,7 +480,7 @@ const HBACRules = () => {
           <TitleLayout
             id="hbacrules title"
             headingLevel="h1"
-            text="HBAC rules"
+            text={t("nav:items.hbac-rules")}
           />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>

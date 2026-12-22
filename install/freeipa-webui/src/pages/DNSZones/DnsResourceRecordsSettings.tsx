@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -57,6 +58,7 @@ interface DnsResourceRecordsSettingsProps {
 }
 
 const DnsResourceRecordsSettings = (props: DnsResourceRecordsSettingsProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("dns-resource-records-settings");
 
@@ -142,7 +144,7 @@ const DnsResourceRecordsSettings = (props: DnsResourceRecordsSettingsProps) => {
           data-cy="dns-zones-tab-settings-button-refresh"
           onClick={onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -155,7 +157,7 @@ const DnsResourceRecordsSettings = (props: DnsResourceRecordsSettingsProps) => {
           isDisabled={!props.isModified || props.isDataLoading}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -169,7 +171,7 @@ const DnsResourceRecordsSettings = (props: DnsResourceRecordsSettingsProps) => {
           type="submit"
           form="dns-resource-records-settings-form"
         >
-          Save
+          {t("common:actions.save")}
         </Button>
       ),
     },
@@ -186,7 +188,7 @@ const DnsResourceRecordsSettings = (props: DnsResourceRecordsSettingsProps) => {
       <Sidebar isPanelRight>
         <SidebarPanel variant="sticky">
           <HelpTextWithIconLayout
-            textContent="Help"
+            textContent={t("common:help.title")}
             onClick={() => dispatch(toggleHelpPanel())}
             icon={
               <OutlinedQuestionCircleIcon className="pf-v5-u-primary-color-100 pf-v5-u-mr-sm" />

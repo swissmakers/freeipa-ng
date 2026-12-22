@@ -288,7 +288,7 @@ const IpaCertificates = (props: PropsToIpaCertificates) => {
         component="button"
         onClick={() => onRemoveCert(idx)}
       >
-        Delete
+        {t("common:actions.delete")}
       </DropdownItem>,
     ];
   };
@@ -494,7 +494,7 @@ const IpaCertificates = (props: PropsToIpaCertificates) => {
       spinnerAriaLabelledBy="Deleting"
       spinnerAriaLabel="Deleting"
     >
-      {modalSpinning ? "Deleting" : "Delete"}
+      {t(modalSpinning ? "common:labels.deleting" : "common:actions.delete")}
     </Button>,
     <Button
       data-cy="modal-button-cancel"
@@ -502,7 +502,7 @@ const IpaCertificates = (props: PropsToIpaCertificates) => {
       variant="link"
       onClick={onCloseDeletionConfModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -636,7 +636,7 @@ const IpaCertificates = (props: PropsToIpaCertificates) => {
         onClickHandler={onOpenModal}
         isDisabled={readOnly}
       >
-        Add
+        {t("common:actions.add")}
       </SecondaryButton>
       <ModalWithTextAreaLayout
         dataCy="ipa-certificates-modal"
@@ -663,7 +663,11 @@ const IpaCertificates = (props: PropsToIpaCertificates) => {
                   spinnerAriaLabelledBy="Adding"
                   spinnerAriaLabel="Adding"
                 >
-                  {modalSpinning ? "Adding" : "Add"}
+                  {t(
+                    modalSpinning
+                      ? "common:labels.adding"
+                      : "common:actions.add"
+                  )}
                 </SecondaryButton>,
                 <Button
                   data-cy="modal-button-cancel"
@@ -671,7 +675,7 @@ const IpaCertificates = (props: PropsToIpaCertificates) => {
                   variant="link"
                   onClick={onClickCancel}
                 >
-                  Cancel
+                  {t("common:actions.cancel")}
                 </Button>,
               ]
             : [
@@ -681,7 +685,7 @@ const IpaCertificates = (props: PropsToIpaCertificates) => {
                   variant="link"
                   onClick={onClickCancel}
                 >
-                  Close
+                  {t("common:actions.close")}
                 </Button>,
               ]
         }

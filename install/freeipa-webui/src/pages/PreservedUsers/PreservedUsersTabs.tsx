@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
@@ -22,6 +23,7 @@ import { NotFound } from "src/components/errors/PageErrors";
 import { UidParams, useSafeParams } from "src/utils/paramsUtils";
 
 const PreservedUsersTabs = () => {
+  const { t } = useTranslation();
   // Get location (React Router DOM) and get state data
   const { uid } = useSafeParams<UidParams>(["uid"]);
   const dispatch = useAppDispatch();
@@ -98,7 +100,7 @@ const PreservedUsersTabs = () => {
           <Tab
             eventKey={0}
             name="details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
           >
             <UserSettings
               originalUser={userSettingsData.originalUser}

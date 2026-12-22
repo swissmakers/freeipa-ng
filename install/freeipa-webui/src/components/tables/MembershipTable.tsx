@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Table, Tr, Th, Td, Thead, Tbody } from "@patternfly/react-table";
@@ -191,6 +192,7 @@ const skeleton = (
 );
 
 export default function MemberTable(props: MemberTableProps) {
+  const { t } = useTranslation();
   const { entityList } = props;
 
   if (!entityList || entityList.length <= 0) {
@@ -239,7 +241,9 @@ export default function MemberTable(props: MemberTableProps) {
     >
       <Thead>
         <Tr>
-          {props.onCheckItemsChange && <Th />}
+          {props.onCheckItemsChange && (
+            <Th aria-label={t("table.selectRows")} />
+          )}
           {props.columnNamesToShow.map((columnName, index) => (
             <Th key={index} modifier="wrap">
               {columnName}

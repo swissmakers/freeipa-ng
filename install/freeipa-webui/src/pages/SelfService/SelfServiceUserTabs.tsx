@@ -1,3 +1,7 @@
+import { Button } from "@patternfly/react-core";
+import { KeyIcon } from "@patternfly/react-icons";
+import ChangeOwnPasswordModal from "src/components/SelfService/ChangeOwnPasswordModal";
+import { canWrite, firstValue } from "src/utils/selfServiceUtils";
 import React from "react";
 // PatternFly
 import {
@@ -9,7 +13,7 @@ import {
 } from "@patternfly/react-core";
 import { LockIcon } from "@patternfly/react-icons";
 // React Router
-import { Navigate, useNavigate } from "react-router";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
 // Components
 import BreadCrumb, { BreadCrumbItem } from "src/components/layouts/BreadCrumb";
 import TitleLayout from "src/components/layouts/TitleLayout";
@@ -56,8 +60,14 @@ const SelfServiceUserTabs = (props: PropsToSelfServiceUserTabs) => {
     dispatch(updateBreadCrumbPath(breadcrumbItems));
   }, [breadcrumbItems]);
 
+  const [passwordOpen, setPasswordOpen] = React.useState(false);
   const data = useUserSettings(uid, true);
-  const activeTab = props.memberof ? "memberof" : "settings";
+  const [params] = useSearchParams();
+  const activeTab = props.memberof
+    ? "memberof"
+    : params.get("panel") === "security"
+      ? "security"
+      : "settings";
 
   if (data.isLoading) {
     return <DataSpinner />;
@@ -80,30 +90,86 @@ const SelfServiceUserTabs = (props: PropsToSelfServiceUserTabs) => {
         data-cy={isOwn ? "self-service-user-own-label" : undefined}
       >
         {!isOwn && <BreadCrumb breadcrumbItems={breadcrumbItems} />}
-        <TitleLayout
-          id="self-service-user-title"
-          headingLevel="h1"
-          preText={isOwn ? t("profile.titlePrefix") : t("user.titlePrefix")}
-          text={uid}
-          icon={
-            isDisabled ? (
-              <Icon status="info" size="md">
-                <LockIcon title={t("user.disabled")} />
-              </Icon>
-            ) : undefined
-          }
-        />
+        <div className="ipa-page-heading">
+          <div className="ipa-profile-id">
+            {isOwn && (
+              <span aria-hidden="true" className="ipa-avatar">
+                {firstValue(data.originalUser.givenname || uid)
+                  .slice(0, 1)
+                  .toUpperCase()}
+                {firstValue(data.originalUser.sn).slice(0, 1).toUpperCase()}
+              </span>
+            )}
+            <div>
+              <TitleLayout
+                id="self-service-user-title"
+                headingLevel="h1"
+                preText={isOwn ? undefined : t("user.titlePrefix")}
+                text={
+                  isOwn
+                    ? firstValue(data.originalUser.displayname) ||
+                      firstValue(data.originalUser.cn) ||
+                      uid
+                    : uid
+                }
+                icon={
+                  isDisabled ? (
+                    <Icon status="info" size="md">
+                      <LockIcon title={t("user.disabled")} />
+                    </Icon>
+                  ) : undefined
+                }
+              />
+              {isOwn && (
+                <small>
+                  {[uid, firstValue(data.originalUser.mail)]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </small>
+              )}
+            </div>
+          </div>
+          {isOwn && (
+            <Button
+              data-cy="user-tab-settings-change-password"
+              variant="primary"
+              icon={<KeyIcon />}
+              isDisabled={
+                !canWrite(
+                  data.originalUser.attributelevelrights as
+                    | Record<string, string>
+                    | undefined,
+                  "userpassword"
+                )
+              }
+              onClick={() => setPasswordOpen(true)}
+            >
+              {t("user.actions.changePassword")}
+            </Button>
+          )}
+        </div>
+        {isOwn && passwordOpen && (
+          <ChangeOwnPasswordModal
+            uid={uid}
+            isOpen
+            onClose={() => setPasswordOpen(false)}
+          />
+        )}
       </PageSection>
       <PageSection hasBodyWrapper={false} type="tabs" isFilled>
         <Tabs
           activeKey={activeTab}
           onSelect={(_event, key) => {
             const base = "/active-users/" + encodeURIComponent(uid);
-            navigate(key === "memberof" ? base + "/memberof_group" : base);
+            navigate(
+              key === "memberof"
+                ? base + "/memberof_group"
+                : key === "security"
+                  ? base + "?panel=security"
+                  : base
+            );
           }}
-          variant="secondary"
-          isBox
-          className="pf-v6-u-ml-lg"
+          className="ipa-tabs"
           mountOnEnter
           unmountOnExit
           aria-label={t("user.tabsLabel")}
@@ -111,35 +177,45 @@ const SelfServiceUserTabs = (props: PropsToSelfServiceUserTabs) => {
           <Tab
             data-cy="active-users-tab-settings"
             eventKey="settings"
-            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
-          >
-            <SelfServiceUserSettings
-              originalUser={data.originalUser}
-              user={data.user}
-              onUserChange={data.setUser}
-              metadata={data.metadata}
-              pwPolicyData={data.pwPolicyData}
-              krbPolicyData={data.krbtPolicyData}
-              certData={data.certData}
-              onRefresh={data.refetch}
-              isModified={data.modified}
-              isDataLoading={data.isFetching}
-              modifiedValues={data.modifiedValues}
-              onResetValues={data.resetValues}
-              radiusProxyData={data.radiusServers}
-              idpData={data.idpServers}
-              activeUsersList={data.activeUsersList}
-              isOwn={isOwn}
-            />
-          </Tab>
+            title={<TabTitleText>{t("common:workspace.profile")}</TabTitleText>}
+          ></Tab>
           <Tab
             data-cy="active-users-tab-memberof"
             eventKey="memberof"
-            title={<TabTitleText>{t("user.memberOfTab")}</TabTitleText>}
+            title={
+              <TabTitleText>{t("common:workspace.memberships")}</TabTitleText>
+            }
           >
             <SelfServiceUserMemberOf uid={uid} memberof={props.memberof} />
           </Tab>
+          <Tab
+            eventKey="security"
+            title={
+              <TabTitleText>{t("common:workspace.security")}</TabTitleText>
+            }
+          />
         </Tabs>
+        {activeTab !== "memberof" && (
+          <SelfServiceUserSettings
+            security={activeTab === "security"}
+            originalUser={data.originalUser}
+            user={data.user}
+            onUserChange={data.setUser}
+            metadata={data.metadata}
+            pwPolicyData={data.pwPolicyData}
+            krbPolicyData={data.krbtPolicyData}
+            certData={data.certData}
+            onRefresh={data.refetch}
+            isModified={data.modified}
+            isDataLoading={data.isFetching}
+            modifiedValues={data.modifiedValues}
+            onResetValues={data.resetValues}
+            radiusProxyData={data.radiusServers}
+            idpData={data.idpServers}
+            activeUsersList={data.activeUsersList}
+            isOwn={isOwn}
+          />
+        )}
       </PageSection>
     </>
   );

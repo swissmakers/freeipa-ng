@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useMemo, useState } from "react";
 // PatternFly
 import {
@@ -47,6 +48,7 @@ import ModalErrors from "src/components/errors/ModalErrors";
 import { apiToPermission } from "src/utils/permissionsUtils";
 
 const Permissions = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   useUpdateRoute({ pathname: "permissions" });
@@ -228,8 +230,10 @@ const Permissions = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search permissions"
-          placeholder="Search"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.permissions"),
+          })}
+          placeholder={t("common:actions.search")}
           isDisabled={isFetching}
         />
       ),
@@ -248,7 +252,7 @@ const Permissions = () => {
           isDisabled={isFetching}
           dataCy="permissions-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -260,7 +264,7 @@ const Permissions = () => {
           onClickHandler={() => setShowDeleteModal(true)}
           dataCy="permissions-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -272,7 +276,7 @@ const Permissions = () => {
           isDisabled={isFetching}
           dataCy="permissions-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -284,7 +288,7 @@ const Permissions = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -309,7 +313,7 @@ const Permissions = () => {
         <TitleLayout
           id="permissions-title"
           headingLevel="h1"
-          text="Permissions"
+          text={t("nav:items.permissions")}
         />
       </PageSection>
       <PageSection hasBodyWrapper={false} isFilled={false}>

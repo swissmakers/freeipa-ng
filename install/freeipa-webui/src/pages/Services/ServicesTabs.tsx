@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
 import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
@@ -33,6 +34,7 @@ type ServicesParams = {
 
 // eslint-disable-next-line react/prop-types
 const ServicesTabs = ({ section }) => {
+  const { t } = useTranslation();
   const { id } = useSafeParams<ServicesParams>(["id"]);
 
   // As the id is sent by React Router DOM partially decoded, this should be fixed
@@ -136,7 +138,7 @@ const ServicesTabs = ({ section }) => {
           <Tab
             eventKey={"settings"}
             name="details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
           >
             <ServicesSettings
               service={service}
@@ -156,14 +158,18 @@ const ServicesTabs = ({ section }) => {
           <Tab
             eventKey={"memberof"}
             name="details"
-            title={<TabTitleText>Is a member of</TabTitleText>}
+            title={
+              <TabTitleText>{t("common:workspace.memberships")}</TabTitleText>
+            }
           >
             <ServicesMemberOf service={service} tabSection={section} />
           </Tab>
           <Tab
             eventKey={"managedby"}
             name="details"
-            title={<TabTitleText>Is managed by</TabTitleText>}
+            title={
+              <TabTitleText>{t("common:workspace.management")}</TabTitleText>
+            }
           >
             <ServicesManagedBy service={service} />
           </Tab>

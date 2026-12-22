@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
@@ -20,6 +21,7 @@ type DnsParams = {
 };
 
 const DnsForwardZonesTabs = ({ section }: { section: string }) => {
+  const { t } = useTranslation();
   const { idnsname } = useSafeParams<DnsParams>(["idnsname"]);
 
   // Data loaded from the API
@@ -81,7 +83,7 @@ const DnsForwardZonesTabs = ({ section }: { section: string }) => {
           <Tab
             eventKey={"settings"}
             name="settings-details"
-            title={<TabTitleText>Settings</TabTitleText>}
+            title={<TabTitleText>{t("common:labels.settings")}</TabTitleText>}
             data-cy="dns-zones-tab-settings"
           >
             <DnsForwardZonesSettings

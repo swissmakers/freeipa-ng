@@ -221,5 +221,13 @@
     "status": "Stato della richiesta",
     "serialNumber": "Numero di serie",
     "noCertificate": "Per questa richiesta non è ancora stato emesso alcun certificato."
+  },
+  "inventory": {
+    "expiring": "Prossimi 30 giorni",
+    "all": "Tutti",
+    "hint": "Orari UTC",
+    "tabs": "Viste certificati",
+    "partial": "Risultati parziali. Restringere la ricerca per ottenere i conteggi esatti.",
+    "days": "entro {{days}} giorni"
   }
 }

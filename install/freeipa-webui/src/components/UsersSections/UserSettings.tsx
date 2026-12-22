@@ -306,7 +306,7 @@ const UserSettings = (props: PropsToUserSettings) => {
       isDisabled={!props.user.nsaccountlock}
       onClick={() => setIsDisableEnableModalOpen(true)}
     >
-      Enable
+      {t("common:actions.enable")}
     </DropdownItem>,
     <DropdownItem
       data-cy="user-tab-settings-kebab-disable"
@@ -314,14 +314,14 @@ const UserSettings = (props: PropsToUserSettings) => {
       isDisabled={props.user.nsaccountlock}
       onClick={() => setIsDisableEnableModalOpen(true)}
     >
-      Disable
+      {t("common:actions.disable")}
     </DropdownItem>,
     <DropdownItem
       data-cy="user-tab-settings-kebab-delete"
       key="delete"
       onClick={() => setIsDeleteModalOpen(true)}
     >
-      Delete
+      {t("common:actions.delete")}
     </DropdownItem>,
     <DropdownItem
       data-cy="user-tab-settings-kebab-unlock"
@@ -368,14 +368,14 @@ const UserSettings = (props: PropsToUserSettings) => {
       key="activate"
       onClick={() => setIsActivateModalOpen(true)}
     >
-      Activate
+      {t("common:actions.activate")}
     </DropdownItem>,
     <DropdownItem
       data-cy="user-tab-settings-kebab-delete"
       key="delete"
       onClick={() => setIsDeleteModalOpen(true)}
     >
-      Delete
+      {t("common:actions.delete")}
     </DropdownItem>,
   ];
 
@@ -385,21 +385,21 @@ const UserSettings = (props: PropsToUserSettings) => {
       key="stage"
       onClick={() => setIsStageModalOpen(true)}
     >
-      Stage
+      {t("common:actions.stage")}
     </DropdownItem>,
     <DropdownItem
       data-cy="user-tab-settings-kebab-restore"
       key="restore"
       onClick={() => setIsRestoreModalOpen(true)}
     >
-      Restore
+      {t("common:actions.restore")}
     </DropdownItem>,
     <DropdownItem
       data-cy="user-tab-settings-kebab-delete"
       key="delete"
       onClick={() => setIsDeleteModalOpen(true)}
     >
-      Delete
+      {t("common:actions.delete")}
     </DropdownItem>,
   ];
 
@@ -471,7 +471,7 @@ const UserSettings = (props: PropsToUserSettings) => {
           variant="secondary"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -484,7 +484,7 @@ const UserSettings = (props: PropsToUserSettings) => {
           isDisabled={!props.isModified}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -497,7 +497,7 @@ const UserSettings = (props: PropsToUserSettings) => {
           isDisabled={!props.isModified}
           onClick={onSave}
         >
-          Save
+          {t("common:actions.save")}
         </Button>
       ),
     },
@@ -530,7 +530,7 @@ const UserSettings = (props: PropsToUserSettings) => {
       <Sidebar isPanelRight>
         <SidebarPanel variant="sticky">
           <HelpTextWithIconLayout
-            textContent="Help"
+            textContent={t("common:help.title")}
             onClick={props.onOpenContextualPanel}
           />
           <JumpLinks
@@ -541,35 +541,35 @@ const UserSettings = (props: PropsToUserSettings) => {
           >
             {[
               <JumpLinksItem key={0} href="#identity-settings">
-                Identity settings
+                {t("self-service:user.sections.identity")}
               </JumpLinksItem>,
               <JumpLinksItem key={1} href="#account-settings">
-                Account settings
+                {t("self-service:user.sections.account")}
               </JumpLinksItem>,
               showPasswordPolicy ? (
                 <JumpLinksItem key={2} href="#password-policy">
-                  Password policy
+                  {t("self-service:user.sections.passwordPolicy")}
                 </JumpLinksItem>
               ) : null,
               showKerberosTicket ? (
                 <JumpLinksItem key={3} href="#kerberos-ticket">
-                  Kerberos ticket policy
+                  {t("self-service:user.sections.kerberosTicket")}
                 </JumpLinksItem>
               ) : null,
               <JumpLinksItem key={4} href="#contact-settings">
-                Contact settings
+                {t("self-service:user.sections.contact")}
               </JumpLinksItem>,
               <JumpLinksItem key={5} href="#mailing-address">
-                Mailing address
+                {t("self-service:user.sections.mailing")}
               </JumpLinksItem>,
               <JumpLinksItem key={6} href="#employee-information">
-                Employee information
+                {t("self-service:user.sections.employee")}
               </JumpLinksItem>,
               <JumpLinksItem key={8} href="#misc-information">
                 {t("user.misc")}
               </JumpLinksItem>,
               <JumpLinksItem key={7} href="#smb-services">
-                User attributes for SMB services
+                {t("self-service:user.sections.smb")}
               </JumpLinksItem>,
             ].filter(Boolean)}
           </JumpLinks>
@@ -580,7 +580,7 @@ const UserSettings = (props: PropsToUserSettings) => {
               key={0}
               headingLevel="h2"
               id="identity-settings"
-              text="Identity settings"
+              text={t("self-service:user.sections.identity")}
             />
             <UsersIdentity
               user={props.user}
@@ -591,7 +591,7 @@ const UserSettings = (props: PropsToUserSettings) => {
               key={1}
               headingLevel="h2"
               id="account-settings"
-              text="Account settings"
+              text={t("self-service:user.sections.account")}
             />
             <UsersAccountSettings
               user={props.user}
@@ -609,7 +609,7 @@ const UserSettings = (props: PropsToUserSettings) => {
                   key={2}
                   headingLevel="h2"
                   id="password-policy"
-                  text="Password policy"
+                  text={t("self-service:user.sections.passwordPolicy")}
                 />
                 <UsersPasswordPolicy pwdPolicyData={props.pwPolicyData || []} />
               </>
@@ -620,7 +620,7 @@ const UserSettings = (props: PropsToUserSettings) => {
                   key={3}
                   headingLevel="h2"
                   id="kerberos-ticket"
-                  text="Kerberos ticket"
+                  text={t("self-service:user.sections.kerberosTicket")}
                 />
                 <UsersKerberosTicket
                   krbPolicyData={props.krbPolicyData || []}
@@ -631,7 +631,7 @@ const UserSettings = (props: PropsToUserSettings) => {
               key={4}
               headingLevel="h2"
               id="contact-settings"
-              text="Contact settings"
+              text={t("self-service:user.sections.contact")}
             />
             <UsersContactSettings
               user={props.user}
@@ -642,7 +642,7 @@ const UserSettings = (props: PropsToUserSettings) => {
               key={5}
               headingLevel="h2"
               id="mailing-address"
-              text="Mailing address"
+              text={t("self-service:user.sections.mailing")}
             />
             <UsersMailingAddress
               user={props.user}
@@ -653,7 +653,7 @@ const UserSettings = (props: PropsToUserSettings) => {
               key={6}
               headingLevel="h2"
               id="employee-information"
-              text="Employee information"
+              text={t("self-service:user.sections.employee")}
             />
             <UsersEmployeeInfo
               user={props.user}
@@ -676,7 +676,7 @@ const UserSettings = (props: PropsToUserSettings) => {
               key={7}
               headingLevel="h2"
               id="smb-services"
-              text="User attributes for SMB services"
+              text={t("self-service:user.sections.smb")}
             />
             <UsersAttributesSMB
               user={props.user}

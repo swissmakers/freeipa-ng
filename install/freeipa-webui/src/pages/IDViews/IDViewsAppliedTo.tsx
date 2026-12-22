@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -64,6 +65,7 @@ interface AppliesToProps {
 }
 
 const IDViewsAppliedTo = (props: AppliesToProps) => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("id-views-applied-to");
 
@@ -515,7 +517,9 @@ const IDViewsAppliedTo = (props: AppliesToProps) => {
         <SearchInput
           data-cy="search"
           name="search"
-          placeholder="Search hosts"
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.hosts"),
+          })}
           value={searchValue}
           onChange={(_event, value) => updateSearchValue(value)}
           onClear={() => setSearchValue("")}
@@ -536,7 +540,7 @@ const IDViewsAppliedTo = (props: AppliesToProps) => {
           variant="secondary"
           onClick={refreshViewsData}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -556,7 +560,7 @@ const IDViewsAppliedTo = (props: AppliesToProps) => {
               isExpanded={isApplyOpen}
               variant="secondary"
             >
-              Apply
+              {t("common:actions.apply")}
             </MenuToggle>
           )}
           ouiaId="ApplyDropdown"
@@ -637,7 +641,7 @@ const IDViewsAppliedTo = (props: AppliesToProps) => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),

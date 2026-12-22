@@ -38,3 +38,21 @@ export function getSelectedPerPageData<T>(
     },
   };
 }
+
+export function updateSelection<T>(
+  current: T[],
+  items: T[],
+  select: boolean,
+  getKey: (value: T) => string | string[] | undefined
+): T[] {
+  const selected = new Map(
+    current.map((item) => [ipaPrimaryKey(getKey(item)), item])
+  );
+  for (const item of items) {
+    const key = ipaPrimaryKey(getKey(item));
+    if (!key) continue;
+    if (select) selected.set(key, item);
+    else selected.delete(key);
+  }
+  return Array.from(selected.values());
+}

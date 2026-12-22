@@ -40,37 +40,33 @@ const IpaToggleGroup = (props: ToggleOptionProps) => {
     }
   }, [props.ipaObject]);
 
-  const handleItemClick = (event) => {
-    const id = event.currentTarget.id;
-    let newValue = value;
-
-    if (props.optionSelected === id) {
-      // No change
-      return;
-    }
-
-    if (props.ipaObject !== undefined && props.onChange !== undefined) {
-      for (const option of props.options) {
-        if (option.label === id) {
-          newValue = option.value;
-          break;
-        }
-      }
-      props.setOptionSelected(id);
-      updateIpaObject(props.ipaObject, props.onChange, newValue, props.name);
+  const groupId = React.useId();
+  const handleItemClick = (option: ToggleOptions) => {
+    if (
+      props.optionSelected !== option.label &&
+      props.ipaObject &&
+      props.onChange
+    ) {
+      props.setOptionSelected(option.label);
+      updateIpaObject(
+        props.ipaObject,
+        props.onChange,
+        option.value,
+        props.name
+      );
     }
   };
 
   return (
     <ToggleGroup isCompact={props.isCompact} className={props.className}>
-      {props.options.map((option) => (
+      {props.options.map((option, index) => (
         <ToggleGroupItem
           data-cy={props.dataCy + "-" + option.value}
           key={option.label}
           text={option.label}
-          buttonId={option.label}
+          buttonId={groupId + "-" + index}
           isSelected={props.optionSelected === option.label}
-          onChange={handleItemClick}
+          onChange={() => handleItemClick(option)}
           isDisabled={readOnly || false}
           required={required || false}
         />

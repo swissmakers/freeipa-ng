@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -48,6 +49,7 @@ import DeleteDnsForwardZonesModal from "src/components/modals/DnsZones/DeleteDns
 import AddDnsForwardZoneModal from "src/components/modals/DnsZones/AddDnsForwardZoneModal";
 
 const DnsForwardZones = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   useContextualHelpTopic("dns-forward-zones");
 
@@ -227,8 +229,12 @@ const DnsForwardZones = () => {
       element: (
         <SearchInputLayout
           name="search"
-          ariaLabel="Search DNS forward zones"
-          placeholder="Search DNS forward zones"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.dns-forward-zones"),
+          })}
+          placeholder={t("common:workspace.searchIn", {
+            name: t("nav:items.dns-forward-zones"),
+          })}
           dataCy={"search"}
         />
       ),
@@ -247,7 +253,7 @@ const DnsForwardZones = () => {
           isDisabled={isFetching}
           dataCy={"dns-forward-zones-refresh"}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -259,7 +265,7 @@ const DnsForwardZones = () => {
           dataCy={"dns-forward-zones-button-delete"}
           onClickHandler={() => setShowDeleteForwardZonesModal(true)}
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -271,7 +277,7 @@ const DnsForwardZones = () => {
           dataCy={"dns-forward-zones-add"}
           onClickHandler={() => setShowAddForwardZoneModal(true)}
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -283,7 +289,7 @@ const DnsForwardZones = () => {
           isDisabled={isDisableButtonDisabled || isFetching}
           dataCy={"dns-forward-zones-disable"}
         >
-          Disable
+          {t("common:actions.disable")}
         </SecondaryButton>
       ),
     },
@@ -295,7 +301,7 @@ const DnsForwardZones = () => {
           isDisabled={isEnableButtonDisabled || isFetching}
           dataCy={"dns-forward-zones-enable"}
         >
-          Enable
+          {t("common:actions.enable")}
         </SecondaryButton>
       ),
     },
@@ -307,7 +313,7 @@ const DnsForwardZones = () => {
       key: 9,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -334,7 +340,7 @@ const DnsForwardZones = () => {
           <TitleLayout
             id="DNS forward zones page"
             headingLevel="h1"
-            text="DNS forward zones"
+            text={t("nav:items.dns-forward-zones")}
           />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>

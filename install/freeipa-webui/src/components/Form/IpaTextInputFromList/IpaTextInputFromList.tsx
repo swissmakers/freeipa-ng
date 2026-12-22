@@ -1,3 +1,5 @@
+import CopyButton from "src/components/CopyButton";
+import { useTranslation } from "src/i18n";
 import React from "react";
 // Patternfly
 import { Button, Flex, FlexItem, TextInput } from "@patternfly/react-core";
@@ -23,6 +25,7 @@ export interface PropsToTextInputFromList {
 
 // This is currently only used for principal aliases
 const IpaTextInputFromList = (props: PropsToTextInputFromList) => {
+  const { t } = useTranslation();
   // Get 'readOnly' to determine if the field has permissions to be edited
   const { readOnly, required } = getParamProperties({
     name: props.name,
@@ -51,7 +54,7 @@ const IpaTextInputFromList = (props: PropsToTextInputFromList) => {
               <FlexItem
                 key={idx}
                 flex={{ default: "flex_1" }}
-                className="pf-v6-u-ml-lg"
+                className="ipa-principal"
               >
                 <TextInput
                   data-cy={props.dataCy + "-textbox-" + element}
@@ -64,38 +67,38 @@ const IpaTextInputFromList = (props: PropsToTextInputFromList) => {
                   readOnlyVariant={"plain"} // This is always read-only
                 />
               </FlexItem>
-              <FlexItem
-                key={element + "-delete-button"}
-                order={{ default: "-1" }}
-                title={
-                  isDisabled(idx)
-                    ? "Can not delete a principal alias that is the same as the canonical alias"
-                    : ""
-                }
-              >
-                <Button
-                  data-cy={props.dataCy + "-button-remove-" + element}
-                  variant="secondary"
-                  size="sm"
-                  name={"remove-principal-alias-" + idx}
-                  onClick={() => props.onRemove(idx)}
-                  isDisabled={readOnly || isDisabled(idx)}
-                >
-                  Delete
-                </Button>
-              </FlexItem>
+              <CopyButton
+                label={t("actions.copy") + " " + element}
+                value={element}
+              />
+              {!readOnly && !isDisabled(idx) && (
+                <FlexItem key={element + "-delete-button"}>
+                  <Button
+                    data-cy={props.dataCy + "-button-remove-" + element}
+                    variant="secondary"
+                    size="sm"
+                    name={"remove-principal-alias-" + idx}
+                    onClick={() => props.onRemove(idx)}
+                    isDisabled={readOnly || isDisabled(idx)}
+                  >
+                    {t("actions.delete")}
+                  </Button>
+                </FlexItem>
+              )}
             </Flex>
           ))}
       </Flex>
-      <SecondaryButton
-        dataCy={props.dataCy + "-button-add"}
-        classname="pf-v6-u-mt-md"
-        name="add-principal-alias"
-        onClickHandler={props.onOpenModal}
-        isDisabled={readOnly}
-      >
-        Add
-      </SecondaryButton>
+      {!readOnly && (
+        <SecondaryButton
+          dataCy={props.dataCy + "-button-add"}
+          classname="pf-v6-u-mt-md"
+          name="add-principal-alias"
+          onClickHandler={props.onOpenModal}
+          isDisabled={readOnly}
+        >
+          {t("actions.add")}
+        </SecondaryButton>
+      )}
     </>
   );
 };

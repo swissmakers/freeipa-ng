@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import { Link } from "react-router";
 import React, { useState } from "react";
 // PatternFly
@@ -56,6 +57,7 @@ interface PropsToGroupsSettings {
 }
 
 const UserGroupsSettings = (props: PropsToGroupsSettings) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const dispatch = useAppDispatch();
@@ -268,7 +270,7 @@ const UserGroupsSettings = (props: PropsToGroupsSettings) => {
       variant="link"
       onClick={onCloseDeleteModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -292,7 +294,7 @@ const UserGroupsSettings = (props: PropsToGroupsSettings) => {
       variant="link"
       onClick={onClosePOSIXModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -316,7 +318,7 @@ const UserGroupsSettings = (props: PropsToGroupsSettings) => {
       variant="link"
       onClick={onCloseExternalModal}
     >
-      Cancel
+      {t("common:actions.cancel")}
     </Button>,
   ];
 
@@ -378,7 +380,7 @@ const UserGroupsSettings = (props: PropsToGroupsSettings) => {
           data-cy="user-groups-tab-settings-button-refresh"
           onClick={props.onRefresh}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </Button>
       ),
     },
@@ -391,7 +393,7 @@ const UserGroupsSettings = (props: PropsToGroupsSettings) => {
           isDisabled={!props.isModified}
           onClick={onRevert}
         >
-          Revert
+          {t("common:actions.revert")}
         </Button>
       ),
     },
@@ -485,7 +487,7 @@ const UserGroupsSettings = (props: PropsToGroupsSettings) => {
                 {props.pwPolicyData.cn}
               </Link>
             ) : (
-              <Label color="grey">None</Label>
+              <Label color="grey">{t("common:labels.none")}</Label>
             )}
           </FormGroup>
         </Form>

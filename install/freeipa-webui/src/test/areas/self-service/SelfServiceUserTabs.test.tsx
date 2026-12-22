@@ -121,7 +121,7 @@ describe("SelfServiceUserTabs: own user", () => {
       expect(home).toHaveAttribute("readonly");
       expect(byCy("user-tab-settings-read-only")).toBeNull();
       expect(
-        screen.getByRole("heading", { level: 1, name: "Profile: jdoe" })
+        screen.getByRole("heading", { level: 1, name: "John Doe" })
       ).toBeInTheDocument();
 
       expect(screen.queryByRole("link", { name: "Users" })).toBeNull();
@@ -398,7 +398,7 @@ describe("ActiveUsersTabs (core route element)", () => {
       expect(
         await screen.findByRole(
           "heading",
-          { level: 1, name: "Profile: jdoe" },
+          { level: 1, name: "John Doe" },
           { timeout: 15000 }
         )
       ).toBeInTheDocument();

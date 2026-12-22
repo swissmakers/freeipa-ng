@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useMemo, useState } from "react";
 // PatternFly
 import {
@@ -50,6 +51,7 @@ import GlobalErrors from "src/components/errors/GlobalErrors";
 import ModalErrors from "src/components/errors/ModalErrors";
 
 const Privileges = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   useUpdateRoute({ pathname: "privileges" });
@@ -222,8 +224,10 @@ const Privileges = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search privileges"
-          placeholder="Search"
+          ariaLabel={t("common:workspace.searchIn", {
+            name: t("nav:items.privileges"),
+          })}
+          placeholder={t("common:actions.search")}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -241,7 +245,7 @@ const Privileges = () => {
           isDisabled={isFetching}
           dataCy="privileges-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -253,7 +257,7 @@ const Privileges = () => {
           onClickHandler={() => setShowDeleteModal(true)}
           dataCy="privileges-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -265,7 +269,7 @@ const Privileges = () => {
           isDisabled={isFetching}
           dataCy="privileges-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -277,7 +281,7 @@ const Privileges = () => {
       key: 7,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -302,7 +306,7 @@ const Privileges = () => {
         <TitleLayout
           id="privileges-title"
           headingLevel="h1"
-          text="Privileges"
+          text={t("nav:items.privileges")}
         />
       </PageSection>
       <PageSection hasBodyWrapper={false} isFilled={false}>
