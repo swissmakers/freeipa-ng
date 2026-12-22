@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import React from "react";
 // RPC
 import { useGetObjectMetadataQuery } from "src/services/rpc";
@@ -27,19 +28,14 @@ const useSubidSettings = (subidId: string): SubidSettingsData => {
 
   // [API call] Subordinate ID
   const subidDetails = useSubidShowQuery(subidId);
-  const subidData = subidDetails.data;
-  const isSubidDataLoading = subidDetails.isLoading;
+  const subidData = subidDetails.currentData;
 
   const [modified, setModified] = React.useState(false);
 
-  // Data displayed and modified by the user
-  const [subid, setSubid] = React.useState<Partial<SubId>>({});
-
-  React.useEffect(() => {
-    if (subidData && !subidDetails.isFetching) {
-      setSubid({ ...subidData });
-    }
-  }, [subidData, subidDetails.isFetching]);
+  const [subid, setSubid, isSubidDataLoading] = useRecordDraft<Partial<SubId>>(
+    subidDetails,
+    subidData ?? {}
+  );
 
   const settings = {
     isLoading: metadataLoading || isSubidDataLoading,

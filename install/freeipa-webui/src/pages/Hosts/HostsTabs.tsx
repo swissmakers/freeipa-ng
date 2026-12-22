@@ -96,19 +96,11 @@ const HostsTabs = ({ section }: { section: string }) => {
     }
   };
 
-  if (
-    hostSettingsData.isLoading ||
-    !hostSettingsData.host ||
-    (!hostSettingsData.host.fqdn && hostSettingsData.originalHost.fqdn)
-  ) {
+  if (hostSettingsData.isLoading) {
     return <DataSpinner />;
   }
 
-  // Show the 'NotFound' page if the host is not found
-  if (
-    !hostSettingsData.isLoading &&
-    Object.keys(hostSettingsData.host).length === 0
-  ) {
+  if (!hostSettingsData.host.fqdn) {
     return <NotFound />;
   }
 

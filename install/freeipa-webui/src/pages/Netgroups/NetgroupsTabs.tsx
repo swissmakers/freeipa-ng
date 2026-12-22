@@ -81,18 +81,11 @@ const NetgroupsTabs = ({ section }) => {
     }
   }, [section]);
 
-  if (
-    netgroupSettingsData.isLoading ||
-    netgroupSettingsData.netgroup.cn === undefined
-  ) {
+  if (netgroupSettingsData.isLoading) {
     return <DataSpinner />;
   }
 
-  // Show the 'NotFound' page if the netgroup is not found
-  if (
-    !netgroupSettingsData.isLoading &&
-    Object.keys(netgroupSettingsData.netgroup).length === 0
-  ) {
+  if (netgroupSettingsData.netgroup.cn === undefined) {
     return <NotFound />;
   }
 

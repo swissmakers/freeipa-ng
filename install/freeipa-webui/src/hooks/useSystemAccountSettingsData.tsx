@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useState, useEffect } from "react";
 
 // RPC
@@ -31,24 +32,12 @@ const useSysAccountSettings = (
 
   // [API call] System account
   const sysAccountQuery = useSysAccountShowQuery(sysAccountId);
-  const sysAccountData = sysAccountQuery.data;
-  const isSysAccountLoading = sysAccountQuery.isLoading;
+  const sysAccountData = sysAccountQuery.currentData;
   const [modified, setModified] = useState(false);
-  const [sysAccount, setSysAccount] = useState<Partial<SysAccount>>({});
-  const [originalSysAccount, setOriginalSysAccount] = useState<
+  const originalSysAccount: Partial<SysAccount> = sysAccountData?.[0] ?? {};
+  const [sysAccount, setSysAccount, isSysAccountLoading] = useRecordDraft<
     Partial<SysAccount>
-  >({});
-
-  useEffect(() => {
-    if (
-      sysAccountData &&
-      sysAccountData.length > 0 &&
-      !sysAccountQuery.isFetching
-    ) {
-      setSysAccount({ ...sysAccountData[0] });
-      setOriginalSysAccount({ ...sysAccountData[0] });
-    }
-  }, [sysAccountData, sysAccountQuery.isFetching]);
+  >(sysAccountQuery, originalSysAccount);
 
   // Query has settled but returned no valid system account
   const notFound =

@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import React from "react";
 // RPC
 import { useGetObjectMetadataQuery } from "src/services/rpc";
@@ -30,30 +31,18 @@ const useDnsServersSettingsData = (
 
   // [API call] DNS server
   const dnsServerDetails = useDnsServersShowQuery(dnsServerId);
-  const dnsServerData = dnsServerDetails.data;
-  const isDnsServerDataLoading = dnsServerDetails.isLoading;
+  const dnsServerData = dnsServerDetails.currentData;
 
   const [modified, setModified] = React.useState(false);
 
-  // Data displayed and modified by the user
-  const [dnsServer, setDnsServer] = React.useState<Partial<DnsServer>>({});
-  const [dnsServerDup, setDnsServerDup] = React.useState<Partial<DnsServer>>(
-    {}
+  const dnsServerDup = React.useMemo<Partial<DnsServer>>(() => {
+    const record = dnsServerData?.result?.result;
+    return record ? apiToDnsServer(record) : {};
+  }, [dnsServerData]);
+  const [dnsServer, setDnsServer, isDnsServerDataLoading] = useRecordDraft(
+    dnsServerDetails,
+    dnsServerDup
   );
-
-  React.useEffect(() => {
-    if (
-      dnsServerData &&
-      !dnsServerDetails.isFetching &&
-      "result" in dnsServerData.result
-    ) {
-      const currentDnsServer: DnsServer = apiToDnsServer(
-        dnsServerData.result.result
-      );
-      setDnsServer(currentDnsServer);
-      setDnsServerDup(currentDnsServer);
-    }
-  }, [dnsServerData, dnsServerDetails.isFetching]);
 
   const settings: DnsServersSettingsData = {
     isLoading: metadataLoading || isDnsServerDataLoading,
@@ -62,7 +51,7 @@ const useDnsServersSettingsData = (
     setModified,
     resetValues: () => {},
     metadata,
-    originalDnsServer: dnsServer,
+    originalDnsServer: dnsServerDup,
     dnsServer,
     setDnsServer,
     refetch: dnsServerDetails.refetch,

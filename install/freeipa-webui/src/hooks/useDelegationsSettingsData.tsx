@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useEffect, useState } from "react";
 import { useGetObjectMetadataQuery } from "src/services/rpc";
 import { useGetDelegationByIdQuery } from "src/services/rpcDelegations";
@@ -27,29 +28,13 @@ const useDelegationSettings = (
   const delegationQuery = useGetDelegationByIdQuery(delegationId, {
     skip: !delegationId,
   });
-  const delegationData = delegationQuery.data;
-  const isDelegationLoading = delegationQuery.isLoading;
+  const delegationData = delegationQuery.currentData;
 
   const [modified, setModified] = useState(false);
-  const [initialized, setInitialized] = useState(false);
-  const [delegation, setDelegation] = useState<Partial<Delegation>>({});
-  const [originalDelegation, setOriginalDelegation] = useState<
+  const originalDelegation: Partial<Delegation> = delegationData ?? {};
+  const [delegation, setDelegation, isDelegationLoading] = useRecordDraft<
     Partial<Delegation>
-  >({});
-
-  useEffect(() => {
-    setInitialized(false);
-    setDelegation({});
-    setOriginalDelegation({});
-  }, [delegationId]);
-
-  useEffect(() => {
-    if (delegationData !== undefined && !delegationQuery.isFetching) {
-      setDelegation({ ...delegationData });
-      setOriginalDelegation({ ...delegationData });
-      setInitialized(true);
-    }
-  }, [delegationData, delegationQuery.isFetching]);
+  >(delegationQuery, originalDelegation);
 
   const getModifiedValues = (): Partial<Delegation> => {
     if (!originalDelegation) {
@@ -96,7 +81,7 @@ const useDelegationSettings = (
   };
 
   return {
-    isLoading: metadataLoading || isDelegationLoading || !initialized,
+    isLoading: metadataLoading || isDelegationLoading,
     isFetching: delegationQuery.isFetching,
     modified,
     setModified,

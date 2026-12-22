@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useState, useEffect } from "react";
 
 // RPC
@@ -28,18 +29,13 @@ const useRoleSettings = (roleId: string): RoleSettingsData => {
 
   // [API call] Role
   const roleQuery = useRoleShowQuery(roleId);
-  const roleData = roleQuery.data;
-  const isRoleLoading = roleQuery.isLoading;
+  const roleData = roleQuery.currentData;
   const [modified, setModified] = useState(false);
-  const [role, setRole] = useState<Partial<Role>>({});
-  const [originalRole, setOriginalRole] = useState<Partial<Role>>({});
-
-  useEffect(() => {
-    if (roleData && roleData.length > 0 && !roleQuery.isFetching) {
-      setRole({ ...roleData[0] });
-      setOriginalRole({ ...roleData[0] });
-    }
-  }, [roleData, roleQuery.isFetching]);
+  const originalRole: Partial<Role> = roleData?.[0] ?? {};
+  const [role, setRole, isRoleLoading] = useRecordDraft<Partial<Role>>(
+    roleQuery,
+    originalRole
+  );
 
   const getModifiedValues = (): Partial<Role> => {
     if (!originalRole) {

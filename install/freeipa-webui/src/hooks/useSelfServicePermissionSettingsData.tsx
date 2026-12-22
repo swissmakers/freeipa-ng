@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useState, useEffect } from "react";
 import { useGetObjectMetadataQuery } from "src/services/rpc";
 import { useGetSelfServicePermissionByIdQuery } from "src/services/rpcSelfServicePermissions";
@@ -30,36 +31,14 @@ const useSelfServicePermissionSettings = (
   const permissionQuery = useGetSelfServicePermissionByIdQuery(aciname, {
     skip: !aciname,
   });
-  const permissionData = permissionQuery.data;
-  const isPermissionLoading = permissionQuery.isLoading;
+  const permissionData = permissionQuery.currentData;
 
   const [modified, setModified] = useState(false);
-  const [initialized, setInitialized] = useState(false);
-  const [permission, setPermission] = useState<Partial<SelfServicePermission>>(
-    {}
-  );
-  const [originalPermission, setOriginalPermission] = useState<
+  const originalPermission: Partial<SelfServicePermission> =
+    permissionData?.[0] ?? {};
+  const [permission, setPermission, isPermissionLoading] = useRecordDraft<
     Partial<SelfServicePermission>
-  >({});
-
-  useEffect(() => {
-    setInitialized(false);
-    setPermission({});
-    setOriginalPermission({});
-  }, [aciname]);
-
-  useEffect(() => {
-    if (permissionData !== undefined && !permissionQuery.isFetching) {
-      if (permissionData.length > 0) {
-        setPermission({ ...permissionData[0] });
-        setOriginalPermission({ ...permissionData[0] });
-      } else {
-        setPermission({});
-        setOriginalPermission({});
-      }
-      setInitialized(true);
-    }
-  }, [permissionData, permissionQuery.isFetching]);
+  >(permissionQuery, originalPermission);
 
   const getModifiedValues = (): Partial<SelfServicePermission> => {
     if (!originalPermission) {
@@ -106,7 +85,7 @@ const useSelfServicePermissionSettings = (
   };
 
   return {
-    isLoading: metadataLoading || isPermissionLoading || !initialized,
+    isLoading: metadataLoading || isPermissionLoading,
     isFetching: permissionQuery.isFetching,
     modified,
     setModified,

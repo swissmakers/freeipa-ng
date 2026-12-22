@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import React from "react";
 // RPC
 import { useGetObjectMetadataQuery } from "src/services/rpc";
@@ -30,21 +31,15 @@ const useCertMapConfigData = (): CertMapConfigSettingsData => {
 
   // [API call] Certificate Mapping Config
   const certMapConfigDetails = useCertMapConfigFindQuery();
-  const certMapConfigData = certMapConfigDetails.data;
-  const isCertMapConfigDataLoading = certMapConfigDetails.isLoading;
+  const certMapConfigData = certMapConfigDetails.currentData;
 
   const [modified, setModified] = React.useState(false);
 
-  // Data displayed and modified by the user
-  const [certMapConfig, setCertMapConfig] = React.useState<
-    Partial<CertificateMappingConfig>
-  >({});
-
-  React.useEffect(() => {
-    if (certMapConfigData && !certMapConfigDetails.isFetching) {
-      setCertMapConfig({ ...certMapConfigData });
-    }
-  }, [certMapConfigData, certMapConfigDetails.isFetching]);
+  const [certMapConfig, setCertMapConfig, isCertMapConfigDataLoading] =
+    useRecordDraft<Partial<CertificateMappingConfig>>(
+      certMapConfigDetails,
+      certMapConfigData ?? {}
+    );
 
   const settings: CertMapConfigSettingsData = {
     isLoading: metadataLoading || isCertMapConfigDataLoading,

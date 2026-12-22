@@ -18,7 +18,7 @@ import { Navigate, useNavigate, useSearchParams } from "react-router";
 import BreadCrumb, { BreadCrumbItem } from "src/components/layouts/BreadCrumb";
 import TitleLayout from "src/components/layouts/TitleLayout";
 import DataSpinner from "src/components/layouts/DataSpinner";
-import { NotFound } from "src/components/errors/PageErrors";
+import { getUserLoadState } from "src/components/UsersSections/UserLoadState";
 import SelfServiceUserSettings from "src/components/SelfService/SelfServiceUserSettings";
 import SelfServiceUserMemberOf from "src/components/SelfService/SelfServiceUserMemberOf";
 // i18n
@@ -69,17 +69,8 @@ const SelfServiceUserTabs = (props: PropsToSelfServiceUserTabs) => {
       ? "security"
       : "settings";
 
-  if (data.isLoading) {
-    return <DataSpinner />;
-  }
-  // user_show failed (no such user): originalUser comes from the response,
-  // `user` (the edited copy) is filled one render later
-  if (Object.keys(data.originalUser).length === 0) {
-    return data.isFetching ? <DataSpinner /> : <NotFound />;
-  }
-  if (Object.keys(data.user).length === 0) {
-    return <DataSpinner />;
-  }
+  const loadState = getUserLoadState(data);
+  if (loadState) return loadState;
 
   const isDisabled = data.originalUser.nsaccountlock === true;
 
@@ -209,7 +200,6 @@ const SelfServiceUserTabs = (props: PropsToSelfServiceUserTabs) => {
             isModified={data.modified}
             isDataLoading={data.isFetching}
             modifiedValues={data.modifiedValues}
-            onResetValues={data.resetValues}
             radiusProxyData={data.radiusServers}
             idpData={data.idpServers}
             activeUsersList={data.activeUsersList}

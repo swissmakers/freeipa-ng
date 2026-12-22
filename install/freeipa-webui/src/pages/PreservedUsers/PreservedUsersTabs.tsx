@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import { PageSection, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
 // Components
 import UserSettings from "src/components/UsersSections/UserSettings";
-import DataSpinner from "src/components/layouts/DataSpinner";
 import BreadCrumb, { BreadCrumbItem } from "src/components/layouts/BreadCrumb";
 import TitleLayout from "src/components/layouts/TitleLayout";
 
@@ -19,7 +18,7 @@ import {
 import { useAppDispatch } from "src/store/hooks";
 import { updateBreadCrumbPath } from "src/store/Global/routes-slice";
 // Navigation
-import { NotFound } from "src/components/errors/PageErrors";
+import { getUserLoadState } from "src/components/UsersSections/UserLoadState";
 import { UidParams, useSafeParams } from "src/utils/paramsUtils";
 
 const PreservedUsersTabs = () => {
@@ -64,17 +63,8 @@ const PreservedUsersTabs = () => {
     setActiveTabKey(tabIndex as number);
   };
 
-  if (userSettingsData.isLoading) {
-    return <DataSpinner />;
-  }
-
-  // Show the 'NotFound' page if the user is not found
-  if (
-    !userSettingsData.isLoading &&
-    Object.keys(userSettingsData.user).length === 0
-  ) {
-    return <NotFound />;
-  }
+  const loadState = getUserLoadState(userSettingsData);
+  if (loadState) return loadState;
 
   return (
     <>
@@ -113,7 +103,6 @@ const PreservedUsersTabs = () => {
               isDataLoading={userSettingsData.isFetching}
               onRefresh={userSettingsData.refetch}
               isModified={userSettingsData.modified}
-              onResetValues={userSettingsData.resetValues}
               modifiedValues={userSettingsData.modifiedValues}
               radiusProxyData={userSettingsData.radiusServers}
               idpData={userSettingsData.idpServers}

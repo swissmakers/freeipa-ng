@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useState, useEffect } from "react";
 
 // RPC
@@ -28,16 +29,12 @@ const useHBACRuleSettings = (ruleId: string): SettingsData => {
 
   // [API call] Host Group
   const ruleFullDataQuery = useGetHbacRuleFullDataQuery(ruleId);
-  const ruleFullData = ruleFullDataQuery.data;
-  const isFullDataLoading = ruleFullDataQuery.isLoading;
+  const ruleFullData = ruleFullDataQuery.currentData;
   const [modified, setModified] = useState(false);
-  const [rule, setRule] = useState<Partial<HBACRule>>({});
-
-  useEffect(() => {
-    if (ruleFullData && !ruleFullDataQuery.isFetching) {
-      setRule({ ...ruleFullData.rule });
-    }
-  }, [ruleFullData, ruleFullDataQuery.isFetching]);
+  const [rule, setRule, isFullDataLoading] = useRecordDraft<Partial<HBACRule>>(
+    ruleFullDataQuery,
+    ruleFullData?.rule ?? {}
+  );
 
   const settings = {
     isLoading: metadataLoading || isFullDataLoading,

@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useState, useEffect } from "react";
 
 // RPC
@@ -33,19 +34,13 @@ const useServiceSettings = (serviceId: string): ServiceSettingsData => {
 
   // [API call] Service
   const serviceFullDataQuery = useGetServicesFullDataQuery(serviceId);
-  const serviceFullData = serviceFullDataQuery.data;
-  const isFullDataLoading = serviceFullDataQuery.isLoading;
+  const serviceFullData = serviceFullDataQuery.currentData;
 
   const [modified, setModified] = useState(false);
 
-  // Data displayed and modified by the user
-  const [service, setService] = useState<Partial<Service>>({});
-
-  useEffect(() => {
-    if (serviceFullData && !serviceFullDataQuery.isFetching) {
-      setService({ ...serviceFullData.service });
-    }
-  }, [serviceFullData, serviceFullDataQuery.isFetching]);
+  const [service, setService, isFullDataLoading] = useRecordDraft<
+    Partial<Service>
+  >(serviceFullDataQuery, serviceFullData?.service ?? {});
 
   const settings = {
     isLoading: metadataLoading || isFullDataLoading,

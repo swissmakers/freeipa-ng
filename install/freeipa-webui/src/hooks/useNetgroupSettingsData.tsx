@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useState, useEffect } from "react";
 
 // RPC
@@ -28,16 +29,11 @@ const useNetgroupSettings = (groupId: string): NetgroupSettingsData => {
 
   // [API call] Host Group
   const netgroupFullDataQuery = useGetNetgroupFullDataQuery(groupId);
-  const groupFullData = netgroupFullDataQuery.data;
-  const isFullDataLoading = netgroupFullDataQuery.isLoading;
+  const groupFullData = netgroupFullDataQuery.currentData;
   const [modified, setModified] = useState(false);
-  const [netgroup, setNetgroup] = useState<Partial<Netgroup>>({});
-
-  useEffect(() => {
-    if (groupFullData && !netgroupFullDataQuery.isFetching) {
-      setNetgroup({ ...groupFullData.netgroup });
-    }
-  }, [groupFullData, netgroupFullDataQuery.isFetching]);
+  const [netgroup, setNetgroup, isFullDataLoading] = useRecordDraft<
+    Partial<Netgroup>
+  >(netgroupFullDataQuery, groupFullData?.netgroup ?? {});
 
   const settings = {
     isLoading: metadataLoading || isFullDataLoading,

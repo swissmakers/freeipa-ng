@@ -222,6 +222,8 @@ export const userPageHandlers = (
       `Insufficient access: Ticket policy for ${String((args as string[])[0])} could not be read`
     ),
   cert_find: () => findOutput([]),
+  ca_find: () => findOutput([]),
+  certprofile_find: () => findOutput([]),
   radiusproxy_find: () => findOutput([]),
   idp_find: () => findOutput([]),
 });

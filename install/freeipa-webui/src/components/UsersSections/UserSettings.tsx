@@ -77,7 +77,6 @@ interface PropsToUserSettings {
   isModified: boolean;
   isDataLoading?: boolean;
   modifiedValues: () => Partial<User>;
-  onResetValues: () => void;
   radiusProxyData?: RadiusServer[];
   idpData?: IDPServer[];
   activeUsersList?: Partial<User>[];
@@ -455,8 +454,6 @@ const UserSettings = (props: PropsToUserSettings) => {
             })
           );
         }
-        // Reset values. Disable 'revert' and 'save' buttons
-        props.onResetValues();
       }
     });
   };

@@ -62,9 +62,12 @@ const RevokeCertificate = (props: PropsToRevokeCertificate) => {
   }, [props.certificate]);
 
   // Obtain CAs from the IPA server
-  const certificateAuthorityQuery = useGetCertificateAuthorityQuery();
-  const certificateAuthorities = certificateAuthorityQuery.data || [];
-  const isCALoading = certificateAuthorityQuery.isLoading;
+  const certificateAuthorityQuery = useGetCertificateAuthorityQuery(undefined, {
+    skip: !props.isOpen,
+  });
+  const CAOptions = (certificateAuthorityQuery.data ?? []).map(
+    (ca) => ca.cn[0]
+  );
 
   // Prepare "cert_revoke" API call
   const [certRevoke] = useRevokeCertificateMutation();
@@ -99,20 +102,17 @@ const RevokeCertificate = (props: PropsToRevokeCertificate) => {
 
   // SELECT: 'CA'
   const [isCAOpen, setIsCAOpen] = React.useState(false);
-  const [CASelected, setCASelected] = React.useState<string>("ipa"); // Assumtion: 'ipa' is the default CA
-  const [CAOptions, setCAOptions] = React.useState<string[]>([]);
-
-  // Update CAs list when updated
-  // - Assumption: There is only one CA by default ('ipa')
-  React.useEffect(() => {
-    if (!isCALoading) {
-      const caArray: string[] = [];
-      certificateAuthorities.map((ca) => {
-        caArray.push(ca.cn[0]);
-      });
-      setCAOptions(caArray);
-    }
-  }, [certificateAuthorities]);
+  const [caChoice, setCASelected] = React.useState("");
+  const CASelected = caChoice || props.certificate.certInfo?.cacn || "ipa";
+  const validCA =
+    !certificateAuthorityQuery.isError && CAOptions.includes(CASelected);
+  const caLabel = certificateAuthorityQuery.isError
+    ? t("cas-profiles:ca.list.loadFailed")
+    : validCA
+      ? CASelected
+      : certificateAuthorityQuery.isFetching
+        ? t("common:labels.loading")
+        : t("cas-profiles:ca.list.empty");
 
   const onCAToggle = () => {
     setIsCAOpen(!isCAOpen);
@@ -134,8 +134,9 @@ const RevokeCertificate = (props: PropsToRevokeCertificate) => {
       onClick={onCAToggle}
       className="pf-v6-u-w-100"
       isExpanded={isCAOpen}
+      isDisabled={!CAOptions.length || certificateAuthorityQuery.isError}
     >
-      {CASelected}
+      {caLabel}
     </MenuToggle>
   );
 
@@ -143,14 +144,14 @@ const RevokeCertificate = (props: PropsToRevokeCertificate) => {
   const onCancel = () => {
     // Reset fields
     setRevReasonSelected("Unspecified");
-    setCASelected("ipa");
+    setCASelected("");
     // Close modal
     props.onClose();
   };
 
   const onRevokeCert = () => {
     // Prepare payload
-    if (props.certificate.certInfo === undefined) return;
+    if (!validCA || props.certificate.certInfo === undefined) return;
     const serialNumber = props.certificate.certInfo.serial_number;
     const reasonKey = Object.keys(REVOCATION_REASONS).find(
       (key) => REVOCATION_REASONS[key] === revReasonSelected
@@ -194,6 +195,7 @@ const RevokeCertificate = (props: PropsToRevokeCertificate) => {
       key="revoke"
       type="submit"
       form="revoke-certificate"
+      isDisabled={!validCA}
     >
       Revoke
     </SecondaryButton>,

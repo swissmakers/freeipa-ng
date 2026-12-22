@@ -81,12 +81,11 @@ const SudoCmdsTabs = ({ section }) => {
     }
   }, [section]);
 
-  if (settingsData.isLoading || settingsData.cmd.sudocmd === undefined) {
+  if (settingsData.isLoading) {
     return <DataSpinner />;
   }
 
-  // Show the 'NotFound' page if the data is not found
-  if (!settingsData.isLoading && Object.keys(settingsData.cmd).length === 0) {
+  if (settingsData.cmd.sudocmd === undefined) {
     return <NotFound />;
   }
 

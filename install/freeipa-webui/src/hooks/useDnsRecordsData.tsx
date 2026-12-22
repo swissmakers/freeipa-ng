@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import React from "react";
 // Routing
 import { useNavigate } from "react-router";
@@ -43,68 +44,55 @@ const useDnsRecordsData = (
     dnsZoneId,
     recordName,
   });
-  const dnsRecordData = dnsRecordDetails.data;
-  const isDnsRecordDataLoading = dnsRecordDetails.isLoading;
+  const dnsRecordData = dnsRecordDetails.currentData;
 
   // [API call] Host
   const hostDetails = useGetHostByIdQuery(recordName + dnsZoneId);
-  const hostData = hostDetails.data;
-  const isHostDataLoading = hostDetails.isLoading;
-
+  const originalHost: Partial<Host> = hostDetails.currentData ?? {};
+  const [host, setHost, isHostDataLoading] = useRecordDraft(
+    hostDetails,
+    originalHost
+  );
   const [modified, setModified] = React.useState(false);
-
-  // Data displayed and modified by the user
-  const [dnsRecord, setDnsRecord] = React.useState<Partial<DNSRecord>>({});
-  const [host, setHost] = React.useState<Partial<Host>>({});
-
-  // Redirect to main DNS records pages if the record is empty
-  const handleEmptyRecord = () => {
-    navigate("/dns-zones/" + dnsZoneId + "/dns-records", {
-      replace: true,
-    });
-  };
-
+  const originalDnsRecord = React.useMemo<Partial<DNSRecord>>(() => {
+    const record = dnsRecordData?.result?.result;
+    return record ? apiToDnsRecord(record) : {};
+  }, [dnsRecordData]);
+  const [dnsRecord, setDnsRecord, isDnsRecordDataLoading] = useRecordDraft(
+    dnsRecordDetails,
+    originalDnsRecord
+  );
+  const redirect =
+    !dnsRecordDetails.isFetching && dnsRecordData?.result === null;
   React.useEffect(() => {
-    if (dnsRecordData && !dnsRecordDetails.isFetching) {
-      if (dnsRecordData.result !== null) {
-        const recordData: DNSRecord = apiToDnsRecord(
-          dnsRecordData.result.result
-        );
-        setDnsRecord(recordData);
-      } else {
-        handleEmptyRecord();
-      }
-    }
-  }, [dnsRecordData, dnsRecordDetails.isFetching]);
-
-  React.useEffect(() => {
-    if (hostData && !hostDetails.isFetching) {
-      setHost(hostData);
-    }
-  }, [hostData, hostDetails.isFetching]);
+    if (redirect)
+      navigate("/dns-zones/" + dnsZoneId + "/dns-records", { replace: true });
+  }, [redirect, navigate, dnsZoneId]);
 
   const settings: DnsRecordsSettingsData = {
-    isLoading: metadataLoading || isDnsRecordDataLoading || isHostDataLoading,
+    isLoading:
+      redirect ||
+      metadataLoading ||
+      isDnsRecordDataLoading ||
+      isHostDataLoading,
     isFetching: dnsRecordDetails.isFetching,
     modified,
     setModified,
     metadata,
     resetValues: () => {},
-    originalDnsRecord: dnsRecord,
+    originalDnsRecord,
     dnsRecord,
     setDnsRecord,
     host,
     setHost,
-    originalHost: host,
+    originalHost,
     refetch: dnsRecordDetails.refetch,
     modifiedValues: () => dnsRecord,
   };
 
   const getModifiedValues = (): Partial<DNSRecord> => {
     if (dnsRecordData && dnsRecordData.result !== null) {
-      const transformedDnsRecord = apiToDnsRecord(
-        dnsRecordData?.result.result || {}
-      );
+      const transformedDnsRecord = originalDnsRecord;
       if (!dnsRecordData || !transformedDnsRecord) {
         return {};
       }
@@ -123,7 +111,6 @@ const useDnsRecordsData = (
       }
       return modifiedValues;
     }
-    handleEmptyRecord();
     return {};
   };
   settings.modifiedValues = getModifiedValues;
@@ -131,9 +118,7 @@ const useDnsRecordsData = (
   // Detect any change in 'originalDnsRecord' and 'dnsRecord' objects
   React.useEffect(() => {
     if (dnsRecordData && dnsRecordData.result !== null) {
-      const transformedDnsRecord = apiToDnsRecord(
-        dnsRecordData?.result.result || {}
-      );
+      const transformedDnsRecord = originalDnsRecord;
       if (!dnsRecordData || !transformedDnsRecord) {
         return;
       }
@@ -152,10 +137,8 @@ const useDnsRecordsData = (
         }
       }
       setModified(modified);
-    } else {
-      handleEmptyRecord();
     }
-  }, [dnsRecord, dnsRecordData]);
+  }, [dnsRecord, dnsRecordData, originalDnsRecord]);
 
   const onResetValues = () => {
     setModified(false);

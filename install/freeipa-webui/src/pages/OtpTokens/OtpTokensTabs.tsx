@@ -54,14 +54,11 @@ const OtpTokensTabs = ({ section }: { section: string }) => {
     },
   ];
 
-  if (otpTokensSettingsData.isLoading || !otpTokensSettingsData.otpToken) {
+  if (otpTokensSettingsData.isLoading) {
     return <DataSpinner />;
   }
 
-  if (
-    !otpTokensSettingsData.isLoading &&
-    Object.keys(otpTokensSettingsData.otpToken).length === 0
-  ) {
+  if (!otpTokensSettingsData.otpToken.ipatokenuniqueid) {
     return <NotFound />;
   }
 

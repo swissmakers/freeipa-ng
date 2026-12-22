@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import React from "react";
 // RPC
 import { useGetObjectMetadataQuery, KwError } from "src/services/rpc";
@@ -34,45 +35,31 @@ const useDnsZonesData = (dnsZoneId: string): DnsZonesSettingsData => {
 
   // [API call] DNS Zones
   const dnsZoneDetails = useDnsZoneDetailsQuery(dnsZoneId);
-  const dnsZoneData = dnsZoneDetails.data;
-  const isDnsZoneDataLoading = dnsZoneDetails.isLoading;
+  const dnsZoneData = dnsZoneDetails.currentData;
 
   const [modified, setModified] = React.useState(false);
 
-  // Data displayed and modified by the user
-  const [dnsZone, setDnsZone] = React.useState<Partial<DNSZone>>({});
-  // duplicate state to get all values parsed from the API
-  const [dnsZoneDup, setDnsZoneDup] = React.useState<Partial<DNSZone>>({});
-  // Permissions data
-  const [permissionsData, setPermissionsData] = React.useState<
-    DnsPermissionType | KwError | null
-  >(null);
-
-  React.useEffect(() => {
-    if (dnsZoneData && !dnsZoneDetails.isFetching) {
-      // Get the DNS zones data and convert it to the expected format
-      const zoneData: DNSZone = apiToDnsZone(
-        dnsZoneData.result.results[0].result
-      );
-      setDnsZone(zoneData);
-      setDnsZoneDup(zoneData);
-
-      // Get the permissions data
-      const permissions = dnsZoneData.result.results[1];
-      if (permissions.error_code !== undefined) {
-        setPermissionsData({
-          type: "error",
-          ...permissions,
-        }) as unknown as KwError;
-      } else if (permissions.result.ipapermissiontype !== undefined) {
-        const result = permissions.result;
-        setPermissionsData({
-          type: "dns_permission",
-          ...result,
-        } as DnsPermissionType);
-      }
+  const dnsZoneDup = React.useMemo<Partial<DNSZone>>(() => {
+    const record = dnsZoneData?.result?.results?.[0]?.result;
+    return record ? apiToDnsZone(record) : {};
+  }, [dnsZoneData]);
+  const [dnsZone, setDnsZone, isDnsZoneDataLoading] = useRecordDraft(
+    dnsZoneDetails,
+    dnsZoneDup
+  );
+  const permissions = dnsZoneData?.result?.results?.[1];
+  const permissionsData = React.useMemo(() => {
+    if (permissions?.error_code !== undefined) {
+      return { type: "error", ...permissions } as unknown as KwError;
     }
-  }, [dnsZoneData, dnsZoneDetails.isFetching]);
+    if (permissions?.result?.ipapermissiontype !== undefined) {
+      return {
+        type: "dns_permission",
+        ...permissions.result,
+      } as DnsPermissionType;
+    }
+    return null;
+  }, [permissions]);
 
   const settings: DnsZonesSettingsData = {
     isLoading: metadataLoading || isDnsZoneDataLoading,
@@ -81,11 +68,11 @@ const useDnsZonesData = (dnsZoneId: string): DnsZonesSettingsData => {
     setModified,
     metadata,
     resetValues: () => {},
-    originalDnsZone: dnsZone,
+    originalDnsZone: dnsZoneDup,
     setDnsZone,
     refetch: dnsZoneDetails.refetch,
     dnsZone,
-    permissionsData: permissionsData,
+    permissionsData,
     modifiedValues: () => dnsZone,
   };
 

@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useState, useEffect } from "react";
 
 // RPC
@@ -28,16 +29,11 @@ const useIDViewSettings = (viewId: string): IDViewSettingsData => {
 
   // [API call] Host Group
   const idViewFullDataQuery = useGetIDViewsFullDataQuery(viewId);
-  const idViewFullData = idViewFullDataQuery.data;
-  const isFullDataLoading = idViewFullDataQuery.isLoading;
+  const idViewFullData = idViewFullDataQuery.currentData;
   const [modified, setModified] = useState(false);
-  const [idView, setIDView] = useState<Partial<IDView>>({});
-
-  useEffect(() => {
-    if (idViewFullData && !idViewFullDataQuery.isFetching) {
-      setIDView({ ...idViewFullData.idView });
-    }
-  }, [idViewFullData, idViewFullDataQuery.isFetching]);
+  const [idView, setIDView, isFullDataLoading] = useRecordDraft<
+    Partial<IDView>
+  >(idViewFullDataQuery, idViewFullData?.idView ?? {});
 
   const settings = {
     isLoading: metadataLoading || isFullDataLoading,

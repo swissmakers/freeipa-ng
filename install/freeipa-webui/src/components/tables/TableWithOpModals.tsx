@@ -80,6 +80,7 @@ interface PropsToTableWithOpModals {
 
 const TableWithOpModals = (props: PropsToTableWithOpModals) => {
   const { t } = useTranslation();
+  const tableId = React.useId();
   // States
   const [selectedRows, setSelectedRows] = React.useState<Set<string | number>>(
     () => new Set()
@@ -175,7 +176,7 @@ const TableWithOpModals = (props: PropsToTableWithOpModals) => {
         {props.hasCheckboxes && (
           <Th>
             <Checkbox
-              id="select-all"
+              id={tableId + "-select-all"}
               isChecked={isAllRowsSelected()}
               onChange={(_event, checked) => handleSelectAll(checked)}
               aria-label="Select all rows"
@@ -212,7 +213,7 @@ const TableWithOpModals = (props: PropsToTableWithOpModals) => {
         {props.hasCheckboxes && (
           <Td>
             <Checkbox
-              id={`select-row-${row.id}`}
+              id={tableId + "-select-row-" + row.id}
               isChecked={isSelected}
               onChange={(_event, checked) => handleSelectRow(row.id, checked)}
               aria-label={`Select row ${index + 1}`}

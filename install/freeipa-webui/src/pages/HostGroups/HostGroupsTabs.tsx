@@ -89,18 +89,11 @@ const HostGroupsTabs = ({ section }) => {
     }
   }, [section]);
 
-  if (
-    hostGroupSettingsData.isLoading ||
-    hostGroupSettingsData.hostGroup.cn === undefined
-  ) {
+  if (hostGroupSettingsData.isLoading) {
     return <DataSpinner />;
   }
 
-  // Show the 'NotFound' page if the hostGroup is not found
-  if (
-    !hostGroupSettingsData.isLoading &&
-    Object.keys(hostGroupSettingsData.hostGroup).length === 0
-  ) {
+  if (hostGroupSettingsData.hostGroup.cn === undefined) {
     return <NotFound />;
   }
 

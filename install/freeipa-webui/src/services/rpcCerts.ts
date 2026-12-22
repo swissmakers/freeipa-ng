@@ -79,6 +79,7 @@ const extendedApi = api.injectEndpoints({
       },
     }),
     getCertificateAuthority: build.query<CertificateAuthority[], void>({
+      extraOptions: { rejectRpcErrors: true },
       query: () => {
         return getCommand({
           method: "ca_find",
@@ -123,6 +124,7 @@ const extendedApi = api.injectEndpoints({
       },
     }),
     getCertProfile: build.query<CertProfile[], void>({
+      extraOptions: { rejectRpcErrors: true },
       query: () => {
         return getCommand({
           method: "certprofile_find",

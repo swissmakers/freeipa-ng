@@ -81,18 +81,11 @@ const IDViewsTabs = ({ section }) => {
     }
   }, [section]);
 
-  if (
-    idViewSettingsData.isLoading ||
-    idViewSettingsData.idView.cn === undefined
-  ) {
+  if (idViewSettingsData.isLoading) {
     return <DataSpinner />;
   }
 
-  // Show the 'NotFound' page if the idView is not found
-  if (
-    !idViewSettingsData.isLoading &&
-    Object.keys(idViewSettingsData.idView).length === 0
-  ) {
+  if (idViewSettingsData.idView.cn === undefined) {
     return <NotFound />;
   }
 

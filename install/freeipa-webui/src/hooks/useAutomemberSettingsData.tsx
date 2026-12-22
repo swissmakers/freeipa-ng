@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import React from "react";
 // RPC
 import { useGetObjectMetadataQuery } from "src/services/rpc";
@@ -37,18 +38,13 @@ const useAutomemberSettingsData = (
     type: automemberType,
   } as AutomemberShowPayload;
   const automemberFullDataQuery = useAutomemberShowQuery(payload);
-  const automemberFullData = automemberFullDataQuery.data;
-  const isFullDataLoading = automemberFullDataQuery.isLoading;
+  const automemberFullData = automemberFullDataQuery.currentData;
 
   // States
   const [modified, setModified] = React.useState(false);
-  const [automember, setAutomember] = React.useState<Partial<Automember>>({});
-
-  React.useEffect(() => {
-    if (automemberFullData && !automemberFullDataQuery.isFetching) {
-      setAutomember({ ...automemberFullData });
-    }
-  }, [automemberFullData, automemberFullDataQuery.isFetching]);
+  const [automember, setAutomember, isFullDataLoading] = useRecordDraft<
+    Partial<Automember>
+  >(automemberFullDataQuery, automemberFullData ?? {});
 
   const settings = {
     isLoading: metadataLoading || isFullDataLoading,

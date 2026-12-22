@@ -19,7 +19,11 @@ import {
   rpcError,
   showOutput,
 } from "src/test/rpcMock";
-import { renderWithProviders, selfServiceMetadata } from "src/test/render";
+import {
+  adminMetadata,
+  renderWithProviders,
+  selfServiceMetadata,
+} from "src/test/render";
 import SelfServiceUserTabs from "src/pages/SelfService/SelfServiceUserTabs";
 // The core page switches to the self-service variant by menu profile
 import ActiveUsersTabs from "src/pages/ActiveUsers/ActiveUsersTabs";
@@ -380,6 +384,82 @@ describe("SelfServiceUserTabs: memberships", () => {
 });
 
 describe("ActiveUsersTabs (core route element)", () => {
+  const renderAdminPage = (uid: string) => {
+    const headings: string[] = [];
+    renderWithProviders(
+      <React.Profiler
+        id="user-page"
+        onRender={() => {
+          document
+            .querySelectorAll("h1")
+            .forEach((title) => headings.push(title.textContent ?? ""));
+        }}
+      >
+        <Routes>
+          <Route
+            path="/active-users/:uid"
+            element={<ActiveUsersTabs memberof="" />}
+          />
+        </Routes>
+      </React.Profiler>,
+      { route: "/active-users/" + uid, metadata: adminMetadata() }
+    );
+    return headings;
+  };
+
+  it(
+    "never commits the missing page while loading an existing user",
+    async () => {
+      server = mockIpaServer({ handlers: userPageHandlers(users()) });
+      const headings = renderAdminPage("admin");
+      await screen.findByRole("heading", { level: 1, name: /admin/i });
+      expect(headings.some((title) => title.includes("admin"))).toBe(true);
+      expect(headings).not.toContain("404: Page not found");
+      expect(server.callsOf("ca_find")).toHaveLength(0);
+      expect(server.callsOf("certprofile_find")).toHaveLength(0);
+    },
+    TIMEOUT
+  );
+
+  it(
+    "shows a real missing user after the lookup",
+    async () => {
+      server = mockIpaServer({ handlers: userPageHandlers(users()) });
+      renderAdminPage("nobody");
+      expect(
+        await screen.findByText("404: Page not found")
+      ).toBeInTheDocument();
+    },
+    TIMEOUT
+  );
+
+  it(
+    "offers a retry for a failed lookup without showing a missing page",
+    async () => {
+      const handlers = userPageHandlers(users());
+      let failed = false;
+      server = mockIpaServer({
+        handlers: {
+          ...handlers,
+          user_show: (...args) => {
+            if (failed) return handlers.user_show(...args);
+            failed = true;
+            return rpcError(2100, "ACIError", "Access denied");
+          },
+        },
+      });
+      const headings = renderAdminPage("admin");
+      expect(await findCy("user-load-error")).toHaveTextContent(
+        "Access denied"
+      );
+      fireEvent.click(await findCy("user-load-error-button-retry"));
+      await screen.findByRole("heading", { level: 1, name: /admin/i });
+      expect(byCy("user-load-error")).toBeNull();
+      expect(headings).not.toContain("404: Page not found");
+    },
+    TIMEOUT
+  );
+
   it(
     "renders the self-service variant for self-service users",
     async () => {

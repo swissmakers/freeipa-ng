@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useState, useEffect } from "react";
 
 // RPC
@@ -28,16 +29,11 @@ const useHBACServiceSettings = (srvId: string): SettingsData => {
 
   // [API call] HBAC service
   const srvFullDataQuery = useGetHbacServiceFullDataQuery(srvId);
-  const srvFullData = srvFullDataQuery.data;
-  const isFullDataLoading = srvFullDataQuery.isLoading;
+  const srvFullData = srvFullDataQuery.currentData;
   const [modified, setModified] = useState(false);
-  const [service, setService] = useState<Partial<HBACService>>({});
-
-  useEffect(() => {
-    if (srvFullData && !srvFullDataQuery.isFetching) {
-      setService({ ...srvFullData.service });
-    }
-  }, [srvFullData, srvFullDataQuery.isFetching]);
+  const [service, setService, isFullDataLoading] = useRecordDraft<
+    Partial<HBACService>
+  >(srvFullDataQuery, srvFullData?.service ?? {});
 
   const settings = {
     isLoading: metadataLoading || isFullDataLoading,

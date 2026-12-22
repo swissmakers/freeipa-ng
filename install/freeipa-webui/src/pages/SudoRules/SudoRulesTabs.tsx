@@ -69,12 +69,11 @@ const SudoRulesTabs = ({ section }) => {
     setActiveTabKey(section);
   }, [section]);
 
-  if (settingsData.isLoading || settingsData.rule.cn === undefined) {
+  if (settingsData.isLoading) {
     return <DataSpinner />;
   }
 
-  // Show the 'NotFound' page if the data is not found
-  if (!settingsData.isLoading && Object.keys(settingsData.rule).length === 0) {
+  if (settingsData.rule.cn === undefined) {
     return <NotFound />;
   }
 

@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import React from "react";
 // RPC
 import { useGetObjectMetadataQuery } from "src/services/rpc";
@@ -27,19 +28,13 @@ const useKrbTicketPolicyData = (): KrbTicketSettingsData => {
 
   // [API call] Password Policy
   const krbTicketDetails = useKrbtPolicyShowQuery();
-  const krbTicketData = krbTicketDetails.data;
-  const isKrbTicketDataLoading = krbTicketDetails.isLoading;
+  const krbTicketData = krbTicketDetails.currentData;
 
   const [modified, setModified] = React.useState(false);
 
-  // Data displayed and modified by the user
-  const [krbTicket, setKrbTicket] = React.useState<Partial<KrbTicket>>({});
-
-  React.useEffect(() => {
-    if (krbTicketData && !krbTicketDetails.isFetching) {
-      setKrbTicket({ ...krbTicketData });
-    }
-  }, [krbTicketData, krbTicketDetails.isFetching]);
+  const [krbTicket, setKrbTicket, isKrbTicketDataLoading] = useRecordDraft<
+    Partial<KrbTicket>
+  >(krbTicketDetails, krbTicketData ?? {});
 
   const settings: KrbTicketSettingsData = {
     isLoading: metadataLoading || isKrbTicketDataLoading,

@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import React from "react";
 // RPC
 import { useGetOtpTokenQuery } from "src/services/rpcOtpTokens";
@@ -32,38 +33,23 @@ const useOtpTokensSettingsData = (
 
   // [API call] OTP token
   const otpTokenQuery = useGetOtpTokenQuery(otpTokenId);
-  const otpTokenData = otpTokenQuery.data;
-  const isOtpTokenLoading = otpTokenQuery.isLoading;
+  const otpTokenData = otpTokenQuery.currentData;
 
   // [API call] Active users
   const activeUsersQuery = useGetActiveUsersQuery();
   const activeUsers = activeUsersQuery.data;
   const isActiveUsersLoading = activeUsersQuery.isLoading;
 
-  // States
-  const [otpToken, setOtpToken] = React.useState<OtpToken>(createEmptyOtpToken);
-  const [originalOtpToken, setOriginalOtpToken] =
-    React.useState<OtpToken>(createEmptyOtpToken);
-  const [users, setUsers] = React.useState<User[]>([]);
   const [modified, setModified] = React.useState(false);
-
-  React.useEffect(() => {
-    if (otpTokenData && !otpTokenQuery.isFetching) {
-      if (otpTokenData.result?.result) {
-        const otpTokenResult: OtpToken = apiToOtpToken(
-          otpTokenData.result.result
-        );
-        setOtpToken(otpTokenResult);
-        setOriginalOtpToken(otpTokenResult);
-      }
-    }
-  }, [otpTokenData, otpTokenQuery.isFetching]);
-
-  React.useEffect(() => {
-    if (activeUsers && !activeUsersQuery.isFetching) {
-      setUsers(activeUsers);
-    }
-  }, [activeUsers, activeUsersQuery.isFetching]);
+  const originalOtpToken = React.useMemo(() => {
+    const record = otpTokenData?.result?.result;
+    return record ? apiToOtpToken(record) : createEmptyOtpToken();
+  }, [otpTokenData]);
+  const [otpToken, setOtpToken, isOtpTokenLoading] = useRecordDraft(
+    otpTokenQuery,
+    originalOtpToken
+  );
+  const users = activeUsers ?? [];
 
   const settings: OtpTokensSettingsData = {
     isLoading: metadataLoading || isOtpTokenLoading || isActiveUsersLoading,

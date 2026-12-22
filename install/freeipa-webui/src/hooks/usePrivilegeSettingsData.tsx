@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useState, useEffect } from "react";
 
 // RPC
@@ -26,33 +27,12 @@ const usePrivilegeSettings = (privilegeId: string): PrivilegeSettingsData => {
   const metadataLoading = metadataQuery.isLoading;
 
   const privilegeQuery = usePrivilegeShowQuery(privilegeId);
-  const privilegeData = privilegeQuery.data;
-  const isPrivilegeLoading = privilegeQuery.isLoading;
+  const privilegeData = privilegeQuery.currentData;
   const [modified, setModified] = useState(false);
-  const [initialized, setInitialized] = useState(false);
-  const [privilege, setPrivilege] = useState<Partial<Privilege>>({});
-  const [originalPrivilege, setOriginalPrivilege] = useState<
+  const originalPrivilege: Partial<Privilege> = privilegeData?.[0] ?? {};
+  const [privilege, setPrivilege, isPrivilegeLoading] = useRecordDraft<
     Partial<Privilege>
-  >({});
-
-  useEffect(() => {
-    setInitialized(false);
-    setPrivilege({});
-    setOriginalPrivilege({});
-  }, [privilegeId]);
-
-  useEffect(() => {
-    if (privilegeData !== undefined && !privilegeQuery.isFetching) {
-      if (privilegeData.length > 0) {
-        setPrivilege({ ...privilegeData[0] });
-        setOriginalPrivilege({ ...privilegeData[0] });
-      } else {
-        setPrivilege({});
-        setOriginalPrivilege({});
-      }
-      setInitialized(true);
-    }
-  }, [privilegeData, privilegeQuery.isFetching]);
+  >(privilegeQuery, originalPrivilege);
 
   const getModifiedValues = (): Partial<Privilege> => {
     if (!originalPrivilege) {
@@ -99,7 +79,7 @@ const usePrivilegeSettings = (privilegeId: string): PrivilegeSettingsData => {
   };
 
   return {
-    isLoading: metadataLoading || isPrivilegeLoading || !initialized,
+    isLoading: metadataLoading || isPrivilegeLoading,
     isFetching: privilegeQuery.isFetching,
     modified,
     setModified,

@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import React from "react";
 // RPC
 import { useGetObjectMetadataQuery } from "src/services/rpc";
@@ -52,30 +53,19 @@ const useDnsForwardZonesData = (
     useGetObjectMetadataQuery();
 
   // [API call] DNS Forward Zone
-  const {
-    data: dnsForwardZoneData,
-    isLoading: isDnsForwardZoneDataLoading,
-    isFetching: isDnsForwardZoneDataFetching,
-    refetch,
-  } = useGetDnsForwardZoneDetailsQuery({
+  const query = useGetDnsForwardZoneDetailsQuery({
     idnsname: dnsForwardZoneId,
   });
-
-  // Data displayed and modified by the user
-  const [dnsForwardZone, setDnsForwardZone] = React.useState<
-    Partial<DnsForwardZoneModPayload>
-  >({});
-
-  const dnsForwardZoneDataParsed = resultToDnsForwardZoneMod(
-    apiToDnsForwardZone(dnsForwardZoneData?.result?.result)
+  const record = query.currentData?.result?.result;
+  const dnsForwardZoneDataParsed = React.useMemo(
+    () => resultToDnsForwardZoneMod(apiToDnsForwardZone(record)),
+    [record]
   );
-
-  if (
-    !isDnsForwardZoneDataLoading &&
-    Object.keys(dnsForwardZone).length === 0
-  ) {
-    setDnsForwardZone(dnsForwardZoneDataParsed);
-  }
+  const [dnsForwardZone, setDnsForwardZone, isDnsForwardZoneDataLoading] =
+    useRecordDraft<Partial<DnsForwardZoneModPayload>>(
+      query,
+      dnsForwardZoneDataParsed
+    );
 
   const modifiedValues = () =>
     Object.fromEntries(
@@ -94,13 +84,13 @@ const useDnsForwardZonesData = (
 
   return {
     isLoading: metadataIsLoading || isDnsForwardZoneDataLoading,
-    isFetching: isDnsForwardZoneDataFetching,
+    isFetching: query.isFetching,
     modified,
     metadata: metadata || {},
     resetValues: () => setDnsForwardZone(dnsForwardZoneDataParsed),
     originalDnsForwardZone: dnsForwardZoneDataParsed,
     setDnsForwardZone,
-    refetch,
+    refetch: query.refetch,
     dnsForwardZone,
     modifiedValues,
   };

@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import React from "react";
 // RPC
 import { useGetObjectMetadataQuery } from "src/services/rpc";
@@ -28,32 +29,16 @@ const useDnsConfigData = (): DnsConfigSettingsData => {
 
   // [API call] DNS global config
   const dnsGlobalConfigDetails = useDnsGlobalConfigFindQuery();
-  const dnsGlobalConfigData = dnsGlobalConfigDetails.data;
-  const isDnsGlobalConfigDataLoading = dnsGlobalConfigDetails.isLoading;
+  const dnsGlobalConfigData = dnsGlobalConfigDetails.currentData;
 
   const [modified, setModified] = React.useState(false);
 
-  // Data displayed and modified by the user
-  const [dnsConfig, setDnsConfig] = React.useState<Partial<DnsConfig>>({});
-  const [dnsConfigDup, setDnsConfigDup] = React.useState<Partial<DnsConfig>>(
-    {}
-  );
-
-  React.useEffect(() => {
-    if (
-      dnsGlobalConfigData &&
-      !dnsGlobalConfigDetails.isFetching &&
-      "result" in dnsGlobalConfigData &&
-      dnsGlobalConfigData.result !== null &&
-      "result" in dnsGlobalConfigData.result
-    ) {
-      const currentDnsConfig: DnsConfig = apiToDnsConfig(
-        dnsGlobalConfigData.result.result
-      );
-      setDnsConfig(currentDnsConfig);
-      setDnsConfigDup(currentDnsConfig);
-    }
-  }, [dnsGlobalConfigData, dnsGlobalConfigDetails.isFetching]);
+  const dnsConfigDup = React.useMemo<Partial<DnsConfig>>(() => {
+    const record = dnsGlobalConfigData?.result?.result;
+    return record ? apiToDnsConfig(record) : {};
+  }, [dnsGlobalConfigData]);
+  const [dnsConfig, setDnsConfig, isDnsGlobalConfigDataLoading] =
+    useRecordDraft(dnsGlobalConfigDetails, dnsConfigDup);
 
   const settings: DnsConfigSettingsData = {
     isLoading: metadataLoading || isDnsGlobalConfigDataLoading,
@@ -62,7 +47,7 @@ const useDnsConfigData = (): DnsConfigSettingsData => {
     setModified,
     metadata,
     resetValues: () => {},
-    originalDnsConfig: dnsConfig,
+    originalDnsConfig: dnsConfigDup,
     setDnsConfig,
     refetch: dnsGlobalConfigDetails.refetch,
     dnsConfig,

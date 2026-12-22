@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useState, useEffect } from "react";
 import { useGetObjectMetadataQuery } from "src/services/rpc";
 import { useGetPermissionByIdQuery } from "src/services/rpcPermissions";
@@ -24,35 +25,13 @@ const usePermissionSettings = (cn: string): PermissionSettingsData => {
   const permissionQuery = useGetPermissionByIdQuery(cn, {
     skip: !cn,
   });
-  const permissionData = permissionQuery.data;
+  const permissionData = permissionQuery.currentData;
 
   const [modified, setModified] = useState(false);
-  const [permission, setPermission] = useState<Partial<Permission>>({});
-  const [originalPermission, setOriginalPermission] = useState<
+  const originalPermission: Partial<Permission> = permissionData?.[0] ?? {};
+  const [permission, setPermission, isPermissionLoading] = useRecordDraft<
     Partial<Permission>
-  >({});
-
-  useEffect(() => {
-    setPermission({});
-    setOriginalPermission({});
-  }, [cn]);
-
-  useEffect(() => {
-    if (permissionQuery.isError) {
-      setPermission({});
-      setOriginalPermission({});
-      return;
-    }
-    if (permissionData !== undefined && !permissionQuery.isFetching) {
-      if (permissionData.length > 0) {
-        setPermission({ ...permissionData[0] });
-        setOriginalPermission({ ...permissionData[0] });
-      } else {
-        setPermission({});
-        setOriginalPermission({});
-      }
-    }
-  }, [permissionData, permissionQuery.isFetching, permissionQuery.isError]);
+  >(permissionQuery, originalPermission);
 
   const getModifiedValues = (): Partial<Permission> => {
     if (!originalPermission) {
@@ -99,10 +78,7 @@ const usePermissionSettings = (cn: string): PermissionSettingsData => {
   };
 
   return {
-    isLoading:
-      metadataQuery.isLoading ||
-      permissionQuery.isLoading ||
-      permissionQuery.isFetching,
+    isLoading: metadataQuery.isLoading || isPermissionLoading,
     isFetching: permissionQuery.isFetching,
     modified,
     setModified,

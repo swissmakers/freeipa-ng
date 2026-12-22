@@ -85,7 +85,7 @@ const ServiceDelegationDetails = ({ kind }: ServiceDelegationDetailsProps) => {
   useUpdateRoute({ pathname: path, noBreadcrumb: true });
 
   const query = useServiceDelegationShowQuery({ kind, cn });
-  const entry = query.data;
+  const entry = query.currentData;
 
   const [dialog, setDialog] = React.useState<Dialog>(null);
   const [dialogError, setDialogError] = React.useState<string | null>(null);
@@ -236,7 +236,7 @@ const ServiceDelegationDetails = ({ kind }: ServiceDelegationDetailsProps) => {
       });
   };
 
-  if (query.isLoading) {
+  if (query.isLoading || (query.isFetching && !entry)) {
     return <DataSpinner />;
   }
   if (

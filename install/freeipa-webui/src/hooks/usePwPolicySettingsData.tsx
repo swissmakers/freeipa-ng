@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import React from "react";
 // RPC
 import { useGetObjectMetadataQuery } from "src/services/rpc";
@@ -29,19 +30,13 @@ const usePasswordPolicySettings = (
 
   // [API call] Password Policy
   const pwPolicyDetails = usePwPolicyShowQuery(pwPolicyId);
-  const pwPolicyData = pwPolicyDetails.data;
-  const isPwPolicyDataLoading = pwPolicyDetails.isLoading;
+  const pwPolicyData = pwPolicyDetails.currentData;
 
   const [modified, setModified] = React.useState(false);
 
-  // Data displayed and modified by the user
-  const [pwPolicy, setPwPolicy] = React.useState<Partial<PwPolicy>>({});
-
-  React.useEffect(() => {
-    if (pwPolicyData && !pwPolicyDetails.isFetching) {
-      setPwPolicy({ ...pwPolicyData });
-    }
-  }, [pwPolicyData, pwPolicyDetails.isFetching]);
+  const [pwPolicy, setPwPolicy, isPwPolicyDataLoading] = useRecordDraft<
+    Partial<PwPolicy>
+  >(pwPolicyDetails, pwPolicyData ?? {});
 
   const settings = {
     isLoading: metadataLoading || isPwPolicyDataLoading,

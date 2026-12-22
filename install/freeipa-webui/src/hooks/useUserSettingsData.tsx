@@ -1,4 +1,7 @@
-import { useState, useEffect } from "react";
+import { useRecordDraft } from "./useRecordDraft";
+import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
+import type { SerializedError } from "@reduxjs/toolkit";
+import { toIpaRpcQueryError } from "src/services/rpcErrors";
 
 // RPC
 import { useGetObjectMetadataQuery } from "src/services/rpc";
@@ -8,7 +11,6 @@ import {
 } from "src/services/rpcUsers";
 import {
   useGetUsersFullQuery,
-  useGetStageUsersFullQuery,
   useGetActiveUsersQuery,
 } from "src/services/rpcUsers";
 // Data types
@@ -23,12 +25,11 @@ import {
 // Utils
 import { getModifiedValues, isObjectModified } from "src/utils/ipaObjectUtils";
 
-type UserSettingsData = {
+export type UserSettingsData = {
+  error?: FetchBaseQueryError | SerializedError;
   isLoading: boolean;
   isFetching: boolean;
   modified: boolean;
-  setModified: (value: boolean) => void;
-  resetValues: () => void;
   metadata: Metadata;
   originalUser: Partial<User>;
   user: Partial<User>;
@@ -56,7 +57,7 @@ const useStageUserSettings = (userId: string): UserSettingsData => {
 
 const useSettingsData = (
   userId: string,
-  userType: string,
+  userType: "active" | "stage",
   selfService = false
 ): UserSettingsData => {
   // [API call] Metadata
@@ -65,12 +66,8 @@ const useSettingsData = (
   const metadataLoading = metadataQuery.isLoading;
 
   // [API call] User
-  let userFullDataQuery = useGetUsersFullQuery(userId);
-  if (userType === "stage") {
-    userFullDataQuery = useGetStageUsersFullQuery(userId);
-  }
-  const userFullData = userFullDataQuery.data;
-  const isFullDataLoading = userFullDataQuery.isLoading;
+  const userFullDataQuery = useGetUsersFullQuery(userId, userType);
+  const userFullData = userFullDataQuery.currentData;
 
   // [API call] RADIUS proxy server
   const radiusProxyQuery = useGetRadiusProxyQuery();
@@ -89,18 +86,17 @@ const useSettingsData = (
   const activeUsersListData = activeUsersListQuery.data;
   const isActiveUsersListLoading = activeUsersListQuery.isLoading;
 
-  const [modified, setModified] = useState(false);
+  const originalUser = userFullData?.user ?? {};
+  const [user, setUser, isFullDataLoading] = useRecordDraft<Partial<User>>(
+    userFullDataQuery,
+    originalUser
+  );
+  const lookupError = userFullData?.lookupError;
 
-  // Data displayed and modified by the user
-  const [user, setUser] = useState<Partial<User>>({});
-
-  useEffect(() => {
-    if (userFullData && !userFullDataQuery.isFetching) {
-      setUser({ ...userFullData.user });
-    }
-  }, [userFullData, userFullDataQuery.isFetching]);
-
-  const settings = {
+  return {
+    error:
+      userFullDataQuery.error ??
+      (lookupError && toIpaRpcQueryError(lookupError)),
     isLoading:
       metadataLoading ||
       isFullDataLoading ||
@@ -108,50 +104,20 @@ const useSettingsData = (
       isIdpLoading ||
       isActiveUsersListLoading,
     isFetching: userFullDataQuery.isFetching,
-    modified,
-    setModified,
+    modified: isObjectModified(user, originalUser),
     metadata,
-    resetValues: () => {},
-    originalUser: user,
+    originalUser,
     user,
     setUser,
     radiusServers: radiusProxyData || [],
     idpServers: idpData || [],
     activeUsersList: activeUsersListData || [],
     refetch: userFullDataQuery.refetch,
-    modifiedValues: () => user,
-    pwPolicyData: {},
-    krbtPolicyData: {},
-  } as UserSettingsData;
-
-  if (userFullData) {
-    settings.originalUser = userFullData.user || {};
-    settings.pwPolicyData = userFullData.pwPolicy || {};
-    settings.krbtPolicyData =
-      userFullData.krbtPolicy || ({} as Partial<KrbPolicy>);
-    settings.certData = userFullData.cert;
-  } else {
-    settings.originalUser = {};
-  }
-
-  settings.modifiedValues = (): Partial<User> => {
-    return getModifiedValues(user, userFullData?.user || null);
+    modifiedValues: () => getModifiedValues(user, originalUser),
+    pwPolicyData: userFullData?.pwPolicy ?? {},
+    krbtPolicyData: userFullData?.krbtPolicy ?? {},
+    certData: userFullData?.cert,
   };
-
-  // Detect any change in 'originalUser' and 'user' objects
-  useEffect(() => {
-    const newModified = isObjectModified(user, userFullData?.user || null);
-    if (newModified !== modified) {
-      setModified(newModified);
-    }
-  }, [user, userFullData]);
-
-  const onResetValues = () => {
-    setModified(false);
-  };
-  settings.resetValues = onResetValues;
-
-  return settings;
 };
 
 export { useUserSettings, useStageUserSettings };

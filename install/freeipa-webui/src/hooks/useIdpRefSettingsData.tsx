@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import React from "react";
 // RPC
 import { useGetObjectMetadataQuery } from "src/services/rpc";
@@ -27,19 +28,13 @@ const useIdpRefSettingsData = (idpRefId: string): IdpRefSettingsData => {
 
   // [API call] IdP Reference
   const idpRefDetails = useIdpShowQuery(idpRefId);
-  const idpRefData = idpRefDetails.data;
-  const isIdpRefDataLoading = idpRefDetails.isLoading;
+  const idpRefData = idpRefDetails.currentData;
 
   const [modified, setModified] = React.useState(false);
 
-  // Data displayed and modified by the user
-  const [idpRef, setIdpRef] = React.useState<Partial<IDPServer>>({});
-
-  React.useEffect(() => {
-    if (idpRefData && !idpRefDetails.isFetching) {
-      setIdpRef({ ...idpRefData });
-    }
-  }, [idpRefData, idpRefDetails.isFetching]);
+  const [idpRef, setIdpRef, isIdpRefDataLoading] = useRecordDraft<
+    Partial<IDPServer>
+  >(idpRefDetails, idpRefData ?? {});
 
   const settings: IdpRefSettingsData = {
     isLoading: metadataLoading || isIdpRefDataLoading,

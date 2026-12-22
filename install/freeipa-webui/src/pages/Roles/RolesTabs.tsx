@@ -105,15 +105,11 @@ const RolesTabs = ({ section }: RolesTabsProps) => {
     setActiveTabKey(getTabKeyFromSection(section));
   }, [section, cn, navigate]);
 
-  if (roleSettingsData.isLoading || roleSettingsData.role.cn === undefined) {
+  if (roleSettingsData.isLoading) {
     return <DataSpinner />;
   }
 
-  // Show the 'NotFound' page if the role is not found
-  if (
-    !roleSettingsData.isLoading &&
-    Object.keys(roleSettingsData.role).length === 0
-  ) {
+  if (roleSettingsData.role.cn === undefined) {
     return <NotFound />;
   }
 

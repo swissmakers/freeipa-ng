@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useState, useEffect } from "react";
 
 // RPC
@@ -29,19 +30,14 @@ const useHostSettings = (hostId: string): HostSettingsData => {
 
   // [API call] Host
   const hostFullDataQuery = useGetHostsFullDataQuery(hostId);
-  const hostFullData = hostFullDataQuery.data;
-  const isFullDataLoading = hostFullDataQuery.isLoading;
+  const hostFullData = hostFullDataQuery.currentData;
 
   const [modified, setModified] = useState(false);
 
-  // Data displayed and modified by the user
-  const [host, setHost] = useState<Partial<Host>>({});
-
-  useEffect(() => {
-    if (hostFullData && !hostFullDataQuery.isFetching) {
-      setHost({ ...hostFullData.host });
-    }
-  }, [hostFullData, hostFullDataQuery.isFetching]);
+  const [host, setHost, isFullDataLoading] = useRecordDraft<Partial<Host>>(
+    hostFullDataQuery,
+    hostFullData?.host ?? {}
+  );
 
   const settings = {
     isLoading: metadataLoading || isFullDataLoading,

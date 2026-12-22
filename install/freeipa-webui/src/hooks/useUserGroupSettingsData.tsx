@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useState, useEffect } from "react";
 
 // RPC
@@ -33,19 +34,13 @@ const useUserGroupSettings = (groupId: string): UserGroupSettingsData => {
 
   // [API call] Host
   const userGroupFullDataQuery = useGetUserGroupsFullDataQuery(groupId);
-  const groupFullData = userGroupFullDataQuery.data;
-  const isFullDataLoading = userGroupFullDataQuery.isLoading;
+  const groupFullData = userGroupFullDataQuery.currentData;
 
   const [modified, setModified] = useState(false);
 
-  // Data displayed and modified by the user
-  const [userGroup, setUserGroup] = useState<Partial<UserGroup>>({});
-
-  useEffect(() => {
-    if (groupFullData && !userGroupFullDataQuery.isFetching) {
-      setUserGroup({ ...groupFullData.userGroup });
-    }
-  }, [groupFullData, userGroupFullDataQuery.isFetching]);
+  const [userGroup, setUserGroup, isFullDataLoading] = useRecordDraft<
+    Partial<UserGroup>
+  >(userGroupFullDataQuery, groupFullData?.userGroup ?? {});
 
   const settings = {
     isLoading: metadataLoading || isFullDataLoading,

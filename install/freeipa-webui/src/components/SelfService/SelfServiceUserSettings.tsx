@@ -63,7 +63,6 @@ interface SelfServiceUserSettingsProps {
   isModified: boolean;
   isDataLoading?: boolean;
   modifiedValues: () => Partial<User>;
-  onResetValues: () => void;
   radiusProxyData: RadiusServer[];
   idpData: IDPServer[];
   activeUsersList: Partial<User>[];
@@ -159,7 +158,6 @@ const SelfServiceUserSettings = (props: SelfServiceUserSettingsProps) => {
           variant: "success",
         })
       );
-      props.onResetValues();
     });
   };
 

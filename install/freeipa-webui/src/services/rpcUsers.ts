@@ -10,6 +10,7 @@ import {
   useGettingGenericQuery,
   GenericPayload,
 } from "./rpc";
+import { getRpcError, IpaRpcError } from "./rpcErrors";
 import { apiToUser, userToApi } from "../utils/userUtils";
 import { apiToPwPolicy } from "../utils/pwPolicyUtils";
 import { apiToKrbPolicy } from "../utils/krbPolicyUtils";
@@ -59,6 +60,7 @@ import {
  */
 
 type UserFullData = {
+  lookupError?: IpaRpcError;
   user?: Partial<User>;
   pwPolicy?: Partial<PwPolicy>;
   krbtPolicy?: Partial<KrbPolicy>;
@@ -121,6 +123,7 @@ export interface AddOtpTokenPayload {
 const extendedApi = api.injectEndpoints({
   endpoints: (build) => ({
     getGenericUsersFullData: build.query<UserFullData, object>({
+      extraOptions: { rejectRpcErrors: true },
       query: (query_args) => {
         // Prepare search parameters
         const user_params = {
@@ -200,6 +203,7 @@ const extendedApi = api.injectEndpoints({
         }
 
         return {
+          lookupError: getRpcError(userResponse),
           user: userObject,
           pwPolicy: pwPolicyObject,
           krbtPolicy: krbtPolicyObject,
@@ -629,24 +633,15 @@ export const useGettingPreservedUserQuery = (payloadData: UsersPayload) => {
   return useGettingGenericQuery(payloadData);
 };
 // Full search wrappers
-export const useGetUsersFullQuery = (userId: string) => {
-  // Active and preserved users
-  const query_args = {
+export const useGetUsersFullQuery = (
+  userId: string,
+  userType: "active" | "stage" = "active"
+) =>
+  useGetGenericUsersFullDataQuery({
     userId: [userId],
-    user_type: "active",
+    user_type: userType,
     version: API_VERSION_BACKUP,
-  };
-  return useGetGenericUsersFullDataQuery(query_args);
-};
-
-export const useGetStageUsersFullQuery = (userId: string) => {
-  const query_args = {
-    userId: [userId],
-    user_type: "stage",
-    version: API_VERSION_BACKUP,
-  };
-  return useGetGenericUsersFullDataQuery(query_args);
-};
+  });
 
 export const {
   useSaveUserMutation,

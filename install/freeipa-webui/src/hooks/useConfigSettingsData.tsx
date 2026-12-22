@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useState, useEffect } from "react";
 
 // RPC
@@ -28,16 +29,11 @@ const useConfigSettings = (): ConfigSettingsData => {
 
   // [API call] Config
   const configQuery = useGetConfigQuery();
-  const configData = configQuery.data;
-  const isFullDataLoading = configQuery.isLoading;
+  const configData = configQuery.currentData;
   const [modified, setModified] = useState(false);
-  const [config, setConfig] = useState<Partial<Config>>({});
-
-  useEffect(() => {
-    if (configData && !configQuery.isFetching) {
-      setConfig({ ...configData });
-    }
-  }, [configData, configQuery.isFetching]);
+  const [config, setConfig, isFullDataLoading] = useRecordDraft<
+    Partial<Config>
+  >(configQuery, configData ?? {});
 
   const settings = {
     isLoading: metadataLoading || isFullDataLoading,

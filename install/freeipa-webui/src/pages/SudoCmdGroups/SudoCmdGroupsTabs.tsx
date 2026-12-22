@@ -76,12 +76,11 @@ const SudoCmdGroupsTabs = ({ section }) => {
     }
   }, [section]);
 
-  if (settingsData.isLoading || settingsData.group.cn === undefined) {
+  if (settingsData.isLoading) {
     return <DataSpinner />;
   }
 
-  // Show the 'NotFound' page if the data is not found
-  if (!settingsData.isLoading && Object.keys(settingsData.group).length === 0) {
+  if (settingsData.group.cn === undefined) {
     return <NotFound />;
   }
 

@@ -20,7 +20,6 @@ import UserMemberOf from "./UserMemberOf";
 import BreadCrumb, { BreadCrumbItem } from "src/components/layouts/BreadCrumb";
 
 // Layouts
-import DataSpinner from "src/components/layouts/DataSpinner";
 // Hooks
 import { useUserSettings } from "src/hooks/useUserSettingsData";
 import useContextualHelpTopic from "src/hooks/useContextualHelpTopic";
@@ -36,7 +35,7 @@ import { updateBreadCrumbPath } from "src/store/Global/routes-slice";
 // Utils
 import { partialUserToUser } from "src/utils/userUtils";
 // Navigation
-import { NotFound } from "src/components/errors/PageErrors";
+import { getUserLoadState } from "src/components/UsersSections/UserLoadState";
 import { UidParams, useSafeParams } from "src/utils/paramsUtils";
 
 // eslint-disable-next-line react/prop-types
@@ -80,17 +79,8 @@ const ActiveUsersTabs = ({ memberof }) => {
   // Tab
   const activeTab = memberof ? "memberof" : "settings";
 
-  if (userSettingsData.isLoading || !userSettingsData.user) {
-    return <DataSpinner />;
-  }
-
-  // Show the 'NotFound' page if the user is not found
-  if (
-    !userSettingsData.isLoading &&
-    Object.keys(userSettingsData.user).length === 0
-  ) {
-    return <NotFound />;
-  }
+  const loadState = getUserLoadState(userSettingsData);
+  if (loadState) return loadState;
 
   const disabled = userSettingsData.user.nsaccountlock;
   const user = userSettingsData.user;
@@ -162,7 +152,6 @@ const ActiveUsersTabs = ({ memberof }) => {
               isDataLoading={userSettingsData.isFetching}
               onRefresh={userSettingsData.refetch}
               isModified={userSettingsData.modified}
-              onResetValues={userSettingsData.resetValues}
               modifiedValues={userSettingsData.modifiedValues}
               radiusProxyData={userSettingsData.radiusServers}
               idpData={userSettingsData.idpServers}

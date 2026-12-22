@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useState, useEffect } from "react";
 
 // RPC
@@ -27,22 +28,15 @@ const useSudoRuleSettings = (ruleId: string): SettingsData => {
   const metadataLoading = metadataQuery.isLoading;
 
   // [API call] Host Group
-  const ruleFullDataQuery = useGetSudoRuleFullDataQuery(ruleId);
-  const ruleFullData = ruleFullDataQuery.data;
-  const isFullDataLoading = ruleFullDataQuery.isLoading;
+  const ruleFullDataQuery = useGetSudoRuleFullDataQuery(ruleId, {
+    refetchOnMountOrArgChange: true,
+  });
+  const ruleFullData = ruleFullDataQuery.currentData;
   const [modified, setModified] = useState(false);
-  const [rule, setRule] = useState<Partial<SudoRule>>({});
-
-  // Refetch when ruleId changes to ensure fresh data when navigating to the page
-  useEffect(() => {
-    ruleFullDataQuery.refetch();
-  }, [ruleId]);
-
-  useEffect(() => {
-    if (ruleFullData?.rule && !ruleFullDataQuery.isFetching) {
-      setRule({ ...ruleFullData.rule });
-    }
-  }, [ruleFullData?.rule, ruleFullDataQuery.isFetching]);
+  const [rule, setRule, isFullDataLoading] = useRecordDraft<Partial<SudoRule>>(
+    ruleFullDataQuery,
+    ruleFullData?.rule ?? {}
+  );
 
   const settings = {
     isLoading: metadataLoading || isFullDataLoading,

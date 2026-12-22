@@ -77,15 +77,11 @@ const HBACServiceGroupsTabs = ({ section }) => {
     }
   }, [section]);
 
-  if (settingsData.isLoading || settingsData.svcGroup.cn === undefined) {
+  if (settingsData.isLoading) {
     return <DataSpinner />;
   }
 
-  // Show the 'NotFound' page if the netgroup is not found
-  if (
-    !settingsData.isLoading &&
-    Object.keys(settingsData.svcGroup).length === 0
-  ) {
+  if (settingsData.svcGroup.cn === undefined) {
     return <NotFound />;
   }
 

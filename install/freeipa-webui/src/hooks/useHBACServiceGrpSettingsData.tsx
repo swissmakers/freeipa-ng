@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useState, useEffect } from "react";
 
 // RPC
@@ -31,16 +32,11 @@ const useHBACServiceGroupSettings = (srvId: string): SettingsData => {
 
   // [API call] HBAC service group
   const srvFullDataQuery = useGetHbacSvcGrpFullDataQuery(srvId);
-  const srvFullData = srvFullDataQuery.data;
-  const isFullDataLoading = srvFullDataQuery.isLoading;
+  const srvFullData = srvFullDataQuery.currentData;
   const [modified, setModified] = useState(false);
-  const [svcGroup, setSvcGroup] = useState<Partial<HBACServiceGroup>>({});
-
-  useEffect(() => {
-    if (srvFullData && !srvFullDataQuery.isFetching) {
-      setSvcGroup({ ...srvFullData.svcGrp });
-    }
-  }, [srvFullData, srvFullDataQuery.isFetching]);
+  const [svcGroup, setSvcGroup, isFullDataLoading] = useRecordDraft<
+    Partial<HBACServiceGroup>
+  >(srvFullDataQuery, srvFullData?.svcGrp ?? {});
 
   const settings = {
     isLoading: metadataLoading || isFullDataLoading,

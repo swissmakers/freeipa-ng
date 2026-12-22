@@ -90,30 +90,15 @@ const UserGroupsTabs = ({ section }) => {
     }
   }, [section]);
 
-  if (
-    userGroupSettingsData.isLoading ||
-    userGroupSettingsData.userGroup.cn === undefined
-  ) {
+  if (userGroupSettingsData.isLoading) {
     return <DataSpinner />;
   }
 
-  // Show the 'NotFound' page if the host is not found
-  if (
-    !userGroupSettingsData.isLoading &&
-    Object.keys(userGroupSettingsData.userGroup).length === 0
-  ) {
+  if (userGroupSettingsData.userGroup.cn === undefined) {
     return <NotFound />;
   }
 
   const usergroup = partialGroupToGroup(userGroupSettingsData.userGroup);
-
-  // Show the 'NotFound' page if the userGroup is not found
-  if (
-    !userGroupSettingsData.isLoading &&
-    Object.keys(userGroupSettingsData.userGroup).length === 0
-  ) {
-    return <NotFound />;
-  }
 
   return (
     <>

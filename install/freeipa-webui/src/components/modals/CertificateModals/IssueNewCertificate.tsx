@@ -31,11 +31,6 @@ import {
   useGetCertProfileQuery,
   useGetCertificateAuthorityQuery,
 } from "src/services/rpcCerts";
-// Data types
-import {
-  CertProfile,
-  CertificateAuthority,
-} from "src/utils/datatypes/globalDataTypes";
 // Components
 import PopoverWithIconLayout from "src/components/layouts/PopoverWithIconLayout";
 
@@ -54,8 +49,12 @@ const IssueNewCertificate = (props: PropsToIssueNewCertificate) => {
 
   // RPC hooks
   const [addCertRequest] = useAddCertRequestMutation();
-  const certAuthQuery = useGetCertificateAuthorityQuery();
-  const certProfileQuery = useGetCertProfileQuery();
+  const certAuthQuery = useGetCertificateAuthorityQuery(undefined, {
+    skip: !props.isOpen,
+  });
+  const certProfileQuery = useGetCertProfileQuery(undefined, {
+    skip: !props.isOpen,
+  });
 
   const ipaServerConfiguration = useAppSelector(
     (state) => state.global.ipaServerConfiguration
@@ -63,30 +62,8 @@ const IssueNewCertificate = (props: PropsToIssueNewCertificate) => {
   const ipaCertificateSubjectBase =
     ipaServerConfiguration.ipacertificatesubjectbase as string;
 
-  // Certificate Authority
-  const [certAuthList, setCertAuthList] = React.useState<
-    CertificateAuthority[]
-  >([]);
-  const isCertAuthLoading = certAuthQuery.isLoading;
-
-  React.useEffect(() => {
-    if (!isCertAuthLoading && certAuthQuery.data !== undefined) {
-      setCertAuthList(certAuthQuery.data as CertificateAuthority[]);
-      setSelectedCA(certAuthQuery.data[0].cn[0]);
-    }
-  }, [isCertAuthLoading]);
-
-  // Certificate Profile
-  const [certProfileList, setCertProfileList] = React.useState<CertProfile[]>(
-    []
-  );
-  const isCertProfileLoading = certProfileQuery.isLoading;
-
-  React.useEffect(() => {
-    if (!isCertProfileLoading && certProfileQuery.data !== undefined) {
-      setCertProfileList(certProfileQuery.data as CertProfile[]);
-    }
-  }, [isCertProfileLoading]);
+  const certAuthList = certAuthQuery.data ?? [];
+  const certProfileList = certProfileQuery.data ?? [];
 
   // 'Principal' and 'Add principal' fields
   // - These will be inferred depending on where the modal is shown from ('Settings' or 'Certificates' pages)
@@ -102,9 +79,17 @@ const IssueNewCertificate = (props: PropsToIssueNewCertificate) => {
   );
 
   // 'CA' field - Selector
-  const [selectedCA, setSelectedCA] = React.useState(
-    certAuthList[0]?.cn[0] || ""
-  );
+  const [caChoice, setSelectedCA] = React.useState("");
+  const selectedCA = caChoice || certAuthList[0]?.cn?.[0] || "";
+  const validCA =
+    !!selectedCA && certAuthList.some((ca) => ca.cn[0] === selectedCA);
+  const caLabel = certAuthQuery.isError
+    ? t("cas-profiles:ca.list.loadFailed")
+    : validCA
+      ? selectedCA
+      : certAuthQuery.isFetching
+        ? t("common:labels.loading")
+        : t("cas-profiles:ca.list.empty");
   const [isCAOpen, setIsCAOpen] = React.useState(false);
   const onCASelect = (_event, selection) => {
     if (Array.isArray(selection)) {
@@ -127,8 +112,9 @@ const IssueNewCertificate = (props: PropsToIssueNewCertificate) => {
       onClick={onCAToggle}
       className="pf-v6-u-w-100"
       isExpanded={isCAOpen}
+      isDisabled={!certAuthList.length || certAuthQuery.isError}
     >
-      {selectedCA}
+      {caLabel}
     </MenuToggle>
   );
 
@@ -155,8 +141,11 @@ const IssueNewCertificate = (props: PropsToIssueNewCertificate) => {
       onClick={onProfileToggle}
       className="pf-v6-u-w-100"
       isExpanded={isProfileOpen}
+      isDisabled={!certProfileList.length || certProfileQuery.isError}
     >
-      {selectedProfile}
+      {certProfileQuery.isError
+        ? t("cas-profiles:profile.list.loadFailed")
+        : selectedProfile}
     </MenuToggle>
   );
 
@@ -196,7 +185,9 @@ const IssueNewCertificate = (props: PropsToIssueNewCertificate) => {
   };
 
   // Add certificate
+  const canIssue = validCA && !certAuthQuery.isError && !!certificate.trim();
   const onAddCertificate = () => {
+    if (!canIssue) return;
     const payload = {
       csr: certificate,
       cacn: selectedCA,
@@ -259,9 +250,9 @@ const IssueNewCertificate = (props: PropsToIssueNewCertificate) => {
               <SelectOption
                 data-cy={"modal-ca-select-" + option.cn}
                 key={index}
-                value={option.cn}
+                value={option.cn[0]}
               >
-                {option.cn}
+                {option.cn[0]}
               </SelectOption>
             );
           })}
@@ -358,7 +349,7 @@ const IssueNewCertificate = (props: PropsToIssueNewCertificate) => {
     // Reset fields
     setPrincipal("");
     setIsAddPrincipalChecked(false);
-    setSelectedCA(certAuthList[0]?.cn[0] || "");
+    setSelectedCA("");
     setSelectedProfile("");
     setCertificate("");
     // Close modal
@@ -373,7 +364,7 @@ const IssueNewCertificate = (props: PropsToIssueNewCertificate) => {
       variant="primary"
       type="submit"
       form="issue-new-certificate-form"
-      isDisabled={certificate === ""}
+      isDisabled={!canIssue}
     >
       Issue
     </Button>,

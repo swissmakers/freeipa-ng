@@ -1,4 +1,5 @@
 /* eslint-disable @eslint-react/hooks-extra/no-direct-set-state-in-use-effect */
+import { useRecordDraft } from "./useRecordDraft";
 import React from "react";
 // RPC
 import { useGetObjectMetadataQuery } from "src/services/rpc";
@@ -30,23 +31,16 @@ const useTrustsSettingsData = (trustId: string): TrustsSettingsData => {
 
   // [API call] Trust
   const trustDetails = useTrustShowQuery(trustId);
-  const trustData = trustDetails.data?.result?.result;
-  const isTrustDataLoading = trustDetails.isLoading;
-  const trustDataToTrust = apiToTrust(trustData || {});
-
-  // States
+  const trustData = trustDetails.currentData?.result?.result;
   const [modified, setModified] = React.useState(false);
-  const [trust, setTrust] = React.useState<Partial<Trust>>(trustDataToTrust);
-  const [trustDuplicate, setTrustDuplicate] =
-    React.useState<Partial<Trust>>(trustDataToTrust);
-
-  // Detect any change between 'originalTrust' and 'trust' objects
-  React.useEffect(() => {
-    if (trustData && !trustDetails.isFetching) {
-      setTrust(apiToTrust(trustData || {}));
-      setTrustDuplicate(apiToTrust(trustData || {}));
-    }
-  }, [trustData, trustDetails.isFetching]);
+  const trustDuplicate = React.useMemo<Partial<Trust>>(
+    () => (trustData ? apiToTrust(trustData) : {}),
+    [trustData]
+  );
+  const [trust, setTrust, isTrustDataLoading] = useRecordDraft(
+    trustDetails,
+    trustDuplicate
+  );
 
   const settings: TrustsSettingsData = {
     isLoading: metadataLoading || isTrustDataLoading,
@@ -55,14 +49,12 @@ const useTrustsSettingsData = (trustId: string): TrustsSettingsData => {
     setModified,
     metadata,
     resetValues: () => {},
-    originalTrust: trust,
+    originalTrust: trustDuplicate,
     trust,
     setTrust,
     refetch: trustDetails.refetch,
     modifiedValues: () => trust,
   };
-
-  settings.originalTrust = trustData || {};
 
   const getModifiedValues = (): Partial<Trust> => {
     if (!trustData || !trustDuplicate) {

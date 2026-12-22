@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useState, useEffect } from "react";
 
 // RPC
@@ -28,16 +29,11 @@ const useHostGroupSettings = (groupId: string): HostGroupSettingsData => {
 
   // [API call] Host Group
   const hostGroupFullDataQuery = useGetHostGroupsFullDataQuery(groupId);
-  const groupFullData = hostGroupFullDataQuery.data;
-  const isFullDataLoading = hostGroupFullDataQuery.isLoading;
+  const groupFullData = hostGroupFullDataQuery.currentData;
   const [modified, setModified] = useState(false);
-  const [hostGroup, setHostGroup] = useState<Partial<HostGroup>>({});
-
-  useEffect(() => {
-    if (groupFullData && !hostGroupFullDataQuery.isFetching) {
-      setHostGroup({ ...groupFullData.hostGroup });
-    }
-  }, [groupFullData, hostGroupFullDataQuery.isFetching]);
+  const [hostGroup, setHostGroup, isFullDataLoading] = useRecordDraft<
+    Partial<HostGroup>
+  >(hostGroupFullDataQuery, groupFullData?.hostGroup ?? {});
 
   const settings = {
     isLoading: metadataLoading || isFullDataLoading,

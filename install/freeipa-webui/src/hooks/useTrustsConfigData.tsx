@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import React from "react";
 // RPC
 import { useGetObjectMetadataQuery } from "src/services/rpc";
@@ -35,8 +36,7 @@ const useTrustsConfigData = (): TrustsConfigSettingsData => {
 
   // [API call] Global trust config
   const globalTrustConfigDetails = useGlobalTrustConfigShowQuery();
-  const globalTrustConfigData = globalTrustConfigDetails.data;
-  const isGlobalTrustConfigDataLoading = globalTrustConfigDetails.isLoading;
+  const globalTrustConfigData = globalTrustConfigDetails.currentData;
 
   // [API call] User groups
   const userGroupsDetails = useGroupFindQuery();
@@ -44,45 +44,28 @@ const useTrustsConfigData = (): TrustsConfigSettingsData => {
 
   const [modified, setModified] = React.useState(false);
 
-  // Data displayed and modified by the user
-  const [globalTrustConfig, setGlobalTrustConfig] = React.useState<
-    Partial<GlobalTrustConfig>
-  >({});
-  const [globalTrustConfigDup, setGlobalTrustConfigDup] = React.useState<
-    Partial<GlobalTrustConfig>
-  >({});
-  const [userGroups, setUserGroups] = React.useState<groupType[]>([]);
-
-  React.useEffect(() => {
-    if (
-      globalTrustConfigData &&
-      !globalTrustConfigDetails.isFetching &&
-      userGroupsData &&
-      !userGroupsDetails.isFetching
-    ) {
-      setGlobalTrustConfig(
-        apiToGlobalTrustConfig(globalTrustConfigData.result.result)
-      );
-      setGlobalTrustConfigDup(
-        apiToGlobalTrustConfig(globalTrustConfigData.result.result)
-      );
-      setUserGroups(userGroupsData);
-    }
-  }, [
-    globalTrustConfigData,
-    globalTrustConfigDetails.isFetching,
-    userGroupsDetails,
-    userGroupsDetails.isFetching,
-  ]);
+  const globalTrustConfigDup = React.useMemo<Partial<GlobalTrustConfig>>(() => {
+    const record = globalTrustConfigData?.result?.result;
+    return record ? apiToGlobalTrustConfig(record) : {};
+  }, [globalTrustConfigData]);
+  const [
+    globalTrustConfig,
+    setGlobalTrustConfig,
+    isGlobalTrustConfigDataLoading,
+  ] = useRecordDraft(globalTrustConfigDetails, globalTrustConfigDup);
+  const userGroups = userGroupsData ?? [];
 
   const settings: TrustsConfigSettingsData = {
-    isLoading: metadataLoading || isGlobalTrustConfigDataLoading,
+    isLoading:
+      metadataLoading ||
+      isGlobalTrustConfigDataLoading ||
+      userGroupsDetails.isLoading,
     isFetching: globalTrustConfigDetails.isFetching,
     modified,
     setModified,
     metadata,
     resetValues: () => {},
-    originalGlobalTrustConfig: globalTrustConfig,
+    originalGlobalTrustConfig: globalTrustConfigDup,
     globalTrustConfig,
     setGlobalTrustConfig,
     refetch: globalTrustConfigDetails.refetch,

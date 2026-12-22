@@ -1,3 +1,4 @@
+import { useRecordDraft } from "./useRecordDraft";
 import { useState, useEffect } from "react";
 
 // RPC
@@ -28,16 +29,12 @@ const useSudoCmdsSettings = (command: string): SettingsData => {
 
   // [API call] Host Group
   const fullDataQuery = useGetSudoCmdFullDataQuery(command);
-  const fullData = fullDataQuery.data;
-  const isFullDataLoading = fullDataQuery.isLoading;
+  const fullData = fullDataQuery.currentData;
   const [modified, setModified] = useState(false);
-  const [cmd, setCmd] = useState<Partial<SudoCmd>>({});
-
-  useEffect(() => {
-    if (fullData && !fullDataQuery.isFetching) {
-      setCmd({ ...fullData.cmd });
-    }
-  }, [fullData, fullDataQuery.isFetching]);
+  const [cmd, setCmd, isFullDataLoading] = useRecordDraft<Partial<SudoCmd>>(
+    fullDataQuery,
+    fullData?.cmd ?? {}
+  );
 
   const settings = {
     isLoading: metadataLoading || isFullDataLoading,
