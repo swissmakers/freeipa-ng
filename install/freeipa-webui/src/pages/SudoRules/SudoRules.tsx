@@ -1,3 +1,4 @@
+import { useBatchRows } from "src/hooks/useBatchRows";
 import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
@@ -68,16 +69,12 @@ const SudoRules = () => {
     (state) => state.global.environment.api_version
   ) as string;
 
-  const [rulesList, setRulesList] = useState<SudoRule[]>([]);
-
   // Handle API calls errors
   const globalErrors = useApiError([]);
   const modalErrors = useApiError([]);
 
   // URL parameters: page number, page size, search value
   const { page, perPage, searchValue } = useListPageSearchParams();
-
-  const [totalCount, setRulesTotalCount] = useState<number>(0);
 
   // Page indexes
   const firstIdx = (page - 1) * perPage;
@@ -93,38 +90,16 @@ const SudoRules = () => {
   } as GenericPayload);
 
   const {
-    data: batchResponse,
+    currentData: batchResponse,
     isFetching: isBatchFetching,
     error: batchError,
   } = rulesDataResponse;
+  const { rows: rulesList, totalCount } = useBatchRows<SudoRule>(batchResponse);
 
-  // Handle data when the API call is finished
   useEffect(() => {
     if (rulesDataResponse.isFetching) {
-      // Reset selected users on refresh
-      setRulesTotalCount(0);
       globalErrors.clear();
       return;
-    }
-
-    // API response: Success
-    if (
-      rulesDataResponse.isSuccess &&
-      rulesDataResponse.data &&
-      batchResponse !== undefined
-    ) {
-      const rulesListResult = batchResponse.result.results;
-      const totalCount = batchResponse.result.totalCount;
-      const rulesListSize = batchResponse.result.count;
-      const rulesList: SudoRule[] = [];
-
-      for (let i = 0; i < rulesListSize; i++) {
-        rulesList.push(rulesListResult[i].result);
-      }
-
-      setRulesTotalCount(totalCount);
-      // Update the list
-      setRulesList(rulesList);
     }
 
     // API response: Error
@@ -150,7 +125,6 @@ const SudoRules = () => {
 
   // Refresh button handling
   const refreshRulesData = () => {
-    setRulesTotalCount(0);
     clearSelectedRules();
     rulesDataResponse.refetch();
   };

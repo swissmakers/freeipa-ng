@@ -1,3 +1,4 @@
+import { useBatchRows } from "src/hooks/useBatchRows";
 import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
@@ -70,17 +71,12 @@ const HBACServiceGroups = () => {
     (state) => state.global.environment.api_version
   ) as string;
 
-  const [servicesList, setServicesList] = useState<HBACServiceGroup[]>([]);
-
   // Handle API calls errors
   const globalErrors = useApiError([]);
   const modalErrors = useApiError([]);
 
   // URL parameters: page number, page size, search value
   const { page, perPage, searchValue } = useListPageSearchParams();
-
-  // Main states
-  const [totalCount, setServicesTotalCount] = useState<number>(0);
 
   // Page indexes
   const firstIdx = (page - 1) * perPage;
@@ -96,37 +92,17 @@ const HBACServiceGroups = () => {
   } as GenericPayload);
 
   const {
-    data: batchResponse,
+    currentData: batchResponse,
     isFetching: isBatchFetching,
     error: batchError,
   } = servicesDataResponse;
+  const { rows: servicesList, totalCount } =
+    useBatchRows<HBACServiceGroup>(batchResponse);
 
-  // Handle data when the API call is finished
   useEffect(() => {
     if (servicesDataResponse.isFetching) {
-      setServicesTotalCount(0);
       globalErrors.clear();
       return;
-    }
-
-    // API response: Success
-    if (
-      servicesDataResponse.isSuccess &&
-      servicesDataResponse.data &&
-      batchResponse !== undefined
-    ) {
-      const servicesListResult = batchResponse.result.results;
-      const totalCount = batchResponse.result.totalCount;
-      const servicesListSize = batchResponse.result.count;
-      const servicesList: HBACServiceGroup[] = [];
-
-      for (let i = 0; i < servicesListSize; i++) {
-        servicesList.push(servicesListResult[i].result);
-      }
-
-      setServicesTotalCount(totalCount);
-      // Update the list
-      setServicesList(servicesList);
     }
 
     // API response: Error
@@ -152,7 +128,6 @@ const HBACServiceGroups = () => {
 
   // Refresh button handling
   const refreshServicesData = () => {
-    setServicesTotalCount(0);
     clearSelectedServices();
     servicesDataResponse.refetch();
   };

@@ -44,15 +44,7 @@ const UserMemberOf = (props: PropsToUserMemberOf) => {
   // User's full data
   const userQuery = useGetUserByUidQuery(convertToString(props.user.uid));
 
-  const userData = userQuery.data || {};
-
-  const [user, setUser] = React.useState<Partial<User>>({});
-
-  React.useEffect(() => {
-    if (!userQuery.isFetching && userData) {
-      setUser({ ...userData });
-    }
-  }, [userData, userQuery.isFetching]);
+  const user: Partial<User> = userQuery.currentData ?? props.user;
 
   const onRefreshUserData = () => {
     userQuery.refetch();

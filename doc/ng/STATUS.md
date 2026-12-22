@@ -12,8 +12,8 @@ refer to the earlier candidate unless stated otherwise.
 | --- | --- |
 | Server, native CA and installer suite | 5,441 passed, 21 skipped |
 | Review regression suite | 33 passed |
-| Web UI | 939 tests passed, production build passed |
-| UI lint | No errors, 689 warnings |
+| Web UI | 950 tests passed, production build passed |
+| UI lint | No errors, 504 warnings |
 | Native Automake tests | 8 programs passed |
 | Healthcheck | 478 passed, 1 skipped |
 | Container scripts | 154 assertions passed; 7 static-check groups passed |
@@ -21,9 +21,11 @@ refer to the earlier candidate unless stated otherwise.
 | Fresh DNS/KRA realm | Privacy, self-service and readiness acceptance passed |
 
 The December API update passed metadata validation and 485 server and CA tests.
-One optional oracle test was skipped. A browser pass loaded 227 routes with
-synthetic records. The route check covers rendering and console errors.
-It does not exercise every workflow against a running directory.
+One optional oracle test was skipped. A browser pass loaded 228 routes with
+synthetic records and delayed responses. It checked for transient 404 pages,
+console errors, broken images, duplicate IDs and horizontal overflow.
+Separate checks covered switching users, retrying a failed lookup and
+opening a missing user. Live directory workflows require separate testing.
 
 Additional isolated checks covered upgraded directory permissions, client
 SSSD/NSS enrollment, Apache authentication/redirects and repair of changed

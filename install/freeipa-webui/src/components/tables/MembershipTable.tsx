@@ -195,25 +195,6 @@ export default function MemberTable(props: MemberTableProps) {
   const { t } = useTranslation();
   const { entityList } = props;
 
-  if (!entityList || entityList.length <= 0) {
-    // Return empty placeholder
-    return (
-      <Table
-        aria-label="membership table"
-        name="cn"
-        variant="compact"
-        borders
-        className={"pf-v6-u-mt-md"}
-        id="membership-table"
-        isStickyHeader
-      >
-        <Tbody>
-          <EmptyBodyTable />
-        </Tbody>
-      </Table>
-    );
-  }
-
   const showCheckboxColumn = props.onCheckItemsChange !== undefined;
 
   const onCheckboxChange = (checked: boolean, item: string) => {

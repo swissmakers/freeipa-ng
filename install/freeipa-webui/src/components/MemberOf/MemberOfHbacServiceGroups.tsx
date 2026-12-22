@@ -1,3 +1,4 @@
+import { membershipRows } from "src/utils/membershipRows";
 import React from "react";
 // PatternFly
 import { PaginationVariant } from "@patternfly/react-core";
@@ -49,7 +50,6 @@ const MemberOfHbacServices = (props: MemberOfHbacServicesProps) => {
   const [hbacGroupsSelected, setHbacGroupsSelected] = React.useState<string[]>(
     []
   );
-  const [hbacGroups, setHbacGroups] = React.useState<HBACServiceGroup[]>([]);
   const memberof_hbacsvcgroup = props.entity.memberof_hbacsvcgroup || [];
   const columnNames = ["HBAC service group", "Description"];
   const properties = ["cn", "description"];
@@ -70,38 +70,27 @@ const MemberOfHbacServices = (props: MemberOfHbacServicesProps) => {
     return toLoad;
   };
 
-  const [hbacGroupNamesToLoad, setHbacGroupNamesToLoad] = React.useState<
-    string[]
-  >(() => getHbacGroupNameToLoad());
+  const hbacGroupNamesToLoad = getHbacGroupNameToLoad();
 
   // Load HBAC groups
-  const fullHbacGroupsQuery = useGetHbacServiceGroupInfoByNameQuery({
-    groupNamesList: hbacGroupNamesToLoad,
-    no_members: true,
-    version: API_VERSION_BACKUP,
-  });
+  const fullHbacGroupsQuery = useGetHbacServiceGroupInfoByNameQuery(
+    {
+      groupNamesList: hbacGroupNamesToLoad,
+      no_members: true,
+      version: API_VERSION_BACKUP,
+    },
+    { skip: hbacGroupNamesToLoad.length === 0, refetchOnMountOrArgChange: true }
+  );
 
-  // Refresh HBAC groups
-  React.useEffect(() => {
-    const hbacGroupsNames = getHbacGroupNameToLoad();
-    setHbacGroupNamesToLoad(hbacGroupsNames);
-  }, [props.entity, searchValue, page, perPage]);
-
-  React.useEffect(() => {
-    if (hbacGroupNamesToLoad.length > 0) {
-      fullHbacGroupsQuery.refetch();
-    }
-  }, [hbacGroupNamesToLoad]);
-
-  // Update HBAC svc group
-  React.useEffect(() => {
-    if (fullHbacGroupsQuery.data && !fullHbacGroupsQuery.isFetching) {
-      setHbacGroups(fullHbacGroupsQuery.data);
-    }
-  }, [fullHbacGroupsQuery.data, fullHbacGroupsQuery.isFetching]);
-
-  // Computed "states"
-  const showTableRows = hbacGroups.length > 0;
+  const {
+    rows: hbacGroups,
+    showTableRows,
+    refreshTable,
+  } = membershipRows<HBACServiceGroup>(
+    fullHbacGroupsQuery,
+    props.isDataLoading,
+    props.onRefreshData
+  );
 
   // Dialogs and actions
   const [showAddModal, setShowAddModal] = React.useState(false);
@@ -110,8 +99,7 @@ const MemberOfHbacServices = (props: MemberOfHbacServicesProps) => {
 
   // Buttons functionality
   // - Refresh
-  const isRefreshButtonEnabled =
-    !fullHbacGroupsQuery.isFetching && !props.isDataLoading;
+  const isRefreshButtonEnabled = showTableRows;
   const isAddButtonEnabled = isRefreshButtonEnabled;
 
   // Add new member to 'HBAC services'
@@ -263,7 +251,7 @@ const MemberOfHbacServices = (props: MemberOfHbacServicesProps) => {
         searchPlaceholder="Search HBAC service groups"
         searchAriaLabel="Search HBAC service groups"
         refreshButtonEnabled={isRefreshButtonEnabled}
-        onRefreshButtonClick={props.onRefreshData}
+        onRefreshButtonClick={refreshTable}
         deleteButtonEnabled={hbacGroupsSelected.length > 0}
         onDeleteButtonClick={() => setShowDeleteModal(true)}
         addButtonEnabled={isAddButtonEnabled}

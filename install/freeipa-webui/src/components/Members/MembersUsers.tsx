@@ -1,3 +1,4 @@
+import { membershipRows } from "src/utils/membershipRows";
 import React from "react";
 // PatternFly
 import { PaginationVariant } from "@patternfly/react-core";
@@ -76,9 +77,6 @@ const MembersUsers = (props: PropsToMembersUsers) => {
     string[]
   >([]);
 
-  // Loaded users based on paging and member attributes
-  const [users, setUsers] = React.useState<User[]>([]);
-
   // Choose the correct users based on the membership direction
   const member_user = props.member_user || [];
   const memberindirect_user = props.memberindirect_user || [];
@@ -120,35 +118,30 @@ const MembersUsers = (props: PropsToMembersUsers) => {
     return toLoad;
   };
 
-  const [userNamesToLoad, setUserNamesToLoad] = React.useState<string[]>(() =>
-    getUsersNameToLoad()
-  );
+  const userNamesToLoad = getUsersNameToLoad();
 
   // Load users
-  const fullUsersQuery = useGetUsersInfoByUidQuery({
-    uidsList: userNamesToLoad,
-    noMembers: true,
-  });
+  const fullUsersQuery = useGetUsersInfoByUidQuery(
+    {
+      uidsList: userNamesToLoad,
+      noMembers: true,
+    },
+    { skip: userNamesToLoad.length === 0, refetchOnMountOrArgChange: true }
+  );
 
-  // Refresh users
   React.useEffect(() => {
-    const usersNames = getUsersNameToLoad();
-    setUserNamesToLoad(usersNames);
     props.setDirection(membershipDirection);
   }, [props.entity, membershipDirection, searchValue, page, perPage]);
 
-  React.useEffect(() => {
-    if (userNamesToLoad.length > 0) {
-      fullUsersQuery.refetch();
-    }
-  }, [userNamesToLoad]);
-
-  // Update users
-  React.useEffect(() => {
-    if (fullUsersQuery.data && !fullUsersQuery.isFetching) {
-      setUsers(fullUsersQuery.data);
-    }
-  }, [fullUsersQuery.data, fullUsersQuery.isFetching]);
+  const {
+    rows: users,
+    showTableRows,
+    refreshTable,
+  } = membershipRows<User>(
+    fullUsersQuery,
+    props.isDataLoading,
+    props.onRefreshData
+  );
 
   // Get type of the entity to show as text
   const getEntityType = () => {
@@ -164,7 +157,6 @@ const MembersUsers = (props: PropsToMembersUsers) => {
 
   // Computed "states"
   const someItemSelected = usersSelected.length > 0;
-  const showTableRows = users.length > 0;
   const entityType = getEntityType();
   const userColumnNames = [
     "User login",
@@ -182,8 +174,7 @@ const MembersUsers = (props: PropsToMembersUsers) => {
   const [spinning, setSpinning] = React.useState(false);
 
   // Buttons functionality
-  const isRefreshButtonEnabled =
-    !fullUsersQuery.isFetching && !props.isDataLoading;
+  const isRefreshButtonEnabled = showTableRows;
   const isAddButtonEnabled =
     membershipDirection !== "indirect" && isRefreshButtonEnabled;
 
@@ -338,7 +329,7 @@ const MembersUsers = (props: PropsToMembersUsers) => {
           searchPlaceholder="Search users"
           searchAriaLabel="Search users"
           refreshButtonEnabled={isRefreshButtonEnabled}
-          onRefreshButtonClick={props.onRefreshData}
+          onRefreshButtonClick={refreshTable}
           deleteButtonEnabled={
             membershipDirection === "direct"
               ? usersSelected.length > 0
@@ -356,7 +347,7 @@ const MembersUsers = (props: PropsToMembersUsers) => {
           searchPlaceholder="Search users"
           searchAriaLabel="Search users"
           refreshButtonEnabled={isRefreshButtonEnabled}
-          onRefreshButtonClick={props.onRefreshData}
+          onRefreshButtonClick={refreshTable}
           deleteButtonEnabled={
             membershipDirection === "direct"
               ? usersSelected.length > 0

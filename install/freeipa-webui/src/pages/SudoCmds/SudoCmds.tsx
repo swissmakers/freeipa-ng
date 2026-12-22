@@ -1,3 +1,4 @@
+import { useBatchRows } from "src/hooks/useBatchRows";
 import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
@@ -67,15 +68,12 @@ const SudoCmds = () => {
     (state) => state.global.environment.api_version
   ) as string;
 
-  const [cmdList, setCmdsList] = useState<SudoCmd[]>([]);
-
   // Handle API calls errors
   const globalErrors = useApiError([]);
   const modalErrors = useApiError([]);
 
   // URL parameters: page number, page size, search value
   const { page, perPage, searchValue } = useListPageSearchParams();
-  const [totalCount, setCmdsTotalCount] = useState<number>(0);
 
   // Page indexes
   const firstIdx = (page - 1) * perPage;
@@ -91,38 +89,16 @@ const SudoCmds = () => {
   } as GenericPayload);
 
   const {
-    data: batchResponse,
+    currentData: batchResponse,
     isFetching: isBatchFetching,
     error: batchError,
   } = cmdsDataResponse;
+  const { rows: cmdList, totalCount } = useBatchRows<SudoCmd>(batchResponse);
 
-  // Handle data when the API call is finished
   useEffect(() => {
     if (cmdsDataResponse.isFetching) {
-      // Reset selected entries on refresh
-      setCmdsTotalCount(0);
       globalErrors.clear();
       return;
-    }
-
-    // API response: Success
-    if (
-      cmdsDataResponse.isSuccess &&
-      cmdsDataResponse.data &&
-      batchResponse !== undefined
-    ) {
-      const cmdsListResult = batchResponse.result.results;
-      const totalCount = batchResponse.result.totalCount;
-      const cmdsListSize = batchResponse.result.count;
-      const cmdsList: SudoCmd[] = [];
-
-      for (let i = 0; i < cmdsListSize; i++) {
-        cmdsList.push(cmdsListResult[i].result);
-      }
-
-      setCmdsTotalCount(totalCount);
-      // Update the list
-      setCmdsList(cmdsList);
     }
 
     // API response: Error
@@ -147,7 +123,6 @@ const SudoCmds = () => {
 
   // Refresh button handling
   const refreshData = () => {
-    setCmdsTotalCount(0);
     clearSelectedCmds();
 
     cmdsDataResponse.refetch();

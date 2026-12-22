@@ -79,9 +79,11 @@ const MembersSudoCommands = (props: PropsToMembersSudoGroups) => {
   );
 
   const members = React.useMemo(() => {
-    if (!fullSudoCmdsQuery.data) return [];
-    return fullSudoCmdsQuery.data.filter((m) => m.sudocmd && m.sudocmd !== "");
-  }, [fullSudoCmdsQuery.data]);
+    if (!fullSudoCmdsQuery.currentData) return [];
+    return fullSudoCmdsQuery.currentData.filter(
+      (m) => m.sudocmd && m.sudocmd !== ""
+    );
+  }, [fullSudoCmdsQuery.currentData]);
 
   // Computed "states"
   const showTableRows = !fullSudoCmdsQuery.isFetching && !props.isDataLoading;

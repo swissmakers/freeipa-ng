@@ -1,3 +1,4 @@
+import { useBatchRows } from "src/hooks/useBatchRows";
 import { updateSelection } from "src/utils/selectedPerPage";
 import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
@@ -69,14 +70,10 @@ const PreservedUsers = () => {
   ) as string;
 
   // Preservered users list
-  const [preservedUsersList, setPreservedUsersList] = useState<User[]>([]);
 
   // Handle API calls errors
   const globalErrors = useApiError([]);
   const modalErrors = useApiError([]);
-
-  // Main states - what user can define / what we could use in page URL
-  const [totalCount, setUsersTotalCount] = useState<number>(0);
 
   // Page indexes
   const firstUserIdx = (page - 1) * perPage;
@@ -92,38 +89,17 @@ const PreservedUsers = () => {
   } as GenericPayload);
 
   const {
-    data: batchResponse,
+    currentData: batchResponse,
     isFetching: isBatchFetching,
     error: batchError,
   } = userDataResponse;
+  const { rows: preservedUsersList, totalCount } =
+    useBatchRows<User>(batchResponse);
 
-  // Handle data when the API call is finished
   useEffect(() => {
     if (userDataResponse.isFetching) {
-      // Reset selected users on refresh
-      setUsersTotalCount(0);
       globalErrors.clear();
       return;
-    }
-
-    // API response: Success
-    if (
-      userDataResponse.isSuccess &&
-      userDataResponse.data &&
-      batchResponse !== undefined
-    ) {
-      const usersListResult = batchResponse.result.results;
-      const usersListSize = batchResponse.result.count;
-      const totalCount = batchResponse.result.totalCount;
-      const usersList: User[] = [];
-
-      for (let i = 0; i < usersListSize; i++) {
-        usersList.push(usersListResult[i].result);
-      }
-
-      setUsersTotalCount(totalCount);
-      // Update the list of users
-      setPreservedUsersList(usersList);
     }
 
     // API response: Error
@@ -149,7 +125,6 @@ const PreservedUsers = () => {
   // Refresh button handling
   const refreshUsersData = () => {
     // Reset selected users on refresh
-    setUsersTotalCount(0);
     clearSelectedUsers();
 
     userDataResponse.refetch();

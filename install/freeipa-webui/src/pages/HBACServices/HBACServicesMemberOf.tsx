@@ -24,14 +24,8 @@ const HBACServicesMemberOf = (props: PropsToMemberOf) => {
 
   // HBAC service's full data
   const svcQuery = useGetHbacServiceByIdQuery(props.hbacService.cn);
-  const svcData = svcQuery.data || {};
-  const [service, setService] = useState<Partial<HBACService>>({});
-
-  React.useEffect(() => {
-    if (!svcQuery.isFetching && svcData) {
-      setService({ ...svcData });
-    }
-  }, [svcData, svcQuery.isFetching]);
+  const service: Partial<HBACService> =
+    svcQuery.currentData ?? props.hbacService;
 
   const onRefreshData = () => {
     svcQuery.refetch();

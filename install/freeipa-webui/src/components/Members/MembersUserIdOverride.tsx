@@ -107,7 +107,7 @@ const MembersUserIdOverride = (props: PropsToMembersUserIdOverride) => {
 
   const columnNames = [t("members.column")];
   const someItemSelected = selectedItems.length > 0;
-  const showTableRows = itemsToShow.length > 0;
+  const showTableRows = !props.isDataLoading;
 
   const [showAddModal, setShowAddModal] = React.useState(false);
   const [showDeleteModal, setShowDeleteModal] = React.useState(false);

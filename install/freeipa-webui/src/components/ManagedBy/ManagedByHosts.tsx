@@ -1,3 +1,4 @@
+import { membershipRows } from "src/utils/membershipRows";
 import React from "react";
 // PatternFly
 import { PaginationVariant } from "@patternfly/react-core";
@@ -55,9 +56,6 @@ const ManagedByHosts = (props: ManagedByHostsProps) => {
   // Other states
   const [hostsSelected, setHostsSelected] = React.useState<string[]>([]);
 
-  // Loaded nhost based on paging and member attributes
-  const [hosts, setHosts] = React.useState<Host[]>([]);
-
   const managedby_host = props.entity.managedby_host || [];
 
   const getHostsNameToLoad = (): string[] => {
@@ -77,39 +75,30 @@ const ManagedByHosts = (props: ManagedByHostsProps) => {
     return toLoad;
   };
 
-  const [hostNamesToLoad, setHostNamesToLoad] = React.useState<string[]>(() =>
-    getHostsNameToLoad()
-  );
+  const hostNamesToLoad = getHostsNameToLoad();
 
   // Load hosts
-  const fullHostsQuery = useGetHostInfoByNameQuery({
-    hostNamesList: hostNamesToLoad,
-    no_members: true,
-    version: API_VERSION_BACKUP,
-  });
+  const fullHostsQuery = useGetHostInfoByNameQuery(
+    {
+      hostNamesList: hostNamesToLoad,
+      no_members: true,
+      version: API_VERSION_BACKUP,
+    },
+    { skip: hostNamesToLoad.length === 0, refetchOnMountOrArgChange: true }
+  );
 
-  // Refresh hosts
-  React.useEffect(() => {
-    const hostsNames = getHostsNameToLoad();
-    setHostNamesToLoad(hostsNames);
-  }, [props.entity, searchValue, page, perPage]);
-
-  React.useEffect(() => {
-    if (hostNamesToLoad.length > 0) {
-      fullHostsQuery.refetch();
-    }
-  }, [hostNamesToLoad]);
-
-  // Update hosts
-  React.useEffect(() => {
-    if (fullHostsQuery.data && !fullHostsQuery.isFetching) {
-      setHosts(fullHostsQuery.data);
-    }
-  }, [fullHostsQuery.data, fullHostsQuery.isFetching]);
+  const {
+    rows: hosts,
+    showTableRows,
+    refreshTable,
+  } = membershipRows<Host>(
+    fullHostsQuery,
+    props.isDataLoading,
+    props.onRefreshData
+  );
 
   // Computed "states"
   const someItemSelected = hostsSelected.length > 0;
-  const showTableRows = hosts.length > 0;
   const entityType = "host";
 
   // Dialogs and actions
@@ -118,8 +107,7 @@ const ManagedByHosts = (props: ManagedByHostsProps) => {
   const [spinning, setSpinning] = React.useState(false);
 
   // Buttons functionality
-  const isRefreshButtonEnabled =
-    !fullHostsQuery.isFetching && !props.isDataLoading;
+  const isRefreshButtonEnabled = showTableRows;
   const isDeleteEnabled = someItemSelected;
   const isAddButtonEnabled = isRefreshButtonEnabled;
 
@@ -310,7 +298,7 @@ const ManagedByHosts = (props: ManagedByHostsProps) => {
         searchPlaceholder="Search hosts"
         searchAriaLabel="Search hosts"
         refreshButtonEnabled={isRefreshButtonEnabled}
-        onRefreshButtonClick={props.onRefreshData}
+        onRefreshButtonClick={refreshTable}
         deleteButtonEnabled={isDeleteEnabled}
         onDeleteButtonClick={() => setShowDeleteModal(true)}
         addButtonEnabled={isAddButtonEnabled}

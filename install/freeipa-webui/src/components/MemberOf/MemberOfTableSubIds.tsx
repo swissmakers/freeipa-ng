@@ -59,29 +59,8 @@ const skeleton = (
 export default function MemberOfSubIdsTable(props: MemberOfSubIdsTableProps) {
   const { t } = useTranslation();
   const { subIds } = props;
-  if (!subIds || subIds.length <= 0) {
-    // Return empty placeholder
-    return (
-      <Table
-        aria-label="member of table"
-        name="cn"
-        variant="compact"
-        borders
-        className={"pf-v6-u-mt-md"}
-        id="member-of-table"
-        isStickyHeader
-      >
-        <Tbody>
-          <EmptyBodyTable />
-        </Tbody>
-      </Table>
-    );
-  }
-
-  const showCheckboxes = props.showCheckboxColumn || false;
-
   const showCheckboxColumn =
-    props.onCheckItemsChange !== undefined && showCheckboxes;
+    !!props.showCheckboxColumn && !!props.onCheckItemsChange;
 
   const onCheckboxChange = (checked: boolean, groupName: string) => {
     const originalItems = props.checkedItems || [];
@@ -108,9 +87,7 @@ export default function MemberOfSubIdsTable(props: MemberOfSubIdsTableProps) {
     >
       <Thead>
         <Tr>
-          {showCheckboxes && props.onCheckItemsChange && (
-            <Th aria-label={t("table.selectRows")} />
-          )}
+          {showCheckboxColumn && <Th aria-label={t("table.selectRows")} />}
           <Th modifier="wrap">Unique ID</Th>
           <Th modifier="wrap">SubUID range start</Th>
           <Th modifier="wrap">SubGID range start</Th>

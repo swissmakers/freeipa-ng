@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 // PatternFly
 import { Badge, Tab, Tabs, TabTitleText } from "@patternfly/react-core";
 // Data type
@@ -23,16 +23,7 @@ const HostsManagedBy = (props: PropsToHostsManagedBy) => {
 
   // Host's full data
   const hostQuery = useGetHostByIdQuery(props.host.fqdn);
-  const hostData = hostQuery.data || {};
-
-  // Current Host's full data
-  const [host, setHost] = useState<Partial<Host>>({});
-
-  React.useEffect(() => {
-    if (!hostQuery.isFetching && hostData) {
-      setHost({ ...hostData });
-    }
-  }, [hostData, hostQuery.isFetching]);
+  const host: Partial<Host> = hostQuery.currentData ?? props.host;
 
   const onRefreshHostData = () => {
     hostQuery.refetch();

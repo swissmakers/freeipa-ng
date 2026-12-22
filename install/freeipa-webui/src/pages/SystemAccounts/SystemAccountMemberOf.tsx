@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 // PatternFly
 import { Badge, Tab, Tabs, TabTitleText } from "@patternfly/react-core";
 // Data types
@@ -28,15 +28,8 @@ const SystemAccountMemberOf = (props: PropsToSystemAccountMemberOf) => {
 
   // System account's full data
   const sysAccountQuery = useGetSysAccountByIdQuery(props.sysAccount.uid);
-  const sysAccountData = sysAccountQuery.data || {};
-
-  const [sysAccount, setSysAccount] = useState<Partial<SysAccount>>({});
-
-  React.useEffect(() => {
-    if (!sysAccountQuery.isFetching && sysAccountData) {
-      setSysAccount({ ...sysAccountData });
-    }
-  }, [sysAccountData, sysAccountQuery.isFetching]);
+  const sysAccount: Partial<SysAccount> =
+    sysAccountQuery.currentData ?? props.sysAccount;
 
   const onRefreshSysAccountData = () => {
     sysAccountQuery.refetch();

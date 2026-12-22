@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 // PatternFly
 import { Badge, Tab, Tabs, TabTitleText } from "@patternfly/react-core";
 // Data types
@@ -33,14 +33,8 @@ const UserGroupsMembers = (props: PropsToUserGroupsMembers) => {
   useContextualHelpTopic("user-groups");
 
   const userGroupQuery = useGetGroupByIdQuery(props.userGroup.cn);
-  const userGroupData = userGroupQuery.data || {};
-  const [userGroup, setUserGroup] = useState<Partial<UserGroup>>({});
-
-  React.useEffect(() => {
-    if (!userGroupQuery.isFetching && userGroupData) {
-      setUserGroup({ ...userGroupData });
-    }
-  }, [userGroupData, userGroupQuery.isFetching]);
+  const userGroup: Partial<UserGroup> =
+    userGroupQuery.currentData ?? props.userGroup;
 
   const onRefreshUserGroupData = () => {
     userGroupQuery.refetch();

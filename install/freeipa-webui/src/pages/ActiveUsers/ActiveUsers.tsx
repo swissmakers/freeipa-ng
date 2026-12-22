@@ -1,3 +1,4 @@
+import { useBatchRows } from "src/hooks/useBatchRows";
 import { updateSelection } from "src/utils/selectedPerPage";
 import { useSearchParams } from "react-router";
 import {
@@ -92,8 +93,6 @@ const ActiveUsers = () => {
     (state) => state.global.environment.api_version
   ) as string;
 
-  const [activeUsersList, setActiveUsersList] = useState<User[]>([]);
-
   // Define 'executeCommand' to execute simple commands (via Mutation)
   const [executeAutoMemberRebuild] = useAutoMemberRebuildUsersMutation();
 
@@ -120,9 +119,6 @@ const ActiveUsers = () => {
   const globalErrors = useApiError([]);
   const modalErrors = useApiError([]);
 
-  // Main states - what user can define / what we could use in page URL
-  const [totalCount, setUsersTotalCount] = useState<number>(0);
-
   // Page indexes
   // - Ensure 'firstUserIdx' is always >= 0
   const firstUserIdx = Math.max(0, (page - 1) * perPage);
@@ -144,38 +140,17 @@ const ActiveUsers = () => {
   } as GenericPayload);
 
   const {
-    data: batchResponse,
+    currentData: batchResponse,
     isFetching: isBatchFetching,
     error: batchError,
   } = userDataResponse;
+  const { rows: activeUsersList, totalCount } =
+    useBatchRows<User>(batchResponse);
 
-  // Handle data when the API call is finished
   useEffect(() => {
     if (userDataResponse.isFetching) {
-      // Reset selected users on refresh
-      setUsersTotalCount(0);
       globalErrors.clear();
       return;
-    }
-
-    // API response: Success
-    if (
-      userDataResponse.isSuccess &&
-      userDataResponse.data &&
-      batchResponse !== undefined
-    ) {
-      const usersListResult = batchResponse.result.results;
-      const totalCount = batchResponse.result.totalCount;
-      const usersListSize = batchResponse.result.count;
-      const usersList: User[] = [];
-
-      for (let i = 0; i < usersListSize; i++) {
-        usersList.push(usersListResult[i].result);
-      }
-
-      setUsersTotalCount(totalCount);
-      // Update the list of users
-      setActiveUsersList(usersList);
     }
 
     // API response: Error
@@ -201,7 +176,6 @@ const ActiveUsers = () => {
   // Refresh button handling
   const refreshUsersData = () => {
     // Reset selected users on refresh
-    setUsersTotalCount(0);
     clearSelectedUsers();
 
     userDataResponse.refetch();

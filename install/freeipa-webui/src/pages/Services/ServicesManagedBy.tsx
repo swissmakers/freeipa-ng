@@ -19,15 +19,7 @@ interface PropsToServicesManagedBy {
 const ServicesManagedBy = (props: PropsToServicesManagedBy) => {
   // Service full data
   const serviceQuery = useGetServiceByIdQuery(props.service.krbcanonicalname);
-  const serviceData = serviceQuery.data || {};
-
-  const [service, setService] = React.useState<Partial<Service>>({});
-
-  React.useEffect(() => {
-    if (!serviceQuery.isFetching && serviceData) {
-      setService({ ...serviceData });
-    }
-  }, [serviceData, serviceQuery.isFetching]);
+  const service: Partial<Service> = serviceQuery.currentData ?? props.service;
 
   const onRefreshServiceData = () => {
     serviceQuery.refetch();

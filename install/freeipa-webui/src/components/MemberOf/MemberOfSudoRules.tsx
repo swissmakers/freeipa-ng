@@ -1,3 +1,4 @@
+import { membershipRows } from "src/utils/membershipRows";
 import React from "react";
 // PatternFly
 import { PaginationVariant } from "@patternfly/react-core";
@@ -61,9 +62,6 @@ const MemberOfSudoRules = (props: MemberOfSudoRulesProps) => {
   const [indirectSudoRulesSelected, setIndirectSudoRulesSelected] =
     React.useState<string[]>([]);
 
-  // Loaded Sudo rules based on paging and member attributes
-  const [sudoRules, setSudoRules] = React.useState<SudoRule[]>([]);
-
   const memberof_sudorule = props.entity.memberof_sudorule || [];
   const memberofindirect_sudorule =
     props.entity.memberofindirect_sudorule || [];
@@ -93,36 +91,31 @@ const MemberOfSudoRules = (props: MemberOfSudoRulesProps) => {
     return toLoad;
   };
 
-  const [sudoRulesNamesToLoad, setSudoRulesNamesToLoad] = React.useState<
-    string[]
-  >(() => getSudoRulesNameToLoad());
+  const sudoRulesNamesToLoad = getSudoRulesNameToLoad();
 
   // Load Sudo rules
-  const fullSudoRulesQuery = useGetSudoRulesInfoByNameQuery({
-    sudoRuleNamesList: sudoRulesNamesToLoad,
-    no_members: true,
-    version: API_VERSION_BACKUP,
-  });
+  const fullSudoRulesQuery = useGetSudoRulesInfoByNameQuery(
+    {
+      sudoRuleNamesList: sudoRulesNamesToLoad,
+      no_members: true,
+      version: API_VERSION_BACKUP,
+    },
+    { skip: sudoRulesNamesToLoad.length === 0, refetchOnMountOrArgChange: true }
+  );
 
-  // Refresh Sudo rules
   React.useEffect(() => {
-    const sudoRulesNames = getSudoRulesNameToLoad();
-    setSudoRulesNamesToLoad(sudoRulesNames);
     props.setDirection(membershipDirection);
   }, [props.entity, membershipDirection, searchValue, page, perPage]);
 
-  React.useEffect(() => {
-    if (sudoRulesNamesToLoad.length > 0) {
-      fullSudoRulesQuery.refetch();
-    }
-  }, [sudoRulesNamesToLoad]);
-
-  // Update Sudo rules
-  React.useEffect(() => {
-    if (fullSudoRulesQuery.data && !fullSudoRulesQuery.isFetching) {
-      setSudoRules(fullSudoRulesQuery.data);
-    }
-  }, [fullSudoRulesQuery.data, fullSudoRulesQuery.isFetching]);
+  const {
+    rows: sudoRules,
+    showTableRows,
+    refreshTable,
+  } = membershipRows<SudoRule>(
+    fullSudoRulesQuery,
+    props.isDataLoading,
+    props.onRefreshData
+  );
 
   // Get type of the entity to show as text
   const getEntityType = () => {
@@ -140,8 +133,6 @@ const MemberOfSudoRules = (props: MemberOfSudoRulesProps) => {
     }
   };
 
-  // Computed "states"
-  const showTableRows = sudoRules.length > 0;
   const entityType = getEntityType();
 
   // Dialogs and actions
@@ -151,8 +142,7 @@ const MemberOfSudoRules = (props: MemberOfSudoRulesProps) => {
 
   // Buttons functionality
   // - Refresh
-  const isRefreshButtonEnabled =
-    !fullSudoRulesQuery.isFetching && !props.isDataLoading;
+  const isRefreshButtonEnabled = showTableRows;
   const isAddButtonEnabled =
     membershipDirection !== "indirect" && isRefreshButtonEnabled;
 
@@ -227,14 +217,6 @@ const MemberOfSudoRules = (props: MemberOfSudoRulesProps) => {
                 variant: "success",
               })
             );
-            // Update displayed Sudo Rules before they are updated via refresh
-            const newSudoRules = sudoRules.concat(
-              availableSudoRules.filter((sudoRule) =>
-                newSudoRuleNames.includes(sudoRule.cn)
-              )
-            );
-            setSudoRules(newSudoRules);
-
             // Refresh data
             props.onRefreshData();
             // Close modal
@@ -302,7 +284,7 @@ const MemberOfSudoRules = (props: MemberOfSudoRulesProps) => {
         searchPlaceholder="Search sudo rules"
         searchAriaLabel="Search sudo rules"
         refreshButtonEnabled={isRefreshButtonEnabled}
-        onRefreshButtonClick={props.onRefreshData}
+        onRefreshButtonClick={refreshTable}
         deleteButtonEnabled={
           membershipDirection === "direct"
             ? sudoRulesSelected.length > 0

@@ -1,3 +1,4 @@
+import { membershipRows } from "src/utils/membershipRows";
 import React from "react";
 // PatternFly
 import { PaginationVariant } from "@patternfly/react-core";
@@ -75,9 +76,6 @@ const MembersUserGroups = (props: PropsToMembersUsergroups) => {
   const [indirectUserGroupsSelected, setIndirectUserGroupsSelected] =
     React.useState<string[]>([]);
 
-  // Loaded userGroups based on paging and member attributes
-  const [userGroups, setUserGroups] = React.useState<UserGroup[]>([]);
-
   // Choose the correct users based on the membership direction
   const member_group = props.member_group || [];
   const memberindirect_group = props.memberindirect_group || [];
@@ -102,36 +100,31 @@ const MembersUserGroups = (props: PropsToMembersUsergroups) => {
     return toLoad;
   };
 
-  const [userGroupNamesToLoad, setUserGroupNamesToLoad] = React.useState<
-    string[]
-  >(() => getUserGroupsNameToLoad());
+  const userGroupNamesToLoad = getUserGroupsNameToLoad();
 
   // Load user groups
-  const fullUserGroupsQuery = useGetGroupInfoByNameQuery({
-    groupNamesList: userGroupNamesToLoad,
-    no_members: true,
-    version: API_VERSION_BACKUP,
-  });
+  const fullUserGroupsQuery = useGetGroupInfoByNameQuery(
+    {
+      groupNamesList: userGroupNamesToLoad,
+      no_members: true,
+      version: API_VERSION_BACKUP,
+    },
+    { skip: userGroupNamesToLoad.length === 0, refetchOnMountOrArgChange: true }
+  );
 
-  // Refresh user groups
   React.useEffect(() => {
-    const userGroupsNames = getUserGroupsNameToLoad();
-    setUserGroupNamesToLoad(userGroupsNames);
     props.setDirection(membershipDirection);
   }, [props.entity, membershipDirection, searchValue, page, perPage]);
 
-  React.useEffect(() => {
-    if (userGroupNamesToLoad.length > 0) {
-      fullUserGroupsQuery.refetch();
-    }
-  }, [userGroupNamesToLoad]);
-
-  // Update user groups
-  React.useEffect(() => {
-    if (fullUserGroupsQuery.data && !fullUserGroupsQuery.isFetching) {
-      setUserGroups(fullUserGroupsQuery.data);
-    }
-  }, [fullUserGroupsQuery.data, fullUserGroupsQuery.isFetching]);
+  const {
+    rows: userGroups,
+    showTableRows,
+    refreshTable,
+  } = membershipRows<UserGroup>(
+    fullUserGroupsQuery,
+    props.isDataLoading,
+    props.onRefreshData
+  );
 
   // Get type of the entity to show as text
   const getEntityType = () => {
@@ -147,7 +140,6 @@ const MembersUserGroups = (props: PropsToMembersUsergroups) => {
 
   // Computed "states"
   const someItemSelected = userGroupsSelected.length > 0;
-  const showTableRows = userGroups.length > 0;
   const entityType = getEntityType();
   const userGroupColumnNames = ["Group name", "GID", "Description"];
   const userGroupProperties = ["cn", "gidnumber", "description"];
@@ -159,8 +151,7 @@ const MembersUserGroups = (props: PropsToMembersUsergroups) => {
   const [spinning, setSpinning] = React.useState(false);
 
   // Buttons functionality
-  const isRefreshButtonEnabled =
-    !fullUserGroupsQuery.isFetching && !props.isDataLoading;
+  const isRefreshButtonEnabled = showTableRows;
   const isAddButtonEnabled =
     membershipDirection !== "indirect" && isRefreshButtonEnabled;
 
@@ -344,7 +335,7 @@ const MembersUserGroups = (props: PropsToMembersUsergroups) => {
           searchPlaceholder="Search user groups"
           searchAriaLabel="Search user groups"
           refreshButtonEnabled={isRefreshButtonEnabled}
-          onRefreshButtonClick={props.onRefreshData}
+          onRefreshButtonClick={refreshTable}
           deleteButtonEnabled={
             membershipDirection === "direct"
               ? userGroupsSelected.length > 0
@@ -362,7 +353,7 @@ const MembersUserGroups = (props: PropsToMembersUsergroups) => {
           searchPlaceholder="Search user groups"
           searchAriaLabel="Search user groups"
           refreshButtonEnabled={isRefreshButtonEnabled}
-          onRefreshButtonClick={props.onRefreshData}
+          onRefreshButtonClick={refreshTable}
           deleteButtonEnabled={
             membershipDirection === "direct"
               ? userGroupsSelected.length > 0

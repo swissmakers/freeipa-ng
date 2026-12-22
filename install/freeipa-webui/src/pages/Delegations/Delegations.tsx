@@ -65,7 +65,7 @@ const Delegations = () => {
   });
 
   const {
-    data: batchResponse,
+    currentData: batchResponse,
     isFetching: isBatchFetching,
     isSuccess,
     error: batchError,

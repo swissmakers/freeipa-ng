@@ -76,13 +76,13 @@ const ManagedByUsers = (props: ManagedByUsersProps) => {
   });
 
   const users = React.useMemo<User[]>(
-    () => fullUsersQuery.data ?? [],
-    [fullUsersQuery.data]
+    () => fullUsersQuery.currentData ?? [],
+    [fullUsersQuery.currentData]
   );
 
   // Computed "states"
   const someItemSelected = usersSelected.length > 0;
-  const showTableRows = users.length > 0;
+  const showTableRows = !props.isDataLoading && !fullUsersQuery.isFetching;
   const userColumnNames = ["User login", "First name", "Last name", "Status"];
   const userProperties = ["uid", "givenname", "sn", "nsaccountlock"];
 

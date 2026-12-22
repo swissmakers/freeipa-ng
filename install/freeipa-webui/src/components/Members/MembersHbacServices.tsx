@@ -1,3 +1,4 @@
+import { membershipRows } from "src/utils/membershipRows";
 import React from "react";
 // PatternFly
 import { PaginationVariant } from "@patternfly/react-core";
@@ -54,9 +55,6 @@ const MembersHBACServices = (props: PropsToMembersHBACServices) => {
   // Other states
   const [membersSelected, setMembersSelected] = React.useState<string[]>([]);
 
-  // Loaded members based on paging and member attributes
-  const [members, setMembers] = React.useState<HBACService[]>([]);
-
   const getServicesNameToLoad = (): string[] => {
     let toLoad = [...props.member_hbacsvc];
     toLoad.sort();
@@ -74,37 +72,28 @@ const MembersHBACServices = (props: PropsToMembersHBACServices) => {
     return toLoad;
   };
 
-  const [memberNamesToLoad, setMemberNamesToLoad] = React.useState<string[]>(
-    () => getServicesNameToLoad()
-  );
+  const memberNamesToLoad = getServicesNameToLoad();
 
   // Load services
-  const fullServicesQuery = useGetHBACServicesInfoByNameQuery({
-    serviceNamesList: memberNamesToLoad,
-    no_members: true,
-    version: API_VERSION_BACKUP,
-  });
+  const fullServicesQuery = useGetHBACServicesInfoByNameQuery(
+    {
+      serviceNamesList: memberNamesToLoad,
+      no_members: true,
+      version: API_VERSION_BACKUP,
+    },
+    { skip: memberNamesToLoad.length === 0, refetchOnMountOrArgChange: true }
+  );
 
-  // Refresh services
-  React.useEffect(() => {
-    const serviceNames = getServicesNameToLoad();
-    setMemberNamesToLoad(serviceNames);
-  }, [props.entity, searchValue, page, perPage]);
+  const {
+    rows: members,
+    showTableRows,
+    refreshTable,
+  } = membershipRows<HBACService>(
+    fullServicesQuery,
+    props.isDataLoading,
+    props.onRefreshData
+  );
 
-  React.useEffect(() => {
-    if (memberNamesToLoad.length > 0) {
-      fullServicesQuery.refetch();
-    }
-  }, [memberNamesToLoad]);
-
-  React.useEffect(() => {
-    if (fullServicesQuery.data && !fullServicesQuery.isFetching) {
-      setMembers(fullServicesQuery.data);
-    }
-  }, [fullServicesQuery.data, fullServicesQuery.isFetching]);
-
-  // Computed "states"
-  const showTableRows = members.length > 0;
   const columnNames = ["HBAC Service", "Description"];
   const properties = ["cn", "description"];
 
@@ -114,8 +103,7 @@ const MembersHBACServices = (props: PropsToMembersHBACServices) => {
   const [spinning, setSpinning] = React.useState(false);
 
   // Buttons functionality
-  const isRefreshButtonEnabled =
-    !fullServicesQuery.isFetching && !props.isDataLoading;
+  const isRefreshButtonEnabled = showTableRows;
   const isAddButtonEnabled = isRefreshButtonEnabled;
 
   // API calls
@@ -267,7 +255,7 @@ const MembersHBACServices = (props: PropsToMembersHBACServices) => {
         searchPlaceholder="Search HBAC services"
         searchAriaLabel="Search HBAC services"
         refreshButtonEnabled={isRefreshButtonEnabled}
-        onRefreshButtonClick={props.onRefreshData}
+        onRefreshButtonClick={refreshTable}
         deleteButtonEnabled={membersSelected.length > 0}
         onDeleteButtonClick={() => setShowDeleteModal(true)}
         addButtonEnabled={isAddButtonEnabled}

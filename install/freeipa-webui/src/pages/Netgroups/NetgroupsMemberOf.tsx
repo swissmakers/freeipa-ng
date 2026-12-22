@@ -24,15 +24,8 @@ const NetgroupsMemberOf = (props: PropsToMemberOf) => {
 
   // Netgroup's full data
   const netgroupQuery = useGetNetgroupByIdQuery(props.netgroup.cn);
-  const netgroupData = netgroupQuery.data || {};
-
-  const [netgroup, setNetgroup] = React.useState<Partial<Netgroup>>({});
-
-  React.useEffect(() => {
-    if (!netgroupQuery.isFetching && netgroupData) {
-      setNetgroup({ ...netgroupData });
-    }
-  }, [netgroupData, netgroupQuery.isFetching]);
+  const netgroup: Partial<Netgroup> =
+    netgroupQuery.currentData ?? props.netgroup;
 
   const onRefreshData = () => {
     netgroupQuery.refetch();

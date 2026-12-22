@@ -1,3 +1,4 @@
+import { useBatchRows } from "src/hooks/useBatchRows";
 import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
@@ -59,9 +60,6 @@ const Services = () => {
   const dispatch = useAppDispatch();
   useContextualHelpTopic("services");
 
-  // Initialize services list (Redux)
-  const [servicesList, setServicesList] = useState<Service[]>([]);
-
   // Update current route data to Redux and highlight the current page in the Nav bar
   useUpdateRoute({ pathname: "services" });
 
@@ -89,8 +87,6 @@ const Services = () => {
   const updateIsDeletion = (value: boolean) => {
     setIsDeletion(value);
   };
-
-  const [totalCount, setServicesTotalCount] = useState<number>(0);
 
   // Page indexes
   const firstServiceIdx = (page - 1) * perPage;
@@ -160,7 +156,6 @@ const Services = () => {
 
   // Table-related shared functionality
   // - Selectable checkboxes on table
-  const selectableServicesTable = servicesList.filter(isServiceSelectable); // elements per Table
 
   const updateSelectedServices = (services: Service[], isSelected: boolean) => {
     let newSelectedServices: Service[] = [];
@@ -220,37 +215,19 @@ const Services = () => {
   } as GenericPayload);
 
   const {
-    data: batchResponse,
+    currentData: batchResponse,
     isFetching: isBatchFetching,
     error: batchError,
   } = servicesDataResponse;
+  const { rows: servicesList, totalCount } =
+    useBatchRows<Service>(batchResponse);
 
-  // Handle data when the API call is finished
+  const selectableServicesTable = servicesList.filter(isServiceSelectable); // elements per Table
+
   useEffect(() => {
     if (servicesDataResponse.isFetching) {
-      // Reset selected users on refresh
-      setServicesTotalCount(0);
       globalErrors.clear();
       return;
-    }
-
-    // API response: Success
-    if (
-      servicesDataResponse.isSuccess &&
-      servicesDataResponse.data &&
-      batchResponse !== undefined
-    ) {
-      const servicesListResult = batchResponse.result.results;
-      const servicesListSize = batchResponse.result.count;
-      const totalCount = batchResponse.result.totalCount;
-      const servicesList: Service[] = [];
-
-      for (let i = 0; i < servicesListSize; i++) {
-        servicesList.push(servicesListResult[i].result);
-      }
-
-      setServicesList(servicesList);
-      setServicesTotalCount(totalCount);
     }
 
     // API response: Error
@@ -277,7 +254,6 @@ const Services = () => {
   // Refresh button handling
   const refreshServicesData = () => {
     // Reset selected hosts on refresh
-    setServicesTotalCount(0);
     clearSelectedServices();
 
     servicesDataResponse.refetch();

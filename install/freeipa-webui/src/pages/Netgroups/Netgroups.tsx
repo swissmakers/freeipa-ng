@@ -1,3 +1,4 @@
+import { useBatchRows } from "src/hooks/useBatchRows";
 import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
@@ -67,9 +68,6 @@ const Netgroups = () => {
     (state) => state.global.environment.api_version
   ) as string;
 
-  // Initialize groups list (Redux)
-  const [groupsList, setGroupsList] = useState<Netgroup[]>([]);
-
   // URL parameters: page number, page size, search value
   const { page, setPage, perPage, searchValue } = useListPageSearchParams();
 
@@ -78,7 +76,6 @@ const Netgroups = () => {
   const modalErrors = useApiError([]);
 
   // Table comps
-  const [totalCount, setGroupsTotalCount] = useState<number>(0);
 
   // 'Delete' button state
   const [isDeleteButtonDisabled, setIsDeleteButtonDisabled] =
@@ -109,37 +106,17 @@ const Netgroups = () => {
   } as GenericPayload);
 
   const {
-    data: batchResponse,
+    currentData: batchResponse,
     isFetching: isBatchFetching,
     error: batchError,
   } = groupDataResponse;
+  const { rows: groupsList, totalCount } =
+    useBatchRows<Netgroup>(batchResponse);
 
-  // Handle data when the API call is finished
   useEffect(() => {
     if (groupDataResponse.isFetching) {
-      // Reset selected user groups on refresh
-      setGroupsTotalCount(0);
       globalErrors.clear();
       return;
-    }
-
-    // API response: Success
-    if (
-      groupDataResponse.isSuccess &&
-      groupDataResponse.data &&
-      batchResponse !== undefined
-    ) {
-      const groupsListResult = batchResponse.result.results;
-      const totalCount = batchResponse.result.totalCount;
-      const groupsListSize = batchResponse.result.count;
-      const groupsList: Netgroup[] = [];
-
-      for (let i = 0; i < groupsListSize; i++) {
-        groupsList.push(groupsListResult[i].result);
-      }
-
-      setGroupsList(groupsList);
-      setGroupsTotalCount(totalCount);
     }
 
     // API response: Error
@@ -166,7 +143,6 @@ const Netgroups = () => {
   // Refresh button handling
   const refreshGroupsData = () => {
     // Reset selected netgroups on refresh
-    setGroupsTotalCount(0);
     clearSelectedGroups();
     setPage(1);
     groupDataResponse.refetch();

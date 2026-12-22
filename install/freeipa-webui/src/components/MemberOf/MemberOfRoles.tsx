@@ -1,4 +1,5 @@
-import React, { useEffect } from "react";
+import { membershipRows } from "src/utils/membershipRows";
+import React from "react";
 // PatternFly
 import { PaginationVariant } from "@patternfly/react-core";
 // Data types
@@ -73,9 +74,6 @@ const MemberOfRoles = (props: MemberOfRolesProps) => {
     string[]
   >([]);
 
-  // Loaded roles based on paging and member attributes
-  const [roles, setRoles] = React.useState<Role[]>([]);
-
   // Choose the correct roles based on the membership direction
   const memberof_role = props.entity.memberof_role || [];
   const memberofindirect_role =
@@ -106,36 +104,31 @@ const MemberOfRoles = (props: MemberOfRolesProps) => {
     return toLoad;
   };
 
-  const [roleNamesToLoad, setRoleNamesToLoad] = React.useState<string[]>(() =>
-    getRolesNameToLoad()
-  );
+  const roleNamesToLoad = getRolesNameToLoad();
 
   // Load roles
-  const fullRolesQuery = useGetRolesInfoByNameQuery({
-    roleNamesList: roleNamesToLoad,
-    no_members: true,
-    version: API_VERSION_BACKUP,
-  });
+  const fullRolesQuery = useGetRolesInfoByNameQuery(
+    {
+      roleNamesList: roleNamesToLoad,
+      no_members: true,
+      version: API_VERSION_BACKUP,
+    },
+    { skip: roleNamesToLoad.length === 0, refetchOnMountOrArgChange: true }
+  );
 
-  // Refresh roles
-  useEffect(() => {
-    const rolesNames = getRolesNameToLoad();
-    setRoleNamesToLoad(rolesNames);
+  React.useEffect(() => {
     props.setDirection(membershipDirection);
   }, [props.entity, membershipDirection, searchValue, page, perPage]);
 
-  React.useEffect(() => {
-    if (roleNamesToLoad.length > 0) {
-      fullRolesQuery.refetch();
-    }
-  }, [roleNamesToLoad]);
-
-  // Update roles
-  React.useEffect(() => {
-    if (fullRolesQuery.data && !fullRolesQuery.isFetching) {
-      setRoles(fullRolesQuery.data);
-    }
-  }, [fullRolesQuery.data, fullRolesQuery.isFetching]);
+  const {
+    rows: roles,
+    showTableRows,
+    refreshTable,
+  } = membershipRows<Role>(
+    fullRolesQuery,
+    props.isDataLoading,
+    props.onRefreshData
+  );
 
   // Get type of the entity to show as text
   const getEntityType = () => {
@@ -155,8 +148,6 @@ const MemberOfRoles = (props: MemberOfRolesProps) => {
     }
   };
 
-  // Computed "states"
-  const showTableRows = roles.length > 0;
   const entityType = getEntityType();
 
   // Dialogs and actions
@@ -165,8 +156,7 @@ const MemberOfRoles = (props: MemberOfRolesProps) => {
   const [spinning, setSpinning] = React.useState(false);
 
   // Buttons functionality
-  const isRefreshButtonEnabled =
-    !fullRolesQuery.isFetching && !props.isDataLoading;
+  const isRefreshButtonEnabled = showTableRows;
   const isAddButtonEnabled =
     membershipDirection !== "indirect" && isRefreshButtonEnabled;
 
@@ -303,7 +293,7 @@ const MemberOfRoles = (props: MemberOfRolesProps) => {
           searchPlaceholder="Search roles"
           searchAriaLabel="Search roles"
           refreshButtonEnabled={isRefreshButtonEnabled}
-          onRefreshButtonClick={props.onRefreshData}
+          onRefreshButtonClick={refreshTable}
           deleteButtonEnabled={
             membershipDirection === "direct"
               ? rolesSelected.length > 0
@@ -321,7 +311,7 @@ const MemberOfRoles = (props: MemberOfRolesProps) => {
           searchPlaceholder="Search roles"
           searchAriaLabel="Search roles"
           refreshButtonEnabled={isRefreshButtonEnabled}
-          onRefreshButtonClick={props.onRefreshData}
+          onRefreshButtonClick={refreshTable}
           deleteButtonEnabled={
             membershipDirection === "direct"
               ? rolesSelected.length > 0

@@ -1,3 +1,4 @@
+import { membershipRows } from "src/utils/membershipRows";
 import React from "react";
 // PatternFly
 import { PaginationVariant } from "@patternfly/react-core";
@@ -70,9 +71,6 @@ const memberOfNetgroups = (props: MemberOfNetgroupsProps) => {
   const [indirectNetgroupsSelected, setIndirectNetgroupsSelected] =
     React.useState<string[]>([]);
 
-  // Loaded netgroups based on paging and member attributes
-  const [netgroups, setNetgroups] = React.useState<Netgroup[]>([]);
-
   // Choose the correct netgroups based on the membership direction
   const memberof_netgroup = props.entity.memberof_netgroup || [];
   const memberofindirect_netgroup =
@@ -105,38 +103,33 @@ const memberOfNetgroups = (props: MemberOfNetgroupsProps) => {
     return toLoad;
   };
 
-  const [netgroupNamesToLoad, setNetgroupNamesToLoad] = React.useState<
-    string[]
-  >(() => getNetgroupsNameToLoad());
+  const netgroupNamesToLoad = getNetgroupsNameToLoad();
 
   // Load netgroups
-  const fullNetgroupsQuery = useGetNetgroupInfoByNameQuery({
-    netgroupNamesList: netgroupNamesToLoad,
-    no_members: true,
-    version: API_VERSION_BACKUP,
-  });
+  const fullNetgroupsQuery = useGetNetgroupInfoByNameQuery(
+    {
+      netgroupNamesList: netgroupNamesToLoad,
+      no_members: true,
+      version: API_VERSION_BACKUP,
+    },
+    { skip: netgroupNamesToLoad.length === 0, refetchOnMountOrArgChange: true }
+  );
 
-  // Refresh netgroups
   React.useEffect(() => {
-    const netgroupsNames = getNetgroupsNameToLoad();
-    setNetgroupNamesToLoad(netgroupsNames);
     if (props.setDirection) {
       props.setDirection(membershipDirection);
     }
   }, [props.entity, membershipDirection, searchValue, page, perPage]);
 
-  React.useEffect(() => {
-    if (netgroupNamesToLoad.length > 0) {
-      fullNetgroupsQuery.refetch();
-    }
-  }, [netgroupNamesToLoad]);
-
-  // Update netgroups
-  React.useEffect(() => {
-    if (fullNetgroupsQuery.data && !fullNetgroupsQuery.isFetching) {
-      setNetgroups(fullNetgroupsQuery.data);
-    }
-  }, [fullNetgroupsQuery.data, fullNetgroupsQuery.isFetching]);
+  const {
+    rows: netgroups,
+    showTableRows,
+    refreshTable,
+  } = membershipRows<Netgroup>(
+    fullNetgroupsQuery,
+    props.isDataLoading,
+    props.onRefreshData
+  );
 
   // Get type of the entity to show as text
   const getEntityType = () => {
@@ -156,8 +149,6 @@ const memberOfNetgroups = (props: MemberOfNetgroupsProps) => {
     }
   };
 
-  // Computed "states"
-  const showTableRows = netgroups.length > 0;
   const entityType = getEntityType();
 
   // Dialogs and actions
@@ -166,8 +157,7 @@ const memberOfNetgroups = (props: MemberOfNetgroupsProps) => {
   const [spinning, setSpinning] = React.useState(false);
 
   // Buttons functionality
-  const isRefreshButtonEnabled =
-    !fullNetgroupsQuery.isFetching && !props.isDataLoading;
+  const isRefreshButtonEnabled = showTableRows;
   const isAddButtonEnabled =
     membershipDirection !== "indirect" && isRefreshButtonEnabled;
 
@@ -312,7 +302,7 @@ const memberOfNetgroups = (props: MemberOfNetgroupsProps) => {
           searchPlaceholder="Search netgroups"
           searchAriaLabel="Search netgroups"
           refreshButtonEnabled={isRefreshButtonEnabled}
-          onRefreshButtonClick={props.onRefreshData}
+          onRefreshButtonClick={refreshTable}
           deleteButtonEnabled={
             membershipDirection === "direct"
               ? netgroupsSelected.length > 0
@@ -333,7 +323,7 @@ const memberOfNetgroups = (props: MemberOfNetgroupsProps) => {
           searchPlaceholder="Search netgroups"
           searchAriaLabel="Search netgroups"
           refreshButtonEnabled={isRefreshButtonEnabled}
-          onRefreshButtonClick={props.onRefreshData}
+          onRefreshButtonClick={refreshTable}
           deleteButtonEnabled={
             membershipDirection === "direct"
               ? netgroupsSelected.length > 0

@@ -62,7 +62,7 @@ const MembersSystemAccount = (props: PropsToMembersSystemAccount) => {
 
   const columnNames = ["System account"];
   const someItemSelected = selectedItems.length > 0;
-  const showTableRows = itemsToShow.length > 0;
+  const showTableRows = !props.isDataLoading;
 
   const [showAddModal, setShowAddModal] = React.useState(false);
   const [showDeleteModal, setShowDeleteModal] = React.useState(false);

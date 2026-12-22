@@ -1,3 +1,4 @@
+import { membershipRows } from "src/utils/membershipRows";
 import React from "react";
 // PatternFly
 import { PaginationVariant } from "@patternfly/react-core";
@@ -72,9 +73,6 @@ const MembersServices = (props: PropsToMembersServices) => {
   const [indirectServicesSelected, setIndirectServicesSelected] =
     React.useState<string[]>([]);
 
-  // Loaded services based on paging and member attributes
-  const [services, setServices] = React.useState<Service[]>([]);
-
   // Choose the correct services based on the membership direction
   const member_service = props.member_service || [];
   const memberindirect_service = props.memberindirect_service || [];
@@ -99,36 +97,30 @@ const MembersServices = (props: PropsToMembersServices) => {
     return toLoad;
   };
 
-  const [serviceNamesToLoad, setServiceNamesToLoad] = React.useState<string[]>(
-    () => getServicesNameToLoad()
-  );
+  const serviceNamesToLoad = getServicesNameToLoad();
 
   // Load services
-  const fullServicesQuery = useGetServicesInfoByUidQuery(serviceNamesToLoad);
+  const fullServicesQuery = useGetServicesInfoByUidQuery(serviceNamesToLoad, {
+    skip: serviceNamesToLoad.length === 0,
+    refetchOnMountOrArgChange: true,
+  });
 
-  // Refresh services
   React.useEffect(() => {
-    const servicesNames = getServicesNameToLoad();
-    setServiceNamesToLoad(servicesNames);
     props.setDirection(membershipDirection);
   }, [props.entity, membershipDirection, searchValue, page, perPage]);
 
-  React.useEffect(() => {
-    if (serviceNamesToLoad.length > 0) {
-      fullServicesQuery.refetch();
-    }
-  }, [serviceNamesToLoad]);
-
-  // Update services
-  React.useEffect(() => {
-    if (fullServicesQuery.data && !fullServicesQuery.isFetching) {
-      setServices(fullServicesQuery.data);
-    }
-  }, [fullServicesQuery.data, fullServicesQuery.isFetching]);
+  const {
+    rows: services,
+    showTableRows,
+    refreshTable,
+  } = membershipRows<Service>(
+    fullServicesQuery,
+    props.isDataLoading,
+    props.onRefreshData
+  );
 
   // Computed "states"
   const someItemSelected = servicesSelected.length > 0;
-  const showTableRows = services.length > 0;
   const serviceColumnNames = ["Principal name"];
   const serviceProperties = ["krbcanonicalname"];
 
@@ -138,8 +130,7 @@ const MembersServices = (props: PropsToMembersServices) => {
   const [spinning, setSpinning] = React.useState(false);
 
   // Buttons functionality
-  const isRefreshButtonEnabled =
-    !fullServicesQuery.isFetching && !props.isDataLoading;
+  const isRefreshButtonEnabled = showTableRows;
   const isDeleteEnabled =
     someItemSelected && membershipDirection !== "indirect";
   const isAddButtonEnabled =
@@ -310,7 +301,7 @@ const MembersServices = (props: PropsToMembersServices) => {
           searchPlaceholder="Search services"
           searchAriaLabel="Search services"
           refreshButtonEnabled={isRefreshButtonEnabled}
-          onRefreshButtonClick={props.onRefreshData}
+          onRefreshButtonClick={refreshTable}
           deleteButtonEnabled={isDeleteEnabled}
           onDeleteButtonClick={() => setShowDeleteModal(true)}
           addButtonEnabled={isAddButtonEnabled}
@@ -324,7 +315,7 @@ const MembersServices = (props: PropsToMembersServices) => {
           searchPlaceholder="Search services"
           searchAriaLabel="Search services"
           refreshButtonEnabled={isRefreshButtonEnabled}
-          onRefreshButtonClick={props.onRefreshData}
+          onRefreshButtonClick={refreshTable}
           deleteButtonEnabled={
             membershipDirection === "direct"
               ? servicesSelected.length > 0

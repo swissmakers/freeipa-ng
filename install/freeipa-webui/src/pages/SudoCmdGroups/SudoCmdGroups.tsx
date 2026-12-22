@@ -1,3 +1,4 @@
+import { useBatchRows } from "src/hooks/useBatchRows";
 import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
@@ -67,15 +68,12 @@ const SudoCmds = () => {
     (state) => state.global.environment.api_version
   ) as string;
 
-  const [cmdList, setCmdGroupsList] = useState<SudoCmdGroup[]>([]);
-
   // Handle API calls errors
   const globalErrors = useApiError([]);
   const modalErrors = useApiError([]);
 
   // URL parameters: page number, page size, search value
   const { page, perPage, searchValue } = useListPageSearchParams();
-  const [totalCount, setCmdGroupsTotalCount] = useState<number>(0);
 
   // Page indexes
   const firstIdx = (page - 1) * perPage;
@@ -91,38 +89,17 @@ const SudoCmds = () => {
   } as GenericPayload);
 
   const {
-    data: batchResponse,
+    currentData: batchResponse,
     isFetching: isBatchFetching,
     error: batchError,
   } = cmdGroupsDataResponse;
+  const { rows: cmdList, totalCount } =
+    useBatchRows<SudoCmdGroup>(batchResponse);
 
-  // Handle data when the API call is finished
   useEffect(() => {
     if (cmdGroupsDataResponse.isFetching) {
-      // Reset selected entries on refresh
-      setCmdGroupsTotalCount(0);
       globalErrors.clear();
       return;
-    }
-
-    // API response: Success
-    if (
-      cmdGroupsDataResponse.isSuccess &&
-      cmdGroupsDataResponse.data &&
-      batchResponse !== undefined
-    ) {
-      const cmdGroupsListResult = batchResponse.result.results;
-      const totalCount = batchResponse.result.totalCount;
-      const cmdGroupsListSize = batchResponse.result.count;
-      const cmdGroupsList: SudoCmdGroup[] = [];
-
-      for (let i = 0; i < cmdGroupsListSize; i++) {
-        cmdGroupsList.push(cmdGroupsListResult[i].result);
-      }
-
-      setCmdGroupsTotalCount(totalCount);
-      // Update the list
-      setCmdGroupsList(cmdGroupsList);
     }
 
     // API response: Error
@@ -148,7 +125,6 @@ const SudoCmds = () => {
 
   // Refresh button handling
   const refreshData = () => {
-    setCmdGroupsTotalCount(0);
     clearSelectedCmdGroups();
     cmdGroupsDataResponse.refetch();
   };

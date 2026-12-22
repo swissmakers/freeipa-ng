@@ -1,3 +1,4 @@
+import { useBatchRows } from "src/hooks/useBatchRows";
 import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
@@ -79,9 +80,6 @@ const IDViews = () => {
     (state) => state.global.environment.api_version
   ) as string;
 
-  // Initialize views (Redux)
-  const [viewsList, setViewsList] = useState<IDView[]>([]);
-
   // URL parameters: page number, page size, search value
   const { page, setPage, perPage, searchValue } = useListPageSearchParams();
 
@@ -90,7 +88,6 @@ const IDViews = () => {
   const modalErrors = useApiError([]);
 
   // Table comps
-  const [totalCount, setViewsTotalCount] = useState<number>(0);
 
   // 'Delete' button state
   const [isDeleteButtonDisabled, setIsDeleteButtonDisabled] =
@@ -121,39 +118,19 @@ const IDViews = () => {
   } as GenericPayload);
 
   const {
-    data: batchResponse,
+    currentData: batchResponse,
     isFetching: isBatchFetching,
     error: batchError,
   } = viewsDataResponse;
+  const { rows: viewsList, totalCount } = useBatchRows<IDView>(batchResponse);
 
-  // Handle data when the API call is finished
   useEffect(() => {
     if (viewsDataResponse.isFetching) {
-      // Reset selected ID views on refresh
-      setViewsTotalCount(0);
       globalErrors.clear();
       return;
     }
 
-    // API response: Success
-    if (
-      viewsDataResponse.isSuccess &&
-      viewsDataResponse.data &&
-      batchResponse !== undefined
-    ) {
-      const viewsListResult = batchResponse.result.results;
-      const totalCount = batchResponse.result.totalCount;
-      const viewsListSize = batchResponse.result.count;
-      const idViewsList: IDView[] = [];
-
-      for (let i = 0; i < viewsListSize; i++) {
-        idViewsList.push(viewsListResult[i].result);
-      }
-
-      setViewsList(idViewsList);
-      setViewsTotalCount(totalCount);
-      setIsKebabOpen(false);
-    }
+    if (viewsDataResponse.isSuccess) setIsKebabOpen(false);
 
     // API response: Error
     if (
@@ -179,7 +156,6 @@ const IDViews = () => {
   // Refresh button handling
   const refreshViewsData = () => {
     // Reset selected views on refresh
-    setViewsTotalCount(0);
     clearSelectedViews();
     setPage(1);
     viewsDataResponse.refetch();

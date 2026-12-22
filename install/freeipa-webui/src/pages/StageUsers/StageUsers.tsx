@@ -1,3 +1,4 @@
+import { useBatchRows } from "src/hooks/useBatchRows";
 import { updateSelection } from "src/utils/selectedPerPage";
 import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
@@ -70,14 +71,10 @@ const StageUsers = () => {
   ) as string;
 
   // Active users list
-  const [stageUsersList, setStageUsersList] = useState<User[]>([]);
 
   // Handle API calls errors
   const globalErrors = useApiError([]);
   const modalErrors = useApiError([]);
-
-  // Main states - what user can define / what we could use in page URL
-  const [totalCount, setUsersTotalCount] = useState<number>(0);
 
   // Page indexes
   const firstUserIdx = (page - 1) * perPage;
@@ -93,38 +90,17 @@ const StageUsers = () => {
   } as GenericPayload);
 
   const {
-    data: batchResponse,
+    currentData: batchResponse,
     isFetching: isBatchFetching,
     error: batchError,
   } = userDataResponse;
+  const { rows: stageUsersList, totalCount } =
+    useBatchRows<User>(batchResponse);
 
-  // Handle data when the API call is finished
   useEffect(() => {
     if (userDataResponse.isFetching) {
-      // Reset selected users on refresh
-      setUsersTotalCount(0);
       globalErrors.clear();
       return;
-    }
-
-    // API response: Success
-    if (
-      userDataResponse.isSuccess &&
-      userDataResponse.data &&
-      batchResponse !== undefined
-    ) {
-      const usersListResult = batchResponse.result.results;
-      const usersListSize = batchResponse.result.count;
-      const totalCount = batchResponse.result.totalCount;
-      const usersList: User[] = [];
-
-      for (let i = 0; i < usersListSize; i++) {
-        usersList.push(usersListResult[i].result);
-      }
-
-      setUsersTotalCount(totalCount);
-      // Update the list of users
-      setStageUsersList(usersList);
     }
 
     // API response: Error
@@ -150,7 +126,6 @@ const StageUsers = () => {
   // Refresh button handling
   const refreshUsersData = () => {
     // Reset selected users on refresh
-    setUsersTotalCount(0);
     clearSelectedUsers();
 
     userDataResponse.refetch();

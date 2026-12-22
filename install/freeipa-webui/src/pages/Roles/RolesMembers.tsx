@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React from "react";
 // PatternFly
 import { Badge, Tab, Tabs, TabTitleText } from "@patternfly/react-core";
 // Data types
@@ -29,14 +29,7 @@ const RolesMembers = (props: PropsToRolesMembers) => {
   const navigate = useNavigate();
 
   const roleQuery = useGetRoleByIdQuery(props.role.cn);
-  const roleData = roleQuery.data || {};
-
-  const role = useMemo<Partial<Role>>(() => {
-    if (!roleQuery.isFetching && roleData) {
-      return { ...roleData };
-    }
-    return {};
-  }, [roleData, roleQuery.isFetching]);
+  const role = roleQuery.currentData ?? props.role;
 
   const onRefreshRoleData = () => {
     roleQuery.refetch();

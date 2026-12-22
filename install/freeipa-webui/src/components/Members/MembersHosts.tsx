@@ -1,3 +1,4 @@
+import { membershipRows } from "src/utils/membershipRows";
 import React from "react";
 // PatternFly
 import { PaginationVariant } from "@patternfly/react-core";
@@ -77,9 +78,6 @@ const MembersHosts = (props: PropsToMembersHosts) => {
     string[]
   >([]);
 
-  // Loaded hosts based on paging and member attributes
-  const [hosts, setHosts] = React.useState<Host[]>([]);
-
   // Choose the correct entries based on the membership direction
   const member_host = props.member_host || [];
   const memberindirect_host = props.memberindirect_host || [];
@@ -104,35 +102,31 @@ const MembersHosts = (props: PropsToMembersHosts) => {
     return toLoad;
   };
 
-  const [hostNamesToLoad, setHostNamesToLoad] = React.useState<string[]>(() =>
-    getHostsNameToLoad()
-  );
+  const hostNamesToLoad = getHostsNameToLoad();
 
   // Load hosts
-  const fullHostsQuery = useGetHostInfoByNameQuery({
-    hostNamesList: hostNamesToLoad,
-    no_members: true,
-    version: API_VERSION_BACKUP,
-  });
+  const fullHostsQuery = useGetHostInfoByNameQuery(
+    {
+      hostNamesList: hostNamesToLoad,
+      no_members: true,
+      version: API_VERSION_BACKUP,
+    },
+    { skip: hostNamesToLoad.length === 0, refetchOnMountOrArgChange: true }
+  );
 
-  // Refresh hosts
   React.useEffect(() => {
-    const hostsNames = getHostsNameToLoad();
-    setHostNamesToLoad(hostsNames);
     props.setDirection(membershipDirection);
   }, [props.entity, membershipDirection, searchValue, page, perPage]);
 
-  React.useEffect(() => {
-    if (hostNamesToLoad.length > 0) {
-      fullHostsQuery.refetch();
-    }
-  }, [hostNamesToLoad]);
-
-  React.useEffect(() => {
-    if (fullHostsQuery.data && !fullHostsQuery.isFetching) {
-      setHosts(fullHostsQuery.data);
-    }
-  }, [fullHostsQuery.data, fullHostsQuery.isFetching]);
+  const {
+    rows: hosts,
+    showTableRows,
+    refreshTable,
+  } = membershipRows<Host>(
+    fullHostsQuery,
+    props.isDataLoading,
+    props.onRefreshData
+  );
 
   // Get type of the entity to show as text
   const getEntityType = () => {
@@ -148,7 +142,6 @@ const MembersHosts = (props: PropsToMembersHosts) => {
 
   // Computed "states"
   const someItemSelected = hostsSelected.length > 0;
-  const showTableRows = hosts.length > 0;
   const entityType = getEntityType();
   const hostColumnNames = ["Host name", "Description"];
   const hostProperties = ["fqdn", "description"];
@@ -160,8 +153,7 @@ const MembersHosts = (props: PropsToMembersHosts) => {
   const [spinning, setSpinning] = React.useState(false);
 
   // Buttons functionality
-  const isRefreshButtonEnabled =
-    !fullHostsQuery.isFetching && !props.isDataLoading;
+  const isRefreshButtonEnabled = showTableRows;
   const isAddButtonEnabled =
     membershipDirection !== "indirect" && isRefreshButtonEnabled;
 
@@ -334,7 +326,7 @@ const MembersHosts = (props: PropsToMembersHosts) => {
           searchPlaceholder="Search hosts"
           searchAriaLabel="Search hosts"
           refreshButtonEnabled={isRefreshButtonEnabled}
-          onRefreshButtonClick={props.onRefreshData}
+          onRefreshButtonClick={refreshTable}
           deleteButtonEnabled={
             membershipDirection === "direct"
               ? hostsSelected.length > 0
@@ -352,7 +344,7 @@ const MembersHosts = (props: PropsToMembersHosts) => {
           searchPlaceholder="Search hosts"
           searchAriaLabel="Search hosts"
           refreshButtonEnabled={isRefreshButtonEnabled}
-          onRefreshButtonClick={props.onRefreshData}
+          onRefreshButtonClick={refreshTable}
           deleteButtonEnabled={
             membershipDirection === "direct"
               ? hostsSelected.length > 0

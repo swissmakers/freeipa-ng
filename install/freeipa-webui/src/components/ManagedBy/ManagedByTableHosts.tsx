@@ -57,24 +57,6 @@ const skeleton = (
 export default function ManagedByHostsTable(props: ManagedByHostsTableProps) {
   const { t } = useTranslation();
   const { hosts } = props;
-  if (!hosts || hosts.length <= 0) {
-    return (
-      <Table
-        aria-label="managed by table"
-        name="cn"
-        variant="compact"
-        borders
-        className={"pf-v6-u-mt-md"}
-        id="managed-by-table"
-        isStickyHeader
-      >
-        <Tbody>
-          <EmptyBodyTable />
-        </Tbody>
-      </Table>
-    );
-  }
-
   const showCheckboxColumn = props.onCheckItemsChange !== undefined;
 
   const onCheckboxChange = (checked: boolean, groupName: string) => {

@@ -1,3 +1,4 @@
+import { membershipRows } from "src/utils/membershipRows";
 import React from "react";
 // PatternFly
 import { FlexItem, Flex, PaginationVariant } from "@patternfly/react-core";
@@ -59,9 +60,6 @@ const MemberOfUserGroups = (props: MemberOfUserGroupsProps) => {
   const [indirectUserGroupsSelected, setIndirectUserGroupsSelected] =
     React.useState<string[]>([]);
 
-  // Loaded User groups based on paging and member attributes
-  const [userGroups, setUserGroups] = React.useState<UserGroup[]>([]);
-
   // Choose the correct User groups based on the membership direction
   const memberof_group = props.entry.memberof_group || [];
   const memberofindirect_group = props.entry.memberofindirect_group || [];
@@ -96,21 +94,19 @@ const MemberOfUserGroups = (props: MemberOfUserGroupsProps) => {
     return toLoad;
   };
 
-  const [userGroupNamesToLoad, setUserGroupNamesToLoad] = React.useState<
-    string[]
-  >(() => getUserGroupsNameToLoad());
+  const userGroupNamesToLoad = getUserGroupsNameToLoad();
 
   // Load User groups
-  const fullUserGroupsQuery = useGetGroupInfoByNameQuery({
-    groupNamesList: userGroupNamesToLoad,
-    no_members: true,
-    version: API_VERSION_BACKUP,
-  });
+  const fullUserGroupsQuery = useGetGroupInfoByNameQuery(
+    {
+      groupNamesList: userGroupNamesToLoad,
+      no_members: true,
+      version: API_VERSION_BACKUP,
+    },
+    { skip: userGroupNamesToLoad.length === 0, refetchOnMountOrArgChange: true }
+  );
 
-  // Refresh user groups
   React.useEffect(() => {
-    const userGroupsNames = getUserGroupsNameToLoad();
-    setUserGroupNamesToLoad(userGroupsNames);
     props.setDirection(membershipDirection);
   }, [props.entry, membershipDirection, searchValue, page, perPage]);
 
@@ -118,21 +114,15 @@ const MemberOfUserGroups = (props: MemberOfUserGroupsProps) => {
     setMembershipDirection(props.direction);
   }, [props.entry]);
 
-  React.useEffect(() => {
-    if (userGroupNamesToLoad.length > 0) {
-      fullUserGroupsQuery.refetch();
-    }
-  }, [userGroupNamesToLoad]);
-
-  // Update user groups
-  React.useEffect(() => {
-    if (fullUserGroupsQuery.data && !fullUserGroupsQuery.isFetching) {
-      setUserGroups(fullUserGroupsQuery.data);
-    }
-  }, [fullUserGroupsQuery.data, fullUserGroupsQuery.isFetching]);
-
-  // Computed "states"
-  const showTableRows = userGroups.length > 0;
+  const {
+    rows: userGroups,
+    showTableRows,
+    refreshTable,
+  } = membershipRows<UserGroup>(
+    fullUserGroupsQuery,
+    props.isUserDataLoading,
+    props.onRefreshUserData
+  );
 
   // Dialogs and actions
   const [showAddModal, setShowAddModal] = React.useState(false);
@@ -140,8 +130,7 @@ const MemberOfUserGroups = (props: MemberOfUserGroupsProps) => {
   const [spinning, setSpinning] = React.useState(false);
 
   // Buttons functionality
-  const isRefreshButtonEnabled =
-    !fullUserGroupsQuery.isFetching && !props.isUserDataLoading;
+  const isRefreshButtonEnabled = showTableRows;
   const isAddButtonEnabled =
     membershipDirection !== "indirect" && isRefreshButtonEnabled;
 
@@ -286,7 +275,7 @@ const MemberOfUserGroups = (props: MemberOfUserGroupsProps) => {
           searchPlaceholder="Search user groups"
           searchAriaLabel="Search user groups"
           refreshButtonEnabled={isRefreshButtonEnabled}
-          onRefreshButtonClick={props.onRefreshUserData}
+          onRefreshButtonClick={refreshTable}
           deleteButtonEnabled={
             membershipDirection === "direct"
               ? userGroupsSelected.length > 0

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 // PatternFly
 import { Badge, Tab, Tabs, TabTitleText } from "@patternfly/react-core";
 // Data types
@@ -24,14 +24,7 @@ const SudoCmdsMemberOf = (props: PropsToMemberOf) => {
 
   // Sudo command full data
   const sudoQuery = useGetSudoCmdByIdQuery(props.sudoCmd.sudocmd);
-  const sudoData = sudoQuery.data || {};
-  const [sudocmd, setSudoCmd] = useState<Partial<SudoCmd>>({});
-
-  React.useEffect(() => {
-    if (!sudoQuery.isFetching && sudoData) {
-      setSudoCmd({ ...sudoData });
-    }
-  }, [sudoData, sudoQuery.isFetching]);
+  const sudocmd: Partial<SudoCmd> = sudoQuery.currentData ?? props.sudoCmd;
 
   const onRefreshData = () => {
     sudoQuery.refetch();

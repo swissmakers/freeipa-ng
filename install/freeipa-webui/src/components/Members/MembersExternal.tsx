@@ -63,7 +63,7 @@ const MembersExternal = (props: PropsToMembersExternal) => {
 
   // Computed "states"
   const someItemSelected = externalsSelected.length > 0;
-  const showTableRows = props.member_external.length > 0;
+  const showTableRows = !props.isDataLoading;
   const entityType = getEntityType();
   const externalColumnNames = ["External member"];
   const externalProperties = props.member_external;

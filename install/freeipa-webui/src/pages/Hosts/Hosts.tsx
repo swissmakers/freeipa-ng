@@ -1,3 +1,4 @@
+import { useBatchRows } from "src/hooks/useBatchRows";
 import { updateSelection } from "src/utils/selectedPerPage";
 import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
@@ -83,15 +84,11 @@ const Hosts = () => {
     (state) => state.global.environment.api_version
   ) as string;
 
-  // Initialize hosts list (Redux)
-  const [hostsList, setHostsList] = useState<Host[]>([]);
-
   // Handle API calls errors
   const globalErrors = useApiError([]);
   const modalErrors = useApiError([]);
 
   // Table comps
-  const [totalCount, setHostsTotalCount] = useState<number>(0);
 
   // 'Delete' button state
   const [isDeleteButtonDisabled, setIsDeleteButtonDisabled] =
@@ -125,38 +122,17 @@ const Hosts = () => {
   } as GenericPayload);
 
   const {
-    data: batchResponse,
+    currentData: batchResponse,
     isFetching: isBatchFetching,
     error: batchError,
   } = hostDataResponse;
+  const { rows: hostsList, totalCount } = useBatchRows<Host>(batchResponse);
 
-  // Handle data when the API call is finished
   useEffect(() => {
     if (hostDataResponse.isFetching) {
-      // Reset selected users on refresh
-      setHostsTotalCount(0);
       globalErrors.clear();
       setIsDisabledDueError(false);
       return;
-    }
-
-    // API response: Success
-    if (
-      hostDataResponse.isSuccess &&
-      hostDataResponse.data &&
-      batchResponse !== undefined
-    ) {
-      const hostsListResult = batchResponse.result.results;
-      const totalCount = batchResponse.result.totalCount;
-      const hostsListSize = batchResponse.result.count;
-      const hostsList: Host[] = [];
-
-      for (let i = 0; i < hostsListSize; i++) {
-        hostsList.push(hostsListResult[i].result);
-      }
-
-      setHostsList(hostsList);
-      setHostsTotalCount(totalCount);
     }
 
     // API response: Error
@@ -182,7 +158,6 @@ const Hosts = () => {
   // Refresh button handling
   const refreshHostsData = () => {
     // Reset selected hosts on refresh
-    setHostsTotalCount(0);
     clearSelectedHosts();
 
     hostDataResponse.refetch();

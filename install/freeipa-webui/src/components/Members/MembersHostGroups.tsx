@@ -1,3 +1,4 @@
+import { membershipRows } from "src/utils/membershipRows";
 import React from "react";
 // PatternFly
 import { PaginationVariant } from "@patternfly/react-core";
@@ -76,9 +77,6 @@ const MembersHostGroups = (props: PropsToMembersHostGroups) => {
   const [indirectHostGroupsSelected, setIndirectHostGroupsSelected] =
     React.useState<string[]>([]);
 
-  // Loaded hostGroups based on paging and member attributes
-  const [hostGroups, setHostGroups] = React.useState<HostGroup[]>([]);
-
   // Choose the correct hostgroups based on the membership direction
   const member_hostgroup = props.member_hostgroup || [];
   const memberindirect_hostgroup = props.memberindirect_hostgroup || [];
@@ -105,36 +103,31 @@ const MembersHostGroups = (props: PropsToMembersHostGroups) => {
     return toLoad;
   };
 
-  const [hostGroupNamesToLoad, setHostGroupNamesToLoad] = React.useState<
-    string[]
-  >(() => getHostGroupsNameToLoad());
+  const hostGroupNamesToLoad = getHostGroupsNameToLoad();
 
   // Load host groups
-  const fullHostGroupsQuery = useGetHostGroupInfoByNameQuery({
-    groupNamesList: hostGroupNamesToLoad,
-    no_members: true,
-    version: API_VERSION_BACKUP,
-  });
+  const fullHostGroupsQuery = useGetHostGroupInfoByNameQuery(
+    {
+      groupNamesList: hostGroupNamesToLoad,
+      no_members: true,
+      version: API_VERSION_BACKUP,
+    },
+    { skip: hostGroupNamesToLoad.length === 0, refetchOnMountOrArgChange: true }
+  );
 
-  // Refresh host groups
   React.useEffect(() => {
-    const hostGroupsNames = getHostGroupsNameToLoad();
-    setHostGroupNamesToLoad(hostGroupsNames);
     props.setDirection(membershipDirection);
   }, [props.entity, membershipDirection, searchValue, page, perPage]);
 
-  React.useEffect(() => {
-    if (hostGroupNamesToLoad.length > 0) {
-      fullHostGroupsQuery.refetch();
-    }
-  }, [hostGroupNamesToLoad]);
-
-  // Update host groups
-  React.useEffect(() => {
-    if (fullHostGroupsQuery.data && !fullHostGroupsQuery.isFetching) {
-      setHostGroups(fullHostGroupsQuery.data);
-    }
-  }, [fullHostGroupsQuery.data, fullHostGroupsQuery.isFetching]);
+  const {
+    rows: hostGroups,
+    showTableRows,
+    refreshTable,
+  } = membershipRows<HostGroup>(
+    fullHostGroupsQuery,
+    props.isDataLoading,
+    props.onRefreshData
+  );
 
   // Get type of the entity to show as text
   const getEntityType = () => {
@@ -150,7 +143,6 @@ const MembersHostGroups = (props: PropsToMembersHostGroups) => {
 
   // Computed "states"
   const someItemSelected = hostGroupsSelected.length > 0;
-  const showTableRows = hostGroups.length > 0;
   const entityType = getEntityType();
   const hostGroupColumnNames = ["Host group name", "Description"];
   const hostGroupProperties = ["cn", "description"];
@@ -162,8 +154,7 @@ const MembersHostGroups = (props: PropsToMembersHostGroups) => {
   const [spinning, setSpinning] = React.useState(false);
 
   // Buttons functionality
-  const isRefreshButtonEnabled =
-    !fullHostGroupsQuery.isFetching && !props.isDataLoading;
+  const isRefreshButtonEnabled = showTableRows;
   const isAddButtonEnabled =
     membershipDirection !== "indirect" && isRefreshButtonEnabled;
 
@@ -347,7 +338,7 @@ const MembersHostGroups = (props: PropsToMembersHostGroups) => {
           searchPlaceholder="Search host groups"
           searchAriaLabel="Search host groups"
           refreshButtonEnabled={isRefreshButtonEnabled}
-          onRefreshButtonClick={props.onRefreshData}
+          onRefreshButtonClick={refreshTable}
           deleteButtonEnabled={
             membershipDirection === "direct"
               ? hostGroupsSelected.length > 0
@@ -365,7 +356,7 @@ const MembersHostGroups = (props: PropsToMembersHostGroups) => {
           searchPlaceholder="Search host groups"
           searchAriaLabel="Search host groups"
           refreshButtonEnabled={isRefreshButtonEnabled}
-          onRefreshButtonClick={props.onRefreshData}
+          onRefreshButtonClick={refreshTable}
           deleteButtonEnabled={
             membershipDirection === "direct"
               ? hostGroupsSelected.length > 0

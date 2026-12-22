@@ -1,3 +1,4 @@
+import { membershipRows } from "src/utils/membershipRows";
 import React from "react";
 // PatternFly
 import { PaginationVariant } from "@patternfly/react-core";
@@ -37,9 +38,6 @@ const MemberOfSubIds = (props: MemberOfSubIdsProps) => {
   // Other states
   const [subIdsSelected, setSubIdsSelected] = React.useState<string[]>([]);
 
-  // Loaded Subordinate IDs based on paging and member attributes
-  const [subIds, setSubIds] = React.useState<SubId[]>([]);
-
   const memberof_subid = props.user.memberof_subid || [];
 
   const getSubIdsNameToLoad = (): string[] => {
@@ -51,38 +49,28 @@ const MemberOfSubIds = (props: MemberOfSubIdsProps) => {
     return toLoad;
   };
 
-  const [subIdsNamesToLoad, setSubIdsNamesToLoad] = React.useState<string[]>(
-    () => getSubIdsNameToLoad()
-  );
+  const subIdsNamesToLoad = getSubIdsNameToLoad();
 
   // Load Subordinate IDs
-  const fullSubIdsQuery = useGetSubIdsInfoByNameQuery({
-    subIdsList: subIdsNamesToLoad,
-    version: API_VERSION_BACKUP,
-  });
+  const fullSubIdsQuery = useGetSubIdsInfoByNameQuery(
+    {
+      subIdsList: subIdsNamesToLoad,
+      version: API_VERSION_BACKUP,
+    },
+    { skip: subIdsNamesToLoad.length === 0, refetchOnMountOrArgChange: true }
+  );
 
-  // Refresh Subordinate IDs
-  React.useEffect(() => {
-    const subIdsNames = getSubIdsNameToLoad();
-    setSubIdsNamesToLoad(subIdsNames);
-  }, [props.user, page, perPage]);
+  const {
+    rows: subIds,
+    showTableRows,
+    refreshTable,
+  } = membershipRows<SubId>(
+    fullSubIdsQuery,
+    props.isUserDataLoading,
+    props.onRefreshUserData
+  );
 
-  React.useEffect(() => {
-    if (subIdsNamesToLoad.length > 0) {
-      fullSubIdsQuery.refetch();
-    }
-  }, [subIdsNamesToLoad]);
-
-  // Update Subordinate IDs
-  React.useEffect(() => {
-    if (fullSubIdsQuery.data && !fullSubIdsQuery.isFetching) {
-      setSubIds(fullSubIdsQuery.data);
-    }
-  }, [fullSubIdsQuery.data, fullSubIdsQuery.isFetching]);
-
-  // Computed "states"
-  const showTableRows = subIds.length > 0;
-  const isEnabledAutoAssign = subIds.length === 0;
+  const isEnabledAutoAssign = showTableRows && memberof_subid.length === 0;
 
   // Assign Subordinate IDs
   const onAssignSubIds = () => {
@@ -124,8 +112,8 @@ const MemberOfSubIds = (props: MemberOfSubIdsProps) => {
   return (
     <>
       <MemberOfSubIdToolbar
-        refreshButtonEnabled={!props.isUserDataLoading}
-        onRefreshButtonClick={props.onRefreshUserData}
+        refreshButtonEnabled={showTableRows}
+        onRefreshButtonClick={refreshTable}
         autoAssignButtonEnabled={isEnabledAutoAssign}
         onAutoAssignSubIdsClick={onAssignSubIds}
         totalItems={memberof_subid.length}

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 // PatternFly
 import { Badge, Tab, Tabs, TabTitleText } from "@patternfly/react-core";
 // Data types
@@ -28,14 +28,8 @@ const NetgroupsMembers = (props: PropsToNetgroupsMembers) => {
   const navigate = useNavigate();
 
   const netgroupQuery = useGetNetgroupByIdQuery(props.netgroup.cn);
-  const netgroupData = netgroupQuery.data || {};
-  const [netgroup, setNetgroup] = useState<Partial<Netgroup>>({});
-
-  React.useEffect(() => {
-    if (!netgroupQuery.isFetching && netgroupData) {
-      setNetgroup({ ...netgroupData });
-    }
-  }, [netgroupData, netgroupQuery.isFetching]);
+  const netgroup: Partial<Netgroup> =
+    netgroupQuery.currentData ?? props.netgroup;
 
   const onRefreshNetgroupData = () => {
     netgroupQuery.refetch();

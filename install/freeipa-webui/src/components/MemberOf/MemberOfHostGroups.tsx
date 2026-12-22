@@ -1,3 +1,4 @@
+import { membershipRows } from "src/utils/membershipRows";
 import React from "react";
 // PatternFly
 import { PaginationVariant } from "@patternfly/react-core";
@@ -60,9 +61,6 @@ const MemberOfHostGroups = (props: MemberOfHostGroupsProps) => {
   const [indirectHostGroupsSelected, setIndirectHostGroupsSelected] =
     React.useState<string[]>([]);
 
-  // Loaded Host groups based on paging and member attributes
-  const [hostGroups, setHostGroups] = React.useState<HostGroup[]>([]);
-
   // Choose the correct Host groups based on the membership direction
   const memberof_hostgroup = props.entity.memberof_hostgroup || [];
   const memberofindirect_hostgroup =
@@ -93,36 +91,31 @@ const MemberOfHostGroups = (props: MemberOfHostGroupsProps) => {
     return toLoad;
   };
 
-  const [hostGroupNamesToLoad, setHostGroupNamesToLoad] = React.useState<
-    string[]
-  >(() => getHostGroupsNameToLoad());
+  const hostGroupNamesToLoad = getHostGroupsNameToLoad();
 
   // Load Host groups
-  const fullHostGroupsQuery = useGetHostGroupInfoByNameQuery({
-    groupNamesList: hostGroupNamesToLoad,
-    no_members: true,
-    version: API_VERSION_BACKUP,
-  });
+  const fullHostGroupsQuery = useGetHostGroupInfoByNameQuery(
+    {
+      groupNamesList: hostGroupNamesToLoad,
+      no_members: true,
+      version: API_VERSION_BACKUP,
+    },
+    { skip: hostGroupNamesToLoad.length === 0, refetchOnMountOrArgChange: true }
+  );
 
-  // Refresh host groups
   React.useEffect(() => {
-    const hostGroupsNames = getHostGroupsNameToLoad();
-    setHostGroupNamesToLoad(hostGroupsNames);
     props.setDirection(membershipDirection);
   }, [props.entity, membershipDirection, searchValue, page, perPage]);
 
-  React.useEffect(() => {
-    if (hostGroupNamesToLoad.length > 0) {
-      fullHostGroupsQuery.refetch();
-    }
-  }, [hostGroupNamesToLoad]);
-
-  // Update host groups
-  React.useEffect(() => {
-    if (fullHostGroupsQuery.data && !fullHostGroupsQuery.isFetching) {
-      setHostGroups(fullHostGroupsQuery.data);
-    }
-  }, [fullHostGroupsQuery.data, fullHostGroupsQuery.isFetching]);
+  const {
+    rows: hostGroups,
+    showTableRows,
+    refreshTable,
+  } = membershipRows<HostGroup>(
+    fullHostGroupsQuery,
+    props.isDataLoading,
+    props.onRefreshData
+  );
 
   // Get type of the entity to show as text
   const getEntityType = () => {
@@ -136,8 +129,6 @@ const MemberOfHostGroups = (props: MemberOfHostGroupsProps) => {
     }
   };
 
-  // Computed "states"
-  const showTableRows = hostGroups.length > 0;
   const entityType = getEntityType();
 
   // Dialogs and actions
@@ -146,8 +137,7 @@ const MemberOfHostGroups = (props: MemberOfHostGroupsProps) => {
   const [spinning, setSpinning] = React.useState(false);
 
   // Buttons functionality
-  const isRefreshButtonEnabled =
-    !fullHostGroupsQuery.isFetching && !props.isDataLoading;
+  const isRefreshButtonEnabled = showTableRows;
   const isAddButtonEnabled =
     membershipDirection !== "indirect" && isRefreshButtonEnabled;
 
@@ -295,7 +285,7 @@ const MemberOfHostGroups = (props: MemberOfHostGroupsProps) => {
         searchPlaceholder="Search host groups"
         searchAriaLabel="Search host groups"
         refreshButtonEnabled={isRefreshButtonEnabled}
-        onRefreshButtonClick={props.onRefreshData}
+        onRefreshButtonClick={refreshTable}
         deleteButtonEnabled={
           membershipDirection === "direct"
             ? hostGroupsSelected.length > 0

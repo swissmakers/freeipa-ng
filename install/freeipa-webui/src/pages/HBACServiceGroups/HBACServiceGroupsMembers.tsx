@@ -23,14 +23,8 @@ const HBACSvcGroupMembers = (props: PropsToSvcGroupsMembers) => {
   const navigate = useNavigate();
 
   const groupQuery = useGetHbacServiceGroupByIdQuery(props.hbacsvcgroup.cn);
-  const groupData = groupQuery.data || {};
-  const [serviceGroup, setSvcGroup] = useState<Partial<HBACServiceGroup>>({});
-
-  React.useEffect(() => {
-    if (!groupQuery.isFetching && groupData) {
-      setSvcGroup({ ...groupData });
-    }
-  }, [groupData, groupQuery.isFetching]);
+  const serviceGroup: Partial<HBACServiceGroup> =
+    groupQuery.currentData ?? props.hbacsvcgroup;
 
   const onRefreshHbacSvcData = () => {
     groupQuery.refetch();

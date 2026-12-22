@@ -1,3 +1,4 @@
+import { useBatchRows } from "src/hooks/useBatchRows";
 import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
@@ -55,8 +56,6 @@ const IDViewsOverrideUsers = (props: PropsToOverrides) => {
   const globalErrors = useApiError([]);
 
   const { page, perPage, searchValue } = useListPageSearchParams();
-  const [totalCount, setTotalCount] = useState<number>(0);
-  const [usersList, setUsersList] = useState<IDViewOverrideUser[]>([]);
   const [selectedUsers, setSelectedUsersList] = useState<string[]>([]);
 
   const clearSelectedUsers = () => {
@@ -84,6 +83,27 @@ const IDViewsOverrideUsers = (props: PropsToOverrides) => {
     setIsDeletion(value);
   };
 
+  // Page indexes
+  const firstIdx = (page - 1) * perPage;
+  const lastIdx = page * perPage;
+
+  const dataResponse = useGettingIDOverrideUsersQuery({
+    idView: props.idview,
+    searchValue,
+    sizeLimit: 0,
+    startIdx: firstIdx,
+    stopIdx: lastIdx,
+    entryType: "idoverrideuser",
+  } as IDOverridePayload);
+
+  const {
+    currentData: batchResponse,
+    isFetching: isBatchFetching,
+    error: batchError,
+  } = dataResponse;
+  const { rows: usersList, totalCount } =
+    useBatchRows<IDViewOverrideUser>(batchResponse);
+
   const selectedPerPageData = getSelectedPerPageData(
     usersList,
     selectedUsers,
@@ -106,51 +126,12 @@ const IDViewsOverrideUsers = (props: PropsToOverrides) => {
     updateIsDeletion,
   };
 
-  // Page indexes
-  const firstIdx = (page - 1) * perPage;
-  const lastIdx = page * perPage;
-
-  const dataResponse = useGettingIDOverrideUsersQuery({
-    idView: props.idview,
-    searchValue,
-    sizeLimit: 0,
-    startIdx: firstIdx,
-    stopIdx: lastIdx,
-    entryType: "idoverrideuser",
-  } as IDOverridePayload);
-
-  const {
-    data: batchResponse,
-    isFetching: isBatchFetching,
-    error: batchError,
-  } = dataResponse;
-
-  // Handle data when the API call is finished
   useEffect(() => {
     if (dataResponse.isFetching) {
-      // Reset selected on refresh
-      setTotalCount(0);
       globalErrors.clear();
       return;
     }
 
-    // API response: Success
-    if (
-      dataResponse.isSuccess &&
-      dataResponse.data &&
-      batchResponse !== undefined
-    ) {
-      const usersListResult = batchResponse.result.results || [];
-      const usersListSize = batchResponse.result.count || 0;
-      const total = batchResponse.result.totalCount || 0;
-      const userList: IDViewOverrideUser[] = [];
-
-      for (let i = 0; i < usersListSize; i++) {
-        userList.push(usersListResult[i].result);
-      }
-      setUsersList(userList);
-      setTotalCount(total);
-    }
     // API response: Error
     if (
       !dataResponse.isLoading &&

@@ -1,3 +1,4 @@
+import { membershipRows } from "src/utils/membershipRows";
 import React from "react";
 // PatternFly
 import { PaginationVariant } from "@patternfly/react-core";
@@ -65,9 +66,6 @@ const MemberOfHbacRules = (props: MemberOfHbacRulesProps) => {
   const [indirectHbacRulesSelected, setIndirectHbacRulesSelected] =
     React.useState<string[]>([]);
 
-  // Loaded HBAC rules based on paging and member attributes
-  const [hbacRules, setHbacRules] = React.useState<HBACRule[]>([]);
-
   const memberof_hbacrule = props.entity.memberof_hbacrule || [];
   const memberofindirect_hbacrule =
     props.entity.memberofindirect_hbacrule || [];
@@ -97,36 +95,31 @@ const MemberOfHbacRules = (props: MemberOfHbacRulesProps) => {
     return toLoad;
   };
 
-  const [hbacRulesNamesToLoad, setHbacRulesNamesToLoad] = React.useState<
-    string[]
-  >(() => getHbacRulesNameToLoad());
+  const hbacRulesNamesToLoad = getHbacRulesNameToLoad();
 
   // Load HBAC rules
-  const fullHbacRulesQuery = useGetHbacRulesInfoByNameQuery({
-    hbacRuleNamesList: hbacRulesNamesToLoad,
-    no_members: true,
-    version: API_VERSION_BACKUP,
-  });
+  const fullHbacRulesQuery = useGetHbacRulesInfoByNameQuery(
+    {
+      hbacRuleNamesList: hbacRulesNamesToLoad,
+      no_members: true,
+      version: API_VERSION_BACKUP,
+    },
+    { skip: hbacRulesNamesToLoad.length === 0, refetchOnMountOrArgChange: true }
+  );
 
-  // Refresh HBAC rules
   React.useEffect(() => {
-    const hbacRulesNames = getHbacRulesNameToLoad();
-    setHbacRulesNamesToLoad(hbacRulesNames);
     props.setDirection(membershipDirection);
   }, [props.entity, membershipDirection, searchValue, page, perPage]);
 
-  React.useEffect(() => {
-    if (hbacRulesNamesToLoad.length > 0) {
-      fullHbacRulesQuery.refetch();
-    }
-  }, [hbacRulesNamesToLoad]);
-
-  // Update HBAC rules
-  React.useEffect(() => {
-    if (fullHbacRulesQuery.data && !fullHbacRulesQuery.isFetching) {
-      setHbacRules(fullHbacRulesQuery.data);
-    }
-  }, [fullHbacRulesQuery.data, fullHbacRulesQuery.isFetching]);
+  const {
+    rows: hbacRules,
+    showTableRows,
+    refreshTable,
+  } = membershipRows<HBACRule>(
+    fullHbacRulesQuery,
+    props.isDataLoading,
+    props.onRefreshData
+  );
 
   // Get type of the entity to show as text
   const getEntityType = () => {
@@ -144,8 +137,6 @@ const MemberOfHbacRules = (props: MemberOfHbacRulesProps) => {
     }
   };
 
-  // Computed "states"
-  const showTableRows = hbacRules.length > 0;
   const entityType = getEntityType();
 
   // Dialogs and actions
@@ -155,8 +146,7 @@ const MemberOfHbacRules = (props: MemberOfHbacRulesProps) => {
 
   // Buttons functionality
   // - Refresh
-  const isRefreshButtonEnabled =
-    !fullHbacRulesQuery.isFetching && !props.isDataLoading;
+  const isRefreshButtonEnabled = showTableRows;
   const isAddButtonEnabled =
     membershipDirection !== "indirect" && isRefreshButtonEnabled;
 
@@ -309,7 +299,7 @@ const MemberOfHbacRules = (props: MemberOfHbacRulesProps) => {
         searchPlaceholder="Search HBAC rules"
         searchAriaLabel="Search HBAC rules"
         refreshButtonEnabled={isRefreshButtonEnabled}
-        onRefreshButtonClick={props.onRefreshData}
+        onRefreshButtonClick={refreshTable}
         deleteButtonEnabled={
           membershipDirection === "direct"
             ? hbacRulesSelected.length > 0

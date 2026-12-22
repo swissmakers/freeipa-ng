@@ -1,3 +1,4 @@
+import { useBatchRows } from "src/hooks/useBatchRows";
 import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
@@ -68,10 +69,6 @@ const SubordinateIDs = () => {
   const firstUserIdx = (page - 1) * perPage;
   const lastUserIdx = page * perPage;
 
-  // States
-  const [subIds, setSubIds] = React.useState<SubId[]>([]);
-  const [totalCount, setTotalCount] = React.useState<number>(0);
-
   // API calls
   const subIdsDataResponse = useGetSubIdEntriesQuery({
     searchValue: searchValue,
@@ -82,38 +79,16 @@ const SubordinateIDs = () => {
   } as SubIdDataPayload);
 
   const {
-    data: batchResponse,
+    currentData: batchResponse,
     isFetching: isBatchFetching,
     error: batchError,
   } = subIdsDataResponse;
+  const { rows: subIds, totalCount } = useBatchRows<SubId>(batchResponse);
 
-  // Handle data when the API call is finished
   React.useEffect(() => {
     if (subIdsDataResponse.isFetching) {
-      // Reset selected elements on refresh
-      setTotalCount(0);
       globalErrors.clear();
       return;
-    }
-
-    // API response: Success
-    if (
-      subIdsDataResponse.isSuccess &&
-      subIdsDataResponse.data &&
-      batchResponse !== undefined
-    ) {
-      const listResult = batchResponse.result.results;
-      const totalCount = batchResponse.result.totalCount;
-      const listSize = batchResponse.result.count;
-      const elementsList: SubId[] = [];
-
-      for (let i = 0; i < listSize; i++) {
-        elementsList.push(listResult[i].result);
-      }
-
-      setTotalCount(totalCount);
-      // Update the list of elements
-      setSubIds(elementsList);
     }
 
     // API response: Error
@@ -135,12 +110,11 @@ const SubordinateIDs = () => {
         );
       }
     }
-  }, [batchResponse]);
+  }, [subIdsDataResponse]);
 
   // Refresh button handling
   const refreshData = () => {
     // Reset selected elements on refresh
-    setTotalCount(0);
 
     subIdsDataResponse.refetch();
   };

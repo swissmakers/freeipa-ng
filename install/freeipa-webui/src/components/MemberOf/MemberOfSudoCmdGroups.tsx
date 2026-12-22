@@ -1,3 +1,4 @@
+import { membershipRows } from "src/utils/membershipRows";
 import React from "react";
 // PatternFly
 import { PaginationVariant } from "@patternfly/react-core";
@@ -46,7 +47,6 @@ const MemberOfSudoCmdGroups = (props: MemberOfSudoCmdGroupsProps) => {
   const [sudoGroupsSelected, setSudoGroupsSelected] = React.useState<string[]>(
     []
   );
-  const [sudoGroups, setSudoGroups] = React.useState<SudoCmdGroup[]>([]);
   const memberof_sudocmdgroup = props.entity.memberof_sudocmdgroup || [];
   const columnNames = ["Sudo command group", "Description"];
   const properties = ["cn", "description"];
@@ -67,38 +67,27 @@ const MemberOfSudoCmdGroups = (props: MemberOfSudoCmdGroupsProps) => {
     return toLoad;
   };
 
-  const [sudoGroupNamesToLoad, setSudoGroupNamesToLoad] = React.useState<
-    string[]
-  >(() => getSudoGroupNameToLoad());
+  const sudoGroupNamesToLoad = getSudoGroupNameToLoad();
 
   // Load Sudo groups
-  const fullSudoGroupsQuery = useGetSudoCmdGroupsInfoByNameQuery({
-    sudoCmdNamesList: sudoGroupNamesToLoad,
-    no_members: true,
-    version: API_VERSION_BACKUP,
-  });
+  const fullSudoGroupsQuery = useGetSudoCmdGroupsInfoByNameQuery(
+    {
+      sudoCmdNamesList: sudoGroupNamesToLoad,
+      no_members: true,
+      version: API_VERSION_BACKUP,
+    },
+    { skip: sudoGroupNamesToLoad.length === 0, refetchOnMountOrArgChange: true }
+  );
 
-  // Refresh Sudo groups
-  React.useEffect(() => {
-    const sudoGroupsNames = getSudoGroupNameToLoad();
-    setSudoGroupNamesToLoad(sudoGroupsNames);
-  }, [props.entity, searchValue, page, perPage]);
-
-  React.useEffect(() => {
-    if (sudoGroupNamesToLoad.length > 0) {
-      fullSudoGroupsQuery.refetch();
-    }
-  }, [sudoGroupNamesToLoad]);
-
-  // Update Sudo group
-  React.useEffect(() => {
-    if (fullSudoGroupsQuery.data && !fullSudoGroupsQuery.isFetching) {
-      setSudoGroups(fullSudoGroupsQuery.data);
-    }
-  }, [fullSudoGroupsQuery.data, fullSudoGroupsQuery.isFetching]);
-
-  // Computed "states"
-  const showTableRows = sudoGroups.length > 0;
+  const {
+    rows: sudoGroups,
+    showTableRows,
+    refreshTable,
+  } = membershipRows<SudoCmdGroup>(
+    fullSudoGroupsQuery,
+    props.isDataLoading,
+    props.onRefreshData
+  );
 
   // Dialogs and actions
   const [showAddModal, setShowAddModal] = React.useState(false);
@@ -107,8 +96,7 @@ const MemberOfSudoCmdGroups = (props: MemberOfSudoCmdGroupsProps) => {
 
   // Buttons functionality
   // - Refresh
-  const isRefreshButtonEnabled =
-    !fullSudoGroupsQuery.isFetching && !props.isDataLoading;
+  const isRefreshButtonEnabled = showTableRows;
   const isAddButtonEnabled = isRefreshButtonEnabled;
 
   // API calls
@@ -259,7 +247,7 @@ const MemberOfSudoCmdGroups = (props: MemberOfSudoCmdGroupsProps) => {
         searchPlaceholder="Search sudo command groups"
         searchAriaLabel="Search sudo command groups"
         refreshButtonEnabled={isRefreshButtonEnabled}
-        onRefreshButtonClick={props.onRefreshData}
+        onRefreshButtonClick={refreshTable}
         deleteButtonEnabled={sudoGroupsSelected.length > 0}
         onDeleteButtonClick={() => setShowDeleteModal(true)}
         addButtonEnabled={isAddButtonEnabled}
