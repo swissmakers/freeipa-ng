@@ -29,9 +29,6 @@
 
 set -e
 
-# Turn on tracing of this script
-test -z "$DEBUG_TRACE" || set -x
-
 cd /
 
 case "$1" in
@@ -241,6 +238,7 @@ fi
 # The password reaches the installer through /run/ipa only: systemd (and
 # so /proc/1/environ and every service) never sees it.
 unset PASSWORD PASSWORD_FILE IPA_SERVER_INSTALL_OPTS
+test -z "$DEBUG_TRACE" || set -x
 
 # Check the volume-version of the bind-mounted volume and migrate it when
 # it differs from the one in this image. The migration scripts are named

@@ -295,6 +295,7 @@ else
 	fi
 
 	# the options file on the volume, then the options of this start
+	set +x
 	INSTALL_ARGS=()
 	ng_append_args INSTALL_ARGS xargs "/data/$COMMAND-options"
 	ng_append_args INSTALL_ARGS nul "/run/ipa/$COMMAND-options"
@@ -309,8 +310,10 @@ else
 		STDOUT=/dev/console
 		STDERR=/dev/console
 	fi
-	# append: ">" on /dev/stdout would truncate the log file it points to
-	if "$RUN_CMD" "${INSTALL_ARGS[@]}" < $STDIN >> $STDOUT 2>> $STDERR ; then
+	# Keep options off the process command line captured by journald.
+	if /usr/bin/python3 -I "$NG_LIBEXEC/install-from-fd.py" "$RUN_CMD" \
+		3< <(if (( ${#INSTALL_ARGS[@]} )); then printf '%s\0' "${INSTALL_ARGS[@]}"; fi) \
+		< $STDIN >> $STDOUT 2>> $STDERR ; then
 		unset INSTALL_ARGS
 		# The options of this start may hold passwords: they are not
 		# needed any more.

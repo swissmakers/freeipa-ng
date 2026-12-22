@@ -27,6 +27,7 @@ stubs=/work/stubs
 mkdir -p "$out" "$stubs" /usr/libexec/ipa-ng/container
 install -m 0755 "$src/ipa-server-configure-first" /work/configure-first
 install -m 0644 "$src/ipa-ng-lib.sh" /usr/libexec/ipa-ng/container/lib.sh
+install -m 0644 "$src/install-from-fd.py" /usr/libexec/ipa-ng/container/
 printf '%s\n' /etc/ipa/ /var/log/ /var/lib/ipa/ /etc/machine-id > /etc/volume-data-list
 echo 3.0 > /etc/volume-version
 LOG=/var/log/ipa-server-configure-first.log
@@ -35,15 +36,18 @@ LOG=/var/log/ipa-server-configure-first.log
 # INSTALL_CSR=1 simulates step 1 of an external CA installation
 for command in ipa-server-install ipa-replica-install ; do
 	cat > "/usr/sbin/$command" <<EOF
-#!/bin/bash
-printf '%s\0' "\$@" > /work/out/$command-args
-printf '%s' "\${IPA_NG_DOGTAG_TIMEZONE:-}" > /work/out/$command-zone
-if [ "\${INSTALL_CSR:-}" = 1 ] ; then
-	mkdir -p /root && echo csr > /root/ipa.csr
-else
-	mkdir -p /data/etc/ipa && echo cert > /data/etc/ipa/ca.crt
-fi
-exit \${INSTALL_RC:-0}
+import os
+from pathlib import Path
+import sys
+
+Path('/work/out/cmdline').write_bytes(Path('/proc/self/cmdline').read_bytes())
+Path('/work/out/$command-args').write_bytes(
+    b''.join(os.fsencode(arg) + b'\0' for arg in sys.argv[1:]))
+Path('/work/out/$command-zone').write_text(os.getenv('IPA_NG_DOGTAG_TIMEZONE', ''))
+target = Path('/root/ipa.csr' if os.getenv('INSTALL_CSR') == '1' else '/data/etc/ipa/ca.crt')
+target.parent.mkdir(parents=True, exist_ok=True)
+target.write_text('csr' if target.suffix == '.csr' else 'cert')
+sys.exit(int(os.getenv('INSTALL_RC', '0')))
 EOF
 	chmod +x "/usr/sbin/$command"
 done
@@ -108,6 +112,7 @@ assert_true "configure-first is disabled" grep -q 'systemctl disable ipa-server-
 assert_eq "the exit code is recorded" 0 "$(cat /run/ipa/exit_code)"
 assert_true "the installer call is logged with masked passwords" grep -q -- '--admin-password=\*\*\*\*\*\*\*\*' "$LOG"
 assert_false "the password is not logged" grep -q 'a b"c' "$LOG"
+assert_false "the password stays off the process command line" grep -aq 'a b"c' "$out/cmdline"
 
 echo "== first start: a server name outside the IPA DNS domain"
 # host: the name does not resolve; dig: this DNS server is authoritative

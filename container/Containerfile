@@ -227,6 +227,7 @@ COPY container/ipa-server-configure-first container/systemctl-exit-with-status \
      container/ipa-volume-upgrade-1.0-1.1 container/ipa-volume-upgrade-1.1-2.0 \
      container/ipa-volume-upgrade-2.0-3.0 /usr/sbin/
 COPY container/ipa-ng-lib.sh /usr/libexec/ipa-ng/container/lib.sh
+COPY container/install-from-fd.py /usr/libexec/ipa-ng/container/install-from-fd.py
 COPY container/ipa-ng-healthcheck /usr/libexec/ipa-ng/container/healthcheck
 COPY container/ipa-server-configure-first.service container/ipa-server-upgrade.service \
      container/ipa-server-update-self-ip-address.service /usr/lib/systemd/system/

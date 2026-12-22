@@ -409,11 +409,12 @@ server.
   can hide the default secret path during container creation. Kubernetes
   can use the path of its mounted Secret. Setting `PASSWORD` directly
   leaves it visible in the container configuration.
-* The password goes to the installer through `/run/ipa` (tmpfs, mode
-  0600) only; it is never written to `/data`, systemd and its services do
-  not get it in their environment, the option files in `/run/ipa` are
-  deleted after a successful installation, and passwords on the command
-  line are masked in `/var/log/ipa-server-configure-first.log`.
+* The entrypoint stages options in mode 0600 files on the `/run/ipa`
+  tmpfs and clears the password variables before starting systemd. A
+  private pipe passes the arguments to the Python installer. This keeps
+  the arguments out of the process command line recorded by journald.
+  The wrapper masks passwords in its log and removes the temporary
+  option files after successful installation.
 * After the installation remove `PASSWORD`/`PASSWORD_FILE` and the secret:
   the entrypoint ignores them and warns.
 * `/data/ipa-server-install-options` (or `ipa-replica-install-options`)
