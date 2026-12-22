@@ -26,12 +26,15 @@ See [compatibility and migration](doc/ng/migration.md) before changing a server.
 | Operations | Container builds include RPMs, the UI and healthcheck. Readiness checks cover LDAP, Kerberos, HTTP, the native CA and configured DNS. |
 | Windows | Optional Kerberos realm integration and the `fng-agent` source are included. This is not an Active Directory domain controller. Windows deployment and signing checks remain release requirements. |
 
-Privacy defaults of new installations intentionally differ from upstream's
-broad directory reads. An upgrade does not change existing access rules;
-before enabling the mode, move applications that search anonymously or as an
-ordinary user account to a system account or the `LDAP Reader` role. Trusted enrolled hosts keep
-identity reads for SSSD/NSS.
-[Privacy defaults](doc/ng/privacy-defaults.md) explains these boundaries.
+Before enabling [directory privacy](doc/ng/privacy-defaults.md) on an
+existing deployment, move applications that search anonymously or as an
+ordinary user to a system account or the `LDAP Reader` role.
+
+Enrolled Linux hosts intentionally keep [identity lookups through SSSD and
+NSS](doc/ng/privacy-defaults.md#identity-lookups-on-enrolled-linux-hosts).
+Local users can still resolve other accounts and groups with `getent` and
+`id`, even when their personal LDAP and Web UI sessions can only read their
+own profile.
 
 ## Build and try it
 

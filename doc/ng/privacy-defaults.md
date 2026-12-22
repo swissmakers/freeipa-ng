@@ -69,17 +69,47 @@ disabled and proceeds; it retrieves the CA certificate with the enrolling
 administrator's Kerberos credentials, or over HTTP for one-time-password
 enrollment.
 
-SSSD/NSS and Kerberos clients need user/group identities to resolve UIDs and
-apply policy. Consequently, ordinary users of an enrolled operating system
-may still obtain POSIX identity information through its NSS interfaces. The
-server policy restricts their own LDAP and web sessions; it does not make
-identity data already supplied to a trusted machine confidential from that
-machine. Policy objects such as HBAC/sudo rules or netgroups can also contain
-principal-name references. This policy protects user profile entries; it does
-not promise that every username is secret throughout the identity system.
-
 Older clients that relied on anonymous LDAP searches, for example of the
 compat tree, must bind as a system account, host or service instead.
+
+## Identity lookups on enrolled Linux hosts
+
+Directory privacy (Private Mode) intentionally preserves Linux identity
+lookups. An ordinary user querying LDAP, the CLI, the API or the Web UI
+with personal credentials can read their own profile. On an enrolled host,
+the Name Service Switch (NSS) can ask SSSD to resolve a different account.
+SSSD uses the host's Kerberos keytab for directory access and can also
+answer from its local cache. Linux needs these identities to display file
+ownership, resolve group membership and evaluate login and sudo policies.
+
+For example, a local user can try these read-only lookups with a known
+login and a POSIX group from the domain.
+
+```sh
+getent passwd alice
+getent group engineering
+id alice
+```
+
+Depending on NSS sources, SSSD settings and cached data, the results can
+include the login, UID, primary GID, GECOS field (often a full name), home
+directory, shell, group names, group IDs and group members. A successful
+lookup grants no right to sign in as that user, edit their profile or
+change memberships. It does not require anonymous LDAP or an `LDAP Reader`
+role for the caller.
+
+Running `getent passwd` without a name requests a list. With SSSD's
+default `enumerate = false`, domain users can be absent from that list
+while a lookup such as `getent passwd alice` still succeeds. Local accounts
+may also appear because NSS can consult several sources. See
+[getent(1)](https://manpages.debian.org/trixie/manpages/getent.1.en.html)
+and the `enumerate` option in
+[sssd.conf(5)](https://manpages.debian.org/trixie/sssd-common/sssd.conf.5.en.html).
+
+To verify directory privacy, test a personal LDAP or API request for another
+user's profile with an ordinary account that has no delegated read access.
+Test host lookups separately. Usernames may also appear in HBAC rules,
+sudo rules and netgroups.
 
 ## Anonymous LDAP
 
