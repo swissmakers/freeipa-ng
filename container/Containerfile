@@ -14,8 +14,9 @@
 # snapshot build comes from build-ng.sh as well. Use the docker image
 # format (podman build --format docker) for the HEALTHCHECK.
 
-ARG BASE=quay.io/rockylinux/rockylinux:10-ubi-init@sha256:0ed23a562b561fe9ab3fd9b0c0188b760ecb529b4eff26e004fab4b1d024d83a
-ARG BUILDER=quay.io/rockylinux/rockylinux:10-ubi-init@sha256:0ed23a562b561fe9ab3fd9b0c0188b760ecb529b4eff26e004fab4b1d024d83a
+# Rocky Linux 10-ubi-init multi-platform index
+ARG BASE=quay.io/rockylinux/rockylinux@sha256:c3caa253fa77cddc924c512319923dbfcbbad90d58d92ad24950ada6f54c7fe2
+ARG BUILDER=${BASE}
 
 ############################## build helpers #################################
 # bind-mounted into RUN steps from here (a bind mount of the build context

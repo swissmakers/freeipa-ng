@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -14,11 +15,12 @@ interface PropsToKrbTicket {
 }
 
 const UsersKerberosTicket = (props: PropsToKrbTicket) => {
+  const { t } = useTranslation("misc-config");
   return (
     <Flex direction={{ default: "column", md: "row" }}>
       <FlexItem flex={{ default: "flex_1" }}>
         <Form className="pf-v6-u-mb-lg">
-          <FormGroup label="Max renew (seconds)" fieldId="max-renew">
+          <FormGroup label={t("user.renew")} fieldId="max-renew">
             <TextInput
               data-cy="user-tab-settings-textbox-max-renew"
               id="max-renew"
@@ -33,7 +35,7 @@ const UsersKerberosTicket = (props: PropsToKrbTicket) => {
       </FlexItem>
       <FlexItem flex={{ default: "flex_1" }}>
         <Form className="pf-v6-u-mb-lg">
-          <FormGroup label="Max life (seconds)" fieldId="max-life">
+          <FormGroup label={t("user.life")} fieldId="max-life">
             <TextInput
               data-cy="user-tab-settings-textbox-max-life"
               id="max-life"

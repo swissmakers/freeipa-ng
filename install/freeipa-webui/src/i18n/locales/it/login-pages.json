@@ -1,48 +1,17 @@
 {
   "browserSetup": {
-    "chrome": {
-      "advanced": "Fai clic su <em>Mostra impostazioni avanzate</em> per visualizzare altre opzioni, poi sul pulsante <em>Gestisci certificati</em> sotto la voce HTTPS/SSL.",
-      "authorities": "Nella scheda Autorità, fai clic sul pulsante <em>Importa</em> in basso.",
-      "chromium": "Nota: con Chromium usa <code>/etc/chromium/policies/managed/</code> invece di <code>/etc/opt/chrome/policies/managed/</code> per i due passi di configurazione SPNEGO qui sopra.",
-      "download": "Scarica il <ca>certificato della CA</ca>. Se l'host è anche un client IdM, il certificato si trova anche in <code>/etc/ipa/ca.crt</code>.",
-      "heading": "Chrome",
-      "importHeading": "Importare il certificato della CA",
-      "intro": "Puoi configurare Chrome per usare Kerberos per il single sign-on. Le istruzioni seguenti ti guidano nella configurazione del browser affinché invii le tue credenziali Kerberos al Key Distribution Center appropriato, il che consente il single sign-on.",
-      "mkdir": "Assicurati che la directory necessaria esista eseguendo:",
-      "policyFile": "Crea il file <code>/etc/opt/chrome/policies/managed/mydomain.json</code>, scrivibile solo dall'amministratore di sistema o da root, con la riga seguente:",
-      "select": "Seleziona il file del certificato della CA scaricato nel primo passo.",
-      "settings": "Fai clic sul pulsante del menu con il suggerimento <em>Personalizza e controlla Google Chrome</em>, per impostazione predefinita in alto a destra in Chrome, e poi su <em>Impostazioni</em>.",
-      "spnegoHeading": "Attivare SPNEGO (Simple and Protected GSSAPI Negotiation Mechanism) per usare l'autenticazione Kerberos in Chrome"
-    },
-    "firefox": {
-      "aboutConfig": "Nella barra degli indirizzi di Firefox digita <code>about:config</code> per visualizzare l'elenco delle opzioni di configurazione.",
-      "back": "Torna all'<login>interfaccia web</login>.",
-      "domain": "Inserisci il nome del dominio presso cui vuoi autenticarti, per esempio <code>.example.com</code>.",
-      "filter": "Nel campo di ricerca digita <code>negotiate</code> per limitare l'elenco delle opzioni.",
-      "heading": "Firefox",
-      "importCa": "Importa il <ca>certificato dell'autorità di certificazione</ca>.",
-      "intro": "Puoi configurare Firefox per usare Kerberos per il single sign-on. Le istruzioni seguenti ti guidano nella configurazione del browser affinché invii le tue credenziali Kerberos al Key Distribution Center appropriato, il che consente il single sign-on.",
-      "trustedUris": "Fai doppio clic sulla voce <code>network.negotiate-auth.trusted-uris</code> per aprire la finestra di inserimento del valore."
-    },
-    "ie": {
-      "addDomain": "Aggiungi il tuo dominio all'elenco.",
-      "advanced": "Fai clic su <em>Avanzate</em>.",
-      "automaticLogon": "Seleziona <em>Accesso automatico solo nell'area Intranet</em>.",
-      "customLevel": "Fai clic su <em>Livello personalizzato</em>.",
-      "done": "<strong>Fatto.</strong>",
-      "heading": "Internet Explorer",
-      "localIntranet": "Fai clic su <em>Intranet locale</em>.",
-      "login": "<strong>Accedi al computer Windows con un account del tuo realm Kerberos (dominio amministrativo).</strong>",
-      "options": "<strong>In Internet Explorer fai clic su Strumenti e poi su Opzioni Internet.</strong>",
-      "security": "Fai clic sulla scheda <em>Sicurezza</em>.",
-      "sites": "Fai clic su <em>Siti</em>.",
-      "ticket": "Quando riesci ad accedere alla workstation con la tua chiave Kerberos, puoi usare quel ticket in Internet Explorer.",
-      "visit": "Apri con Internet Explorer un sito web con autenticazione Kerberos (l'URL deve contenere il nome di dominio completo).",
-      "warning": "<strong>Attenzione:</strong> Internet Explorer non è più supportato."
-    },
-    "showLess": "Mostra meno",
-    "showMore": "Mostra di più",
-    "title": "Configurazione Kerberos del browser"
+    "allowlist": "Chiedi all’amministratore di aggiungere <host></host> al criterio <code>AuthServerAllowlist</code>.",
+    "back": "Torna all’accesso",
+    "ca": "Certificato CA",
+    "check": "Riavvia il browser. Apri <policy></policy> e verifica che il criterio includa questo server.",
+    "choose": "Browser",
+    "download": "Scarica il certificato CA",
+    "finish": "Torna alla pagina di accesso e seleziona «Accedi con Kerberos».",
+    "intro": "Seleziona il browser. Per accedere è necessario un ticket Kerberos valido sul dispositivo.",
+    "preferences": "Apri <code>about:config</code> e cerca <code>network.negotiate-auth.trusted-uris</code>.",
+    "title": "Configurare Kerberos nel browser",
+    "trust": "Aggiungi <host></host> all’elenco. Separa le voci con una virgola.",
+    "verify": "Se il browser non riconosce ancora l’autorità di certificazione interna, verifica l’impronta con l’amministratore prima di importare il certificato."
   },
   "fields": {
     "capsLock": "Il blocco maiuscole è attivo.",
@@ -53,7 +22,7 @@
     "otp": "OTP",
     "otpLong": "Password monouso",
     "password": "Password",
-    "passwordOrOtp": "Password oppure password + password monouso",
+    "passwordOrOtp": "Password + OTP se richiesto",
     "passwordsMustMatch": "Le password devono coincidere.",
     "secondOtp": "Secondo OTP",
     "showPassword": "Mostra la password",
@@ -62,10 +31,8 @@
     "verifyPassword": "Conferma la password"
   },
   "layout": {
-    "browserSetup": "Configurazione Kerberos del browser",
-    "classicUi": "Interfaccia web classica",
-    "language": "Lingua",
-    "website": "Sito web del progetto"
+    "browserSetup": "Configura Kerberos",
+    "language": "Lingua"
   },
   "login": {
     "certificateLogin": "Accedi con certificato",
@@ -85,11 +52,7 @@
       "userLocked": "L'account utente inserito è bloccato.",
       "usernameRequired": "Inserisci il nome utente."
     },
-    "help": {
-      "certificate": "Per accedere con un <strong>certificato</strong>, assicurati di avere un certificato personale valido, poi fai clic su «Accedi con certificato».",
-      "kerberos": "Per accedere con <strong>Kerberos</strong>, assicurati di avere ticket validi (ottenibili con kinit) e di aver <link>configurato il browser</link> correttamente, lascia vuoti i campi e fai clic su «Accedi».",
-      "password": "Per accedere con <strong>nome utente e password</strong>, inseriscili nei campi corrispondenti, poi fai clic su «Accedi»."
-    },
+    "kerberos": "Accedi con Kerberos",
     "notices": {
       "migrated": "La migrazione della password è riuscita. Ora puoi accedere.",
       "otpSynced": "Il token OTP è stato sincronizzato.",
@@ -98,9 +61,8 @@
     },
     "otherOptions": "Altre opzioni di accesso",
     "submit": "Accedi",
-    "subtitle": "Inserisci le tue credenziali.",
     "syncOtp": "Sincronizza token OTP",
-    "title": "Accedi al tuo account"
+    "title": "Accesso"
   },
   "migration": {
     "errors": {
@@ -109,8 +71,7 @@
       "network": "Il server non è raggiungibile. Riprova più tardi.",
       "server": "Si è verificato un problema con la tua richiesta. Riprova più tardi."
     },
-    "info": "Se l'amministratore ti ha indirizzato qui, i tuoi dati personali vengono trasferiti a una nuova soluzione di gestione delle identità (IPA).",
-    "instructions": "Inserisci le tue credenziali nel modulo per completare la procedura. Dopo un accesso riuscito il tuo account Kerberos verrà attivato.",
+    "info": "Usa questo modulo solo se l’amministratore ti ha chiesto di migrare il tuo account. L’accesso attiva Kerberos per il tuo account.",
     "loginNow": "Accedi ora",
     "redirecting": "Tra un momento verrai indirizzato alla pagina di accesso.",
     "submit": "Migra",
@@ -131,7 +92,6 @@
     "reset": "Reimposta la password",
     "resetAndLogin": "Reimposta la password e accedi",
     "subtitle": "Modifica la password del tuo account.",
-    "subtitleExpired": "La tua password è scaduta.",
     "title": "Reimposta la password"
   },
   "syncOtp": {
@@ -148,9 +108,7 @@
   },
   "unauthorized": {
     "body": "Assicurati di avere ticket Kerberos validi (ottenibili con <strong>kinit</strong>) e di aver configurato correttamente il browser.",
-    "browserHeading": "Configurazione del browser",
     "continue": "Continua all'applicazione",
-    "firstTime": "Se è la prima volta, <link>configura il browser</link>.",
     "loggedIn": "Hai effettuato l'accesso.",
     "passwordLogin": "Accedi con password",
     "retry": "Riprova con Kerberos",

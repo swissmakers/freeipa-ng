@@ -175,7 +175,7 @@ const ResetPasswordPage = () => {
   return (
     <LoginPagesLayout
       title={t("reset.title")}
-      subtitle={expired ? t("reset.subtitleExpired") : t("reset.subtitle")}
+      subtitle={expired ? undefined : t("reset.subtitle")}
       aside={aside}
     >
       <Form

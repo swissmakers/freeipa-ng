@@ -83,8 +83,8 @@ First server of a new realm, with podman (rootful or rootless):
     mkdir -p /srv/ipa1/data
     podman run -d --name ipa1 -h ipa1.ipa.example.com --read-only \
         -v /srv/ipa1/data:/data:Z --dns 127.0.0.1 \
-        --secret ipa-admin-password,target=ipa-password \
-        -e PASSWORD_FILE=/run/secrets/ipa-password \
+        --secret ipa-admin-password,target=/ipa-install-password,mode=0400 \
+        -e PASSWORD_FILE=/ipa-install-password \
         -p 53:53/udp -p 53:53 -p 80:80 -p 443:443 -p 389:389 -p 636:636 \
         -p 88:88 -p 88:88/udp -p 464:464 -p 464:464/udp \
         localhost/freeipa-ng-server:wave4 \
@@ -286,9 +286,12 @@ pointed at the files on the volume), `ipa-ccache-sweep.timer` and
    and certmonger, masks `pki-tomcatd@pki-tomcat` and does not touch
    `o=ipaca`; a copy of the Dogtag state goes to
    `/var/lib/ipa/ng-migration/<timestamp>/`. The Dogtag files stay on
-   the volume. When the Dogtag time zone cannot be detected, give it with
-   `-e IPA_NG_DOGTAG_TIMEZONE=Europe/Zurich` (passed as
-   `ipa-server-upgrade --dogtag-timezone`).
+   the volume. Check the storage time zone on an isolated copy. The host
+   clock can show local time while the certificate dates match UTC. If the
+   records match UTC and the host uses another zone, pass
+   `-e IPA_NG_DOGTAG_TIMEZONE=UTC` during conversion. For other records use
+   their verified zone. Resolve NGMIG-107 before cutover and verify the
+   result with `ipa-ca timezone-check --json`.
 4. Check: `healthcheck ready`, `ipa-ca status`, `getcert list`,
    `ipa-healthcheck --failures-only`.
 
@@ -401,9 +404,11 @@ server.
 
 ## Secrets
 
-* Prefer `PASSWORD_FILE` with a podman or Kubernetes secret mounted below
-  `/run/secrets` over `PASSWORD`: environment variables stay visible in
-  the container configuration (`podman inspect`, `podman exec env`).
+* Use `PASSWORD_FILE` with a mounted secret. The Podman examples use
+  `target=/ipa-install-password,mode=0400` because a separate `/run` mount
+  can hide the default secret path during container creation. Kubernetes
+  can use the path of its mounted Secret. Setting `PASSWORD` directly
+  leaves it visible in the container configuration.
 * The password goes to the installer through `/run/ipa` (tmpfs, mode
   0600) only; it is never written to `/data`, systemd and its services do
   not get it in their environment, the option files in `/run/ipa` are
@@ -428,7 +433,7 @@ Environment:
 | `IPA_SERVER_INSTALL_OPTS` | more installer options, one line in xargs quoting |
 | `IPA_SERVER_HOSTNAME` | FQDN when the container hostname is short (`/etc/hosts` mapping); `/data/hostname` wins |
 | `IPA_SERVER_IP` | `no-update`: no update of the A record; an IPv4 address: the A record to keep |
-| `IPA_NG_DOGTAG_TIMEZONE` | time zone of the Dogtag CA to convert (`ipa-server-upgrade --dogtag-timezone`) |
+| `IPA_NG_DOGTAG_TIMEZONE` | Verified certificate storage zone for a Dogtag conversion or a new CA replica whose local clock uses a different zone. |
 | `DEBUG` | `--debug` for the installer |
 | `DEBUG_TRACE` | `set -x` in the entrypoint and `ipa-server-configure-first` |
 | `DEBUG_NO_EXIT` | the container does not stop when the install or upgrade fails |

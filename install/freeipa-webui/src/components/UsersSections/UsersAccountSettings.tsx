@@ -140,18 +140,21 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
       <Flex direction={{ default: "column", lg: "row" }}>
         <FlexItem flex={{ default: "flex_1" }}>
           <Form className="pf-v6-u-mb-lg">
-            <FormGroup label="User login" fieldId="uid">
+            <FormGroup
+              label={t("self-service:users.columns.uid")}
+              fieldId="uid"
+            >
               <IpaTextInput
                 dataCy="user-tab-settings-textbox-uid"
                 name={"uid"}
-                ariaLabel={"User login"}
+                ariaLabel={t("self-service:users.columns.uid")}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="user"
                 metadata={props.metadata}
               />
             </FormGroup>
-            <FormGroup label="Password" fieldId="password">
+            <FormGroup label={t("common:labels.password")} fieldId="password">
               <TextInput
                 data-cy="user-tab-settings-textbox-password"
                 id="password"
@@ -163,13 +166,13 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
               />
             </FormGroup>
             <FormGroup
-              label="Password expiration"
+              label={t("user.passwordExpiry")}
               fieldId="krbpasswordexpiration"
               role="group"
             >
               <IpaCalendar
                 name={"krbpasswordexpiration"}
-                ariaLabel={"Kerberos password expiration date"}
+                ariaLabel={t("user.passwordExpiry")}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="user"
@@ -201,7 +204,7 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
               />
             </FormGroup>
             <FormGroup
-              label="Kerberos principal alias"
+              label={t("user.principal")}
               fieldId="krbprincipalname"
               role="group"
             >
@@ -214,25 +217,25 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
               />
             </FormGroup>
             <FormGroup
-              label="Kerberos principal expiration (UTC)"
+              label={t("user.principalExpiry")}
               fieldId="krbprincipalexpiration"
               role="group"
             >
               <IpaCalendar
                 dataCy="user-tab-settings-calendar-krbprincipalexpiration"
                 name={"krbprincipalexpiration"}
-                ariaLabel={"Kerberos principal expiration date"}
+                ariaLabel={t("user.principalExpiry")}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="user"
                 metadata={props.metadata}
               />
             </FormGroup>
-            <FormGroup label="Login shell" fieldId="loginshell">
+            <FormGroup label={t("user.shell")} fieldId="loginshell">
               <IpaTextInput
                 dataCy="user-tab-settings-textbox-loginshell"
                 name={"loginshell"}
-                ariaLabel={"Login shell"}
+                ariaLabel={t("user.shell")}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="user"
@@ -243,11 +246,11 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
         </FlexItem>
         <FlexItem flex={{ default: "flex_1" }} className="pf-v6-u-w-50">
           <Form className="pf-v6-u-mb-lg">
-            <FormGroup label="Home directory" fieldId="homedirectory">
+            <FormGroup label={t("user.directory")} fieldId="homedirectory">
               <IpaTextInput
                 dataCy="user-tab-settings-textbox-homedirectory"
                 name={"homedirectory"}
-                ariaLabel={"Home directory"}
+                ariaLabel={t("user.directory")}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="user"
@@ -255,7 +258,7 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
               />
             </FormGroup>
             <FormGroup
-              label="SSH public keys"
+              label={t("user.ssh")}
               fieldId="ipasshpubkey"
               role="group"
             >
@@ -291,7 +294,7 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
             </FormGroup>
             {props.from === "active-users" && (
               <FormGroup
-                label="Certificates"
+                label={t("self-service:profile.attributes.usercertificate")}
                 fieldId="usercertificate"
                 role="group"
               >
@@ -307,7 +310,7 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
               </FormGroup>
             )}
             <FormGroup
-              label="Certificate mapping data"
+              label={t("user.mapping")}
               fieldId="ipacertmapdata"
               role="group"
               labelHelp={
@@ -330,7 +333,7 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
               />
             </FormGroup>
             <FormGroup
-              label="User authentication types"
+              label={t("user.auth")}
               fieldId="ipauserauthtype"
               role="group"
               labelHelp={
@@ -343,7 +346,7 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
                 options={[
                   {
                     value: "password",
-                    text: "Password",
+                    text: t("common:labels.password"),
                   },
                   {
                     value: "radius",
@@ -351,7 +354,7 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
                   },
                   {
                     value: "otp",
-                    text: "Two-factor authentication (password + OTP)",
+                    text: t("user.twoFactor"),
                   },
                   {
                     value: "pkinit",
@@ -359,11 +362,11 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
                   },
                   {
                     value: "hardened",
-                    text: "Hardened password (by SPAKE or FAST)",
+                    text: t("user.hardened"),
                   },
                   {
                     value: "idp",
-                    text: "External Identity Provider",
+                    text: t("user.external"),
                   },
                   {
                     value: "passkey",
@@ -377,7 +380,7 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
               />
             </FormGroup>
             <FormGroup
-              label="Radius proxy configuration"
+              label={t("user.radius")}
               fieldId="ipatokenradiusconfiglink"
             >
               <IpaSelect
@@ -392,23 +395,20 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
               />
             </FormGroup>
             <FormGroup
-              label="Radius proxy username"
+              label={t("user.radiusUser")}
               fieldId="ipatokenradiususername"
             >
               <IpaTextInput
                 dataCy="user-tab-settings-textbox-ipatokenradiususername"
                 name={"ipatokenradiususername"}
-                ariaLabel={"Radius proxy username"}
+                ariaLabel={t("user.radiusUser")}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="user"
                 metadata={props.metadata}
               />
             </FormGroup>
-            <FormGroup
-              label="External IdP configuration"
-              fieldId="ipaidpconfiglink"
-            >
+            <FormGroup label={t("user.idp")} fieldId="ipaidpconfiglink">
               <IpaSelect
                 dataCy="user-tab-settings-ipaidpconfiglink"
                 id="ipaidpconfiglink"
@@ -420,11 +420,11 @@ const UsersAccountSettings = (props: PropsToUsersAccountSettings) => {
                 metadata={props.metadata}
               />
             </FormGroup>
-            <FormGroup label="External IdP user identifier" fieldId="ipaidpsub">
+            <FormGroup label={t("user.idpUser")} fieldId="ipaidpsub">
               <IpaTextInput
                 dataCy="user-tab-settings-textbox-ipaidpsub"
                 name={"ipaidpsub"}
-                ariaLabel={"External IdP user identifier"}
+                ariaLabel={t("user.idpUser")}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}
                 objectName="user"

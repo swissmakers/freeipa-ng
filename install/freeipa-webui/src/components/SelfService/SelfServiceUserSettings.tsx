@@ -89,16 +89,7 @@ type SectionId =
   | "misc"
   | "smb";
 
-/**
- * Settings tab of a user in the self-service profile. Every field follows
- * the `attributelevelrights` of `user_show --rights` (the shared field
- * sections render attributes the user may not write as read-only), so the
- * same page edits the own entry and shows other users read-only. Actions
- * are those legacy offers in self-service for the own entry only
- * (`self_service_other_user_evaluator`): change password (current password
- * and OTP), add OTP token (reduced adder and QR code), request a
- * certificate and auto-assign subordinate IDs.
- */
+// Field permissions come from user_show --rights.
 const SelfServiceUserSettings = (props: SelfServiceUserSettingsProps) => {
   const { t } = useTranslation("self-service");
   const dispatch = useAppDispatch();
@@ -194,14 +185,6 @@ const SelfServiceUserSettings = (props: SelfServiceUserSettingsProps) => {
 
   const actionItems = [
     <DropdownItem
-      key="change-password"
-      data-cy="user-tab-settings-kebab-change-password"
-      isDisabled={!canWrite(rights, "userpassword")}
-      onClick={() => setModal("password")}
-    >
-      {t("user.actions.changePassword")}
-    </DropdownItem>,
-    <DropdownItem
       key="add-otp-token"
       data-cy="user-tab-settings-kebab-add-otp-token"
       onClick={() => setModal("otp")}
@@ -274,32 +257,47 @@ const SelfServiceUserSettings = (props: SelfServiceUserSettingsProps) => {
     },
   ];
   if (props.isOwn) {
-    toolbarItems.push({
-      key: 3,
-      element: (
-        <Dropdown
-          data-cy="user-tab-settings-kebab-dropdown"
-          isOpen={isActionsOpen}
-          onOpenChange={setIsActionsOpen}
-          onSelect={() => setIsActionsOpen(false)}
-          popperProps={{ direction: "up", position: "right" }}
-          toggle={(toggleRef) => (
-            <MenuToggle
-              ref={toggleRef}
-              data-cy="user-tab-settings-kebab"
-              variant="plain"
-              aria-label={t("user.actions.label")}
-              isExpanded={isActionsOpen}
-              isDisabled={uid === ""}
-              onClick={() => setIsActionsOpen(!isActionsOpen)}
-              icon={<EllipsisVIcon />}
-            />
-          )}
-        >
-          <DropdownList>{actionItems}</DropdownList>
-        </Dropdown>
-      ),
-    });
+    toolbarItems.push(
+      {
+        key: 3,
+        element: (
+          <Button
+            data-cy="user-tab-settings-change-password"
+            variant="secondary"
+            isDisabled={!canWrite(rights, "userpassword")}
+            onClick={() => setModal("password")}
+          >
+            {t("user.actions.changePassword")}
+          </Button>
+        ),
+      },
+      {
+        key: 4,
+        element: (
+          <Dropdown
+            data-cy="user-tab-settings-kebab-dropdown"
+            isOpen={isActionsOpen}
+            onOpenChange={setIsActionsOpen}
+            onSelect={() => setIsActionsOpen(false)}
+            popperProps={{ direction: "up", position: "right" }}
+            toggle={(toggleRef) => (
+              <MenuToggle
+                ref={toggleRef}
+                data-cy="user-tab-settings-kebab"
+                variant="plain"
+                aria-label={t("user.actions.label")}
+                isExpanded={isActionsOpen}
+                isDisabled={uid === ""}
+                onClick={() => setIsActionsOpen(!isActionsOpen)}
+                icon={<EllipsisVIcon />}
+              />
+            )}
+          >
+            <DropdownList>{actionItems}</DropdownList>
+          </Dropdown>
+        ),
+      }
+    );
   }
 
   const sectionTitle: Record<SectionId, string> = {

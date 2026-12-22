@@ -7,12 +7,9 @@ import {
   Form,
   FormGroup,
   FormHelperText,
-  List,
-  ListItem,
-  LoginMainFooterLinksItem,
   TextInput,
 } from "@patternfly/react-core";
-// Navigation
+import { CertificateIcon, KeyIcon, SyncAltIcon } from "@patternfly/react-icons";
 import { Link, useLocation, useNavigate } from "react-router";
 // Session endpoints
 import { kerberosLogin } from "src/services/session/login";
@@ -62,22 +59,6 @@ interface InvalidFields {
   password?: boolean;
 }
 
-/**
- * Login page (legacy widgets/LoginScreen.js, "login" view): password (+OTP),
- * Kerberos and certificate login, OTP sync. An expired password continues
- * on the reset page, which can log in right after the change.
- *
- * Kerberos is tried only when the user asks for it (empty user name and
- * password, then "Log in"): the silent attempt at start-up is done by the
- * baseQuery for the initial request, and after a logout or a cancelled
- * session dialog the user must not be logged in again behind their back.
- *
- * "denied" / unauthorized: a malformed principal is rejected by the login
- * endpoint; an identity the KDC accepted can still be refused by the
- * JSON-RPC endpoint (disabled account, AD user without ID override). That
- * reason is shown after a login attempt and, when the silent Kerberos login
- * at start-up was refused, as soon as the page opens.
- */
 const LoginMainPage = () => {
   const { t } = useTranslation("login-pages");
   const navigate = useNavigate();
@@ -221,61 +202,8 @@ const LoginMainPage = () => {
     <Link to="/browser-config">{content}</Link>
   );
 
-  const aside = (
-    <List
-      component="ul"
-      className="pf-v6-u-pt-0 login-page-list"
-      data-cy="login-help"
-    >
-      <ListItem>
-        <RichText text={t("login.help.password")} />
-      </ListItem>
-      <ListItem>
-        <RichText
-          text={t("login.help.kerberos")}
-          renderers={{ link: browserSetupLink }}
-        />
-      </ListItem>
-      <ListItem>
-        <RichText text={t("login.help.certificate")} />
-      </ListItem>
-    </List>
-  );
-
-  const formFooter = (
-    <>
-      <LoginMainFooterLinksItem>
-        <Button
-          variant="link"
-          isInline
-          data-cy="login-button-cert"
-          isDisabled={busy}
-          onClick={onCertificateLogin}
-        >
-          {t("login.certificateLogin")}
-        </Button>
-      </LoginMainFooterLinksItem>
-      <LoginMainFooterLinksItem>
-        <Button
-          variant="link"
-          isInline
-          data-cy="login-button-sync-otp"
-          onClick={onSyncOtp}
-        >
-          {t("login.syncOtp")}
-        </Button>
-      </LoginMainFooterLinksItem>
-    </>
-  );
-
   return (
-    <LoginPagesLayout
-      title={t("login.title")}
-      subtitle={t("login.subtitle")}
-      aside={aside}
-      formFooter={formFooter}
-      formFooterLabel={t("login.otherOptions")}
-    >
+    <LoginPagesLayout title={t("login.title")}>
       <Form
         onSubmit={onSubmit}
         noValidate
@@ -357,6 +285,41 @@ const LoginMainPage = () => {
           </Button>
         </ActionGroup>
       </Form>
+      <div
+        className="ipa-options"
+        role="group"
+        aria-label={t("login.otherOptions")}
+      >
+        <span>{t("login.otherOptions")}</span>
+        <Button
+          variant="secondary"
+          icon={<KeyIcon />}
+          isDisabled={busy}
+          data-cy="login-button-kerberos"
+          onClick={loginWithKerberos}
+        >
+          {t("login.kerberos")}
+        </Button>
+        <Button
+          variant="secondary"
+          icon={<CertificateIcon />}
+          isDisabled={busy}
+          data-cy="login-button-cert"
+          onClick={onCertificateLogin}
+        >
+          {t("login.certificateLogin")}
+        </Button>
+      </div>
+      <Button
+        variant="link"
+        isInline
+        icon={<SyncAltIcon />}
+        isDisabled={busy}
+        data-cy="login-button-sync-otp"
+        onClick={onSyncOtp}
+      >
+        {t("login.syncOtp")}
+      </Button>
     </LoginPagesLayout>
   );
 };

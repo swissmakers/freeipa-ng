@@ -183,6 +183,19 @@ describe("LoginMainPage", () => {
     expect(server!.requests).toHaveLength(0);
   });
 
+  it("offers Kerberos directly and keeps links within the account workflow", async () => {
+    renderPages("/login", { kerberosOk: false });
+    expect(
+      await screen.findByRole("link", { name: "Set up Kerberos" })
+    ).toHaveAttribute("href", "/browser-config");
+    expect(screen.queryByRole("link", { name: /classic/i })).toBeNull();
+    await userEvent.type(byCy("login-textbox-username"), "jdoe");
+    await userEvent.click(byCy("login-button-kerberos"));
+    expect(
+      await screen.findByText("Authentication with Kerberos failed.")
+    ).toBeInTheDocument();
+  });
+
   it("tries Kerberos when user name and password are empty", async () => {
     renderPages("/login", { kerberosOk: false });
     await userEvent.click(byCy("login-button-login"));
@@ -553,16 +566,28 @@ describe("SetupBrowserConfig", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Kerberos-Einrichtung des Browsers",
+        name: "Kerberos für den Browser einrichten",
       })
     ).toBeInTheDocument();
-    await userEvent.click(
-      screen.getAllByRole("button", { name: "Mehr anzeigen" })[0]
-    );
+    expect(screen.getByText(window.location.origin)).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "Zertifikat der Zertifizierungsstelle" })
+      screen.getByText("network.negotiate-auth.trusted-uris")
+    ).toBeVisible();
+    for (const browser of ["Chrome", "Edge"]) {
+      const choice = screen.getByRole("button", { name: browser });
+      await userEvent.click(choice);
+      expect(choice).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByText(window.location.hostname)).toBeVisible();
+      expect(screen.getByText("AuthServerAllowlist")).toBeVisible();
+      expect(
+        screen.getByText(browser.toLowerCase() + "://policy")
+      ).toBeVisible();
+    }
+    expect(screen.queryByText("Internet Explorer")).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "CA-Zertifikat herunterladen" })
     ).toHaveAttribute("href", "/ipa/config/ca.crt");
-    expect(screen.getByRole("link", { name: "Web-UI" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Zur Anmeldung" })).toHaveAttribute(
       "href",
       "/login"
     );

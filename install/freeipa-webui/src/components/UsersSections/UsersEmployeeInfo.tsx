@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Flex, FlexItem, Form, FormGroup } from "@patternfly/react-core";
@@ -18,6 +19,7 @@ interface PropsToEmployeeInfo {
 }
 
 const UsersEmployeeInfo = (props: PropsToEmployeeInfo) => {
+  const { t } = useTranslation("misc-config");
   // Get 'ipaObject' and 'recordOnChange' to use in 'IpaTextInput'
   const { ipaObject, recordOnChange } = asRecord(
     props.user,
@@ -33,18 +35,18 @@ const UsersEmployeeInfo = (props: PropsToEmployeeInfo) => {
     <Flex direction={{ default: "column", md: "row" }}>
       <FlexItem flex={{ default: "flex_1" }}>
         <Form className="pf-v6-u-mb-lg">
-          <FormGroup label="Org. unit" fieldId="ou">
+          <FormGroup label={t("user.unit")} fieldId="ou">
             <IpaTextInput
               dataCy="user-tab-settings-textbox-ou"
               name={"ou"}
-              ariaLabel={"Org. unit"}
+              ariaLabel={t("user.unit")}
               ipaObject={ipaObject}
               onChange={recordOnChange}
               objectName="user"
               metadata={props.metadata}
             />
           </FormGroup>
-          <FormGroup label="Manager" fieldId="manager">
+          <FormGroup label={t("user.manager")} fieldId="manager">
             <IpaSelect
               dataCy="user-tab-settings-manager"
               id="manager"
@@ -57,7 +59,7 @@ const UsersEmployeeInfo = (props: PropsToEmployeeInfo) => {
             />
           </FormGroup>
           <FormGroup
-            label="Department number"
+            label={t("user.department")}
             fieldId="departmentnumber"
             role="group"
           >
@@ -68,40 +70,40 @@ const UsersEmployeeInfo = (props: PropsToEmployeeInfo) => {
               objectName="user"
               metadata={props.metadata}
               name={"departmentnumber"}
-              ariaLabel={"department number"}
+              ariaLabel={t("user.department")}
             />
           </FormGroup>
         </Form>
       </FlexItem>
       <FlexItem flex={{ default: "flex_1" }}>
         <Form className="pf-v6-u-mb-lg">
-          <FormGroup label="Employee number" fieldId="employee-number">
+          <FormGroup label={t("user.employeeNumber")} fieldId="employee-number">
             <IpaTextInput
               dataCy="user-tab-settings-textbox-employeenumber"
               name={"employeenumber"}
-              ariaLabel={"Employee number"}
+              ariaLabel={t("user.employeeNumber")}
               ipaObject={ipaObject}
               onChange={recordOnChange}
               objectName="user"
               metadata={props.metadata}
             />
           </FormGroup>
-          <FormGroup label="Employee type" fieldId="employeetype">
+          <FormGroup label={t("user.employeeType")} fieldId="employeetype">
             <IpaTextInput
               dataCy="user-tab-settings-textbox-employee-type"
               name={"employeetype"}
-              ariaLabel={"Employee type"}
+              ariaLabel={t("user.employeeType")}
               ipaObject={ipaObject}
               onChange={recordOnChange}
               objectName="user"
               metadata={props.metadata}
             />
           </FormGroup>
-          <FormGroup label="Preferred language" fieldId="preferredlanguage">
+          <FormGroup label={t("user.language")} fieldId="preferredlanguage">
             <IpaTextInput
               dataCy="user-tab-settings-textbox-preferred-language"
               name={"preferredlanguage"}
-              ariaLabel={"Preferred language"}
+              ariaLabel={t("user.language")}
               ipaObject={ipaObject}
               onChange={recordOnChange}
               objectName="user"

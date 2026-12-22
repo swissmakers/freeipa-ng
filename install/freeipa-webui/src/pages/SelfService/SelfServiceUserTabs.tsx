@@ -2,7 +2,6 @@ import React from "react";
 // PatternFly
 import {
   Icon,
-  Label,
   PageSection,
   Tab,
   TabTitleText,
@@ -34,12 +33,6 @@ interface PropsToSelfServiceUserTabs {
   memberof?: string;
 }
 
-/**
- * User details in the self-service profile (`/active-users/:uid` for
- * non-admin identities, the landing page of IPA users). The own entry is
- * editable as far as the ACIs allow and offers the self-service actions;
- * other users are shown read-only. Memberships are read-only.
- */
 const SelfServiceUserTabs = (props: PropsToSelfServiceUserTabs) => {
   const { t } = useTranslation("self-service");
   const { uid } = useSafeParams<UidParams>(["uid"]);
@@ -50,14 +43,14 @@ const SelfServiceUserTabs = (props: PropsToSelfServiceUserTabs) => {
 
   const breadcrumbItems: BreadCrumbItem[] = React.useMemo(
     () => [
-      { name: t("nav:items.users"), url: "/active-users" },
+      ...(isOwn ? [] : [{ name: t("nav:items.users"), url: "/active-users" }]),
       {
         name: uid,
         url: "/active-users/" + encodeURIComponent(uid),
         isActive: true,
       },
     ],
-    [uid, t]
+    [uid, t, isOwn]
   );
   React.useEffect(() => {
     dispatch(updateBreadCrumbPath(breadcrumbItems));
@@ -82,12 +75,15 @@ const SelfServiceUserTabs = (props: PropsToSelfServiceUserTabs) => {
 
   return (
     <>
-      <PageSection hasBodyWrapper={false}>
-        <BreadCrumb breadcrumbItems={breadcrumbItems} />
+      <PageSection
+        hasBodyWrapper={false}
+        data-cy={isOwn ? "self-service-user-own-label" : undefined}
+      >
+        {!isOwn && <BreadCrumb breadcrumbItems={breadcrumbItems} />}
         <TitleLayout
           id="self-service-user-title"
           headingLevel="h1"
-          preText={t("user.titlePrefix")}
+          preText={isOwn ? t("profile.titlePrefix") : t("user.titlePrefix")}
           text={uid}
           icon={
             isDisabled ? (
@@ -97,16 +93,6 @@ const SelfServiceUserTabs = (props: PropsToSelfServiceUserTabs) => {
             ) : undefined
           }
         />
-        {isOwn && (
-          <Label
-            color="blue"
-            isCompact
-            className="pf-v6-u-mt-sm"
-            data-cy="self-service-user-own-label"
-          >
-            {t("user.ownEntry")}
-          </Label>
-        )}
       </PageSection>
       <PageSection hasBodyWrapper={false} type="tabs" isFilled>
         <Tabs

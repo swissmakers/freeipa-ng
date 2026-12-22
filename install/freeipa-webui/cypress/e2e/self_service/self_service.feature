@@ -1,9 +1,7 @@
 Feature: Self-service
-  Non-admin users get the legacy self-service menu (Users, OTP tokens,
-  Vaults): their own user page with the fields the ACIs allow, change
-  password, their own OTP tokens with the reduced adder, their own vaults,
-  other users read-only and no admin pages (legacy
-  Application_controller.js:181-275, menu_spec.js:344-376).
+  Basic users can edit the permitted fields on their profile, change their
+  password and manage their own tokens and vaults. Other profiles and
+  administrative pages redirect to their own profile.
 
   @seed
   Scenario: Create the self-service users
@@ -28,7 +26,8 @@ Feature: Self-service
     When I log in as "ss-user1" with password "NewSecret123"
     Then I should be sent to the "active-users/ss-user1" page
     And I should see "self-service-user-own-label" element
-    And the menu should have the "active-users" entry
+    And the menu should have the "profile" entry
+    And the menu should not have the "active-users" entry
     And the menu should have the "otp-tokens" entry
     And the menu should have the "vaults" entry
     And the menu should not have the "vault-config" entry
@@ -48,12 +47,15 @@ Feature: Self-service
     And the IPA user "ss-user1" should have "Initials" "SSx"
 
   @test
-  Scenario: Other users are shown read-only
+  Scenario: Directory and other-user links return to the signed-in profile
     When I log in as "ss-user1" with password "NewSecret123"
     Then I should be sent to the "active-users/ss-user1" page
     When I navigate to "active-users/ss-user2" page
-    Then I should see "user-tab-settings-read-only" element
-    And I should not see "user-tab-settings-kebab" element
+    Then I should be sent to the "active-users/ss-user1" page
+    And I should see "self-service-user-own-label" element
+    When I navigate to "active-users" page
+    Then I should be sent to the "active-users/ss-user1" page
+    And I should see "self-service-user-own-label" element
 
   @test
   Scenario: A self-service user adds an own OTP token with the reduced adder
@@ -122,7 +124,7 @@ Feature: Self-service
   @test
   Scenario: A self-service user changes the own password
     When I log in as "ss-user1" with password "NewSecret123"
-    And I open the self-service user action "change-password"
+    And I click on the "user-tab-settings-change-password" button
     Then I should see "change-password-modal" element
     When I type in the "change-password-modal-textbox-current-password" textbox text "NewSecret123"
     And I type in the "change-password-modal-textbox-new-password" textbox text "OtherSecret123"

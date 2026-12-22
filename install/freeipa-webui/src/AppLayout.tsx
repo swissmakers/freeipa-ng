@@ -14,7 +14,6 @@ import {
   ToolbarItem,
   ToolbarGroup,
   ToolbarContent,
-  Brand,
   Button,
 } from "@patternfly/react-core";
 import React from "react";
@@ -28,7 +27,7 @@ import UserMenu from "./components/UserMenu/UserMenu";
 import ThemeToggle from "./components/UserMenu/ThemeToggle";
 // i18n / branding
 import { useTranslation } from "./i18n";
-import { useBranding } from "./branding/branding";
+import ProductBrand from "./branding/ProductBrand";
 
 import { useAppDispatch } from "src/store/hooks";
 import { toggleHelpPanel } from "src/store/Global/contextual-help-slice";
@@ -36,7 +35,6 @@ import { toggleHelpPanel } from "src/store/Global/contextual-help-slice";
 const AppLayout = () => {
   const dispatch = useAppDispatch();
   const { t } = useTranslation("app");
-  const branding = useBranding();
 
   // Header toolbar
   const headerToolbar = (
@@ -80,11 +78,7 @@ const AppLayout = () => {
         </MastheadToggle>
         <MastheadBrand>
           <MastheadLogo className="pf-v6-u-display-flex">
-            <Brand
-              src={branding.headerLogo}
-              alt={t("masthead.logoAlt", { product: branding.productName })}
-              className="pf-v6-u-my-auto"
-            />
+            <ProductBrand />
           </MastheadLogo>
         </MastheadBrand>
       </MastheadMain>
@@ -123,7 +117,7 @@ const AppLayout = () => {
       sidebar={Sidebar}
       isManagedSidebar={true}
       skipToContent={PageSkipToContent}
-      className="--pf-t--global--text--color--regular"
+      className="ipa-app"
       isContentFilled
     >
       <ContextualHelpPanel>

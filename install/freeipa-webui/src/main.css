@@ -32,12 +32,53 @@ code {
   --idview-appliedto-toolbar-height: 53px;
 }
 
-.pf-v6-c-background-image {
-  --pf-v6-c-background-image--BackgroundSize: cover;
-  --pf-v6-c-background-image--BackgroundPosition: center;
-  --pf-v6-c-background-image--BackgroundColor: var(
-    --pf-t--global--background--color--secondary--default
-  );
+.ipa-app h1.pf-v6-c-title {
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+
+.ipa-app
+  .pf-v6-c-button:is(.pf-m-primary, .pf-m-secondary, .pf-m-tertiary):not(
+    .pf-m-icon
+  ) {
+  border-radius: 0.3rem;
+}
+
+.ipa-app .pf-v6-c-nav__link.pf-m-current {
+  font-weight: 600;
+}
+
+.ipa-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--pf-t--global--text--color--regular);
+  font: 700 1.3rem/1 var(--pf-t--global--font--family--heading);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.ipa-brand img {
+  width: 2.5rem;
+  height: 2.25rem;
+  object-fit: cover;
+  object-position: left;
+}
+
+.pf-v6-c-masthead .ipa-brand {
+  font-size: 1.05rem;
+}
+
+.pf-v6-c-masthead .ipa-brand img {
+  width: 1.875rem;
+  height: 1.6875rem;
+}
+
+@media (max-width: 36rem) {
+  .pf-v6-c-masthead .ipa-brand {
+    font-size: 0;
+    gap: 0;
+  }
 }
 
 /* Only PatternFly design tokens: they follow the light/dark theme */
@@ -46,10 +87,6 @@ code {
   color: var(--pf-t--global--text--color--regular);
   background-color: var(--pf-t--global--background--color--secondary--default);
   padding: 0.2em;
-}
-
-.login-page-list {
-  list-style-type: "· ";
 }
 
 .topology-ca-blue-edge {

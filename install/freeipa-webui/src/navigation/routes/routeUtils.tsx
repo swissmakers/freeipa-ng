@@ -43,7 +43,6 @@ export const placeholderRoute = (
   area: AreaId,
   options: {
     menuId?: string;
-    legacyHash?: string;
     profiles?: UiProfile[];
     feature?: AppRoute["feature"];
   } = {}
@@ -59,7 +58,6 @@ export const placeholderRoute = (
           pathname={path}
           titleKey={`items.${options.menuId ?? path}` as KeyOf<"nav">}
           area={area}
-          legacyHash={options.legacyHash}
         />
       ),
     },

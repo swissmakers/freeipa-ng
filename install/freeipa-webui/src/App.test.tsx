@@ -97,7 +97,7 @@ describe("App", () => {
     expect(
       await screen.findByRole(
         "heading",
-        { level: 1, name: "Active Users" },
+        { level: 1, name: "Active users" },
         { timeout: 15000 }
       )
     ).toBeInTheDocument();

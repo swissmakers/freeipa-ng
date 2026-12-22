@@ -51,7 +51,6 @@ const routes: AreaRouteModule = {
     // not implemented yet:
     placeholderRoute("vault-config", "vaults", {
       feature: "kra",
-      legacyHash: "#/e/vaultconfig/details",
     }),
   ],
 };
@@ -77,9 +76,7 @@ export default routes;
   (`member_user`, `memberof_group`) as in `core.tsx`.
 - Top-level paths must be unique across all modules (unit test
   `src/navigation/navigation.test.tsx` checks it).
-- `placeholderRoute(path, area, { legacyHash })` renders
-  `src/pages/Placeholder/PlaceholderPage.tsx` ("not available yet" plus a
-  link to the classic UI) and keeps deep links under the path on it.
+- `placeholderRoute(path, area)` keeps deep links on a page explaining that the feature is unavailable.
 
 ## Menu registry
 

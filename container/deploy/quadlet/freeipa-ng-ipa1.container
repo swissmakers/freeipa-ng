@@ -35,8 +35,8 @@ PublishPort=192.0.2.11:464:464/tcp
 PublishPort=192.0.2.11:464:464/udp
 # the published address is the server address in DNS
 Environment=IPA_SERVER_IP=no-update
-Environment=PASSWORD_FILE=/run/secrets/ipa-password
-Secret=ipa-admin-password,target=ipa-password,mode=0400
+Environment=PASSWORD_FILE=/ipa-install-password
+Secret=ipa-admin-password,target=/ipa-install-password,mode=0400
 Exec=-U -r IPA.EXAMPLE.COM -n ipa.example.com --setup-dns --forwarder=192.0.2.1 --ip-address=192.0.2.11 --no-ntp
 HealthCmd=/usr/libexec/ipa-ng/container/healthcheck ready
 HealthStartPeriod=60m

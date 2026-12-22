@@ -123,7 +123,7 @@ done
 result volume-lists $rc
 
 # -- YAML, quadlet and systemd files (python in the builder image) ------------
-podman run --rm --security-opt label=disable -v "$container_dir:/src:ro" "$python_image" \
+podman run --rm -i --security-opt label=disable -v "$container_dir:/src:ro" "$python_image" \
 	python3 -I - <<'EOF'
 import configparser
 import glob

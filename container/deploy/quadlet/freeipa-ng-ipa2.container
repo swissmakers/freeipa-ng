@@ -33,8 +33,8 @@ PublishPort=192.0.2.12:88:88/udp
 PublishPort=192.0.2.12:464:464/tcp
 PublishPort=192.0.2.12:464:464/udp
 Environment=IPA_SERVER_IP=no-update
-Environment=PASSWORD_FILE=/run/secrets/ipa-password
-Secret=ipa-admin-password,target=ipa-password,mode=0400
+Environment=PASSWORD_FILE=/ipa-install-password
+Secret=ipa-admin-password,target=/ipa-install-password,mode=0400
 Exec=ipa-replica-install -U --principal admin --server ipa1.ipa.example.com --domain ipa.example.com --setup-ca --setup-dns --forwarder=192.0.2.1 --ip-address=192.0.2.12 --no-ntp
 HealthCmd=/usr/libexec/ipa-ng/container/healthcheck ready
 HealthStartPeriod=60m

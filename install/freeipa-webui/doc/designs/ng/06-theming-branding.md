@@ -22,12 +22,13 @@ Rules for components:
 ## Branding
 
 `src/branding/branding.ts` is the single source of the product name
-("freeipa-ng"), the browser title base ("Identity Management"), the website
-and classic-UI links, the UI version and the logos
+("freeipa-ng"), the browser title base ("Identity Management"), the About link, the UI version and the logos
 (`public/assets/images`). Use `useBranding()` in components and
 `pageTitle()` for titles; never hard-code product names. Build-time
 overrides: `VITE_BRAND_PRODUCT_NAME`, `VITE_BRAND_TITLE`,
-`VITE_BRAND_WEBSITE_URL`, `VITE_BRAND_LEGACY_UI_URL`.
+`VITE_BRAND_WEBSITE_URL`.
+
+The application header and public pages pair the product name with the left-hand mark of `product-name.png`. Keep the mark in the first 100 by 90 pixels when replacing the artwork.
 
 ## Preferences
 

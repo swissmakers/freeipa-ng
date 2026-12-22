@@ -22,10 +22,6 @@ Then("I should see the login page title {string}", (title: string) => {
   cy.contains("h1, h2", title, SERVER_TIMEOUT).should("be.visible");
 });
 
-When("I click on the {string} section toggle", (section: string) => {
-  cy.dataCy(section).find("button").first().click();
-});
-
 // A file of the web UI that is not a route (public/*.html)
 When("I open the static page {string}", (file: string) => {
   cy.visit(Cypress.env("BASE_URL") + "/" + file);

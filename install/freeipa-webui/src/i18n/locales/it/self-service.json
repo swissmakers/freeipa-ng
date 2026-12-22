@@ -92,7 +92,6 @@
     "disabled": "L'account utente è disattivato",
     "jumpTo": "Vai alla sezione",
     "memberOfTab": "È membro di",
-    "ownEntry": "Il tuo account",
     "readOnly": "Puoi visualizzare questo utente ma non modificarlo.",
     "reverted": "Modifiche annullate",
     "saved": "Utente «{{uid}}» salvato",

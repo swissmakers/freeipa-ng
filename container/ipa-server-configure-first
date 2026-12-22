@@ -276,6 +276,10 @@ else
 			usage "Too many install options files."
 		fi
 		COMMAND=ipa-replica-install
+		if [ -s /run/ipa/dogtag-timezone ] ; then
+			IPA_NG_DOGTAG_TIMEZONE=$(cat /run/ipa/dogtag-timezone)
+			export IPA_NG_DOGTAG_TIMEZONE
+		fi
 	fi
 	RUN_CMD=/usr/sbin/$COMMAND
 

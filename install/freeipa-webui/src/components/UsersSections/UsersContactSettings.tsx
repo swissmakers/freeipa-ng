@@ -29,7 +29,11 @@ const UsersContactSettings = (props: PropsToUsersContactSettings) => {
     <Flex direction={{ default: "column", md: "row" }}>
       <FlexItem flex={{ default: "flex_1" }}>
         <Form className="pf-v6-u-mb-lg">
-          <FormGroup label="Mail address" fieldId="mail" role="group">
+          <FormGroup
+            label={t("self-service:users.columns.mail")}
+            fieldId="mail"
+            role="group"
+          >
             <IpaTextboxList
               dataCy="user-tab-settings-mail"
               ipaObject={ipaObject}
@@ -37,11 +41,11 @@ const UsersContactSettings = (props: PropsToUsersContactSettings) => {
               objectName="user"
               metadata={props.metadata}
               name={"mail"}
-              ariaLabel={"email address list"}
+              ariaLabel={t("self-service:users.columns.mail")}
             />
           </FormGroup>
           <FormGroup
-            label="Telephone number"
+            label={t("self-service:users.columns.telephonenumber")}
             fieldId="telephonenumber"
             role="group"
           >
@@ -52,10 +56,10 @@ const UsersContactSettings = (props: PropsToUsersContactSettings) => {
               objectName="user"
               metadata={props.metadata}
               name={"telephonenumber"}
-              ariaLabel={"telephone number list"}
+              ariaLabel={t("self-service:users.columns.telephonenumber")}
             />
           </FormGroup>
-          <FormGroup label="Pager number" fieldId="pager" role="group">
+          <FormGroup label={t("user.pager")} fieldId="pager" role="group">
             <IpaTextboxList
               dataCy="user-tab-settings-pager"
               ipaObject={ipaObject}
@@ -63,14 +67,14 @@ const UsersContactSettings = (props: PropsToUsersContactSettings) => {
               objectName="user"
               metadata={props.metadata}
               name={"pager"}
-              ariaLabel={"pager list"}
+              ariaLabel={t("user.pager")}
             />
           </FormGroup>
         </Form>
       </FlexItem>
       <FlexItem flex={{ default: "flex_1" }}>
         <Form className="pf-v6-u-mb-lg">
-          <FormGroup label="Mobile phone number" fieldId="mobile" role="group">
+          <FormGroup label={t("user.mobile")} fieldId="mobile" role="group">
             <IpaTextboxList
               dataCy="user-tab-settings-mobile"
               ipaObject={ipaObject}
@@ -78,7 +82,7 @@ const UsersContactSettings = (props: PropsToUsersContactSettings) => {
               objectName="user"
               metadata={props.metadata}
               name={"mobile"}
-              ariaLabel={"mobile phone number list"}
+              ariaLabel={t("user.mobile")}
             />
           </FormGroup>
           <FormGroup

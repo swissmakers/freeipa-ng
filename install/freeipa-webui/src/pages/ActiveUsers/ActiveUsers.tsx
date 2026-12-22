@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // Self-service variant (non-admin profiles)
 import { withSelfServiceVariant } from "src/components/SelfService/withSelfServiceVariant";
@@ -66,6 +67,7 @@ import GlobalErrors from "src/components/errors/GlobalErrors";
 import ModalErrors from "src/components/errors/ModalErrors";
 
 const ActiveUsers = () => {
+  const { t } = useTranslation("self-service");
   const dispatch = useAppDispatch();
   useContextualHelpTopic("active-users");
 
@@ -508,8 +510,8 @@ const ActiveUsers = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search users"
-          placeholder="Search users"
+          ariaLabel={t("users.searchAria")}
+          placeholder={t("users.searchAria")}
           isDisabled={isBatchFetching}
         />
       ),
@@ -528,7 +530,7 @@ const ActiveUsers = () => {
           onClickHandler={refreshUsersData}
           isDisabled={isBatchFetching}
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -540,7 +542,7 @@ const ActiveUsers = () => {
           isDisabled={isDeleteButtonDisabled || isBatchFetching}
           onClickHandler={onDeleteHandler}
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -552,7 +554,7 @@ const ActiveUsers = () => {
           onClickHandler={onAddClickHandler}
           isDisabled={isBatchFetching}
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -564,7 +566,7 @@ const ActiveUsers = () => {
           isDisabled={isDisableButtonDisabled || isBatchFetching}
           onClickHandler={() => onEnableDisableHandler(true)}
         >
-          Disable
+          {t("common:actions.disable")}
         </SecondaryButton>
       ),
     },
@@ -576,7 +578,7 @@ const ActiveUsers = () => {
           isDisabled={isEnableButtonDisabled || isBatchFetching}
           onClickHandler={() => onEnableDisableHandler(false)}
         >
-          Enable
+          {t("common:actions.enable")}
         </SecondaryButton>
       ),
     },
@@ -602,7 +604,7 @@ const ActiveUsers = () => {
       key: 10,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -628,7 +630,7 @@ const ActiveUsers = () => {
         <TitleLayout
           id="active users title"
           headingLevel="h1"
-          text="Active Users"
+          text={t("nav:items.active-users")}
         />
       </PageSection>
       <PageSection hasBodyWrapper={false} isFilled={false}>

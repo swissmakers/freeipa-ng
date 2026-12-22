@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import {
@@ -14,11 +15,12 @@ interface PropsToPasswordPolicy {
 }
 
 const UsersPasswordPolicy = (props: PropsToPasswordPolicy) => {
+  const { t } = useTranslation("misc-config");
   return (
     <Flex direction={{ default: "column", md: "row" }}>
       <FlexItem flex={{ default: "flex_1" }}>
         <Form className="pf-v6-u-mb-lg">
-          <FormGroup label="Max lifetime (days)" fieldId="max-lifetime-days">
+          <FormGroup label={t("user.days")} fieldId="max-lifetime-days">
             <TextInput
               data-cy="user-tab-settings-textbox-max-lifetime-days"
               id="max-lifetime-days"
@@ -29,7 +31,7 @@ const UsersPasswordPolicy = (props: PropsToPasswordPolicy) => {
               readOnlyVariant="plain"
             />
           </FormGroup>
-          <FormGroup label="Min lifetime (hours)" fieldId="min-lifetime-hours">
+          <FormGroup label={t("user.hours")} fieldId="min-lifetime-hours">
             <TextInput
               data-cy="user-tab-settings-textbox-min-lifetime-hours"
               id="min-lifetime-hours"
@@ -40,10 +42,7 @@ const UsersPasswordPolicy = (props: PropsToPasswordPolicy) => {
               readOnlyVariant="plain"
             />
           </FormGroup>
-          <FormGroup
-            label="History size (number of passwords)"
-            fieldId="history-size"
-          >
+          <FormGroup label={t("user.history")} fieldId="history-size">
             <TextInput
               data-cy="user-tab-settings-textbox-history-size"
               id="history-size"
@@ -54,7 +53,7 @@ const UsersPasswordPolicy = (props: PropsToPasswordPolicy) => {
               readOnlyVariant="plain"
             />
           </FormGroup>
-          <FormGroup label="Character classes" fieldId="character-classes">
+          <FormGroup label={t("user.classes")} fieldId="character-classes">
             <TextInput
               data-cy="user-tab-settings-textbox-character-classes"
               id="character-classes"
@@ -65,7 +64,7 @@ const UsersPasswordPolicy = (props: PropsToPasswordPolicy) => {
               readOnlyVariant="plain"
             />
           </FormGroup>
-          <FormGroup label="Min length" fieldId="min-length">
+          <FormGroup label={t("user.length")} fieldId="min-length">
             <TextInput
               data-cy="user-tab-settings-textbox-min-length"
               id="min-length"
@@ -80,7 +79,7 @@ const UsersPasswordPolicy = (props: PropsToPasswordPolicy) => {
       </FlexItem>
       <FlexItem flex={{ default: "flex_1" }}>
         <Form className="pf-v6-u-mb-lg">
-          <FormGroup label="Max failures" fieldId="max-failures">
+          <FormGroup label={t("user.failures")} fieldId="max-failures">
             <TextInput
               data-cy="user-tab-settings-textbox-max-failures"
               id="max-failures"
@@ -91,10 +90,7 @@ const UsersPasswordPolicy = (props: PropsToPasswordPolicy) => {
               readOnlyVariant="plain"
             />
           </FormGroup>
-          <FormGroup
-            label="Future reset interval (seconds)"
-            fieldId="future-reset-interval"
-          >
+          <FormGroup label={t("user.reset")} fieldId="future-reset-interval">
             <TextInput
               data-cy="user-tab-settings-textbox-future-reset-interval"
               id="future-reset-interval"
@@ -105,10 +101,7 @@ const UsersPasswordPolicy = (props: PropsToPasswordPolicy) => {
               readOnlyVariant="plain"
             />
           </FormGroup>
-          <FormGroup
-            label="Lockout duration (seconds)"
-            fieldId="lockout-duration"
-          >
+          <FormGroup label={t("user.lockout")} fieldId="lockout-duration">
             <TextInput
               data-cy="user-tab-settings-textbox-lockout-duration"
               id="lockout-duration"
@@ -119,7 +112,7 @@ const UsersPasswordPolicy = (props: PropsToPasswordPolicy) => {
               readOnlyVariant="plain"
             />
           </FormGroup>
-          <FormGroup label="Grace login limit" fieldId="grace-login-limit">
+          <FormGroup label={t("user.grace")} fieldId="grace-login-limit">
             <TextInput
               data-cy="user-tab-settings-textbox-grace-login-limit"
               id="grace-login-limit"

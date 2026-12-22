@@ -1,5 +1,6 @@
 {
   "actions": {
+    "activate": "Activer",
     "add": "Ajouter",
     "addAndAddAnother": "Ajouter et en ajouter un autre",
     "addAndEdit": "Ajouter et modifier",
@@ -21,11 +22,13 @@
     "refresh": "Actualiser",
     "remove": "Retirer",
     "reset": "Réinitialiser",
+    "restore": "Restaurer",
     "retry": "Réessayer",
     "revert": "Annuler les modifications",
     "save": "Enregistrer",
     "search": "Rechercher",
-    "select": "Sélectionner"
+    "select": "Sélectionner",
+    "stage": "Mettre en attente"
   },
   "labels": {
     "actions": "Actions",

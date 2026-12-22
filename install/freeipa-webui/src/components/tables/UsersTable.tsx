@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import { Td, Th, Tr } from "@patternfly/react-table";
@@ -49,18 +50,18 @@ interface PropsToTable {
 }
 
 const UsersTable = (props: PropsToTable) => {
-  // Retrieve users data from props
+  const { t } = useTranslation("self-service");
   const shownUsersList = [...props.shownElementsList];
 
   const columnNames = {
-    uid: "User login",
-    givenname: "First name",
-    sn: "Last name",
-    nsaccountlock: "Status",
-    uidnumber: "UID",
-    mail: "Email address",
-    telephonenumber: "Phone",
-    title: "Job title",
+    uid: t("users.columns.uid"),
+    givenname: t("users.columns.givenname"),
+    sn: t("users.columns.sn"),
+    nsaccountlock: t("common:labels.status"),
+    uidnumber: t("users.columns.uidnumber"),
+    mail: t("users.columns.mail"),
+    telephonenumber: t("users.columns.telephonenumber"),
+    title: t("users.columns.title"),
   };
 
   // When user status is updated, unselect selected rows
@@ -202,13 +203,15 @@ const UsersTable = (props: PropsToTable) => {
 
   // Helper method: Set styles depending on the status
   const setStyleOnStatus = (status: boolean) => {
-    return status ? { color: "grey" } : { color: "black" };
+    return status
+      ? { color: "var(--pf-t--global--text--color--subtle)" }
+      : undefined;
   };
 
   // Defining table header and body from here to avoid passing specific names to the Table Layout
   const header = (
     <Tr>
-      <Th modifier="wrap" aria-label="Select rows"></Th>
+      <Th modifier="wrap" aria-label={t("common:actions.select")}></Th>
       <Th modifier="wrap">{columnNames.uid}</Th>
       <Th modifier="wrap">{columnNames.givenname}</Th>
       <Th modifier="wrap">{columnNames.sn}</Th>
@@ -261,11 +264,11 @@ const UsersTable = (props: PropsToTable) => {
         >
           {user.nsaccountlock ? (
             <>
-              <MinusIcon /> {" Disabled"}
+              <MinusIcon /> {t("common:labels.disabled")}
             </>
           ) : (
             <>
-              <CheckIcon /> {" Enabled"}
+              <CheckIcon /> {t("common:labels.enabled")}
             </>
           )}
         </Td>
@@ -307,7 +310,7 @@ const UsersTable = (props: PropsToTable) => {
 
   return (
     <TableLayout
-      ariaLabel={props.from.replace("-", " ") + " table"}
+      ariaLabel={t(`nav:items.${props.from}`)}
       variant={"compact"}
       hasBorders={true}
       classes={"pf-v6-u-mt-md"}

@@ -37,6 +37,7 @@ for command in ipa-server-install ipa-replica-install ; do
 	cat > "/usr/sbin/$command" <<EOF
 #!/bin/bash
 printf '%s\0' "\$@" > /work/out/$command-args
+printf '%s' "\${IPA_NG_DOGTAG_TIMEZONE:-}" > /work/out/$command-zone
 if [ "\${INSTALL_CSR:-}" = 1 ] ; then
 	mkdir -p /root && echo csr > /root/ipa.csr
 else
@@ -131,8 +132,10 @@ echo "== first start: replica"
 reset
 printf '%s\0' -U --principal admin > /run/ipa/ipa-replica-install-options
 echo no-update > /run/ipa/ipa-server-ip
+echo UTC > /run/ipa/dogtag-timezone
 run_cf --
 assert_eq "ipa-replica-install runs" '-U|--principal|admin|' "$(args_of ipa-replica-install)"
+assert_eq "replica receives the stored certificate time zone" UTC "$(cat "$out/ipa-replica-install-zone")"
 reset
 : > /run/ipa/ipa-replica-install-options
 echo '-U' > /data/ipa-server-install-options

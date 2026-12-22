@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -51,6 +52,7 @@ import GlobalErrors from "src/components/errors/GlobalErrors";
 import ModalErrors from "src/components/errors/ModalErrors";
 
 const PreservedUsers = () => {
+  const { t } = useTranslation("self-service");
   const dispatch = useAppDispatch();
   useContextualHelpTopic("preserved-users");
 
@@ -310,8 +312,8 @@ const PreservedUsers = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search preserved users"
-          placeholder="Search preserved users"
+          ariaLabel={t("users.searchAria")}
+          placeholder={t("users.searchAria")}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -329,7 +331,7 @@ const PreservedUsers = () => {
           isDisabled={isBatchFetching}
           dataCy="preserved-users-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -341,7 +343,7 @@ const PreservedUsers = () => {
           onClickHandler={onDeleteHandler}
           dataCy="preserved-users-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -353,7 +355,7 @@ const PreservedUsers = () => {
           onClickHandler={onRestoreHandler}
           dataCy="preserved-users-button-restore"
         >
-          Restore
+          {t("common:actions.restore")}
         </SecondaryButton>
       ),
     },
@@ -365,7 +367,7 @@ const PreservedUsers = () => {
           onClickHandler={onStageHandler}
           dataCy="preserved-users-button-stage"
         >
-          Stage
+          {t("common:actions.stage")}
         </SecondaryButton>
       ),
     },
@@ -377,7 +379,7 @@ const PreservedUsers = () => {
       key: 8,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -404,7 +406,7 @@ const PreservedUsers = () => {
           <TitleLayout
             id="preserved users title"
             headingLevel="h1"
-            text="Preserved users"
+            text={t("nav:items.preserved-users")}
           />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>

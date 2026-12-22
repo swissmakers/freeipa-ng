@@ -371,7 +371,6 @@ describe("placeholder pages", () => {
             routes: [
               placeholderRoute("certificates", "certificates", {
                 feature: "ca",
-                legacyHash: "#/e/cert/search",
               }),
             ],
           },
@@ -382,18 +381,14 @@ describe("placeholder pages", () => {
         metadata,
       });
       expect(
-        await screen.findByText(
-          "This page is not available in the modern web UI yet.",
-          undefined,
-          { timeout: 15000 }
-        )
+        await screen.findByText("This page is unavailable.", undefined, {
+          timeout: 15000,
+        })
       ).toBeInTheDocument();
       expect(
         screen.getByRole("heading", { level: 1, name: "Certificates" })
       ).toBeInTheDocument();
-      expect(
-        screen.getByText("Open in the classic web UI").closest("a")
-      ).toHaveAttribute("href", "/ipa/ui/#/e/cert/search");
+      expect(screen.queryByRole("link", { name: /classic/i })).toBeNull();
     }
   );
 });

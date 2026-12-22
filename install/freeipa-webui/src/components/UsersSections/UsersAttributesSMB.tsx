@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Flex, FlexItem, Form, FormGroup } from "@patternfly/react-core";
@@ -30,6 +31,7 @@ const SMBHomeDirectoryMessage = () => (
 );
 
 const UsersAttributesSMB = (props: PropsToSmbServices) => {
+  const { t } = useTranslation("misc-config");
   // Get 'ipaObject' and 'recordOnChange' to use in 'IpaTextInput'
   const { ipaObject, recordOnChange } = asRecord(
     props.user,
@@ -73,7 +75,7 @@ const UsersAttributesSMB = (props: PropsToSmbServices) => {
       <FlexItem flex={{ default: "flex_1" }}>
         <Form className="pf-v6-u-mb-lg">
           <FormGroup
-            label="SMB logon script path"
+            label={t("user.script")}
             fieldId="ipantlogonscript"
             labelHelp={
               <PopoverWithIconLayout message={SBMLogonScriptPathMessage} />
@@ -82,7 +84,7 @@ const UsersAttributesSMB = (props: PropsToSmbServices) => {
             <IpaTextInput
               dataCy="user-tab-settings-textbox-smb-logon-script-path"
               name={"ipantlogonscript"}
-              ariaLabel={"SMB logon script path"}
+              ariaLabel={t("user.script")}
               ipaObject={ipaObject}
               onChange={recordOnChange}
               objectName="user"
@@ -90,7 +92,7 @@ const UsersAttributesSMB = (props: PropsToSmbServices) => {
             />
           </FormGroup>
           <FormGroup
-            label="SMB profile path"
+            label={t("user.profile")}
             fieldId="ipantprofilepath"
             labelHelp={
               <PopoverWithIconLayout message={SMBProfilePathMessage} />
@@ -99,7 +101,7 @@ const UsersAttributesSMB = (props: PropsToSmbServices) => {
             <IpaTextInput
               dataCy="user-tab-settings-textbox-smb-profile-path"
               name={"ipantprofilepath"}
-              ariaLabel={"SMB profile path"}
+              ariaLabel={t("user.profile")}
               ipaObject={ipaObject}
               onChange={recordOnChange}
               objectName="user"
@@ -111,7 +113,7 @@ const UsersAttributesSMB = (props: PropsToSmbServices) => {
       <FlexItem flex={{ default: "flex_1" }}>
         <Form className="pf-v6-u-mb-lg">
           <FormGroup
-            label="SMB home directory"
+            label={t("user.home")}
             fieldId="ipanthomedirectory"
             labelHelp={
               <PopoverWithIconLayout
@@ -123,7 +125,7 @@ const UsersAttributesSMB = (props: PropsToSmbServices) => {
             <IpaTextInput
               dataCy="user-tab-settings-textbox-smb-home-directory"
               name={"ipanthomedirectory"}
-              ariaLabel={"SMB home directory"}
+              ariaLabel={t("user.home")}
               ipaObject={ipaObject}
               onChange={recordOnChange}
               objectName="user"
@@ -131,7 +133,7 @@ const UsersAttributesSMB = (props: PropsToSmbServices) => {
             />
           </FormGroup>
           <FormGroup
-            label="SMB home directory drive"
+            label={t("user.drive")}
             fieldId="ipanthomedirectorydrive"
             labelHelp={
               <PopoverWithIconLayout

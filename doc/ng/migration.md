@@ -56,14 +56,15 @@ plugin directory. Those extensions are not automatically React extensions.
    is visible to the topology (not hidden), never run `ipa-ca-install` or
    `ipa-kra-install` on a 4.x server again: the 4.x installer could pick
    the freeipa-ng server as its clone source, which does not implement
-   the Dogtag clone protocol (critic P0-6).
-4. **One time zone per topology (R-T1).** Dogtag stores certificate dates
-   in the time zone of the JVM, that is the host zone of every Dogtag
-   server, with a literal `Z`. freeipa-ng writes and reads them in
-   `[global] dogtag_timezone` of `/etc/ipa/ca/ipa-ca.conf`. Every server
-   of a topology must use the same zone. The installer and the conversion
-   derive it from the stored dates and refuse a mismatch with the host
-   zone unless the zone is given explicitly.
+   the Dogtag clone protocol.
+4. **One certificate time zone per topology (R-T1).** The time zone used
+   to store Dogtag certificate dates can differ from the host clock, even
+   when all hosts use the same zone. The conversion compares LDAP dates
+   with the validity times encoded in certificates. Check its findings
+   on an isolated copy before setting `[global] dogtag_timezone` in
+   `/etc/ipa/ca/ipa-ca.conf`. Use the verified storage zone on all CA
+   servers. A conflicting explicit override can pass preflight with
+   NGMIG-107 and then fail CA startup verification in step 9.
 5. **Serial numbers.** freeipa-ng issues random serial numbers (RSNv3)
    only. A realm with sequential Dogtag serials works as a mixed topology
    (disjoint value spaces) but is discouraged; certificate pruning stays
@@ -119,7 +120,7 @@ steps are needed.
 | ACME | `ipa-acme-manage status` | the switch is topology wide (LDAP) |
 | renewal master | `ipa config-show \| grep "CA renewal master"` | |
 | CRL generator | `ipa-crlgen-manage status` on every CA server | exactly one must say enabled |
-| host time zones | `timedatectl show -p Timezone` on every CA server | must all be equal (rule 4) |
+| certificate time zone | Review NGMIG-203 and any NGMIG-007 or NGMIG-107 on a test copy, then run `ipa-ca timezone-check --json` after conversion | The host time zone alone cannot establish how Dogtag stored the dates (rule 4). |
 | versions | `rpm -q ipa-server idm-pki-ca python3-idm-pki certmonger 389-ds-base` | baseline is 4.13.4 / Dogtag 11.9 |
 
 ## 3. Path A: replica join and role move
@@ -301,7 +302,7 @@ packages on a test copy first; in containers start the image on a copy
 | 5 | write `/etc/ipa/ca/ipa-ca.conf` from CS.cfg (§4.4) with an explicit IANA time zone |
 | 6 | LDAP (main suffix and `cn=config` only): principal `ipa-ca/<fqdn>` with keytab `/var/lib/ipa/ca/ipa-ca.keytab`, Custodia KEM keys `/var/lib/ipa/ca/ipa-ca.keys`, LDAPI autobind of `ipaca`, service ACIs, Dogtag indexes, `ipaConfigString: ngCA` on `cn=CA` (and `cn=KRA`) |
 | 7 | httpd: `/etc/httpd/conf.d/ipa-ca.conf` (generator or redirect mode), remove `ipa-pki-proxy.conf`; CRL publish directory `root:ipaca 0775` |
-| 8 | sysrestore: module `pki-tomcatd` becomes `ipa-ca` (`installed`, `enabled`, `kra_installed`, `converted_from_dogtag`), `pki_hsm` is removed; disable and mask `pki-tomcatd@pki-tomcat`, remove its drop-in and wants link; enable `ipa-ca.service` |
+| 8 | Migrate sysrestore from `pki-tomcatd` to `ipa-ca`, remove `pki_hsm`, disable and mask Dogtag, and remove its drop-in and wants link. Leave `ipa-ca.service` disabled at boot so `ipactl` starts it after Directory Server. |
 | 9 | register the renewal helpers, track the system certificates (`dogtag-ipa-ca-renew-agent`, `stop_ipaca`, `renew_ca_cert`), restart httpd, start `ipa-ca.service`, verify `ipa-ca status`, `getStatus` over port 80, the RA certificate through the framework and R-T1 |
 | 10 | commit: sysupgrade `ng_ca/dogtag_converted`; a Dogtag CRL generator becomes the LDAP CRL generation master and takes the CRL over (`ipa-ca crl-generate --takeover`); `report.txt` |
 

@@ -1,219 +1,82 @@
 import React from "react";
-// PatternFly
 import {
-  Page,
-  PageSection,
-  Masthead,
-  MastheadMain,
-  MastheadLogo,
-  MastheadBrand,
-  Brand,
-  List,
-  ListComponent,
-  OrderType,
-  ListItem,
-  ExpandableSection,
-  Content,
-} from "@patternfly/react-core";
-// Branding
-import { pageTitle, useBranding } from "src/branding/branding";
-// Components
-import TitleLayout from "src/components/layouts/TitleLayout";
-import RichText, { RichTextRenderer } from "src/components/LoginPages/RichText";
-// Navigation
-import { Link } from "react-router";
-// i18n
-import { KeyOf, useTranslation } from "src/i18n";
+  ChromeIcon,
+  DownloadIcon,
+  EdgeIcon,
+  FirefoxBrowserIcon,
+} from "@patternfly/react-icons";
+import LoginPagesLayout from "src/components/LoginPages/LoginPagesLayout";
+import RichText from "src/components/LoginPages/RichText";
+import { useTranslation } from "src/i18n";
 
-type BrowserSetupKey = KeyOf<"login-pages">;
+const browsers = [
+  { id: "firefox", name: "Firefox", Icon: FirefoxBrowserIcon },
+  { id: "chrome", name: "Chrome", Icon: ChromeIcon },
+  { id: "edge", name: "Edge", Icon: EdgeIcon },
+] as const;
 
-const CA_CERTIFICATE_URL = "/ipa/config/ca.crt";
-
-const caLink: RichTextRenderer = (content) => (
-  <a href={CA_CERTIFICATE_URL} target="_blank" rel="noopener noreferrer">
-    {content}
-  </a>
-);
-
-const loginLink: RichTextRenderer = (content) => (
-  <Link to="/login">{content}</Link>
-);
-
-/** Numbered list of translated steps. */
-const Steps = ({
-  steps,
-  renderers,
-}: {
-  steps: BrowserSetupKey[];
-  renderers?: Record<string, RichTextRenderer>;
-}) => {
-  const { t } = useTranslation("login-pages");
-  return (
-    <List
-      component={ListComponent.ol}
-      type={OrderType.number}
-      className="pf-v6-u-mt-md pf-v6-u-ml-md"
-    >
-      {steps.map((step) => (
-        <ListItem key={step}>
-          <RichText text={t(step)} renderers={renderers} />
-        </ListItem>
-      ))}
-    </List>
-  );
-};
-
-/** Expandable instructions of one browser. */
-const BrowserPanel = ({
-  id,
-  heading,
-  children,
-}: {
-  id: string;
-  heading: BrowserSetupKey;
-  children: React.ReactNode;
-}) => {
-  const { t } = useTranslation("login-pages");
-  const [isExpanded, setIsExpanded] = React.useState(false);
-  return (
-    <PageSection hasBodyWrapper={false}>
-      <Content component="h2" className="pf-v6-u-mb-md">
-        {t(heading)}
-      </Content>
-      <ExpandableSection
-        data-cy={`browser-config-${id}`}
-        toggleText={
-          isExpanded ? t("browserSetup.showLess") : t("browserSetup.showMore")
-        }
-        onToggle={() => setIsExpanded(!isExpanded)}
-        isExpanded={isExpanded}
-        displaySize="lg"
-      >
-        {children}
-      </ExpandableSection>
-    </PageSection>
-  );
-};
-
-/**
- * Browser Kerberos setup (legacy install/html/ssbrowser.html): how to make
- * Firefox, Chrome and Internet Explorer send Kerberos tickets to the IPA
- * server. Available logged in and logged out.
- */
 const SetupBrowserConfig = () => {
   const { t } = useTranslation("login-pages");
-  const branding = useBranding();
-
-  React.useEffect(() => {
-    document.title = pageTitle(t("browserSetup.title"));
-  }, [t]);
-
-  const header = (
-    <Masthead>
-      <MastheadMain>
-        <MastheadBrand>
-          <MastheadLogo>
-            <Brand src={branding.headerLogo} alt={branding.productName} />
-          </MastheadLogo>
-        </MastheadBrand>
-      </MastheadMain>
-    </Masthead>
-  );
+  const [browser, setBrowser] =
+    React.useState<(typeof browsers)[number]["id"]>("firefox");
+  const firefox = browser === "firefox";
+  const renderers = {
+    host: () => (
+      <code>{firefox ? window.location.origin : window.location.hostname}</code>
+    ),
+    policy: () => <code>{browser}://policy</code>,
+  };
 
   return (
-    <Page masthead={header}>
-      <PageSection hasBodyWrapper={false}>
-        <TitleLayout
-          id="page-title"
-          headingLevel="h1"
-          text={t("browserSetup.title")}
-        />
-      </PageSection>
-      <BrowserPanel id="firefox" heading="browserSetup.firefox.heading">
-        <Content component="p">{t("browserSetup.firefox.intro")}</Content>
-        <Steps
-          steps={[
-            "browserSetup.firefox.importCa",
-            "browserSetup.firefox.aboutConfig",
-            "browserSetup.firefox.filter",
-            "browserSetup.firefox.trustedUris",
-            "browserSetup.firefox.domain",
-            "browserSetup.firefox.back",
-          ]}
-          renderers={{ ca: caLink, login: loginLink }}
-        />
-      </BrowserPanel>
-      <BrowserPanel id="chrome" heading="browserSetup.chrome.heading">
-        <Content component="p">{t("browserSetup.chrome.intro")}</Content>
-        <Content component="h3" className="pf-v6-u-mt-md">
-          {t("browserSetup.chrome.importHeading")}
-        </Content>
-        <Steps
-          steps={[
-            "browserSetup.chrome.download",
-            "browserSetup.chrome.settings",
-            "browserSetup.chrome.advanced",
-            "browserSetup.chrome.authorities",
-            "browserSetup.chrome.select",
-          ]}
-          renderers={{ ca: caLink }}
-        />
-        <Content component="h3" className="pf-v6-u-mt-md">
-          {t("browserSetup.chrome.spnegoHeading")}
-        </Content>
-        <List
-          component={ListComponent.ol}
-          type={OrderType.number}
-          className="pf-v6-u-mt-md pf-v6-u-ml-md"
-        >
-          <ListItem>
-            {t("browserSetup.chrome.mkdir")}
-            <br />
-            <code>
-              [root@client]# mkdir -p /etc/opt/chrome/policies/managed/
-            </code>
-          </ListItem>
-          <ListItem>
-            <RichText text={t("browserSetup.chrome.policyFile")} />
-            <br />
-            <code>{'{ "AuthServerWhitelist": "*.example.com" }'}</code>
-            <Content component="p" className="pf-v6-u-mt-md">
-              <RichText text={t("browserSetup.chrome.chromium")} />
-            </Content>
-          </ListItem>
-        </List>
-      </BrowserPanel>
-      <BrowserPanel id="ie" heading="browserSetup.ie.heading">
-        <Content component="p">
-          <RichText text={t("browserSetup.ie.warning")} />
-        </Content>
-        <Content component="p">{t("browserSetup.ie.ticket")}</Content>
-        <Content component="p">
-          <RichText text={t("browserSetup.ie.login")} />
-        </Content>
-        <Content component="p">
-          <RichText text={t("browserSetup.ie.options")} />
-        </Content>
-        <Steps
-          steps={[
-            "browserSetup.ie.security",
-            "browserSetup.ie.localIntranet",
-            "browserSetup.ie.sites",
-            "browserSetup.ie.advanced",
-            "browserSetup.ie.addDomain",
-          ]}
-        />
-        <Steps
-          steps={[
-            "browserSetup.ie.security",
-            "browserSetup.ie.localIntranet",
-            "browserSetup.ie.customLevel",
-            "browserSetup.ie.automaticLogon",
-          ]}
-        />
-        <Steps steps={["browserSetup.ie.visit", "browserSetup.ie.done"]} />
-      </BrowserPanel>
-    </Page>
+    <LoginPagesLayout
+      guide
+      title={t("browserSetup.title")}
+      subtitle={t("browserSetup.intro")}
+    >
+      <div
+        className="ipa-browsers"
+        role="group"
+        aria-label={t("browserSetup.choose")}
+      >
+        {browsers.map(({ id, name, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            data-cy={`browser-config-${id}`}
+            aria-pressed={id === browser}
+            onClick={() => setBrowser(id)}
+          >
+            <Icon aria-hidden />
+            {name}
+          </button>
+        ))}
+      </div>
+      <ol className="ipa-steps" aria-live="polite">
+        <li>
+          <RichText
+            text={t(
+              firefox ? "browserSetup.preferences" : "browserSetup.allowlist"
+            )}
+            renderers={renderers}
+          />
+        </li>
+        <li>
+          <RichText
+            text={t(firefox ? "browserSetup.trust" : "browserSetup.check")}
+            renderers={renderers}
+          />
+        </li>
+        <li>{t("browserSetup.finish")}</li>
+      </ol>
+      <aside>
+        <h2>{t("browserSetup.ca")}</h2>
+        <p>{t("browserSetup.verify")}</p>
+        <a href="/ipa/config/ca.crt" download="ca.crt">
+          <DownloadIcon aria-hidden />
+          {t("browserSetup.download")}
+        </a>
+      </aside>
+    </LoginPagesLayout>
   );
 };
 

@@ -29,7 +29,7 @@ const UsersIdentity = (props: PropsToUsersIdentity) => {
     <IpaTextInput
       dataCy="user-tab-settings-textbox-givenname"
       name={"givenname"}
-      ariaLabel={"Given name"}
+      ariaLabel={t("self-service:users.columns.givenname")}
       ipaObject={ipaObject}
       onChange={recordOnChange}
       objectName="user"
@@ -43,7 +43,7 @@ const UsersIdentity = (props: PropsToUsersIdentity) => {
     <IpaTextInput
       dataCy="user-tab-settings-textbox-lastname"
       name={"sn"}
-      ariaLabel={"Last name"}
+      ariaLabel={t("self-service:users.columns.sn")}
       ipaObject={ipaObject}
       onChange={recordOnChange}
       objectName="user"
@@ -57,7 +57,7 @@ const UsersIdentity = (props: PropsToUsersIdentity) => {
     <IpaTextInput
       dataCy="user-tab-settings-textbox-fullname"
       name={"cn"}
-      ariaLabel={"Full name"}
+      ariaLabel={t("user.fullName")}
       ipaObject={ipaObject}
       onChange={recordOnChange}
       objectName="user"
@@ -97,7 +97,7 @@ const UsersIdentity = (props: PropsToUsersIdentity) => {
     <IpaTextInput
       dataCy="user-tab-settings-textbox-jobtitle"
       name={"title"}
-      ariaLabel={"Job title"}
+      ariaLabel={t("self-service:users.columns.title")}
       ipaObject={ipaObject}
       onChange={recordOnChange}
       objectName="user"
@@ -123,7 +123,7 @@ const UsersIdentity = (props: PropsToUsersIdentity) => {
     <IpaTextInput
       dataCy="user-tab-settings-textbox-userclass"
       name={"userclass"}
-      ariaLabel={"User Class"}
+      ariaLabel={t("user.userClass")}
       ipaObject={ipaObject}
       onChange={recordOnChange}
       objectName="user"
@@ -135,13 +135,21 @@ const UsersIdentity = (props: PropsToUsersIdentity) => {
     <Flex direction={{ default: "column", lg: "row" }}>
       <FlexItem flex={{ default: "flex_1" }}>
         <Form className="pf-v6-u-mb-lg">
-          <FormGroup label="First name" fieldId="givenname" isRequired>
+          <FormGroup
+            label={t("self-service:users.columns.givenname")}
+            fieldId="givenname"
+            isRequired
+          >
             {firstNameTextInput}
           </FormGroup>
-          <FormGroup label="Last name" fieldId="sn" isRequired>
+          <FormGroup
+            label={t("self-service:users.columns.sn")}
+            fieldId="sn"
+            isRequired
+          >
             {lastNameTextInput}
           </FormGroup>
-          <FormGroup label="Full name" fieldId="cn" isRequired>
+          <FormGroup label={t("user.fullName")} fieldId="cn" isRequired>
             {fullNameTextInput}
           </FormGroup>
           <FormGroup label={t("user.displayName")} fieldId="displayname">
@@ -154,13 +162,16 @@ const UsersIdentity = (props: PropsToUsersIdentity) => {
       </FlexItem>
       <FlexItem flex={{ default: "flex_1" }}>
         <Form className="pf-v6-u-mb-lg">
-          <FormGroup label="Job title" fieldId="title">
+          <FormGroup
+            label={t("self-service:users.columns.title")}
+            fieldId="title"
+          >
             {jobTitleTextInput}
           </FormGroup>
           <FormGroup label="GECOS" fieldId="gecos">
             {gecosTextInput}
           </FormGroup>
-          <FormGroup label="Class" fieldId="userclass">
+          <FormGroup label={t("user.userClass")} fieldId="userclass">
             {userClassTextInput}
           </FormGroup>
         </Form>

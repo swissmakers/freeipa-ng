@@ -120,7 +120,11 @@ describe("SelfServiceUserTabs: own user", () => {
       ) as HTMLInputElement;
       expect(home).toHaveAttribute("readonly");
       expect(byCy("user-tab-settings-read-only")).toBeNull();
-      expect(screen.getByText("Your account")).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Profile: jdoe" })
+      ).toBeInTheDocument();
+
+      expect(screen.queryByRole("link", { name: "Users" })).toBeNull();
 
       // policies the user may not read are not shown
       expect(screen.queryByText("Password policy")).toBeNull();
@@ -149,10 +153,8 @@ describe("SelfServiceUserTabs: own user", () => {
       server = mockIpaServer({ handlers: userPageHandlers(users()) });
       renderUserPage("jdoe");
 
+      expect(await findCy("user-tab-settings-change-password")).toBeEnabled();
       fireEvent.click(await findCy("user-tab-settings-kebab"));
-      expect(
-        await findCy("user-tab-settings-kebab-change-password")
-      ).toBeInTheDocument();
       expect(byCy("user-tab-settings-kebab-add-otp-token")).not.toBeNull();
       expect(byCy("user-tab-settings-kebab-new-certificate")).not.toBeNull();
       expect(
@@ -181,12 +183,7 @@ describe("SelfServiceUserTabs: own user", () => {
       });
       renderUserPage("jdoe");
 
-      fireEvent.click(await findCy("user-tab-settings-kebab"));
-      fireEvent.click(
-        within(
-          await findCy("user-tab-settings-kebab-change-password")
-        ).getByRole("menuitem")
-      );
+      fireEvent.click(await findCy("user-tab-settings-change-password"));
       await findCy("change-password-modal");
       const submit = byCy(
         "change-password-modal-button-change"
@@ -247,12 +244,7 @@ describe("SelfServiceUserTabs: own user", () => {
       });
       renderUserPage("jdoe");
 
-      fireEvent.click(await findCy("user-tab-settings-kebab"));
-      fireEvent.click(
-        within(
-          await findCy("user-tab-settings-kebab-change-password")
-        ).getByRole("menuitem")
-      );
+      fireEvent.click(await findCy("user-tab-settings-change-password"));
       await findCy("change-password-modal");
       for (const [field, value] of [
         ["current-password", "Secret123"],
@@ -404,7 +396,11 @@ describe("ActiveUsersTabs (core route element)", () => {
         { route: "/active-users/jdoe", metadata: selfServiceMetadata() }
       );
       expect(
-        await screen.findByText("Your account", undefined, { timeout: 15000 })
+        await screen.findByRole(
+          "heading",
+          { level: 1, name: "Profile: jdoe" },
+          { timeout: 15000 }
+        )
       ).toBeInTheDocument();
       expect(byCy("user-tab-settings-kebab-delete")).toBeNull();
     },

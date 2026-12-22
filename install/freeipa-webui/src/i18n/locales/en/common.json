@@ -1,5 +1,6 @@
 {
   "actions": {
+    "activate": "Activate",
     "add": "Add",
     "addAndAddAnother": "Add and add another",
     "addAndEdit": "Add and edit",
@@ -21,11 +22,13 @@
     "refresh": "Refresh",
     "remove": "Remove",
     "reset": "Reset",
+    "restore": "Restore",
     "retry": "Retry",
     "revert": "Revert",
     "save": "Save",
     "search": "Search",
-    "select": "Select"
+    "select": "Select",
+    "stage": "Stage"
   },
   "labels": {
     "actions": "Actions",

@@ -107,18 +107,11 @@ const MigrationPage = () => {
     passwordRef.current?.focus();
   };
 
-  const aside = (
-    <>
-      <Content component="p">{t("migration.info")}</Content>
-      <Content component="p">{t("migration.instructions")}</Content>
-    </>
-  );
-
   return (
     <LoginPagesLayout
       title={t("migration.title")}
       subtitle={t("migration.subtitle")}
-      aside={aside}
+      aside={<Content component="p">{t("migration.info")}</Content>}
     >
       <Form
         onSubmit={onSubmit}

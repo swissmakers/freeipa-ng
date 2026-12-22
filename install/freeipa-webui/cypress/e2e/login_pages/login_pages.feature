@@ -103,7 +103,7 @@ Feature: Pages outside the application
     When I click on the "unauthorized-button-retry" button
     Then I should see "unauthorized-alert-error" alert
     And the "unauthorized-alert-error" alert should contain "Authentication with Kerberos failed."
-    When I click on the "unauthorized-link-browser-config" button
+    When I click on the "login-pages-link-browser-config" button
     Then I should be on "browser-config" page
     Given I am on "unauthorized" page
     When I click on the "unauthorized-button-login" button
@@ -113,12 +113,11 @@ Feature: Pages outside the application
   Scenario: The login pages follow the selected language
     Given I am on "login" page
     When I choose the "de" language on the login page
-    Then I should see the login page title "Bei Ihrem Konto anmelden"
+    Then I should see the login page title "Anmelden"
     When I click on the "login-pages-link-browser-config" button
     Then I should be on "browser-config" page
-    And I should see the login page title "Kerberos-Einrichtung des Browsers"
-    When I click on the "browser-config-firefox" section toggle
-    Then I should see the "Zertifikat der Zertifizierungsstelle" link to "/ipa/config/ca.crt"
+    And I should see the login page title "Kerberos für den Browser einrichten"
+    Then I should see the "CA-Zertifikat herunterladen" link to "/ipa/config/ca.crt"
     Given I am on "login" page
     When I choose the "en" language on the login page
     Then I should see the login page title "Log in to your account"

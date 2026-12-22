@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
@@ -52,6 +53,7 @@ import GlobalErrors from "src/components/errors/GlobalErrors";
 import ModalErrors from "src/components/errors/ModalErrors";
 
 const StageUsers = () => {
+  const { t } = useTranslation("self-service");
   const dispatch = useAppDispatch();
   useContextualHelpTopic("stage-users");
 
@@ -313,8 +315,8 @@ const StageUsers = () => {
         <SearchInputLayout
           dataCy="search"
           name="search"
-          ariaLabel="Search stage users"
-          placeholder="Search stage users"
+          ariaLabel={t("users.searchAria")}
+          placeholder={t("users.searchAria")}
         />
       ),
       toolbarItemVariant: ToolbarItemVariant.label,
@@ -332,7 +334,7 @@ const StageUsers = () => {
           isDisabled={isBatchFetching}
           dataCy="stage-users-button-refresh"
         >
-          Refresh
+          {t("common:actions.refresh")}
         </SecondaryButton>
       ),
     },
@@ -344,7 +346,7 @@ const StageUsers = () => {
           onClickHandler={onDeleteHandler}
           dataCy="stage-users-button-delete"
         >
-          Delete
+          {t("common:actions.delete")}
         </SecondaryButton>
       ),
     },
@@ -356,7 +358,7 @@ const StageUsers = () => {
           isDisabled={isBatchFetching}
           dataCy="stage-users-button-add"
         >
-          Add
+          {t("common:actions.add")}
         </SecondaryButton>
       ),
     },
@@ -368,7 +370,7 @@ const StageUsers = () => {
           onClickHandler={onActivateHandler}
           dataCy="stage-users-button-activate"
         >
-          Activate
+          {t("common:actions.activate")}
         </SecondaryButton>
       ),
     },
@@ -380,7 +382,7 @@ const StageUsers = () => {
       key: 8,
       element: (
         <HelpTextWithIconLayout
-          textContent="Help"
+          textContent={t("common:help.title")}
           onClick={() => dispatch(toggleHelpPanel())}
         />
       ),
@@ -407,7 +409,7 @@ const StageUsers = () => {
           <TitleLayout
             id="stage users title"
             headingLevel="h1"
-            text="Stage users"
+            text={t("nav:items.stage-users")}
           />
         </PageSection>
         <PageSection hasBodyWrapper={false} isFilled={false}>

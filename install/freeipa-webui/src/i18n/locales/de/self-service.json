@@ -92,7 +92,6 @@
     "disabled": "Das Benutzerkonto ist deaktiviert",
     "jumpTo": "Zum Abschnitt springen",
     "memberOfTab": "Ist Mitglied von",
-    "ownEntry": "Ihr Konto",
     "readOnly": "Sie können diesen Benutzer anzeigen, aber nicht ändern.",
     "reverted": "Änderungen verworfen",
     "saved": "Benutzer «{{uid}}» gespeichert",

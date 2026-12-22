@@ -90,6 +90,16 @@ describe("PrincipalAliasMultiTextBox Component", () => {
     from: "hosts",
   };
 
+  it("renders when policy metadata is unavailable", () => {
+    renderWithAlerts(
+      <PrincipalAliasMultiTextBox
+        {...defaultProps}
+        metadata={{ objects: { host: mockMetadata.objects.host } }}
+      />
+    );
+    expect(screen.getByRole("button", { name: "Add" })).toBeEnabled();
+  });
+
   afterEach(() => {
     vi.clearAllMocks();
     cleanup();

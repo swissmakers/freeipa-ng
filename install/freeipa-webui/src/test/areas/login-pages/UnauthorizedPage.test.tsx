@@ -92,7 +92,7 @@ describe("UnauthorizedPage", () => {
       "Unable to verify your Kerberos credentials"
     );
     await userEvent.click(
-      screen.getByRole("link", { name: "configure your browser" })
+      screen.getByRole("link", { name: "Set up Kerberos" })
     );
     expect(byCy("browser-page")).toBeInTheDocument();
   });

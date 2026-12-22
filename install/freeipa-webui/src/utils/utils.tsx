@@ -323,16 +323,8 @@ export const apiErrorToJsXError = (
  * @returns {string} - The realm of the user
  */
 export const getRealmFromKrbPolicy = (metadata: Metadata) => {
-  let realm = "";
-  if (metadata.objects !== undefined) {
-    const krbPolicy = metadata.objects.krbtpolicy.container_dn as string;
-    if (krbPolicy !== undefined) {
-      // Get realm from krbtpolicy
-      //  - Format: "cn=REALM, cn=kerberos"
-      realm = krbPolicy.split(",")[0].split("=")[1];
-    }
-  }
-  return realm;
+  const dn = metadata.objects?.krbtpolicy?.container_dn;
+  return typeof dn === "string" ? (dn.split(",")[0].split("=")[1] ?? "") : "";
 };
 
 /**

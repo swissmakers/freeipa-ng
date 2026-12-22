@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1100" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#4689a6"/>
+      <stop offset=".49" stop-color="#bee1e2"/>
+      <stop offset=".7" stop-color="#e6e9d5"/>
+    </linearGradient>
+    <linearGradient id="rock" x2=".26" y2=".93">
+      <stop stop-color="#245275"/>
+      <stop offset="1" stop-color="#82afbd"/>
+    </linearGradient>
+    <linearGradient id="valley" x2="0" y2="1">
+      <stop stop-color="#1c5571"/>
+      <stop offset="1" stop-color="#57919a"/>
+    </linearGradient>
+    <path id="fir" d="M0 0l-2 11 1-1-3 9 2-1-4 10 3-1-5 11h16l-5-11 3 1-4-10 2 1-3-9 1 1z"/>
+    <g id="wood">
+      <use href="#fir" transform="translate(2 4) scale(.9)"/>
+      <use href="#fir" transform="translate(8 -7) scale(1.1)"/>
+      <use href="#fir" transform="translate(16 1) scale(.8)"/>
+      <use href="#fir" transform="translate(23 -15) scale(1.3)"/>
+      <use href="#fir" transform="translate(37 -6)"/>
+      <use href="#fir" transform="translate(46 -21) scale(1.4)"/>
+      <use href="#fir" transform="translate(58 -3)"/>
+      <use href="#fir" transform="translate(65 -7) scale(1.1)"/>
+      <use href="#fir" transform="translate(74 6) scale(.8)"/>
+    </g>
+    <g id="forest">
+      <use href="#wood"/>
+      <use href="#wood" transform="translate(153 2) scale(-1 1)"/>
+      <use href="#wood" transform="translate(153 -3)"/>
+      <use href="#wood" transform="translate(230 2)"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h900v1100H0z"/>
+  <circle fill="#fff6d9" cx="612" cy="306" r="91"/>
+  <path fill="#fff" opacity=".42" d="M0 307l168 14 72 2 118 11-205-4-153 3zm900 87-142-6-73 9-190 10 405 2zM0 265l204 22L0 280zm900 161-244 3 124 6 120-2z"/>
+  <path fill="#91bfca" d="M0 486l55-42 12 18 17-5 42 40 27-5 21 18 34-31 39 54 78 36 226-5 81-68 20 7 35-37 11 14 33-25 32 29 48-55 14 9 25-19 50 63v314H0z"/>
+  <path fill="#eff4e9" d="M0 486l55-42 12 18 17-5 42 40 27-5 21 18 34-31-25 60-35-36-13 18-32-19-32-27-20-2-8 17-1-22zm585 63 47-53 20 7 35-37-11 29-18 24-19-8zm111-49 35-45 32 29 48-55 14 9 25-19-34 48-7-18-42 68-31-41z"/>
+  <path fill="url(#rock)" d="M0 634l101-59 33-11 56-41 23 2 57-56 22-34 13-6 19-35 12-8 49-87 9-4 13-28 19-4 28 20 25 60-6 12 18 24 8 27 16 22 10 39 36 43 7 23 45 37 52 17 15 18 42 14 57 30 121 16v178H0z"/>
+  <path fill="#f6f8ee" d="M0 634l101-59 33-11 56-41 23 2 57-56 22-34 13-6 19-35 12-8 49-87 9-4 13-28 19-4-8 34 7 11-6 25 7 13-13 17-6 32-23 19-17 36-4-9-18 21-49 31-4 27-51 28-18 17-50 16-36 36-51 5-46 21z"/>
+  <path fill="#d6e9e5" d="M426 263l28 20 25 60-31-42-8-2 4 23-14-19-5 27-7-33zm12 77 9 20 19 16 10 32-24-24-10-29-8 11zm-14 37-12 45-25 29 15-32zm57 17 18 12 16 22 10 39 36 43 7 23 45 37-34-16-48-55 10 19-31-28 7-11-16-40zm-15 34 19 19 11 38 28 36-22-14-19-33zm-51 28-11 38-19 8-34 53-27 18 23-33 17-39zm-59 39-62 75-49 29 26-25-41 9 54-29 40-38zm76 5 23 53 26 29-24-10-29-43-20 29z"/>
+  <path fill="#87b2c0" d="M407 267l-14 48-12 8-33 55 15-36 22-43 9-4zm7 43-16 34-6-2-12 25-26 27 9 8-31 21-32 43 34-27 25-15 22-45 19-20zm-83 92-57 81-26 11 29-28 20-30 5 4zm70-26-7 24-13 9-9 22 21-19 15-29zm-75 79-64 45 19-3-48 42 44-22 13-24zM200 530l-66 55 58-25 34-24-33 14z"/>
+  <path fill="#487896" d="M426 400l25 75 4 36-22-46 2-20-13-24-8 15zm43-38 14 23 10 34-21-32zm-70 91-19 31-33 20 23-24zm-31 88-29 58-41 32 38-51zm131-16 44 26 22 30 52 21-64-14-46-35z"/>
+  <path fill="#f3f8ee" opacity=".6" d="M0 563l160 7 95-9 71 4-114 7-32 8-180 14zm900 12-166-4-140 17-99 5 305 9 100 12z"/>
+  <path fill="#5288a0" d="M0 516l31 13 32 39 30 9 67 59 64 19 68 33 64-6 96 24 118 27 98-36 104-96 128-41v330H0z"/>
+  <path fill="url(#valley)" d="M900 487l-75 44-20-1-76 78-53 22-29 29-68 17-57 40-117 35-83 40-191 97 769 80z"/>
+  <path fill="#224f67" d="M0 586l61 34 51 24 26 1 69 37 65 13 54 36 44 7 97 43 104 26 75 36 254 69v188H0z"/>
+  <path fill="#133e54" d="M900 645l-98 41-60 16-64 36-83 19-48 32-151 39-88 38-182 55L0 938v162h900z"/>
+  <g fill="#0e3346">
+    <use href="#forest" transform="translate(0 705) skewY(21) scale(1.4 1.25)"/>
+    <use href="#forest" transform="translate(421 866) skewY(17)"/>
+    <path d="M0 721l443 164 279 78 178 9v128H0z"/>
+  </g>
+  <g fill="#092938">
+    <use href="#forest" transform="translate(38 1057) skewY(-11) scale(1.5 1.6)"/>
+    <use href="#forest" transform="translate(488 965) skewY(-24) scale(1.6 2.3)"/>
+    <path d="M0 1082l500-97 400-177v292H0z"/>
+  </g>
+</svg>

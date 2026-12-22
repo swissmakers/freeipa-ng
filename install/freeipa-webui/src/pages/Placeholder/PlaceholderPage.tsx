@@ -1,18 +1,10 @@
 import React from "react";
-// PatternFly
-import {
-  Button,
-  EmptyState,
-  EmptyStateActions,
-  EmptyStateBody,
-  EmptyStateFooter,
-} from "@patternfly/react-core";
-import { CubesIcon, ExternalLinkAltIcon } from "@patternfly/react-icons";
+import { EmptyState, EmptyStateBody } from "@patternfly/react-core";
+import { CubesIcon } from "@patternfly/react-icons";
 // Layouts
 import PageLayout from "src/components/layouts/PageLayout";
-// i18n / branding
+// i18n
 import { KeyOf, useTranslation } from "src/i18n";
-import { useBranding } from "src/branding/branding";
 // Navigation
 import type { AreaId } from "src/navigation/types";
 
@@ -24,19 +16,11 @@ export interface PlaceholderPageProps {
   titleKey: KeyOf<"nav">;
   /** Area that will implement the page. */
   area: AreaId;
-  /** Fragment of the equivalent legacy UI page, e.g. "#/e/cert/search". */
-  legacyHash?: string;
 }
 
-/**
- * Placeholder for a legacy page that is not implemented yet. Shown by the
- * pre-declared route of the owning area until the real page replaces it.
- */
 const PlaceholderPage = (props: PlaceholderPageProps) => {
   const { t } = useTranslation("app");
-  const branding = useBranding();
   const title = t(`nav:${props.titleKey}`);
-  const legacyUrl = branding.legacyUiUrl + (props.legacyHash ?? "");
 
   return (
     <PageLayout title={title} pathname={props.pathname} hasAlerts={false}>
@@ -48,20 +32,6 @@ const PlaceholderPage = (props: PlaceholderPageProps) => {
         data-area={props.area}
       >
         <EmptyStateBody>{t("placeholder.body")}</EmptyStateBody>
-        <EmptyStateFooter>
-          <EmptyStateActions>
-            <Button
-              data-cy="placeholder-page-button-legacy-ui"
-              variant="link"
-              component="a"
-              href={legacyUrl}
-              icon={<ExternalLinkAltIcon />}
-              iconPosition="end"
-            >
-              {t("placeholder.legacyLink")}
-            </Button>
-          </EmptyStateActions>
-        </EmptyStateFooter>
       </EmptyState>
     </PageLayout>
   );

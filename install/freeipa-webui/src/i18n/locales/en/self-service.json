@@ -92,7 +92,6 @@
     "disabled": "The user account is disabled",
     "jumpTo": "Jump to section",
     "memberOfTab": "Is a member of",
-    "ownEntry": "Your account",
     "readOnly": "You can view this user but not change it.",
     "reverted": "Changes reverted",
     "saved": "User \"{{uid}}\" saved",

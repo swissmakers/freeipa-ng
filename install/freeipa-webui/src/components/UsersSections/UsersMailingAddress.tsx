@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
 import { Flex, FlexItem, Form, FormGroup } from "@patternfly/react-core";
@@ -15,6 +16,7 @@ interface PropsToUsersMailingAddress {
 }
 
 const UsersMailingAddress = (props: PropsToUsersMailingAddress) => {
+  const { t } = useTranslation("misc-config");
   // Get 'ipaObject' and 'recordOnChange' to use in 'IpaTextInput'
   const { ipaObject, recordOnChange } = asRecord(
     props.user,
@@ -25,22 +27,22 @@ const UsersMailingAddress = (props: PropsToUsersMailingAddress) => {
     <Flex direction={{ default: "column", md: "row" }}>
       <FlexItem flex={{ default: "flex_1" }}>
         <Form className="pf-v6-u-mb-lg">
-          <FormGroup label="Street address" fieldId="street">
+          <FormGroup label={t("user.street")} fieldId="street">
             <IpaTextInput
               dataCy="user-tab-settings-textbox-street"
               name={"street"}
-              ariaLabel={"Street address"}
+              ariaLabel={t("user.street")}
               ipaObject={ipaObject}
               onChange={recordOnChange}
               objectName="user"
               metadata={props.metadata}
             />
           </FormGroup>
-          <FormGroup label="City" fieldId="l">
+          <FormGroup label={t("user.city")} fieldId="l">
             <IpaTextInput
               dataCy="user-tab-settings-textbox-city"
               name={"l"}
-              ariaLabel={"City"}
+              ariaLabel={t("user.city")}
               ipaObject={ipaObject}
               onChange={recordOnChange}
               objectName="user"
@@ -51,22 +53,22 @@ const UsersMailingAddress = (props: PropsToUsersMailingAddress) => {
       </FlexItem>
       <FlexItem flex={{ default: "flex_1" }}>
         <Form className="pf-v6-u-mb-lg">
-          <FormGroup label="State/province" fieldId="st">
+          <FormGroup label={t("user.region")} fieldId="st">
             <IpaTextInput
               dataCy="user-tab-settings-textbox-state"
               name={"st"}
-              ariaLabel={"State/province"}
+              ariaLabel={t("user.region")}
               ipaObject={ipaObject}
               onChange={recordOnChange}
               objectName="user"
               metadata={props.metadata}
             />
           </FormGroup>
-          <FormGroup label="ZIP" fieldId="postalcode">
+          <FormGroup label={t("user.postal")} fieldId="postalcode">
             <IpaTextInput
               dataCy="user-tab-settings-textbox-postalcode"
               name={"postalcode"}
-              ariaLabel={"Postal code"}
+              ariaLabel={t("user.postal")}
               ipaObject={ipaObject}
               onChange={recordOnChange}
               objectName="user"

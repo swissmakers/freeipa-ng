@@ -6,10 +6,9 @@ import {
   Button,
   Content,
   Form,
-  Title,
 } from "@patternfly/react-core";
 // Navigation
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 // Redux
 import { useAppSelector } from "src/store/hooks";
 // Session endpoints
@@ -76,31 +75,10 @@ const UnauthorizedPage = () => {
     setBusy(false);
   };
 
-  const browserSetupLink = (content: string) => (
-    <Link to="/browser-config" data-cy="unauthorized-link-browser-config">
-      {content}
-    </Link>
-  );
-
-  const aside = (
-    <>
-      <Title headingLevel="h2" size="md">
-        {t("unauthorized.browserHeading")}
-      </Title>
-      <Content component="p">
-        <RichText
-          text={t("unauthorized.firstTime")}
-          renderers={{ link: browserSetupLink }}
-        />
-      </Content>
-    </>
-  );
-
   return (
     <LoginPagesLayout
       title={t("unauthorized.title")}
       subtitle={loggedIn ? t("unauthorized.loggedIn") : undefined}
-      aside={aside}
     >
       <Form onSubmit={onRetry} data-cy="unauthorized-form">
         {error && (

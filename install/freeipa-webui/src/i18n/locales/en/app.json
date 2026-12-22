@@ -33,8 +33,7 @@
     "notAvailable": "The password of this identity cannot be changed in the web UI."
   },
   "placeholder": {
-    "body": "This page is not available in the modern web UI yet.",
-    "legacyLink": "Open in the classic web UI"
+    "body": "This page is unavailable."
   },
   "profile": {
     "notAvailable": "No profile page is available for this identity."

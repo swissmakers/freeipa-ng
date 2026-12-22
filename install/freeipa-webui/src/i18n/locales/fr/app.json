@@ -33,8 +33,7 @@
     "notAvailable": "Le mot de passe de cette identité ne peut pas être modifié dans l'interface web."
   },
   "placeholder": {
-    "body": "Cette page n'est pas encore disponible dans l'interface web moderne.",
-    "legacyLink": "Ouvrir dans l'interface web classique"
+    "body": "Cette page est indisponible."
   },
   "profile": {
     "notAvailable": "Aucune page de profil n'est disponible pour cette identité."

@@ -1,7 +1,10 @@
 # freeipa-ng web UI
 
 The React and PatternFly application is part of the main freeipa-ng repository.
-It is served at `/ipa/ui`; the legacy UI remains at `/ipa/legacy-ui`.
+The main entry point is `/ipa/ui/`. The login page offers password, Kerberos and
+certificate authentication. The browser setup guide at `/ipa/ui/browser-config`
+uses the current server name. The older UI remains available for compatibility at
+`/ipa/legacy-ui/` without a link in the application.
 There is no separate source checkout or release required.
 
 The UI provides administration and private self-service. Ordinary users open

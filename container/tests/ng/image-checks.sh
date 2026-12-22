@@ -88,6 +88,14 @@ check "freeipa-ng packages installed" in_image 'rpm -q ipa-server ipa-server-dns
 check "the native CA imports" in_image 'python3 -I -c "import ipaserver.ca.worker, ipaserver.ca.web" && [ -f /usr/share/ipa/ng/ipa-ca.wsgi ] && [ -x /usr/sbin/ipa-ca ]'
 check "the modern web UI is installed at the default path" in_image '[ -f /usr/share/ipa/ui/index.html ] && [ -d /usr/share/ipa/ui/assets ]'
 check "the legacy web UI is available separately" in_image '[ -f /usr/share/ipa/legacy-ui/index.html ] && [ -d /usr/share/ipa/legacy-ui/js ]'
+check "the modern and legacy branding files are present" in_image '
+	for dir in /usr/share/ipa/ui/assets/images /usr/share/ipa/legacy-ui/images; do
+		for name in header-logo.png product-name.png login-screen-background.jpg; do
+			test -s "$dir/$name" || exit 1
+		done
+	done
+	test -s /usr/share/ipa/ui/assets/images/avatarImg.svg &&
+	test -s /usr/share/ipa/legacy-ui/images/login-screen-logo.png'
 check "entrypoint scripts" in_image '
 	[ -x /usr/local/sbin/init ] && [ -x /usr/sbin/ipa-server-configure-first ] &&
 	[ -x /usr/sbin/ipa-volume-upgrade-2.0-3.0 ] && [ -x /usr/libexec/ipa-ng/container/healthcheck ] &&
