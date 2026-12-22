@@ -169,6 +169,26 @@ describe("IpaNumberInput Component", () => {
     expect(minusButton).toBeDisabled();
   });
 
+  it("clamps a typed value at zero without dispatching a negative value", () => {
+    render(<IpaNumberInput {...defaultProps} ipaObject={{ sudoorder2: 5 }} />);
+    fireEvent.change(screen.getByRole("spinbutton"), {
+      target: { value: "-1" },
+    });
+    expect(mockOnChange).toHaveBeenCalledExactlyOnceWith({ sudoorder2: 0 });
+  });
+
+  it("uses numeric bounds from server metadata when the form omits them", () => {
+    render(
+      <IpaNumberInput
+        {...defaultProps}
+        minValue={undefined}
+        ipaObject={{ sudoorder2: 0 }}
+      />
+    );
+    expect(screen.getByRole("button", { name: /minus/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /plus/i })).toBeEnabled();
+  });
+
   it("disables minus button when value is at minimum", () => {
     render(<IpaNumberInput {...defaultProps} ipaObject={{ sudoorder2: 0 }} />);
     const minusButton = screen.getByRole("button", { name: /minus/i });

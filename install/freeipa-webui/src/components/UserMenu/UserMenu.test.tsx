@@ -59,6 +59,15 @@ describe("UserMenu", () => {
     openMenu();
     fireEvent.click(screen.getByRole("menuitem", { name: "About" }));
     expect(screen.getByText("freeipa-ng")).toBeInTheDocument();
+    expect(screen.getByText(/Swissmakers GmbH/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /GitHub/ })).toHaveAttribute(
+      "href",
+      "https://github.com/swissmakers/freeipa-ng"
+    );
+    expect(document.querySelector(".ipa-about .ipa-brand img")).toHaveAttribute(
+      "src",
+      expect.stringContaining("product-name.png")
+    );
     expect(
       document.querySelector("[data-cy='about-modal-server-version']")
     ).toHaveTextContent("4.13.4");

@@ -6,16 +6,17 @@ import {
   FindRPCResponse,
   getCommand,
   BatchResult,
+  findSummaries,
+  SUMMARY_LIMIT,
 } from "./rpc";
 // utils
 import { API_VERSION_BACKUP } from "../utils/utils";
-import { apiToDnsRecord } from "src/utils/dnsRecordUtils";
+import { summarizeDnsRecord } from "src/utils/dnsRecordUtils";
 // Data types
 import {
   DNSRecord,
   DnsRecordType,
   dnsZoneType,
-  RecordType,
   RecordTypeData,
 } from "src/utils/datatypes/globalDataTypes";
 
@@ -70,11 +71,8 @@ export interface DnsZoneModPayload {
 interface FindDnsRecordPayload {
   dnsZoneId: string;
   recordName: string;
-  sizeLimit?: number;
   startIdx?: number;
   stopIdx?: number;
-  refreshKey?: number; // For forcing cache invalidation
-  version?: string;
 }
 
 interface ShowDnsRecordPayload {
@@ -84,7 +82,7 @@ interface ShowDnsRecordPayload {
 }
 
 interface DnsRecordBatchResponse {
-  error: string;
+  error: FindRPCResponse["error"];
   id: string;
   principal: string;
   version: string;
@@ -222,7 +220,7 @@ const recordTypeNames = [
   },
 ];
 
-const extendedApi = api.injectEndpoints({
+export const dnsZonesApi = api.injectEndpoints({
   endpoints: (build) => ({
     /**
      * Find DNS zones full data
@@ -498,142 +496,63 @@ const extendedApi = api.injectEndpoints({
         });
       },
     }),
-    /**
-     * Find DNS record
-     * @param {FindDnsRecordPayload} payload - The payload containing DNS zone ID and record name
-     * @returns {DnsRecordBatchResponse} - Promise with the response data
-     */
     dnsRecordFind: build.query<DnsRecordBatchResponse, FindDnsRecordPayload>({
-      // Force cache invalidation for pagination by including pagination params in serializeQueryArgs
-      serializeQueryArgs: ({ queryArgs }) => {
-        return `${queryArgs.dnsZoneId}-${queryArgs.recordName}-${queryArgs.startIdx}-${queryArgs.stopIdx}-${queryArgs.sizeLimit}`;
-      },
-      async queryFn(payloadData, _queryApi, _extraOptions, fetchWithBQ) {
-        const {
-          dnsZoneId,
-          recordName,
-          sizeLimit,
-          startIdx = 0,
-          stopIdx,
-          version,
-        } = payloadData;
-
-        const apiVersion = version || API_VERSION_BACKUP;
-        // For pagination, we need to fetch enough records to cover the requested range
-        const limit = stopIdx ? Math.max(stopIdx, 100) : sizeLimit || 100;
-
-        // FETCH DNS RECORDS DATA VIA "dnsrecord_find" COMMAND
-        // Prepare search parameters
-        const dnsRecordParams = {
-          pkey_only: true,
-          sizelimit: limit,
-          version: apiVersion,
-        };
-
-        // Prepare payload
-        const payloadDataDnsRecords: Command = {
+      extraOptions: { rejectRpcErrors: true },
+      async queryFn(
+        { dnsZoneId, recordName, startIdx = 0, stopIdx },
+        queryApi,
+        _extra,
+        fetchWithBQ
+      ) {
+        const command = {
           method: "dnsrecord_find",
-          params: [[dnsZoneId, recordName], dnsRecordParams],
+          params: [[dnsZoneId, recordName], { pkey_only: true, sizelimit: 0 }],
         };
-
-        // Make call using 'fetchWithBQ'
-        const getResultDnsRecords = await fetchWithBQ(
-          getCommand(payloadDataDnsRecords)
+        const summaries =
+          startIdx < SUMMARY_LIMIT
+            ? await findSummaries(command, queryApi)
+            : undefined;
+        const search = summaries ?? (await fetchWithBQ(getCommand(command)));
+        if (search.error) return { error: search.error };
+        const response = search.data as FindRPCResponse;
+        const { count, result } = response.result;
+        const page = (result as unknown as Record<string, unknown>[]).slice(
+          startIdx,
+          stopIdx
         );
-        // Return possible errors
-        if (getResultDnsRecords.error) {
-          return { error: getResultDnsRecords.error };
-        }
-        // If no error: cast and assign 'ids'
-        const responseDataDnsRecords =
-          getResultDnsRecords.data as FindRPCResponse;
-
-        const dnsRecordsIds: string[] = [];
-        const dnsRecordsItemsCount = responseDataDnsRecords.result.result
-          .length as number;
-
-        // Apply pagination using startIdx and stopIdx
-        const effectiveStopIdx = stopIdx || dnsRecordsItemsCount;
-
-        for (
-          let i = startIdx;
-          i < dnsRecordsItemsCount && i < effectiveStopIdx;
-          i++
-        ) {
-          const dnsRecordId = responseDataDnsRecords.result.result[
-            i
-          ] as dnsZoneType;
-          const dnsRecordType = dnsRecordId.idnsname[0]["__dns_name__"];
-          if (dnsRecordType) {
-            dnsRecordsIds.push(dnsRecordType);
-          }
+        if (summaries || !page.length) {
+          return {
+            data: { ...response, count, result: page.map(summarizeDnsRecord) },
+          };
         }
 
-        // FETCH DNS RECORDS DATA VIA "dnsrecord_show" COMMAND
-        const commands: Command[] = [];
-        dnsRecordsIds.forEach((recordType) => {
-          commands.push({
-            method: "dnsrecord_show",
-            params: [
-              [dnsZoneId, recordType],
-              { all: true, rights: true, structured: true },
+        const commands = page.map((entry) => ({
+          method: "dnsrecord_show",
+          params: [
+            [
+              dnsZoneId,
+              (entry.idnsname as dnsZoneType["idnsname"])[0]["__dns_name__"],
             ],
-          });
-        });
-
-        const dnsZonesShowResult = await fetchWithBQ(
-          getBatchCommand(commands, apiVersion)
-        );
-
-        const response = dnsZonesShowResult.data as BatchRPCResponse;
-
-        // Handle the '__dns_name__' fields
-        const dnsRecords: DNSRecord[] = [];
-        const records = response.result.results as unknown as BatchResult[];
-
-        records.forEach((dnsRec) => {
-          // Convert API object to 'DNSRecord' type
-          const convertedDnsRecord: DNSRecord = apiToDnsRecord(dnsRec.result);
-          const nsrecordsTypesList = dnsRec.result.dnsrecords as RecordType[];
-
-          // Extract the types into a string format (e.g. "A, NS, ...")
-          const types: string[] = [];
-          convertedDnsRecord.dnsrecords.map((dnsRecord) => {
-            types.push(dnsRecord.dnstype);
-          });
-          const typesString = types.join(", ");
-
-          // Extract the data into a string format (e.g. "dns1.example.com, dns2.example.com, ...")
-          const data: string[] = [];
-          convertedDnsRecord.dnsrecords.map((dnsRecord) => {
-            data.push(dnsRecord.dnsdata);
-          });
-          const dataString = data.join(", ");
-
-          /** Due to an issue affecting the CERT records not being shown in
-           * the DNS records table (as `undefined` is returned by the API call
-           * response), we need to check if the `dnsrecords` is `undefined`
-           * before mapping over it.
-           */
-          if (nsrecordsTypesList !== undefined) {
-            convertedDnsRecord.dnsrecords = nsrecordsTypesList.map(() => ({
-              dnstype: typesString,
-              dnsdata: dataString,
-            }));
-            dnsRecords.push(convertedDnsRecord);
-          }
-
-          // Add 'dnsrecord_type' and 'dnsrecord_data' to the 'convertedDnsRecord'
-          convertedDnsRecord.dnsrecord_types = typesString;
-          convertedDnsRecord.dnsrecord_data = dataString;
-        });
-
-        // Return results
+            {},
+          ],
+        }));
+        const details = await fetchWithBQ(getBatchCommand(commands));
+        if (details.error) return { error: details.error };
+        const records = (details.data as BatchRPCResponse).result
+          .results as unknown as BatchResult[];
+        if (records.some((record) => !record.result)) {
+          return {
+            error: {
+              status: "CUSTOM_ERROR",
+              error: "Cannot load DNS record details",
+            },
+          };
+        }
         return {
           data: {
             ...response,
-            count: responseDataDnsRecords.result.count,
-            result: dnsRecords,
+            count,
+            result: records.map((entry) => summarizeDnsRecord(entry.result)),
           },
         };
       },
@@ -803,4 +722,4 @@ export const {
   useShowDnsRecordQuery,
   useModDnsRecordMutation,
   useDeleteDnsRecordFromSettingsMutation,
-} = extendedApi;
+} = dnsZonesApi;

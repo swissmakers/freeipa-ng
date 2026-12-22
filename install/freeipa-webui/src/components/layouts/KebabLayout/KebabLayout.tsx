@@ -52,11 +52,19 @@ const KebabLayout = (props: PropsToKebab) => {
     <Dropdown
       data-cy={props.dataCy + "-kebab"}
       onSelect={props.onDropdownSelect}
+      onOpenChange={(open) => {
+        if (open !== Boolean(props.isKebabOpen)) props.onKebabToggle?.();
+      }}
       className={props.className}
       toggle={toggleKebab}
       isOpen={props.isKebabOpen}
       isPlain={props.isPlain || false}
-      popperProps={{ direction: props.direction }}
+      popperProps={{
+        direction: props.direction,
+        position: "end",
+        enableFlip: true,
+        preventOverflow: true,
+      }}
     >
       {props.dropdownItems}
     </Dropdown>

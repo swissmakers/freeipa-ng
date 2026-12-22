@@ -30,7 +30,6 @@ import { useAppDispatch } from "src/store/hooks";
 import useUpdateRoute from "src/hooks/useUpdateRoute";
 import { addAlert } from "src/store/Global/alerts-slice";
 import useListPageSearchParams from "src/hooks/useListPageSearchParams";
-import useApiError from "src/hooks/useApiError";
 import useContextualHelpTopic from "src/hooks/useContextualHelpTopic";
 import { toggleHelpPanel } from "src/store/Global/contextual-help-slice";
 // Components
@@ -60,17 +59,10 @@ const DnsResourceRecords = (props: DnsResourceRecordsProps) => {
   // Contextual help panel
 
   // Update current route data to Redux and highlight the current page in the Nav bar
-  useUpdateRoute({ pathname: "dns-records" });
+  useUpdateRoute({ pathname: "dns-zones", noBreadcrumb: true });
 
   // URL parameters: page number, page size, search value
   const { page, perPage, searchValue } = useListPageSearchParams();
-
-  // Handle API calls errors
-  const globalErrors = useApiError([]);
-
-  // States
-  const [dnsRecords, setDnsRecords] = React.useState<DNSRecord[]>([]);
-  const [totalCount, setTotalCount] = React.useState(0);
 
   // Calculate pagination parameters for server-side pagination
   const startIdx = (page - 1) * perPage;
@@ -80,32 +72,13 @@ const DnsResourceRecords = (props: DnsResourceRecordsProps) => {
   const dnsRecordsResponse = useDnsRecordFindQuery({
     dnsZoneId: props.dnsZoneId,
     recordName: searchValue,
-    sizeLimit: perPage,
     startIdx: startIdx,
     stopIdx: stopIdx,
   });
 
-  const { data, isFetching, error } = dnsRecordsResponse;
-
-  // Handle data when the API call is finished
-  React.useEffect(() => {
-    if (dnsRecordsResponse.isFetching) {
-      // Reset selected elements on refresh
-      setTotalCount(0);
-      globalErrors.clear();
-      return;
-    }
-
-    // API response: Success
-    if (
-      dnsRecordsResponse.isSuccess &&
-      dnsRecordsResponse.data &&
-      data !== undefined
-    ) {
-      setDnsRecords(data.result);
-      setTotalCount(data.count);
-    }
-  }, [dnsRecordsResponse]);
+  const { currentData, isFetching, error } = dnsRecordsResponse;
+  const dnsRecords = currentData?.result ?? [];
+  const totalCount = currentData?.count ?? 0;
 
   // Selected elements
   const [selectedElements, setSelectedElements] = React.useState<DNSRecord[]>(
@@ -115,7 +88,6 @@ const DnsResourceRecords = (props: DnsResourceRecordsProps) => {
   // Refresh button handling
   const refreshData = () => {
     // Reset selected elements on refresh
-    setTotalCount(0);
     setSelectedElements([]);
 
     dnsRecordsResponse.refetch().catch(() => {
@@ -187,7 +159,6 @@ const DnsResourceRecords = (props: DnsResourceRecordsProps) => {
     }
   };
 
-  // Show table rows
   // Show table rows only when data is fully retrieved
   const selectedPerPageData = getSelectedPerPageData(
     dnsRecords,
@@ -229,8 +200,8 @@ const DnsResourceRecords = (props: DnsResourceRecordsProps) => {
       element: (
         <SearchInputLayout
           name="search"
-          ariaLabel="Search DNS records"
-          placeholder="Search DNS records"
+          ariaLabel={t("app:dnsRecords.search")}
+          placeholder={t("app:dnsRecords.search")}
           dataCy="search"
         />
       ),
@@ -316,12 +287,7 @@ const DnsResourceRecords = (props: DnsResourceRecordsProps) => {
   // Render component
   return (
     <>
-      <div
-        style={{
-          height: `var(--subsettings-calc)`,
-        }}
-        data-cy={"dns-zones-dns-records"}
-      >
+      <div className="ipa-dns-records" data-cy={"dns-zones-dns-records"}>
         <PageSection hasBodyWrapper={false} isFilled={false}>
           <Flex direction={{ default: "column" }}>
             <FlexItem>
@@ -329,18 +295,24 @@ const DnsResourceRecords = (props: DnsResourceRecordsProps) => {
             </FlexItem>
             <FlexItem style={{ flex: "0 0 auto" }}>
               <OuterScrollContainer>
-                <InnerScrollContainer
-                  style={{ height: "60vh", overflow: "auto" }}
-                >
+                <InnerScrollContainer className="ipa-dns-records__list">
                   {error !== undefined && error ? (
-                    <GlobalErrors errors={globalErrors.getAll()} />
+                    <GlobalErrors
+                      errors={[
+                        {
+                          error,
+                          key: "dnsrecord_find",
+                          context: t("app:dnsRecords.title"),
+                        },
+                      ]}
+                    />
                   ) : (
                     <>
                       {isFetching ? (
                         spinner
                       ) : (
                         <MainTable
-                          tableTitle="DNS records table"
+                          tableTitle={t("app:dnsRecords.title")}
                           shownElementsList={dnsRecords}
                           pk="idnsname"
                           keyNames={[
@@ -348,11 +320,19 @@ const DnsResourceRecords = (props: DnsResourceRecordsProps) => {
                             "dnsrecord_types",
                             "dnsrecord_data",
                           ]}
-                          columnNames={["Record name", "Record type", "Data"]}
+                          columnNames={[
+                            t("app:dnsRecords.name"),
+                            t("app:dnsRecords.type"),
+                            t("app:dnsRecords.data"),
+                          ]}
                           hasCheckboxes={true}
-                          pathname="dns-records"
+                          pathname={
+                            "dns-zones/" +
+                            encodeURIComponent(props.dnsZoneId) +
+                            "/dns-records"
+                          }
                           showTableRows={!isFetching}
-                          showLink={false}
+                          showLink={true}
                           elementsData={{
                             isElementSelectable: isDnsRecordSelectable,
                             selectedElements,
@@ -402,7 +382,7 @@ const DnsResourceRecords = (props: DnsResourceRecordsProps) => {
           dnsZoneId={props.dnsZoneId}
           elementsToDelete={selectedElements}
           clearSelectedElements={() => setSelectedElements([])}
-          columnNames={["Record name", "Record type"]}
+          columnNames={[t("app:dnsRecords.name"), t("app:dnsRecords.type")]}
           keyNames={["idnsname", "dnsrecord_types"]}
           updateIsDeleteButtonDisabled={setIsDeleteButtonDisabled}
           updateIsDeletion={setIsDeletion}

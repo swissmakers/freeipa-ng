@@ -126,8 +126,34 @@ export interface Command {
   params: any[];
 }
 
+export const SUMMARY_LIMIT = 100;
+
+// Bound the cost of loading list columns. Larger directories use the paged path.
+export async function findSummaries(
+  command: Command,
+  queryApi: Parameters<typeof ipaBaseQuery>[1]
+) {
+  const [args, options] = command.params;
+  const response = await ipaBaseQuery(
+    getCommand({
+      method: command.method,
+      params: [
+        args,
+        { ...options, pkey_only: false, sizelimit: SUMMARY_LIMIT },
+      ],
+    }),
+    queryApi,
+    { suppressTruncationWarning: true, rejectRpcErrors: true }
+  );
+  if (response.error) return { error: response.error };
+  const data = response.data as FindRPCResponse;
+  if (data.result.truncated) return undefined;
+  return { data };
+}
+
 // Basic Payload for getting lists of entries
 export interface GenericPayload {
+  listSummary?: boolean;
   userFilters?: { nsaccountlock?: boolean; ou?: string; title?: string };
   method: string;
   searchValue: string;
@@ -371,7 +397,10 @@ export const api = createApi({
           if (title) params["title"] = title;
           if (nsaccountlock) params["nsaccountlock"] = true;
           // Older accounts can lack nsAccountLock altogether.
-          if (onlyActive) params.pkey_only = false;
+          if (onlyActive) {
+            params.pkey_only = false;
+            params["no_members"] = true;
+          }
         }
         if (timelimit) {
           params["timelimit"] = timelimit;
@@ -441,8 +470,25 @@ export const api = createApi({
           params: [[parsedSearchValue], params],
         };
 
-        // Make call using 'fetchWithBQ'
-        const getGroupIDsResult = await fetchWithBQ(getCommand(payloadDataIds));
+        const summaries =
+          payloadData.listSummary &&
+          startIdxValue < SUMMARY_LIMIT &&
+          sizeLimit === 0 &&
+          (objName === "user" || objName === "group")
+            ? await findSummaries(
+                {
+                  method: payloadDataIds.method,
+                  params: [
+                    [parsedSearchValue],
+                    { ...params, no_members: true },
+                  ],
+                },
+                _queryApi
+              )
+            : undefined;
+
+        const getGroupIDsResult =
+          summaries ?? (await fetchWithBQ(getCommand(payloadDataIds)));
         // Return possible errors
         if (getGroupIDsResult.error) {
           return { error: getGroupIDsResult.error as FetchBaseQueryError };
@@ -457,6 +503,27 @@ export const api = createApi({
           ? entries.filter((entry) => !entry.nsaccountlock)
           : entries;
         const itemsCount = matches.length;
+        if (
+          summaries ||
+          onlyActive ||
+          !itemsCount ||
+          startIdxValue >= itemsCount
+        ) {
+          const results = matches
+            .slice(startIdxValue, stopIdx)
+            .map((result) => ({ result, error: null }));
+          return {
+            data: {
+              ...idResponseData,
+              result: {
+                count: results.length,
+                totalCount: itemsCount,
+                truncated: idResponseData.result.truncated,
+                results,
+              },
+            } as unknown as BatchRPCResponse,
+          };
+        }
         for (let i = startIdxValue; i < itemsCount && i < stopIdx; i++) {
           let id;
           if (objName === "host") {

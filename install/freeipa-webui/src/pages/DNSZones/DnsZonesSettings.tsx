@@ -424,6 +424,7 @@ const DnsZonesSettings = (props: DnsZonesSettingsProps) => {
                     <IpaNumberInput
                       dataCy="dns-zones-tab-settings-textbox-idnssoarefresh"
                       name={"idnssoarefresh"}
+                      minValue={0}
                       ariaLabel={"SOA refresh in seconds number input"}
                       ipaObject={ipaObject}
                       objectName="dnszone"
@@ -441,6 +442,7 @@ const DnsZonesSettings = (props: DnsZonesSettingsProps) => {
                     <IpaNumberInput
                       dataCy="dns-zones-tab-settings-textbox-idnssoaretry"
                       name={"idnssoaretry"}
+                      minValue={0}
                       ariaLabel={"SOA retry  in seconds number input"}
                       ipaObject={ipaObject}
                       objectName="dnszone"
@@ -454,6 +456,7 @@ const DnsZonesSettings = (props: DnsZonesSettingsProps) => {
                     <IpaNumberInput
                       dataCy="dns-zones-tab-settings-textbox-idnssoaexpire"
                       name={"idnssoaexpire"}
+                      minValue={0}
                       ariaLabel={"SOA expire in seconds number input"}
                       ipaObject={ipaObject}
                       objectName="dnszone"
@@ -471,6 +474,7 @@ const DnsZonesSettings = (props: DnsZonesSettingsProps) => {
                     <IpaNumberInput
                       dataCy="dns-zones-tab-settings-textbox-idnssoaminimum"
                       name={"idnssoaminimum"}
+                      minValue={0}
                       ariaLabel={"SOA minimum in seconds number input"}
                       ipaObject={ipaObject}
                       objectName="dnszone"
@@ -487,6 +491,7 @@ const DnsZonesSettings = (props: DnsZonesSettingsProps) => {
                     <IpaNumberInput
                       dataCy="dns-zones-tab-settings-textbox-dnsdefaultttl"
                       name={"dnsdefaultttl"}
+                      minValue={0}
                       ariaLabel={"Default time to live in seconds number input"}
                       ipaObject={ipaObject}
                       objectName="dnszone"
@@ -500,6 +505,7 @@ const DnsZonesSettings = (props: DnsZonesSettingsProps) => {
                     <IpaNumberInput
                       dataCy="dns-zones-tab-settings-textbox-dnsttl"
                       name={"dnsttl"}
+                      minValue={0}
                       ariaLabel={"Time to live in seconds number input"}
                       ipaObject={ipaObject}
                       objectName="dnszone"

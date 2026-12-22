@@ -12,8 +12,8 @@ refer to the earlier candidate unless stated otherwise.
 | --- | --- |
 | Server, native CA and installer suite | 5,441 passed, 21 skipped |
 | Review regression suite | 33 passed |
-| Web UI | 950 tests passed, production build passed |
-| UI lint | No errors, 504 warnings |
+| Web UI | 960 tests passed, production build passed |
+| UI lint | No errors, 496 warnings |
 | Native Automake tests | 8 programs passed |
 | Healthcheck | 478 passed, 1 skipped |
 | Container scripts | 154 assertions passed; 7 static-check groups passed |
@@ -25,7 +25,10 @@ One optional oracle test was skipped. A browser pass loaded 228 routes with
 synthetic records and delayed responses. It checked for transient 404 pages,
 console errors, broken images, duplicate IDs and horizontal overflow.
 Separate checks covered switching users, retrying a failed lookup and
-opening a missing user. Live directory workflows require separate testing.
+opening a missing user. Desktop and mobile checks also covered section links,
+DNS record grouping, disabled controls and the About dialog. The directory
+list tests cover the fallback to paged queries above 100 results. Live
+directory workflows require separate testing.
 
 Additional isolated checks covered upgraded directory permissions, client
 SSSD/NSS enrollment, Apache authentication/redirects and repair of changed

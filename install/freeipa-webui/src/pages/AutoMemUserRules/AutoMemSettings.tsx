@@ -1,3 +1,4 @@
+import SectionLinks from "src/components/layouts/SectionLinks";
 import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
@@ -6,8 +7,6 @@ import {
   Flex,
   Form,
   FormGroup,
-  JumpLinks,
-  JumpLinksItem,
   Sidebar,
   SidebarPanel,
   SidebarContent,
@@ -234,22 +233,13 @@ const AutoMemSettings = (props: PropsToSettings) => {
                 <OutlinedQuestionCircleIcon className="pf-v6-u-primary-color-100 pf-v6-u-mr-sm" />
               }
             />
-            <JumpLinks
-              isVertical
-              label="Jump to section"
-              scrollableSelector="#automember-settings-page"
-              expandable={{ default: "expandable", md: "nonExpandable" }}
-            >
-              <JumpLinksItem key={0} href="#rule-general">
-                General
-              </JumpLinksItem>
-              <JumpLinksItem key={1} href="#rule-inclusive">
-                Inclusive
-              </JumpLinksItem>
-              <JumpLinksItem key={2} href="#rule-exclusive">
-                Exclusive
-              </JumpLinksItem>
-            </JumpLinks>
+            <SectionLinks
+              items={[
+                { id: "rule-general", label: "General" },
+                { id: "rule-inclusive", label: "Inclusive" },
+                { id: "rule-exclusive", label: "Exclusive" },
+              ]}
+            />
           </SidebarPanel>
           <SidebarContent className="pf-v6-u-mr-xl">
             <Flex

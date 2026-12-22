@@ -397,7 +397,7 @@ const Certificates = () => {
           data-cy="certificates-kebab-menu"
           isOpen={isKebabOpen}
           onOpenChange={(isOpen) => setIsKebabOpen(isOpen)}
-          popperProps={{ position: "right" }}
+          popperProps={{ preventOverflow: true, position: "right" }}
           toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
             <MenuToggle
               ref={toggleRef}

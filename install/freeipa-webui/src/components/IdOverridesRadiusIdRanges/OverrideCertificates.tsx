@@ -325,7 +325,7 @@ const OverrideCertificates = (props: OverrideCertificatesProps) => {
                         setOpenKebab(open ? index : undefined)
                       }
                       onSelect={() => setOpenKebab(undefined)}
-                      popperProps={{ position: "right" }}
+                      popperProps={{ preventOverflow: true, position: "right" }}
                       toggle={(toggleRef) => (
                         <MenuToggle
                           ref={toggleRef}

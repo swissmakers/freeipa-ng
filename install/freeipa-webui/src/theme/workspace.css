@@ -113,11 +113,6 @@
 .ipa-app .pf-v6-c-nav :is(.pf-v6-c-nav__item, .pf-v6-c-nav__subnav) {
   margin-inline: 0;
 }
-.ipa-app .pf-v6-c-nav__link[aria-current="page"] {
-  color: var(--ipa-blue);
-  box-shadow: inset 3px 0 var(--ipa-stripe);
-  background: var(--ipa-active);
-}
 .ipa-app .pf-v6-c-page__main-tabs {
   padding: 0;
 }
@@ -227,7 +222,10 @@
   background: var(--ipa-surface);
   color: var(--ipa-ink);
 }
-.ipa-app .pf-v6-c-nav .pf-v6-c-nav__link.pf-m-current {
+.ipa-app
+  .pf-v6-c-nav
+  .pf-v6-c-nav__link:is(.pf-m-current, [aria-current="page"]) {
+  border-radius: 0 0.32rem 0.32rem 0;
   color: var(--ipa-blue);
   background: var(--ipa-active);
   box-shadow: inset 3px 0 var(--ipa-stripe);
@@ -325,7 +323,42 @@
   .pf-v6-c-button:is(.pf-m-disabled, :disabled, [aria-disabled="true"]) {
   color: var(--ipa-muted);
   background: var(--ipa-dim);
-  opacity: 0.78;
+  opacity: 0.85;
+}
+:is(.ipa-app, .pf-v6-c-modal-box)
+  .pf-v6-c-button:is(
+    .pf-m-disabled,
+    :disabled,
+    [aria-disabled="true"],
+    .pf-m-primary
+  )
+  .pf-v6-c-button__icon {
+  color: inherit;
+}
+:is(.ipa-app, .pf-v6-c-modal-box)
+  .pf-v6-c-number-input
+  .pf-v6-c-button.pf-m-control:not(:disabled, .pf-m-disabled) {
+  color: var(--ipa-ink);
+  background: var(--ipa-surface);
+}
+:is(.ipa-app, .pf-v6-c-modal-box)
+  .pf-v6-c-number-input
+  .pf-v6-c-button.pf-m-control:not(:disabled, .pf-m-disabled):hover {
+  color: var(--ipa-blue);
+  background: var(--ipa-active);
+}
+:is(.ipa-app, .pf-v6-c-modal-box)
+  .pf-v6-c-number-input
+  .pf-v6-c-button
+  :is(.pf-v6-c-button__icon, .pf-v6-c-number-input__icon) {
+  color: inherit;
+}
+.pf-v6-c-menu {
+  max-inline-size: calc(100vw - 2rem);
+}
+.pf-v6-c-menu .pf-v6-c-menu__item-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 :is(.ipa-app, .pf-v6-c-modal-box)
   .pf-v6-c-button:is(.pf-m-disabled, :disabled):after {
@@ -950,5 +983,121 @@
   }
   .ipa-inventory .ipa-page-heading {
     padding-top: 0;
+  }
+}
+
+.ipa-section-links {
+  max-block-size: calc(100dvh - 14rem);
+  overflow-y: auto;
+}
+.ipa-section-links .pf-v6-c-jump-links__link-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ipa-section-links .pf-v6-c-jump-links__item.pf-m-current:before {
+  border-radius: 0;
+  background-color: var(--ipa-stripe);
+}
+.ipa-section-links .pf-v6-c-jump-links__item.pf-m-current .pf-v6-c-button {
+  color: var(--ipa-blue);
+}
+.ipa-dns-records .ipa-dns-records__list {
+  max-block-size: max(16rem, calc(100dvh - 26rem));
+  overflow: auto;
+}
+.ipa-dns-records .pf-v6-c-pagination.pf-m-bottom {
+  background: var(--ipa-page);
+}
+.ipa-dns-records td {
+  overflow-wrap: anywhere;
+}
+.ipa-dns-records td[aria-label="dnsrecord_data"] {
+  white-space: pre-line;
+}
+.ipa-about.pf-v6-c-modal-box {
+  max-inline-size: min(42rem, calc(100vw - 2rem));
+}
+.ipa-about .pf-v6-c-modal-box__body {
+  display: block;
+  line-height: 1.55;
+}
+.ipa-about .ipa-brand {
+  font-size: 1.6rem;
+}
+.ipa-about p + p {
+  margin-top: 0.75rem;
+}
+.ipa-about h3 {
+  font-weight: 600;
+  margin-block: 1.4rem 0.65rem;
+}
+.ipa-about dl {
+  display: grid;
+  grid-template-columns: minmax(7rem, 35%) minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+  overflow-wrap: anywhere;
+}
+.ipa-about dt,
+.ipa-about footer {
+  color: var(--ipa-muted);
+}
+.ipa-about dd {
+  font: 0.875rem/1.6 var(--ipa-mono);
+}
+.ipa-about footer {
+  border-top: 1px solid var(--ipa-line);
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+}
+.ipa-about footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  color: var(--ipa-blue);
+}
+@media (max-width: 480px) {
+  .ipa-about dl {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .ipa-about dd {
+    margin-bottom: 0.5rem;
+  }
+}
+
+.ipa-entity-title {
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.ipa-entity-title > :last-child {
+  min-width: 0;
+}
+.ipa-section-links .pf-v6-c-jump-links__link .pf-v6-c-button {
+  text-align: start;
+}
+
+:is(.ipa-app, .pf-v6-c-modal-box)
+  .pf-v6-c-toggle-group__button:is(:disabled, .pf-m-disabled) {
+  background: var(--ipa-dim);
+  color: var(--ipa-muted);
+}
+:is(.ipa-app, .pf-v6-c-modal-box)
+  .pf-v6-c-toggle-group__button[aria-pressed="true"]:disabled {
+  background: var(--ipa-active);
+  color: var(--ipa-ink);
+  font-weight: 600;
+}
+:is(.ipa-app, .pf-v6-c-modal-box) .pf-v6-c-toggle-group__text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ipa-app .pf-v6-c-table tbody td:not(.pf-v6-c-table__check) {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 48rem) {
+  .ipa-section-links {
+    max-block-size: 45dvh;
   }
 }

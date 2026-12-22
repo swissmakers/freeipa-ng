@@ -1,3 +1,4 @@
+import SectionLinks from "src/components/layouts/SectionLinks";
 import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
@@ -7,8 +8,6 @@ import {
   FlexItem,
   Form,
   FormGroup,
-  JumpLinks,
-  JumpLinksItem,
   Sidebar,
   SidebarContent,
   SidebarPanel,
@@ -225,20 +224,19 @@ const KrbTicketPolicy = () => {
                   <OutlinedQuestionCircleIcon className="pf-v6-u-primary-color-100 pf-v6-u-mr-sm" />
                 }
               />
-              <JumpLinks
-                isVertical
-                label="Jump to section"
-                scrollableSelector="#krb-ticket-policy-page"
-                expandable={{ default: "expandable", md: "nonExpandable" }}
+              <SectionLinks
                 className="pf-v6-u-mt-md"
-              >
-                <JumpLinksItem key={0} href="#krb-ticket-policy">
-                  {t("nav:items.kerberos-ticket-policy")}
-                </JumpLinksItem>
-                <JumpLinksItem key={1} href="#authentication-indicators">
-                  Authentication indicators
-                </JumpLinksItem>
-              </JumpLinks>
+                items={[
+                  {
+                    id: "krb-ticket-policy",
+                    label: t("nav:items.kerberos-ticket-policy"),
+                  },
+                  {
+                    id: "authentication-indicators",
+                    label: "Authentication indicators",
+                  },
+                ]}
+              />
             </SidebarPanel>
             <SidebarContent className="pf-v6-u-mr-xl">
               <TitleLayout

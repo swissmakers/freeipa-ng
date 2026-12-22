@@ -1,9 +1,8 @@
+import SectionLinks from "src/components/layouts/SectionLinks";
 import React, { useState } from "react";
 // PatternFly
 import {
   Button,
-  JumpLinks,
-  JumpLinksItem,
   Flex,
   Sidebar,
   SidebarPanel,
@@ -530,46 +529,45 @@ const UserSettings = (props: PropsToUserSettings) => {
             textContent={t("common:help.title")}
             onClick={props.onOpenContextualPanel}
           />
-          <JumpLinks
-            isVertical
-            label="Jump to section"
-            scrollableSelector="#settings-page"
-            expandable={{ default: "expandable", md: "nonExpandable" }}
-          >
-            {[
-              <JumpLinksItem key={0} href="#identity-settings">
-                {t("self-service:user.sections.identity")}
-              </JumpLinksItem>,
-              <JumpLinksItem key={1} href="#account-settings">
-                {t("self-service:user.sections.account")}
-              </JumpLinksItem>,
-              showPasswordPolicy ? (
-                <JumpLinksItem key={2} href="#password-policy">
-                  {t("self-service:user.sections.passwordPolicy")}
-                </JumpLinksItem>
-              ) : null,
-              showKerberosTicket ? (
-                <JumpLinksItem key={3} href="#kerberos-ticket">
-                  {t("self-service:user.sections.kerberosTicket")}
-                </JumpLinksItem>
-              ) : null,
-              <JumpLinksItem key={4} href="#contact-settings">
-                {t("self-service:user.sections.contact")}
-              </JumpLinksItem>,
-              <JumpLinksItem key={5} href="#mailing-address">
-                {t("self-service:user.sections.mailing")}
-              </JumpLinksItem>,
-              <JumpLinksItem key={6} href="#employee-information">
-                {t("self-service:user.sections.employee")}
-              </JumpLinksItem>,
-              <JumpLinksItem key={8} href="#misc-information">
-                {t("user.misc")}
-              </JumpLinksItem>,
-              <JumpLinksItem key={7} href="#smb-services">
-                {t("self-service:user.sections.smb")}
-              </JumpLinksItem>,
-            ].filter(Boolean)}
-          </JumpLinks>
+          <SectionLinks
+            items={[
+              {
+                id: "identity-settings",
+                label: t("self-service:user.sections.identity"),
+              },
+              {
+                id: "account-settings",
+                label: t("self-service:user.sections.account"),
+              },
+              {
+                id: "password-policy",
+                label: t("self-service:user.sections.passwordPolicy"),
+                hidden: !showPasswordPolicy,
+              },
+              {
+                id: "kerberos-ticket",
+                label: t("self-service:user.sections.kerberosTicket"),
+                hidden: !showKerberosTicket,
+              },
+              {
+                id: "contact-settings",
+                label: t("self-service:user.sections.contact"),
+              },
+              {
+                id: "mailing-address",
+                label: t("self-service:user.sections.mailing"),
+              },
+              {
+                id: "employee-information",
+                label: t("self-service:user.sections.employee"),
+              },
+              { id: "misc-information", label: t("user.misc") },
+              {
+                id: "smb-services",
+                label: t("self-service:user.sections.smb"),
+              },
+            ]}
+          />
         </SidebarPanel>
         <SidebarContent className="pf-v6-u-mr-xl">
           <Flex direction={{ default: "column" }} flex={{ default: "flex_1" }}>

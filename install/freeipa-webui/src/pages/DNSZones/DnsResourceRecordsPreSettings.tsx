@@ -1,3 +1,4 @@
+import { useTranslation } from "src/i18n";
 import React from "react";
 // Navigation
 import { NotFound } from "src/components/errors/PageErrors";
@@ -26,37 +27,24 @@ const DnsResourceRecordsPreSettings = () => {
   // Data loaded from the API
   const dnsrecordsSettingsData = useDnsRecordsData(idnsname, recordName);
 
-  // Breadcrumbs
-  const [breadcrumbItems, setBreadcrumbItems] = React.useState<
-    BreadCrumbItem[]
-  >([]);
-
-  React.useEffect(() => {
-    // Update breadcrumb route
-    const currentPath: BreadCrumbItem[] = [
-      {
-        name: "DNS zones",
-        url: "/" + pathname,
-      },
-      {
-        name: idnsname,
-        url: "/" + pathname + "/" + idnsname,
-      },
-      {
-        name: recordName,
-        url: "/" + pathname + "/" + idnsname + "/" + recordName,
-        isActive: true,
-      },
-    ];
-    setBreadcrumbItems(currentPath);
-  }, [idnsname, recordName]);
+  const { t } = useTranslation();
+  const recordsPath =
+    "/" + pathname + "/" + encodeURIComponent(idnsname) + "/dns-records";
+  const breadcrumbItems: BreadCrumbItem[] = [
+    { name: t("nav:items.dns-zones"), url: "/" + pathname },
+    { name: idnsname, url: recordsPath },
+    {
+      name: recordName,
+      url: recordsPath + "/" + encodeURIComponent(recordName),
+      isActive: true,
+    },
+  ];
 
   // Handling of the API data
   if (dnsrecordsSettingsData.isLoading || !dnsrecordsSettingsData.dnsRecord) {
     return <DataSpinner />;
   }
 
-  // Show the 'NotFound' page if the certMapping is not found
   if (
     !dnsrecordsSettingsData.isLoading &&
     Object.keys(dnsrecordsSettingsData.dnsRecord).length === 0
@@ -71,15 +59,10 @@ const DnsResourceRecordsPreSettings = () => {
       recordName={recordName}
       dnsRecord={dnsrecordsSettingsData.dnsRecord}
       originalDnsRecord={dnsrecordsSettingsData.originalDnsRecord}
-      host={dnsrecordsSettingsData.host}
-      originalHost={dnsrecordsSettingsData.originalHost} // is this needed?
       metadata={dnsrecordsSettingsData.metadata}
       onDnsRecordChange={dnsrecordsSettingsData.setDnsRecord}
-      onHostChange={dnsrecordsSettingsData.setHost}
       isModified={dnsrecordsSettingsData.modified}
       isDataLoading={dnsrecordsSettingsData.isLoading}
-      modifiedValues={dnsrecordsSettingsData.modifiedValues}
-      onResetValues={dnsrecordsSettingsData.resetValues}
       pathname={pathname}
       onRefresh={dnsrecordsSettingsData.refetch}
       breadcrumbItems={breadcrumbItems}

@@ -1,3 +1,4 @@
+import SectionLinks from "src/components/layouts/SectionLinks";
 import React from "react";
 // PatternFly
 import {
@@ -9,8 +10,6 @@ import {
   FormHelperText,
   HelperText,
   HelperTextItem,
-  JumpLinks,
-  JumpLinksItem,
   Sidebar,
   SidebarContent,
   SidebarPanel,
@@ -235,22 +234,22 @@ const SelinuxUserMapSettings = (props: PropsToSelinuxUserMapSettings) => {
             textContent={t("shared.help")}
             onClick={() => dispatch(toggleHelpPanel())}
           />
-          <JumpLinks
-            isVertical
-            label={t("shared.jumpToSection")}
-            scrollableSelector="#selinux-user-map-settings"
-            expandable={{ default: "expandable", md: "nonExpandable" }}
-          >
-            <JumpLinksItem href="#selinux-user-map-section-general">
-              {t("selinux.sections.general")}
-            </JumpLinksItem>
-            <JumpLinksItem href="#selinux-user-map-section-user">
-              {t("selinux.sections.user")}
-            </JumpLinksItem>
-            <JumpLinksItem href="#selinux-user-map-section-host">
-              {t("selinux.sections.host")}
-            </JumpLinksItem>
-          </JumpLinks>
+          <SectionLinks
+            items={[
+              {
+                id: "selinux-user-map-section-general",
+                label: t("selinux.sections.general"),
+              },
+              {
+                id: "selinux-user-map-section-user",
+                label: t("selinux.sections.user"),
+              },
+              {
+                id: "selinux-user-map-section-host",
+                label: t("selinux.sections.host"),
+              },
+            ]}
+          />
         </SidebarPanel>
         <SidebarContent className="pf-v6-u-mr-xl">
           <Title

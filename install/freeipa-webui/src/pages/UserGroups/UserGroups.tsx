@@ -99,6 +99,7 @@ const UserGroups = () => {
   // Derived states - what we get from API
   const groupDataResponse = useGettingGroupsQuery({
     searchValue: searchValue,
+    listSummary: true,
     sizeLimit: 0,
     apiVersion: apiVersion || API_VERSION_BACKUP,
     startIdx: firstIdx,

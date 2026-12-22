@@ -203,7 +203,7 @@ const IpaSshPublicKeys = (props: PropsToSshPublicKeysModal) => {
                 data-cy="ssh-key-actions"
                 isOpen={menu === key}
                 onOpenChange={(open) => setMenu(open ? key : undefined)}
-                popperProps={{ position: "right" }}
+                popperProps={{ preventOverflow: true, position: "right" }}
                 toggle={(ref) => (
                   <MenuToggle
                     ref={ref}

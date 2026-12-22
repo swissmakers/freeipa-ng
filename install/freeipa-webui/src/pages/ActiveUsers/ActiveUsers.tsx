@@ -133,6 +133,7 @@ const ActiveUsers = () => {
       nsaccountlock:
         lock === "true" ? true : lock === "false" ? false : undefined,
     },
+    listSummary: true,
     sizeLimit: 0,
     apiVersion: apiVersion || API_VERSION_BACKUP,
     startIdx: firstUserIdx,
@@ -569,7 +570,7 @@ const ActiveUsers = () => {
           data-cy="users-columns"
           isOpen={showColumns}
           onOpenChange={setShowColumns}
-          popperProps={{ position: "right" }}
+          popperProps={{ preventOverflow: true, position: "right" }}
           toggle={(ref) => (
             <MenuToggle
               data-cy="users-toggle-columns"

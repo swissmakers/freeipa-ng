@@ -1,11 +1,10 @@
+import SectionLinks from "src/components/layouts/SectionLinks";
 import React, { useEffect, useState } from "react";
 // PatternFly
 import {
   Button,
   Flex,
   FlexItem,
-  JumpLinks,
-  JumpLinksItem,
   PageSection,
   Sidebar,
   SidebarPanel,
@@ -287,34 +286,17 @@ const Configuration = () => {
               textContent={t("common:help.title")}
               onClick={() => dispatch(toggleHelpPanel())}
             />
-            <JumpLinks
-              isVertical
-              label="Jump to section"
-              scrollableSelector="#settings-page"
-              expandable={{ default: "expandable", md: "nonExpandable" }}
-            >
-              <JumpLinksItem key={0} href="#search-options">
-                Search options
-              </JumpLinksItem>
-              <JumpLinksItem key={1} href="#server-options">
-                Server options
-              </JumpLinksItem>
-              <JumpLinksItem key={2} href="#user-options">
-                User options
-              </JumpLinksItem>
-              <JumpLinksItem key={3} href="#group-options">
-                Group options
-              </JumpLinksItem>
-              <JumpLinksItem key={4} href="#selinux-options">
-                Selinux options
-              </JumpLinksItem>
-              <JumpLinksItem key={5} href="#service-options">
-                Service options
-              </JumpLinksItem>
-              <JumpLinksItem key={6} href="#host-options">
-                {t("config.hostOptions")}
-              </JumpLinksItem>
-            </JumpLinks>
+            <SectionLinks
+              items={[
+                { id: "search-options", label: "Search options" },
+                { id: "server-options", label: "Server options" },
+                { id: "user-options", label: "User options" },
+                { id: "group-options", label: "Group options" },
+                { id: "selinux-options", label: "Selinux options" },
+                { id: "service-options", label: "Service options" },
+                { id: "host-options", label: t("config.hostOptions") },
+              ]}
+            />
           </SidebarPanel>
           <SidebarContent className="pf-v6-u-mr-xl">
             <Flex

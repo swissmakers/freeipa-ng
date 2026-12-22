@@ -67,12 +67,6 @@ const ActiveUsersTabs = ({ memberof }) => {
     dispatch(updateBreadCrumbPath(currentPath));
   }, [uid, t, dispatch]);
 
-  React.useEffect(() => {
-    if (!memberof) {
-      navigate("/active-users/" + uid);
-    }
-  }, [memberof]);
-
   // Data loaded from DB
   const userSettingsData = useUserSettings(uid);
 

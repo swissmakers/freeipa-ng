@@ -37,7 +37,11 @@ const ActionsMenu = (props: PropsToActionsMenu) => {
       isOpen={isOpen}
       onOpenChange={setIsOpen}
       onSelect={() => setIsOpen(false)}
-      popperProps={{ direction: props.direction ?? "up", position: "right" }}
+      popperProps={{
+        preventOverflow: true,
+        direction: props.direction ?? "up",
+        position: "right",
+      }}
       toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
         <MenuToggle
           ref={toggleRef}

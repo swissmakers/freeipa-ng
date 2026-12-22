@@ -35,7 +35,7 @@ const SettingsKebab = (props: SettingsKebabProps) => {
       isOpen={isOpen}
       onOpenChange={setIsOpen}
       onSelect={() => setIsOpen(false)}
-      popperProps={{ direction: "up" }}
+      popperProps={{ preventOverflow: true, direction: "up" }}
       toggle={(toggleRef) => (
         <MenuToggle
           ref={toggleRef}

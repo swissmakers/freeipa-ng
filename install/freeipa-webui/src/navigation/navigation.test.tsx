@@ -443,6 +443,12 @@ describe("login redirects", () => {
     );
   });
 
+  it("keeps the selected settings section through login", () => {
+    expect(renderRoutes(false, "/active-users/admin#account-settings")).toBe(
+      '/login {"from":"/active-users/admin#account-settings"}'
+    );
+  });
+
   it("does not keep the page after an explicit logout", () => {
     setKerberosAutoLoginDisabled(true);
     expect(renderRoutes(false, "/hosts")).toBe("/login null");

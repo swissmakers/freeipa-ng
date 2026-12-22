@@ -1,13 +1,8 @@
+import SectionLinks from "src/components/layouts/SectionLinks";
 import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
-import {
-  JumpLinks,
-  JumpLinksItem,
-  Sidebar,
-  SidebarContent,
-  SidebarPanel,
-} from "@patternfly/react-core";
+import { Sidebar, SidebarContent, SidebarPanel } from "@patternfly/react-core";
 import HelpTextWithIconLayout from "../HelpTextWithIconLayout";
 
 interface SidebarLayoutProps {
@@ -32,18 +27,12 @@ const SidebarLayout = (props: SidebarLayoutProps) => {
             textContent={t("common:help.title")}
             onClick={props.onHelpClick}
           />
-          <JumpLinks
-            isVertical
-            label="Jump to section"
-            scrollableSelector="#settings-page"
-            expandable={{ default: "expandable", md: "nonExpandable" }}
-          >
-            {props.itemNames.map((item, index) => (
-              <JumpLinksItem key={index} href={"#" + parseNameToId(item)}>
-                {item}
-              </JumpLinksItem>
-            ))}
-          </JumpLinks>
+          <SectionLinks
+            items={props.itemNames.map((label) => ({
+              id: parseNameToId(label),
+              label,
+            }))}
+          />
         </SidebarPanel>
         <SidebarContent className="pf-v6-u-mr-xl">
           {props.children}

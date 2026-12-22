@@ -678,6 +678,8 @@ export interface ParamMetadata {
   doc: string;
   flags: string[];
   label: string;
+  minvalue?: number | string;
+  maxvalue?: number | string;
   maxlength?: number;
   multivalue: boolean;
   name: string;

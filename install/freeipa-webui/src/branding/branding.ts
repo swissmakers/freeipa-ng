@@ -1,5 +1,4 @@
 import React from "react";
-import headerLogo from "/assets/images/header-logo.png";
 import productNameLogo from "/assets/images/product-name.png";
 import avatarImg from "/assets/images/avatarImg.svg";
 
@@ -9,7 +8,6 @@ export interface Branding {
   titleBase: string;
   websiteUrl: string;
   uiVersion: string;
-  headerLogo: string;
   loginLogo: string;
   avatar: string;
 }
@@ -22,9 +20,11 @@ const pick = (value: unknown, fallback: string) =>
 export const BRANDING: Branding = Object.freeze({
   productName: pick(env.VITE_BRAND_PRODUCT_NAME, "freeipa-ng"),
   titleBase: pick(env.VITE_BRAND_TITLE, "Identity Management"),
-  websiteUrl: pick(env.VITE_BRAND_WEBSITE_URL, "https://www.freeipa.org/"),
+  websiteUrl: pick(
+    env.VITE_BRAND_WEBSITE_URL,
+    "https://github.com/swissmakers/freeipa-ng"
+  ),
   uiVersion: pick(env.VITE_UI_VERSION, "dev"),
-  headerLogo,
   loginLogo: productNameLogo,
   avatar: avatarImg,
 });

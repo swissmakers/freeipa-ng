@@ -1,3 +1,4 @@
+import SectionLinks from "src/components/layouts/SectionLinks";
 import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
@@ -6,8 +7,6 @@ import {
   Flex,
   Form,
   FormGroup,
-  JumpLinks,
-  JumpLinksItem,
   Label,
   Sidebar,
   SidebarPanel,
@@ -266,25 +265,14 @@ const HBACRulesSettings = (props: PropsToSettings) => {
               }
               onClick={() => dispatch(toggleHelpPanel())}
             />
-            <JumpLinks
-              isVertical
-              label="Jump to section"
-              scrollableSelector="#settings-page"
-              expandable={{ default: "expandable", md: "nonExpandable" }}
-            >
-              <JumpLinksItem key={0} href="#hbacrule-settings">
-                {t("common:labels.settings")}
-              </JumpLinksItem>
-              <JumpLinksItem key={1} href="#usercategory">
-                Who the rule applies to
-              </JumpLinksItem>
-              <JumpLinksItem key={2} href="#hostcategory">
-                Gives access to
-              </JumpLinksItem>
-              <JumpLinksItem key={3} href="#servicecategory">
-                Via the following services
-              </JumpLinksItem>
-            </JumpLinks>
+            <SectionLinks
+              items={[
+                { id: "hbacrule-settings", label: t("common:labels.settings") },
+                { id: "usercategory", label: "Who the rule applies to" },
+                { id: "hostcategory", label: "Gives access to" },
+                { id: "servicecategory", label: "Via the following services" },
+              ]}
+            />
           </SidebarPanel>
           <SidebarContent className="pf-v6-u-mr-xl">
             <Flex

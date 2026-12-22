@@ -274,7 +274,11 @@ const SelfServiceUserSettings = (props: SelfServiceUserSettingsProps) => {
           isOpen={isActionsOpen}
           onOpenChange={setIsActionsOpen}
           onSelect={() => setIsActionsOpen(false)}
-          popperProps={{ direction: "up", position: "right" }}
+          popperProps={{
+            preventOverflow: true,
+            direction: "up",
+            position: "right",
+          }}
           toggle={(toggleRef) => (
             <MenuToggle
               ref={toggleRef}

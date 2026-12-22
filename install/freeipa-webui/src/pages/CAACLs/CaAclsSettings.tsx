@@ -1,3 +1,4 @@
+import SectionLinks from "src/components/layouts/SectionLinks";
 import React from "react";
 // PatternFly
 import {
@@ -7,8 +8,6 @@ import {
   DropdownList,
   Form,
   FormGroup,
-  JumpLinks,
-  JumpLinksItem,
   MenuToggle,
   MenuToggleElement,
   Sidebar,
@@ -137,7 +136,11 @@ const CaAclsSettings = (props: PropsToSettings) => {
       isOpen={isKebabOpen}
       onOpenChange={(isOpen) => setIsKebabOpen(isOpen)}
       onSelect={() => setIsKebabOpen(false)}
-      popperProps={{ direction: "up", position: "right" }}
+      popperProps={{
+        preventOverflow: true,
+        direction: "up",
+        position: "right",
+      }}
       toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
         <MenuToggle
           ref={toggleRef}
@@ -250,23 +253,14 @@ const CaAclsSettings = (props: PropsToSettings) => {
     <TabLayout id="ca-acls-settings-page" toolbarItems={toolbarItems}>
       <Sidebar isPanelRight>
         <SidebarPanel variant="sticky">
-          <JumpLinks
-            isVertical
-            label={t("details.jumpTo")}
-            scrollableSelector="#ca-acls-settings-page"
-            expandable={{ default: "expandable", md: "nonExpandable" }}
-          >
-            <JumpLinksItem href="#caacl-general">
-              {t("details.general")}
-            </JumpLinksItem>
-            <JumpLinksItem href="#ipacertprofilecategory">
-              {t("sections.profiles")}
-            </JumpLinksItem>
-            <JumpLinksItem href="#caacl-who">{t("sections.who")}</JumpLinksItem>
-            <JumpLinksItem href="#ipacacategory">
-              {t("sections.cas")}
-            </JumpLinksItem>
-          </JumpLinks>
+          <SectionLinks
+            items={[
+              { id: "caacl-general", label: t("details.general") },
+              { id: "ipacertprofilecategory", label: t("sections.profiles") },
+              { id: "caacl-who", label: t("sections.who") },
+              { id: "ipacacategory", label: t("sections.cas") },
+            ]}
+          />
         </SidebarPanel>
         <SidebarContent className="pf-v6-u-mr-xl">
           <Title headingLevel="h2" id="caacl-general">

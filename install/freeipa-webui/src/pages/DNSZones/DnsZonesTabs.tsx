@@ -28,12 +28,11 @@ const DnsZonesTabs = ({ section }: { section: string }) => {
   const navigate = useNavigate();
   const pathname = "dns-zones";
 
-  const [breadcrumbItems, setBreadcrumbItems] = React.useState<
-    BreadCrumbItem[]
-  >([]);
-
-  // States - Identifier of the entity (DNS Zone -> idnsname)
-  const [id, setId] = React.useState("");
+  const id = idnsname;
+  const breadcrumbItems: BreadCrumbItem[] = [
+    { name: t("nav:items.dns-zones"), url: "/" + pathname },
+    { name: id, url: "/" + pathname + "/" + id, isActive: true },
+  ];
 
   // Data loaded from the API
   const dnsZonesSettingsData = useDnsZonesData(idnsname);
@@ -49,29 +48,11 @@ const DnsZonesTabs = ({ section }: { section: string }) => {
     }
   };
 
-  React.useEffect(() => {
-    setId(idnsname);
-    // Update breadcrumb route
-    const currentPath: BreadCrumbItem[] = [
-      {
-        name: "DNS zones",
-        url: "/" + pathname,
-      },
-      {
-        name: idnsname,
-        url: "/" + pathname + "/" + idnsname,
-        isActive: true,
-      },
-    ];
-    setBreadcrumbItems(currentPath);
-  }, [idnsname]);
-
   // Handling of the API data
   if (dnsZonesSettingsData.isLoading || !dnsZonesSettingsData.dnsZone) {
     return <DataSpinner />;
   }
 
-  // Show the 'NotFound' page if the certMapping is not found
   if (
     !dnsZonesSettingsData.isLoading &&
     Object.keys(dnsZonesSettingsData.dnsZone).length === 0
@@ -84,7 +65,12 @@ const DnsZonesTabs = ({ section }: { section: string }) => {
     <>
       <PageSection hasBodyWrapper={false}>
         <BreadCrumb breadcrumbItems={breadcrumbItems} />
-        <TitleLayout id={id} preText="DNS zone:" text={id} headingLevel="h1" />
+        <TitleLayout
+          id={id}
+          preText={t("app:dnsRecords.zone")}
+          text={id}
+          headingLevel="h1"
+        />
       </PageSection>
       <PageSection hasBodyWrapper={false} type="tabs" isFilled>
         <Tabs
@@ -119,7 +105,7 @@ const DnsZonesTabs = ({ section }: { section: string }) => {
           <Tab
             eventKey={"dns-records"}
             name="dns-records"
-            title={<TabTitleText>DNS records</TabTitleText>}
+            title={<TabTitleText>{t("app:dnsRecords.title")}</TabTitleText>}
             data-cy="dns-zones-tab-dns-records"
           >
             <DnsResourceRecords dnsZoneId={id} />

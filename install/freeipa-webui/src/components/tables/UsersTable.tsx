@@ -256,7 +256,7 @@ const UsersTable = (props: PropsToTable) => {
           const value = user[k];
           return (
             <Td key={k} dataLabel={columnNames[k]}>
-              {Array.isArray(value) ? value.join(", ") : value}
+              {Array.isArray(value) ? [...new Set(value)].join(", ") : value}
             </Td>
           );
         })}

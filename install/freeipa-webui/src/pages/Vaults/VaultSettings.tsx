@@ -206,7 +206,7 @@ const VaultSettings = (props: PropsToVaultSettings) => {
           isOpen={isKebabOpen}
           onOpenChange={setIsKebabOpen}
           onSelect={() => setIsKebabOpen(false)}
-          popperProps={{ direction: "up" }}
+          popperProps={{ preventOverflow: true, direction: "up" }}
           toggle={(toggleRef) => (
             <MenuToggle
               ref={toggleRef}

@@ -35,7 +35,7 @@ export const landingPathOf = (
  */
 const RedirectToLogin = () => {
   const location = useLocation();
-  const requested = location.pathname + location.search;
+  const requested = location.pathname + location.search + location.hash;
   const state: LoginPagesState | undefined =
     location.pathname !== "/" && !isKerberosAutoLoginDisabled()
       ? { from: requested }

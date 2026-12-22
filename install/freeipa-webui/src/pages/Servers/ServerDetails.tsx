@@ -291,7 +291,11 @@ const ServerDetails = () => {
           isOpen={isKebabOpen}
           onSelect={() => setIsKebabOpen(false)}
           onOpenChange={(open) => setIsKebabOpen(open)}
-          popperProps={{ direction: "up", position: "right" }}
+          popperProps={{
+            preventOverflow: true,
+            direction: "up",
+            position: "right",
+          }}
           toggle={(toggleRef) => (
             <MenuToggle
               ref={toggleRef}

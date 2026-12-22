@@ -1,6 +1,9 @@
 import React from "react";
 // PatternFly
-import { AboutModal as PfAboutModal, Content } from "@patternfly/react-core";
+import { ModalHeader, ModalBody } from "@patternfly/react-core";
+import { GithubIcon } from "@patternfly/react-icons";
+import { Modal } from "src/components/Localized/Modal";
+import ProductBrand from "src/branding/ProductBrand";
 // Redux
 import { useAppSelector } from "src/store/hooks";
 // i18n / branding
@@ -15,7 +18,6 @@ interface AboutModalProps {
 const asText = (value: unknown) =>
   Array.isArray(value) ? value.join(", ") : value ? String(value) : "";
 
-/** User menu > About (legacy IPA.about_dialog). */
 const AboutModal = (props: AboutModalProps) => {
   const { t } = useTranslation("app");
   const branding = useBranding();
@@ -32,16 +34,19 @@ const AboutModal = (props: AboutModalProps) => {
   ];
 
   return (
-    <PfAboutModal
+    <Modal
+      variant="medium"
+      className="ipa-about"
       isOpen={props.isOpen}
       onClose={props.onClose}
-      productName={branding.productName}
-      brandImageSrc={branding.headerLogo}
-      brandImageAlt={t("masthead.logoAlt", { product: branding.productName })}
-      closeButtonAriaLabel={t("common:actions.close")}
+      aria-labelledby="ipa-about-title"
       data-cy="about-modal"
     >
-      <Content>
+      <ModalHeader labelId="ipa-about-title" title={<ProductBrand />} />
+      <ModalBody>
+        <p>{t("about.intro")}</p>
+        <p>{t("about.privacy")}</p>
+        <h3>{t("about.installation")}</h3>
         <dl>
           {rows.map(([key, label, value]) => (
             <React.Fragment key={key}>
@@ -50,13 +55,14 @@ const AboutModal = (props: AboutModalProps) => {
             </React.Fragment>
           ))}
         </dl>
-        <p>
+        <footer>
+          <p>{t("about.maintainer")}</p>
           <a href={branding.websiteUrl} target="_blank" rel="noreferrer">
-            {t("about.website")}
+            <GithubIcon aria-hidden /> {t("about.website")}
           </a>
-        </p>
-      </Content>
-    </PfAboutModal>
+        </footer>
+      </ModalBody>
+    </Modal>
   );
 };
 

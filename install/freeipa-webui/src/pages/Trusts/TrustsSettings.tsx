@@ -1,3 +1,4 @@
+import SectionLinks from "src/components/layouts/SectionLinks";
 import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
@@ -7,8 +8,6 @@ import {
   FlexItem,
   Form,
   FormGroup,
-  JumpLinks,
-  JumpLinksItem,
   Sidebar,
   SidebarContent,
   SidebarPanel,
@@ -198,22 +197,16 @@ const TrustsSettings = (props: TrustsSettingsProps) => {
               textContent={t("common:help.title")}
               onClick={() => dispatch(toggleHelpPanel())}
             />
-            <JumpLinks
-              isVertical
-              label="Jump to section"
-              scrollableSelector="#settings-page"
-              expandable={{ default: "expandable", md: "nonExpandable" }}
-            >
-              <JumpLinksItem key={0} href="#trusts-settings">
-                Trusts settings
-              </JumpLinksItem>
-              <JumpLinksItem key={1} href="#alternative-upn-suffixes">
-                Alternative UPN suffixes
-              </JumpLinksItem>
-              <JumpLinksItem key={2} href="#sid-blocklists">
-                SID blocklists
-              </JumpLinksItem>
-            </JumpLinks>
+            <SectionLinks
+              items={[
+                { id: "trusts-settings", label: "Trusts settings" },
+                {
+                  id: "alternative-upn-suffixes",
+                  label: "Alternative UPN suffixes",
+                },
+                { id: "sid-blocklists", label: "SID blocklists" },
+              ]}
+            />
           </SidebarPanel>
           <SidebarContent className="pf-v6-u-mr-xl">
             <Form

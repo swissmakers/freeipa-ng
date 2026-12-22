@@ -259,7 +259,11 @@ const LocationDetails = () => {
           isOpen={isKebabOpen}
           onSelect={() => setIsKebabOpen(false)}
           onOpenChange={(isOpen) => setIsKebabOpen(isOpen)}
-          popperProps={{ direction: "up", position: "right" }}
+          popperProps={{
+            preventOverflow: true,
+            direction: "up",
+            position: "right",
+          }}
           toggle={(toggleRef) => (
             <MenuToggle
               ref={toggleRef}

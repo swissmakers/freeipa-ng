@@ -11,7 +11,7 @@ import {
   TextInput,
 } from "@patternfly/react-core";
 // Data types
-import { DNSRecord, Host, Metadata } from "src/utils/datatypes/globalDataTypes";
+import { DNSRecord, Metadata } from "src/utils/datatypes/globalDataTypes";
 // Redux
 import { useAppDispatch } from "src/store/hooks";
 // Hooks
@@ -43,15 +43,10 @@ interface DnsResourceRecordsSettingsProps {
   recordName: string;
   dnsRecord: Partial<DNSRecord>;
   originalDnsRecord: Partial<DNSRecord>;
-  host: Partial<Host>;
-  originalHost: Partial<Host>;
   metadata: Metadata;
   onDnsRecordChange: (dnsRecord: Partial<DNSRecord>) => void;
-  onHostChange: (host: Partial<Host>) => void;
   isModified: boolean;
   isDataLoading: boolean;
-  modifiedValues: () => Partial<DNSRecord>;
-  onResetValues: () => void;
   pathname: string;
   onRefresh: () => void;
   breadcrumbItems: BreadCrumbItem[];
@@ -79,8 +74,6 @@ const DnsResourceRecordsSettings = (props: DnsResourceRecordsSettingsProps) => {
   // 'Revert' handler method
   const onRevert = () => {
     props.onDnsRecordChange(props.originalDnsRecord);
-    props.onHostChange(props.originalHost);
-    props.onResetValues();
     props.onRefresh();
     dispatch(
       addAlert({
@@ -99,12 +92,11 @@ const DnsResourceRecordsSettings = (props: DnsResourceRecordsSettingsProps) => {
   // on save handler method
   const onSave = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const modifiedValues = props.modifiedValues();
 
     const payload: ModDnsRecordPayload = {
       dnsZoneId: props.idnsname as string,
       recordName: props.recordName as string,
-      dnsttl: modifiedValues.dnsttl as number,
+      dnsttl: props.dnsRecord.dnsttl as number,
     };
     saveDnsRecord(payload).then((response) => {
       if ("data" in response) {
@@ -126,8 +118,6 @@ const DnsResourceRecordsSettings = (props: DnsResourceRecordsSettingsProps) => {
               variant: "success",
             })
           );
-          // Update local state and trigger parent refresh to get latest data
-          props.onDnsRecordChange(data.result.result);
           props.onRefresh();
         }
       }
@@ -229,6 +219,7 @@ const DnsResourceRecordsSettings = (props: DnsResourceRecordsSettingsProps) => {
               <IpaNumberInput
                 dataCy="dns-zones-tab-settings-textbox-dnsttl"
                 name={"dnsttl"}
+                minValue={0}
                 aria-label={"Time to live in seconds text input"}
                 ipaObject={ipaObject}
                 onChange={recordOnChange}

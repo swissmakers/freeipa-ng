@@ -611,6 +611,7 @@ type UsersPayload = Pick<
   | "sizeLimit"
   | "startIdx"
   | "stopIdx"
+  | "listSummary"
   | "userFilters"
 >;
 

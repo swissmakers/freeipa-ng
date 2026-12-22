@@ -189,7 +189,7 @@ const VaultsList = ({ scope }: PropsToVaultsList) => {
           isOpen={isKebabOpen}
           onOpenChange={setIsKebabOpen}
           onSelect={() => setIsKebabOpen(false)}
-          popperProps={{ position: "right" }}
+          popperProps={{ preventOverflow: true, position: "right" }}
           toggle={(toggleRef) => (
             <MenuToggle
               ref={toggleRef}

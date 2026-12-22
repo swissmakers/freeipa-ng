@@ -122,7 +122,7 @@ const VaultContainer = ({ kind }: PropsToVaultContainer) => {
               isOpen={isKebabOpen}
               onOpenChange={setIsKebabOpen}
               onSelect={() => setIsKebabOpen(false)}
-              popperProps={{ position: "right" }}
+              popperProps={{ preventOverflow: true, position: "right" }}
               toggle={(toggleRef) => (
                 <MenuToggle
                   ref={toggleRef}

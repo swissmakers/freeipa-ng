@@ -145,7 +145,11 @@ const TopologySuffixSettings = (props: TopologySuffixSettingsProps) => {
           isOpen={isKebabOpen}
           onOpenChange={setIsKebabOpen}
           onSelect={() => setIsKebabOpen(false)}
-          popperProps={{ direction: "up", position: "right" }}
+          popperProps={{
+            preventOverflow: true,
+            direction: "up",
+            position: "right",
+          }}
           toggle={(ref: React.Ref<MenuToggleElement>) => (
             <MenuToggle
               ref={ref}

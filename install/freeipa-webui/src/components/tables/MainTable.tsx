@@ -319,7 +319,7 @@ const MainTable = <T,>(props: PropsToTable<T>) => {
       return renderBoolean(cell);
     } else {
       if (Array.isArray(cell.value)) {
-        return (cell.value as string[]).join(", ");
+        return [...new Set(cell.value)].join(", ");
       }
 
       return cell.value as React.ReactNode;
@@ -340,7 +340,6 @@ const MainTable = <T,>(props: PropsToTable<T>) => {
           {props.hasCheckboxes && (
             <Td
               key={"checkbox-" + rowIndex + "-" + elementName}
-              id={rowIndex.toString()}
               dataLabel="checkbox"
               aria-label={t("table.selectRow")}
               select={{
@@ -361,17 +360,20 @@ const MainTable = <T,>(props: PropsToTable<T>) => {
             const content = renderCellContent(cell);
             return (
               <Td
-                dataLabel={columnNames[keyName]}
+                dataLabel={columnNames[idx]}
                 key={keyName + "-" + idx + "-" + elementName}
-                id={idx.toString()}
                 style={setStyleOnStatus(cell)}
                 aria-label={keyName}
-                data-label={keyName}
                 data-cy={`table-row-${elementName}-${keyName}`}
               >
                 {idx === 0 && !!props.showLink ? (
                   <Link
-                    to={"/" + props.pathname + "/" + element[keyName]}
+                    to={
+                      "/" +
+                      props.pathname +
+                      "/" +
+                      encodeURIComponent(String(element[keyName]))
+                    }
                     state={element}
                   >
                     {content}

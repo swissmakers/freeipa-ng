@@ -1,3 +1,4 @@
+import SectionLinks from "src/components/layouts/SectionLinks";
 import { useTranslation } from "src/i18n";
 import React, { useState } from "react";
 // PatternFly
@@ -5,8 +6,6 @@ import {
   Button,
   DropdownItem,
   Flex,
-  JumpLinks,
-  JumpLinksItem,
   Sidebar,
   SidebarContent,
   SidebarPanel,
@@ -321,28 +320,18 @@ const ServicesSettings = (props: PropsToServicesSettings) => {
             textContent={t("common:help.title")}
             onClick={props.onOpenContextualPanel}
           />
-          <JumpLinks
-            isVertical
-            label="Jump to section"
-            scrollableSelector="#settings-page"
-            expandable={{ default: "expandable", md: "nonExpandable" }}
-          >
-            <JumpLinksItem key={0} href="#service-settings">
-              Service settings
-            </JumpLinksItem>
-            <JumpLinksItem key={1} href="#provisioning">
-              Provisioning
-            </JumpLinksItem>
-            <JumpLinksItem key={2} href="#service-certificate">
-              Service certificate
-            </JumpLinksItem>
-            <JumpLinksItem key={3} href="#allowed-retrieve-keytab">
-              Allow to retrieve keytab
-            </JumpLinksItem>
-            <JumpLinksItem key={4} href="#allowed-create-keytab">
-              Allow to create keytab
-            </JumpLinksItem>
-          </JumpLinks>
+          <SectionLinks
+            items={[
+              { id: "service-settings", label: "Service settings" },
+              { id: "provisioning", label: "Provisioning" },
+              { id: "service-certificate", label: "Service certificate" },
+              {
+                id: "allowed-retrieve-keytab",
+                label: "Allow to retrieve keytab",
+              },
+              { id: "allowed-create-keytab", label: "Allow to create keytab" },
+            ]}
+          />
         </SidebarPanel>
         <SidebarContent className="pf-v6-u-mr-xl">
           <Flex direction={{ default: "column" }} flex={{ default: "flex_1" }}>

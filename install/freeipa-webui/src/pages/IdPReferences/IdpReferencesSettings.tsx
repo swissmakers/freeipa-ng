@@ -1,3 +1,4 @@
+import SectionLinks from "src/components/layouts/SectionLinks";
 import { useTranslation } from "src/i18n";
 import React from "react";
 // PatternFly
@@ -8,8 +9,6 @@ import {
   FlexItem,
   Form,
   FormGroup,
-  JumpLinks,
-  JumpLinksItem,
   Sidebar,
   SidebarContent,
   SidebarPanel,
@@ -246,20 +245,16 @@ const IdpRefSettings = (props: PropsToIdpRefSettings) => {
               <OutlinedQuestionCircleIcon className="pf-v6-u-primary-color-100 pf-v6-u-mr-sm" />
             }
           />
-          <JumpLinks
-            isVertical
-            label="Jump to section"
-            scrollableSelector="#idp-reference-page"
-            expandable={{ default: "expandable", md: "nonExpandable" }}
+          <SectionLinks
             className="pf-v6-u-mt-md"
-          >
-            <JumpLinksItem key={0} href="#oauth-client-settings">
-              OAuth 2.0 client details
-            </JumpLinksItem>
-            <JumpLinksItem key={1} href="#idp-details">
-              Identity provider details
-            </JumpLinksItem>
-          </JumpLinks>
+            items={[
+              {
+                id: "oauth-client-settings",
+                label: "OAuth 2.0 client details",
+              },
+              { id: "idp-details", label: "Identity provider details" },
+            ]}
+          />
         </SidebarPanel>
         <SidebarContent className="pf-v6-u-mr-xl">
           <TitleLayout

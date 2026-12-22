@@ -111,6 +111,31 @@ export function apiToDnsRecord(apiRecord: Record<string, unknown>): DNSRecord {
   return partialDnsRecordToDnsRecord(converted);
 }
 
+export function summarizeDnsRecord(raw: Record<string, unknown>): DNSRecord {
+  const record = apiToDnsRecord(raw);
+  const groups = new Map<string, Set<string>>();
+  const add = (type: string, value: string) => {
+    if (!groups.has(type)) groups.set(type, new Set());
+    groups.get(type)?.add(value);
+  };
+  for (const { dnstype, dnsdata } of record.dnsrecords ?? [])
+    add(dnstype, dnsdata);
+  for (const [key, values] of Object.entries(raw)) {
+    if (!key.endsWith("record") || !Array.isArray(values)) continue;
+    for (const value of values) {
+      if (typeof value === "string") add(key.slice(0, -6).toUpperCase(), value);
+    }
+  }
+  record.dnsrecord_types = [...groups.keys()].join(", ");
+  record.dnsrecord_data = [...groups]
+    .map(
+      ([type, values]) =>
+        (groups.size > 1 ? type + ": " : "") + [...values].join(", ")
+    )
+    .join("\n");
+  return record;
+}
+
 export function partialDnsRecordToDnsRecord(
   partialDnsRecord: Partial<DNSRecord>
 ) {

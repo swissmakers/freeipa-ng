@@ -160,7 +160,7 @@ const CertificateProfileSettings = (props: Props) => {
           isOpen={isKebabOpen}
           onSelect={() => setIsKebabOpen(false)}
           onOpenChange={(isOpen) => setIsKebabOpen(isOpen)}
-          popperProps={{ direction: "up" }}
+          popperProps={{ preventOverflow: true, direction: "up" }}
           toggle={(toggleRef: React.Ref<MenuToggleElement>) => (
             <MenuToggle
               ref={toggleRef}

@@ -7,7 +7,11 @@
     "serverVersion": "Server version",
     "title": "About",
     "uiVersion": "Web UI version",
-    "website": "Project website"
+    "website": "View project on GitHub",
+    "intro": "FreeIPA-ng builds on FreeIPA. Its integrated certificate authority and key recovery service replace Dogtag and Tomcat. Existing Kerberos and LDAP clients can stay in use.",
+    "privacy": "New installations enable directory privacy by default. People can change their password and manage their own profile in self-service. Viewing other profiles requires additional permissions.",
+    "installation": "This installation",
+    "maintainer": "Swissmakers GmbH maintains FreeIPA-ng. The Swiss cybersecurity company specialises in protecting identities and hardening directory services."
   },
   "customization": {
     "language": "Language",
@@ -67,5 +71,13 @@
     "customization": "Customization",
     "logout": "Log out",
     "profile": "Profile"
+  },
+  "dnsRecords": {
+    "title": "DNS records",
+    "search": "Search DNS records",
+    "name": "Record name",
+    "type": "Record type",
+    "data": "Data",
+    "zone": "DNS zone:"
   }
 }

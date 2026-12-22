@@ -119,7 +119,7 @@ const UserMenu = () => {
         isOpen={isOpen}
         onSelect={() => setIsOpen(false)}
         onOpenChange={(open) => setIsOpen(open)}
-        popperProps={{ position: "right" }}
+        popperProps={{ preventOverflow: true, position: "right" }}
         toggle={toggle}
       >
         <DropdownList>
