@@ -1,5 +1,5 @@
 name: Bug Report
-about: Report a bug in FreeIPA
+about: Report a bug in freeipa-ng
 title: ''
 labels:
   - bug
@@ -7,17 +7,15 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting a bug in FreeIPA!
-
-        Before you submit, [search existing issues](https://codeberg.org/freeipa/freeipa/issues) to see if it has already been reported.
-
-        For **security vulnerabilities**, do not use this template. Report them privately to the [Red Hat Product Security Team](https://access.redhat.com/security/team/contact).
+        [Check existing issues](https://github.com/swissmakers/freeipa-ng/issues) before filing a new report.
+        [Report security issues privately](https://github.com/swissmakers/freeipa-ng/security/advisories/new).
+        Remove credentials, personal information and internal hostnames from logs and screenshots.
 
   - type: textarea
     id: issue
     attributes:
       label: Issue
-      description: Describe the issue. Which part or component of FreeIPA is affected?
+      description: Describe the issue. Which part or component of freeipa-ng is affected?
     validations:
       required: true
 
@@ -51,11 +49,11 @@ body:
   - type: textarea
     id: version
     attributes:
-      label: Version/Release/Distribution
+      label: Version and platform
       description: |
-        Run the following command and paste the output. Also include your OS distribution and release.
+        Include the freeipa-ng version or commit, operating system and image tag or RPM versions.
       placeholder: |
-        $ rpm -q freeipa-server freeipa-client ipa-server ipa-client 389-ds-base dogtag-pki-ca idm-pki-ca krb5-server
+        rpm -q ipa-server ipa-client 389-ds-base krb5-server
       render: shell
     validations:
       required: true
@@ -83,6 +81,4 @@ body:
     attributes:
       label: Additional info
       description: |
-        Any additional information, configuration, data, or log snippets needed to reproduce or investigate the issue.
-
-        - Troubleshooting guide: https://www.freeipa.org/page/Troubleshooting
+        Include only the relevant parts of sanitized logs or configuration.

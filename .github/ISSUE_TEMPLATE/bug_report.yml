@@ -1,0 +1,83 @@
+name: Bug Report
+description: Report a bug in freeipa-ng
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Check existing issues](https://github.com/swissmakers/freeipa-ng/issues) before filing a new report.
+        [Report security issues privately](https://github.com/swissmakers/freeipa-ng/security/advisories/new).
+        Remove credentials, personal information and internal hostnames from logs and screenshots.
+
+  - type: textarea
+    id: issue
+    attributes:
+      label: Issue
+      description: Describe the issue. Which part or component of freeipa-ng is affected?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps-to-reproduce
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual-behavior
+    attributes:
+      label: Actual behavior
+      description: What happens?
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: Expected behavior
+      description: What is the expected behavior?
+    validations:
+      required: true
+
+  - type: textarea
+    id: version
+    attributes:
+      label: Version and platform
+      description: |
+        Include the freeipa-ng version or commit, operating system and image tag or RPM versions.
+      placeholder: |
+        rpm -q ipa-server ipa-client 389-ds-base krb5-server
+      render: shell
+    validations:
+      required: true
+
+  - type: dropdown
+    id: regression
+    attributes:
+      label: Is this a regression?
+      description: A regression means the behavior worked in an older release and fails in a newer one.
+      options:
+        - "Yes"
+        - "No"
+        - "Unknown"
+    validations:
+      required: true
+
+  - type: textarea
+    id: last-known-good
+    attributes:
+      label: Last known good version
+      description: Fill this in only if you selected Yes above. Include the version or distribution where this last worked, and when it started failing if known.
+
+  - type: textarea
+    id: additional-info
+    attributes:
+      label: Additional info
+      description: |
+        Include only the relevant parts of sanitized logs or configuration.
