@@ -58,7 +58,9 @@ class RegistryTests(unittest.TestCase):
 
     def test_publish_rejects_a_stale_head(self):
         env = {"GHCR_USERNAME": "tester", "GHCR_TOKEN": "test"}
-        metadata = '[{"Config":{"Labels":{"org.opencontainers.image.revision":"' + SHA + '"}}}]'
+        metadata = registry.json.dumps([{"Config": {"Labels": {
+            "org.opencontainers.image.revision": SHA,
+            "org.opencontainers.image.version": "5.0.0rc1"}}}])
         with patch.dict(os.environ, env, clear=True), \
                 patch.object(registry, "output", side_effect=[metadata, "other refs/heads/main"]), \
                 patch.object(registry, "run") as run:
