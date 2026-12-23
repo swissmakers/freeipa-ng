@@ -1,4 +1,4 @@
-# FreeIPA Code of Conduct
+# freeipa-ng Code of Conduct
 
 Our community is made up of a mixture of contributors from all over the world.
 We are diverse in our background, expertise or opinions and it is our strength,
@@ -6,8 +6,9 @@ but diversity can also lead to communication issues and unhappiness. To that
 end, we have a few ground rules that we ask people to adhere to when operating
 in our space.
 
-If you believe someone is violating the code of conduct, we ask that you report
-it by emailing conduct@mg.freeipa.org.
+For a freeipa-ng conduct concern, [contact Swissmakers GmbH](https://swissmakers.ch/en/contact/)
+to request a private conversation with a project maintainer. Keep names and
+sensitive details out of the initial request and public issues.
 
 This isn’t an exhaustive list of things that you can’t do. Rather, take it in
 the spirit in which it’s intended - a guide to make it easier to be excellent to
@@ -98,9 +99,7 @@ event. Representation of a project may be further defined and clarified by
 project maintainers.
 
 ## Enforcement
-Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported by contacting the project team at conduct@mg.freeipa.org. All
-complaints will be reviewed and investigated and will result in a response that
+The freeipa-ng maintainers handle reports for this project. All complaints will be reviewed and investigated and will result in a response that
 is deemed necessary and appropriate to the circumstances. The project team is
 obligated to maintain confidentiality with regard to the reporter of an
 incident.  Further details of specific enforcement policies may be posted
@@ -123,6 +122,6 @@ A strategy for such talk could be:
 4. Focus on the problem, not the person,
 5. Point to guidelines or the impact, rather than individual.
 
-Original text courtesy of the [Django project](djangoproject.com/conduct/).
+Original text courtesy of the [Django project](https://www.djangoproject.com/conduct/).
 "Scope" and "Enforcement" section courtesy of the [Contributor Covenant](https://www.contributor-covenant.org/).
 A strategy for a talk about a violation is based on Rebecca Fernandez DevConf.cz 2018 talk: "Power of One".

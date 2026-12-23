@@ -101,3 +101,29 @@ Complete these checks before publication.
 These are separate artifacts from the same source repository. A separate
 Windows source repository is optional and would require keeping schema and
 protocol versions synchronized; it is not needed for the current build.
+
+## First GitHub setup
+
+After the initial push and first CI run, review and run
+`contrib/ng/github-setup.sh --apply` from a GitHub CLI session with
+administrator access. This enables private reports, requires one review
+and the four pull-request checks, and blocks force pushes and deletions.
+Assign a second reviewer and test notifications. Existing branch rules
+are left for manual review. The runtime job runs on main after merge.
+
+## Signed files
+
+Build from a clean checkout. Use a new directory for each invocation.
+
+```sh
+container/build-ng.sh --only-tag --tag localhost/freeipa-ng:candidate --rpm-repo /tmp/ng-rpms
+NG_SIGNING_KEY="YOUR_KEY_FINGERPRINT" contrib/ng/release-files.sh /tmp/ng-release /tmp/ng-rpms
+```
+
+Replace the fingerprint with the authorized release key. Distribute its
+public fingerprint independently. Verify the detached signature with
+`gpg --verify SHA256SUMS.asc SHA256SUMS` and run `sha256sum -c SHA256SUMS`
+from the release directory. Without a key the output is for testing only.
+The detached signature covers the listed files. RPM package signing, image
+signing and Windows Authenticode signing are separate distribution steps.
+See [Gitea image builds](gitea.md) for registry settings.

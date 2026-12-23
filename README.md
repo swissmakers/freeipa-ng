@@ -1,5 +1,8 @@
 # freeipa-ng
 
+**Developer preview.** Evaluate in an isolated environment. Read the
+[release status](doc/ng/STATUS.md) before migrating an existing realm.
+
 freeipa-ng is a modernized, hardened version of FreeIPA. Swissmakers GmbH,
 a Swiss cybersecurity company known for precise engineering and IT system
 hardening, develops and maintains the project.
@@ -61,7 +64,8 @@ configure the host. Run development tests in containers, especially when the
 host is enrolled in an existing FreeIPA realm.
 
 For a persistent installation, DNS, volumes, secrets and replica setup, follow
-the [container guide](container/README-ng.md). For development builds and test
+the [container guide](container/README-ng.md). A [Gitea workflow](doc/ng/gitea.md)
+builds and tags images for Harbor, Docker Hub and GHCR. For development builds and test
 commands, see [BUILD.txt](BUILD.txt).
 
 ## Migrate an existing deployment
