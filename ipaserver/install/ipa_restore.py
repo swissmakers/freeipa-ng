@@ -109,6 +109,20 @@ INCOMPLETE_BACKUP_ERROR = (
     "with --data.")
 
 
+def container_network_mounts():
+    """Network files managed by the container runtime are bind mounts."""
+    if not tasks.detect_container():
+        return set()
+    try:
+        with open('/proc/self/mountinfo', encoding='utf-8',
+                  errors='surrogateescape') as mounts:
+            targets = {line.split()[4] for line in mounts}
+    except OSError as exc:
+        logger.warning("Cannot identify container network mounts: %s", exc)
+        return set()
+    return targets.intersection((paths.HOSTS, paths.RESOLV_CONF))
+
+
 def read_files_archive(files_tar):
     """The members of ``files.tar``: {name: TarInfo}."""
     with tarfile.open(files_tar, 'r:*') as archive:
@@ -920,6 +934,13 @@ class Restore(admintool.AdminTool):
         if nologs:
             args.append('--exclude')
             args.append('var/log')
+
+        mounted = container_network_mounts()
+        if mounted:
+            args.append('--anchored')
+            for path in sorted(mounted):
+                logger.info("Keeping runtime mount %s", path)
+                args.append('--exclude=' + path.lstrip('/'))
 
         result = run(args, cwd='/', raiseonerr=False)
         if result.returncode != 0:

@@ -360,6 +360,25 @@ def test_restore_recreates_content_behind_links(
     assert os.path.islink(layout.wants_service)
 
 
+@pytest.mark.parametrize('runtime', ['podman', None])
+def test_restore_network_mounts(tmp_path, monkeypatch, runtime):
+    restore = make_tool(ipa_restore.Restore, '/backup')
+    restore.dir = str(tmp_path)
+    with tarfile.open(tmp_path / 'files.tar', 'w:gz') as archive:
+        for name in ('etc/hosts', 'etc/resolv.conf', 'data/etc/hosts'):
+            archive.addfile(tarfile.TarInfo(name))
+    monkeypatch.setattr(ipa_restore.tasks, 'detect_container', lambda: runtime)
+    mounts = '1 2 3:4 /hosts /etc/hosts rw - tmpfs tmpfs rw\n'
+    monkeypatch.setattr(ipa_restore, 'open',
+                        lambda *a, **kw: io.StringIO(mounts), raising=False)
+    monkeypatch.setattr(ipa_restore, 'run',
+                        lambda args, **kw: run_cmd(args, cwd=tmp_path))
+    restore.file_restore()
+    assert (tmp_path / 'etc/hosts').exists() == (runtime is None)
+    assert (tmp_path / 'etc/resolv.conf').exists()
+    assert (tmp_path / 'data/etc/hosts').exists()
+
+
 def test_restore_without_logs(layout, tmp_path, monkeypatch):
     backup = make_backup(layout, tmp_path, monkeypatch)
     restore = make_restore(backup, tmp_path, monkeypatch)

@@ -397,10 +397,10 @@ run_backup() {
     backup=$(on "$TOOL1" 'ls -1t /var/lib/ipa/backup | head -1')
     check "backup has no Dogtag files" 0 \
         "$(on "$TOOL1" "tar -xOf /var/lib/ipa/backup/$backup/ipa-full.tar \
-            ./files.tar | tar -tz | grep -c '^etc/pki/pki-tomcat'")"
+            ./files.tar | tar -tz | grep -Ec '^(data/)?etc/pki/pki-tomcat(/|$)'")"
     check "backup has the CA configuration" yes \
         "$(on "$TOOL1" "tar -xOf /var/lib/ipa/backup/$backup/ipa-full.tar \
-            ./files.tar | tar -tz | grep -q '^etc/ipa/ca/ipa-ca.conf' \
+            ./files.tar | tar -tz | grep -Eq '^(data/)?etc/ipa/ca/ipa-ca[.]conf$' \
             && echo yes")"
     # change the data after the backup
     on "$TOOL1" 'ipa vault-del wave4-v1 >/dev/null'
@@ -408,12 +408,14 @@ run_backup() {
         "$(on "$TOOL1" "ipa-restore -U -p '$DM_PASSWORD' $backup \
             >/root/p5-restore.log 2>&1; echo \$?")"
     ng_kinit "$TOOL1" >/dev/null 2>&1
+    check "ready immediately after restore" 0 \
+        "$(on "$TOOL1" '/usr/libexec/ipa-ng/container/healthcheck ready >/dev/null; echo $?')"
     check "vault restored" wave4-secret \
         "$(on "$TOOL1" 'ipa vault-retrieve wave4-v1 --out /root/p5-vault.out \
             >/dev/null 2>&1; cat /root/p5-vault.out')"
-    check "revocation restored" "True" \
+    check "revocation reason restored" 1 \
         "$(on "$TOOL1" "ipa cert-show '$serial' --all --raw 2>/dev/null \
-            | sed -n 's/^ *revoked: //p'")"
+            | sed -n 's/^ *revocation_reason: //p'")"
     check "ipa-ca status healthy" 0 \
         "$(on "$TOOL1" 'ipa-ca status --json >/dev/null; echo $?')"
     # clean up the wave4 test objects
