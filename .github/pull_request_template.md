@@ -1,10 +1,10 @@
-Describe the problem and the resulting behavior.
+## What changed
 
-Validation:
+Describe the problem and the resulting behavior. Link any related issue.
 
-- Relevant test results
-- Upgrade or migration checks, if applicable
-- Remaining limitations
+## How you tested it
 
-Confirm that the change contains no credentials or private deployment data
-and that your commits include your DCO sign-off.
+List test results, upgrade or migration checks and remaining limitations.
+
+- [ ] I removed credentials and private deployment data.
+- [ ] I included my DCO sign-off in my commits.

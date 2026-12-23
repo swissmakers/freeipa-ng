@@ -1,9 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  The fng-agent service and the bootstrap registry key (design §13.15).
-  Restart-on-failure uses the MSI-native MsiServiceConfigFailureActions table (no WiX custom action, so no
-  MS-RL binary is embedded in the package).
--->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Fragment>
     <ComponentGroup Id="AgentService" Directory="INSTALLFOLDER">
@@ -42,7 +37,7 @@
     -->
     <ComponentGroup Id="AgentBootstrap" Directory="INSTALLFOLDER">
       <Component Id="BootstrapKey" Bitness="always64" Condition="ENROLL_URL">
-        <RegistryKey Root="HKLM" Key="SOFTWARE\FreeIPA-ng\Agent\Bootstrap">
+        <RegistryKey Root="HKLM" Key="SOFTWARE\FreeIPA-ng\Agent\Bootstrap" ForceCreateOnInstall="yes">
           <PermissionEx Sddl="D:P(A;OICI;KA;;;SY)(A;OICI;KA;;;BA)" />
           <RegistryValue Name="ENROLL_URL" Type="string" Value="[ENROLL_URL]" KeyPath="yes" />
           <RegistryValue Name="REBOOT_POLICY" Type="string" Value="[REBOOT_POLICY]" />

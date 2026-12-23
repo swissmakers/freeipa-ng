@@ -25,11 +25,9 @@ Contributions use the Developer Certificate of Origin. Add your own
 `Signed-off-by` trailer with `git commit -s` only after reviewing the change
 and confirming your right to submit it under the applicable license.
 
-Use a short component prefix in commit subjects, for example:
-
-```text
-cert: preserve owner filters in CA searches
-```
+Start the subject with a verb and describe the change in plain language.
+Leave out component prefixes. A good subject is
+`Keep owner filters when searching for certificates`.
 
 Reference the relevant issue and describe how the change was tested. Do not
 include local work logs, private data or development-tool instructions.
