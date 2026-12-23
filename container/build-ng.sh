@@ -11,6 +11,8 @@
 #   --tag TAG        additional tag (default tags:
 #                    localhost/freeipa-ng-server:<version>-<gitsha> and
 #                    localhost/freeipa-ng-server:wave4)
+#   --platform OS/ARCH  build a single linux/amd64 or linux/arm64 image
+#   --only-tag      omit implicit version and wave4 tags, disable pruning
 #   --rpm-repo DIR   also export the dnf repository of the RPMs in the
 #                    image to DIR (for RPM upgrade tests)
 #   --rpms DIR       install the RPMs of the dnf repository DIR (RPMs and
@@ -34,6 +36,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 top=$(cd "$here/.." && pwd)
 repository=localhost/freeipa-ng-server
 tags=()
+platform=
+only_tag=false
 rpm_repo=
 rpms=
 keep_cache=false
@@ -49,6 +53,8 @@ usage() {
 
 while [ $# -gt 0 ] ; do
 	case "$1" in
+		--platform) platform=${2:?} ; shift 2 ;;
+		--only-tag) only_tag=true ; shift ;;
 		--tag) tags+=("${2:?}") ; shift 2 ;;
 		--rpm-repo) rpm_repo=${2:?} ; shift 2 ;;
 		--rpms) rpms=$(cd "${2:?}" && pwd) ; shift 2 ;;
@@ -109,7 +115,16 @@ if [ -n "$rpms" ] ; then
 	version_suffix=
 	tag_version=${version%%+*}
 fi
-tags=("$repository:$tag_version-$git_sha$dirty" "$repository:wave4" "${tags[@]}")
+case "$platform" in
+	""|linux/amd64|linux/arm64) ;;
+	*) echo "Unsupported platform: $platform" >&2 ; exit 2 ;;
+esac
+if $only_tag ; then
+	[ "${#tags[@]}" -gt 0 ] || usage
+	prune=false
+else
+	tags=("$repository:$tag_version-$git_sha$dirty" "$repository:wave4" "${tags[@]}")
+fi
 build_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 # -- one build at a time (the layer cache is removed afterwards) ----------------
@@ -157,6 +172,10 @@ if [ -n "$builder" ] ; then
 	build_args+=(--build-arg "BUILDER=$builder")
 fi
 common=(--format docker --layers --memory "$memory" -f "$context/container/Containerfile" "${build_args[@]}")
+
+if [ -n "$platform" ] ; then
+	common+=(--platform "$platform")
+fi
 
 if [ -n "$rpm_repo" ] ; then
 	mkdir -p "$rpm_repo"
