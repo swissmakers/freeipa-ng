@@ -209,7 +209,7 @@
 }
 .ipa-app .pf-v6-c-nav .pf-v6-c-nav__link {
   border-radius: 0.32rem;
-  padding: 0.52rem 0.7rem;
+  padding: 0.475rem 0.7rem;
   line-height: 1.42;
   font-size: 0.9rem;
   color: var(--ipa-ink);
@@ -238,12 +238,12 @@
   margin-bottom: 0.45rem;
 }
 .ipa-app :is(h1, h1.pf-v6-c-title) {
-  font: 600 1.9rem/1.26 var(--pf-t--global--font--family--heading);
+  font: 600 1.625rem/1.35 var(--pf-t--global--font--family--heading);
   letter-spacing: -0.033em;
   overflow-wrap: anywhere;
 }
 .ipa-app :is(h2, h2.pf-v6-c-title) {
-  font: 600 1.23rem/1.35 var(--pf-t--global--font--family--heading);
+  font: 600 1.125rem/1.4 var(--pf-t--global--font--family--heading);
   letter-spacing: -0.015em;
 }
 .ipa-app :is(a, .pf-v6-c-button.pf-m-link) {
@@ -264,7 +264,7 @@
 }
 .ipa-app .pf-v6-c-tabs:not(.pf-m-vertical) .pf-v6-c-tabs__link {
   font-size: 0.9375rem;
-  padding: 0.9rem 0;
+  padding: 0.7rem 0;
   background: transparent;
   color: var(--ipa-muted);
 }
@@ -464,7 +464,7 @@
   --pf-v6-c-table--cell--PaddingInlineEnd: 1rem;
 }
 .ipa-app .pf-v6-c-table :is(td, th) {
-  padding-block: 0.68rem;
+  padding-block: 0.5rem;
   border-color: var(--ipa-line);
 }
 .ipa-app .pf-v6-c-table tr {
@@ -507,8 +507,8 @@
   flex-wrap: wrap;
 }
 .ipa-page-heading {
-  padding-top: 0.75rem;
-  gap: 1rem;
+  align-items: flex-start;
+  gap: 0.75rem;
 }
 .ipa-value {
   flex-wrap: wrap;
@@ -523,7 +523,7 @@
   overflow-x: auto;
   gap: 1.85rem;
   border-bottom: 1px solid var(--ipa-line);
-  margin-top: 1.1rem;
+  margin-top: 0.75rem;
 }
 .ipa-switch button {
   color: var(--ipa-muted);
@@ -534,7 +534,7 @@
   white-space: nowrap;
   border: 0;
   background: none;
-  padding: 0.9rem 0;
+  padding: 0.7rem 0;
   cursor: pointer;
 }
 .ipa-switch button[aria-pressed="true"] {
@@ -980,9 +980,6 @@
   .ipa-switch button {
     font-size: 0.87rem;
     padding-block: 0.55rem;
-  }
-  .ipa-inventory .ipa-page-heading {
-    padding-top: 0;
   }
 }
 
