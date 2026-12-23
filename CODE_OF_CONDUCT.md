@@ -6,9 +6,10 @@ but diversity can also lead to communication issues and unhappiness. To that
 end, we have a few ground rules that we ask people to adhere to when operating
 in our space.
 
-For a freeipa-ng conduct concern, [contact Swissmakers GmbH](https://swissmakers.ch/en/contact/)
-to request a private conversation with a project maintainer. Keep names and
-sensitive details out of the initial request and public issues.
+Report conduct concerns confidentially to the freeipa-ng maintainers at
+Swissmakers GmbH via [admin@swissmakers.ch](mailto:admin@swissmakers.ch).
+Keep names and incident details out of public issues. For security reports,
+follow the [security policy](SECURITY.md).
 
 This isn’t an exhaustive list of things that you can’t do. Rather, take it in
 the spirit in which it’s intended - a guide to make it easier to be excellent to
