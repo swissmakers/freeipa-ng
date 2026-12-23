@@ -1,0 +1,58 @@
+name: Test and publish freeipa-ng images
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 * * * *'
+
+jobs:
+  image:
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name != 'schedule' || vars.NG_POLL_MIRROR == 'true') }}
+    runs-on: linux_amd64
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Check whether this mirror revision was already built
+        id: mirror
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]] && podman manifest exists "localhost/freeipa-ng-ci:$GITHUB_SHA"; then
+            echo 'skip=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Test source packaging and container scripts
+        if: steps.mirror.outputs.skip != 'true'
+        run: |
+          python3 -m unittest discover -s contrib/ng/tests
+          python3 contrib/ng/public-tree.py check
+          contrib/ng/build-builder.sh
+          container/tests/ng/static-checks.sh
+          container/tests/ng/run-unit-tests.sh
+      - name: Build RPMs and test each platform
+        if: steps.mirror.outputs.skip != 'true'
+        env:
+          NG_PLATFORMS: ${{ vars.NG_PLATFORMS }}
+        run: python3 contrib/ng/registry.py build
+      - name: Publish the tested manifest
+        if: steps.mirror.outputs.skip != 'true'
+        env:
+          HARBOR_REGISTRY: ${{ secrets.HARBOR_REGISTRY }}
+          HARBOR_PROJECT: ${{ secrets.HARBOR_PROJECT }}
+          HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
+          HARBOR_PASSWORD: ${{ secrets.HARBOR_PASSWORD }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          DOCKERHUB_NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          GHCR_NAMESPACE: ${{ vars.GHCR_NAMESPACE }}
+          NG_PUBLISH_LATEST: ${{ vars.NG_PUBLISH_LATEST }}
+        run: |
+          python3 contrib/ng/registry.py publish
+          if ! podman manifest exists "localhost/freeipa-ng-ci:$GITHUB_SHA"; then
+            podman manifest create "localhost/freeipa-ng-ci:$GITHUB_SHA"
+          fi
