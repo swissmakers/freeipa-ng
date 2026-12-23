@@ -18,11 +18,11 @@ internal static class SidNames
         return slash >= 0 ? value[(slash + 1)..] : value;
     }
 
-    public static string? SidOf(string name)
+    public static string? SidOf(string name, string? authority = null)
     {
         try
         {
-            return ((SecurityIdentifier)new NTAccount(Environment.MachineName, name).Translate(typeof(SecurityIdentifier))).Value;
+            return ((SecurityIdentifier)new NTAccount(authority ?? Environment.MachineName, name).Translate(typeof(SecurityIdentifier))).Value;
         }
         catch (IdentityNotMappedException)
         {
@@ -241,7 +241,7 @@ public sealed class NetApiLocalGroups : ILocalGroups
                 {
                     var info = Marshal.PtrToStructure<LOCALGROUP_INFO_1>(buf + (i * size));
                     var name = SidNames.PtrToString(info.lgrpi1_name)!;
-                    var sid = SidNames.SidOf(name);
+                    var sid = SidNames.SidOf(name) ?? SidNames.SidOf(name, "BUILTIN");
                     if (sid is not null)
                     {
                         result.Add(new LocalGroupInfo(name, sid, SidNames.PtrToString(info.lgrpi1_comment)));

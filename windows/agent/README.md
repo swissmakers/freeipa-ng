@@ -60,6 +60,9 @@ WiX v5 needs `msi.dll`, so the MSI is built on a Windows runner (`.github/workfl
 
 The MSI uses no WiX custom actions or extensions (restart-on-failure via `MsiServiceConfigFailureActions`, the event
 source via registry values), so no MS-RL binary ships in the package.
+WiX warns about Windows Installer support for these service tables (WIX1149).
+The project exempts that warning. Verify delayed start and all three 60-second
+restart actions on each target OS after installation and repair.
 
 ## Installation
 
