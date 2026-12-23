@@ -3,8 +3,8 @@
 #
 # P5 tools-renewal acceptance (doc/ng/integration-plan.md 4.5):
 #
-#   renewal   (a) ngtool1 (ng first master with KRA, 10.89.150.39): getcert
-#             resubmit of every system certificate (tracking table 3.4):
+#   renewal   (a) ngtool1 (ng first master with KRA, 10.89.150.39): renewal
+#             of every system certificate (tracking table 3.4):
 #             MONITORING, new serial, cn=ca_renewal updated for the shared
 #             certificates
 #   cacert    (b) ipa-cacert-manage renew --self-signed: new notAfter > old
@@ -183,7 +183,18 @@ resubmit_one() {  # label selection serial-command shared-nickname
         return
     fi
     old=$(hex_upper "$(eval "$serial_cmd")")
-    on "$TOOL1" "getcert resubmit -i '$id'" >/dev/null
+    if [ "$label" = "caSigningCert cert-pki-ca" ]; then
+        check "renew IPA CA with existing signing key" 0 \
+            "$(on "$TOOL1" 'ipa-cacert-manage renew --self-signed >/root/p5-ca.log 2>&1; echo $?')"
+        check "refresh local CA trust" 0 \
+            "$(on "$TOOL1" 'ipa-certupdate >/root/p5-trust.log 2>&1; echo $?')"
+        check "previous RA still verifies" 0 \
+            "$(on "$TOOL1" 'openssl verify -CAfile /etc/ipa/ca.crt /var/lib/ipa/ra-agent.pem >/dev/null; echo $?')"
+        check "CA tracking profile preserved" caCACert \
+            "$(on "$TOOL1" "getcert list -i '$id'" | awk '/profile:/ {print $2}')"
+    else
+        on "$TOOL1" "getcert resubmit -i '$id'" >/dev/null
+    fi
     sleep 5
     state=$(wait_monitoring "$TOOL1" "$id")
     check "$label: resubmit reaches MONITORING" MONITORING "$state"

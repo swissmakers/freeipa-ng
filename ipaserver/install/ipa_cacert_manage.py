@@ -24,7 +24,7 @@ import gssapi
 
 from ipalib.constants import (
     RENEWAL_CA_NAME, RENEWAL_REUSE_CA_NAME, RENEWAL_SELFSIGNED_CA_NAME,
-    IPA_CA_CN)
+    CA_TRACKING_REQS, IPA_CA_CN)
 from ipalib.install import certmonger, certstore
 from ipapython import admintool, ipautil, config
 from ipapython.certdb import (EMPTY_TRUST_FLAGS,
@@ -394,7 +394,8 @@ class CACertManage(admintool.AdminTool):
         logger.debug("modifying certmonger request '%s'", self.request_id)
         certmonger.modify(self.request_id,
                           ca=RENEWAL_CA_NAME,
-                          profile='', template_v2='')
+                          profile=CA_TRACKING_REQS[self.cert_nickname],
+                          template_v2='')
 
     def install(self):
         print("Installing CA certificate, please wait")

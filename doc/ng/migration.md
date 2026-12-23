@@ -41,6 +41,20 @@ The modern UI moves to `/ipa/ui`; the legacy UI is available at
 plugin directory. Those extensions are not automatically React extensions.
 
 
+### CA renewal after migration
+
+Use `ipa-cacert-manage renew` on the CA renewal master. For an externally
+signed CA, complete the external signing steps before distributing the
+new chain. Run `ipa-certupdate` on the IPA servers and enrolled clients,
+then verify the existing RA certificate and a service certificate issued
+before renewal. Check `ipa-ca status --json` on every CA server.
+
+A renewal must retain the CA signing key. A bare `getcert resubmit` can
+generate a request with a different key. The renewal helper rejects such
+a request before publishing it. Investigate any rejected CA request and
+verify the current trust chain before retrying. Key rotation needs a
+separate migration plan.
+
 ## 1. Rules that always apply
 
 1. **The migration is one way.** freeipa-ng reports version 5.0.0, which

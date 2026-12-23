@@ -88,11 +88,11 @@ def make_cert(subject, issuer=None, days=365, start=None, ca=False):
     return cert.public_bytes(serialization.Encoding.PEM).decode('ascii')
 
 
-def make_csr(subject):
+def make_csr(subject, key=_KEY):
     csr = (
         crypto_x509.CertificateSigningRequestBuilder()
         .subject_name(_name(subject))
-        .sign(_KEY, hashes.SHA256())
+        .sign(key, hashes.SHA256())
     )
     return csr.public_bytes(serialization.Encoding.PEM).decode('ascii')
 
@@ -249,6 +249,17 @@ class TestDecisionTree:
         assert helper_env.stored[0][0] == 'caSigningCert cert-pki-ca'
         with open(paths.IPA_CA_CSR) as f:
             assert 'CERTIFICATE REQUEST' in f.read()
+
+    def test_ca_renewal_rejects_changed_key(self, helper_env):
+        old = make_cert(CA_SUBJECT, ca=True)
+        other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        agent = make_agent(helper_env, CA_SUBJECT, old,
+                           CERTMONGER_CSR=make_csr(CA_SUBJECT, other))
+        code, message = agent.run()
+        assert code == ca_renewal.REJECTED
+        assert 'signing key' in message
+        assert not os.path.exists(paths.IPA_CA_CSR)
+        assert helper_env.runs == helper_env.stored == []
 
     def test_profile_forced_without_profile(self, helper_env):
         old = make_cert(CA_SUBJECT, ca=True)

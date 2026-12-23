@@ -48,6 +48,7 @@ import syslog
 import tempfile
 
 from cryptography import x509 as crypto_x509
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 from ipalib import api, errors, x509
 from ipalib.constants import IPA_CA_CN, IPA_CA_NICKNAME
@@ -697,6 +698,12 @@ class RenewAgent:
         if not cert:
             return (REJECTED, "New certificate requests not supported")
         cert = x509.load_pem_x509_certificate(cert.encode('ascii'))
+        request = crypto_x509.load_pem_x509_csr(csr)
+        requested_key = request.public_key().public_bytes(
+            Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
+        if requested_key != cert.public_key_info_bytes:
+            return (REJECTED, "CA renewal must keep the current signing key. "
+                    "Use ipa-cacert-manage renew.")
         is_self_signed = cert.is_self_signed()
 
         operation = env.get('CERTMONGER_OPERATION')
