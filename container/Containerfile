@@ -8,11 +8,8 @@
 #   runtime  Rocky Linux 10 with systemd, the RPMs and the /data volume
 #            machinery of freeipa-container (entrypoint contract unchanged)
 #
-# Build it with container/build-ng.sh. The build context is the source
-# tree without generated files and without .git (build-ng.sh exports the
-# tracked and new files of the working tree); the version suffix of a
-# snapshot build comes from build-ng.sh as well. Use the docker image
-# format (podman build --format docker) for the HEALTHCHECK.
+# build-ng.sh stages RPM inputs under source/ and runtime helpers under container/.
+# Use the Docker image format for HEALTHCHECK.
 
 # Rocky Linux 10-ubi-init multi-platform index
 ARG BASE=quay.io/rockylinux/rockylinux@sha256:c3caa253fa77cddc924c512319923dbfcbbad90d58d92ad24950ada6f54c7fe2
@@ -40,9 +37,9 @@ ENV CYPRESS_INSTALL_BINARY=0 \
 RUN dnf -y install --setopt=install_weak_deps=False nodejs nodejs-npm nodejs-full-i18n \
  && dnf clean all
 WORKDIR /src/install/freeipa-webui
-COPY install/freeipa-webui/package.json install/freeipa-webui/package-lock.json ./
+COPY source/install/freeipa-webui/package.json source/install/freeipa-webui/package-lock.json ./
 RUN npm ci
-COPY install/freeipa-webui/ ./
+COPY source/install/freeipa-webui/ ./
 RUN rm -rf dist \
  && npm run build \
  && npx vitest run \
@@ -59,8 +56,7 @@ RUN dnf -y install --setopt=install_weak_deps=False dnf-plugins-core \
       rpm-build rpmdevtools createrepo_c git-core make autoconf automake \
       libtool gettext-devel gcc python3-pip findutils diffutils \
  && dnf clean all
-# container/ is not part of the RPMs: changes there keep the RPM layers
-COPY --exclude=container . /src/
+COPY source/ /src/
 # the pre-built web UI short-circuits npm in install/freeipa-webui/Makefile.am
 COPY --from=webui /src/install/freeipa-webui/dist /src/install/freeipa-webui/dist
 # declared late: the values change with every snapshot build

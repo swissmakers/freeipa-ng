@@ -59,7 +59,10 @@ for `ipa-*`, `python3-ipa*`, `ipa-healthcheck*`, `idm-pki-*`,
 container can replace freeipa-ng with FreeIPA 4.x or bring Dogtag back.
 
 The build context is an export of the tracked and new files of the
-working tree (no `.git`, no generated files). The version comes from
+working tree (no `.git`, no generated files). Use `container/build-ng.sh` to stage
+the RPM sources under `source/` and the image helpers under `container/`.
+This keeps the helpers out of the RPMs on Podman versions without
+`COPY --exclude`. The version comes from
 `VERSION.m4`; a git snapshot gets `.dev<date>+git<sha>` as `make dist`
 would add it. The version is a PEP 440 version greater than 4.13.4, so
 4.x servers accept freeipa-ng replicas and `ipa-server-upgrade` treats
