@@ -1,9 +1,10 @@
 # Windows agent build, tests and optional signing.
-# Signing variables are documented in windows/agent/README.md.
+# Signing variables are documented in doc/ng/windows.md.
 name: fng-agent
 
 on:
   push:
+    branches: [main]
     paths:
       - "windows/**"
       - "ipatests/test_ipaserver/data/winescrow/**"
@@ -28,7 +29,7 @@ jobs:
     name: Cross-implementation vectors are byte-identical (design §16.3)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Compare agent and server copies
         run: |
           rc=0
@@ -42,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/dotnet/sdk:10.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Restore (locked)
         run: dotnet restore $AGENT_DIR/FreeIpaNg.Agent.slnx --locked-mode -p:EnableWindowsTargeting=true
       - name: Build all projects (Windows assemblies with EnableWindowsTargeting)
@@ -57,19 +58,19 @@ jobs:
     needs: [vectors, linux-tests]
     runs-on: ${{ vars.WINDOWS_RUNNER || 'windows-2025' }}
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         arch: [x64, arm64]
     env:
       # Secrets cannot be used in "if:"; expose only whether a certificate exists.
-      HAVE_CERT: ${{ secrets.FNG_SIGNING_PFX_BASE64 != '' }}
+      HAVE_CERT: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.FNG_SIGNING_PFX_BASE64 != '' }}
     defaults:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: windows/agent/global.json
 
@@ -141,7 +142,7 @@ jobs:
         if: always()
         run: if ($env:FNG_PFX -and (Test-Path $env:FNG_PFX)) { Remove-Item $env:FNG_PFX -Force }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fng-agent-${{ matrix.arch }}
           path: |

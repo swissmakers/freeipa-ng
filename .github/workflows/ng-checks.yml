@@ -21,7 +21,7 @@ jobs:
   public-source:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: python3 -m unittest discover -s contrib/ng/tests -v
       - run: python3 contrib/ng/public-tree.py check
   webui:
@@ -30,8 +30,8 @@ jobs:
       run:
         working-directory: install/freeipa-webui
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: npm
@@ -46,13 +46,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: contrib/ng/build-builder.sh
       - name: Framework, native CA, installer and privacy regressions
         run: contrib/ng/run-tests.sh ipatests/test_ipaserver/test_ng*.py ipatests/test_ipaserver/test_ca ipatests/test_ipaserver/test_install ipatests/test_ipaserver/test_no_pki_import.py --ignore=ipatests/test_ipaserver/test_install/test_installutils.py --junitxml=/src/ng-results.xml
       - name: Healthcheck suite
         run: contrib/ng/run-tests.sh -c healthcheck/setup.cfg healthcheck/tests --junitxml=/src/healthcheck-results.xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: server-test-results
@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: contrib/ng/build-builder.sh
       - run: container/tests/ng/static-checks.sh
       - run: container/tests/ng/run-unit-tests.sh
@@ -71,7 +71,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build RPMs and native runtime image
         run: container/build-ng.sh --no-prune --tag localhost/freeipa-ng:ci
       - name: Record candidate identity and verify image contents
@@ -91,7 +91,7 @@ jobs:
           podman pull "$NG_OLD_IMAGE"
           podman network create --subnet 10.89.150.0/24 ipang-test
           contrib/ng/acceptance/p10-container.sh a b c | tee lifecycle.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: runtime-evidence
