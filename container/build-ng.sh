@@ -14,7 +14,7 @@
 #   --platform OS/ARCH  build a single linux/amd64 or linux/arm64 image
 #   --only-tag      omit implicit version and wave4 tags, disable pruning
 #   --rpm-repo DIR   also export the dnf repository of the RPMs in the
-#                    image to DIR (for RPM upgrade tests)
+#                    image to a new DIR (for RPM upgrade tests)
 #   --rpms DIR       install the RPMs of the dnf repository DIR (RPMs and
 #                    repodata, for example from --rpm-repo or a build in
 #                    the builder image) instead of building them; the
@@ -178,10 +178,13 @@ if [ -n "$platform" ] ; then
 fi
 
 if [ -n "$rpm_repo" ] ; then
-	mkdir -p "$rpm_repo"
+	if [ -e "$rpm_repo" ] || [ -L "$rpm_repo" ] || [ -e "$rpm_repo.new" ] || [ -L "$rpm_repo.new" ] ; then
+		echo "Use a new path for --rpm-repo: $rpm_repo" >&2
+		exit 2
+	fi
+	mkdir -p "$(dirname "$rpm_repo")"
 	podman build "${common[@]}" --target rpms --output "type=local,dest=$rpm_repo.new" "$context"
-	rm -rf "$rpm_repo"
-	mv "$rpm_repo.new/repo" "$rpm_repo"
+	mv -T "$rpm_repo.new/repo" "$rpm_repo"
 	rmdir "$rpm_repo.new"
 	echo "RPM repository: $rpm_repo"
 fi
@@ -192,9 +195,9 @@ if [ -n "$rpms" ] ; then
 	# bind-mount it, so it needs a label containers may read
 	rpm_context=$(mktemp -d "${TMPDIR:-/tmp}/freeipa-ng-rpms.XXXXXX")
 	mkdir "$rpm_context/repo"
-	cp -a "$rpms"/*.rpm "$rpms/repodata" "$rpm_context/repo/"
+	cp -R "$rpms"/*.rpm "$rpms/repodata" "$rpm_context/repo/"
 	if command -v selinuxenabled > /dev/null && selinuxenabled ; then
-		chcon -R -t container_file_t "$rpm_context"
+		chcon -R -t container_file_t -l s0 "$rpm_context"
 	fi
 	common+=(--build-context "rpms=$rpm_context")
 fi

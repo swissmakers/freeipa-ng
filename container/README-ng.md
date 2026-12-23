@@ -64,9 +64,13 @@ working tree (no `.git`, no generated files). The version comes from
 would add it. The version is a PEP 440 version greater than 4.13.4, so
 4.x servers accept freeipa-ng replicas and `ipa-server-upgrade` treats
 4.13.4 data as older (the label `org.opencontainers.image.version`
-carries it). `--rpm-repo DIR` also exports the RPM repository of the
-image, for RPM upgrade tests. The script removes its intermediate images
-and older images of `localhost/freeipa-ng-server` that no container uses.
+carries it). Use a new directory for `--rpm-repo DIR` to export the RPM
+repository for upgrade tests. Use `--rpms DIR` to rebuild the runtime from
+an exported repository. Only a temporary copy is relabelled for SELinux.
+The script removes its intermediate images and older images of
+`localhost/freeipa-ng-server` that no container uses. Use `--keep-cache`
+to retain intermediate layers. Use `--only-tag --tag NAME` to leave the
+default tags and other images in place.
 
 To move the base image to a newer Rocky Linux 10 build, replace the
 digest of `ARG BASE`/`ARG BUILDER` with the one of `podman pull
