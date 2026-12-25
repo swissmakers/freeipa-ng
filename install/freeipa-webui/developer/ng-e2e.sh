@@ -261,7 +261,7 @@ run_cypress() {
         -e CYPRESS_ADMIN_PASSWORD="${ADMIN_PASSWORD}" \
         -e CYPRESS_SERVER_NAME="${SERVER_HOST}" \
         -e CYPRESS_IPA_CONTAINER="${SERVER_CONTAINER}" \
-        -e CYPRESS_TAGS="${TAGS}" \
+        -e NG_TAGS="${TAGS}" \
         -e NG_SPEC="${spec}" \
         -e NG_VIDEO="${VIDEO}" \
         -e NG_COMMAND_TIMEOUT="${COMMAND_TIMEOUT}" \
@@ -280,7 +280,8 @@ run_cypress() {
             cd /work
             args=(run --browser electron --reporter junit
                   --reporter-options "mochaFile=/results/junit/[hash].xml"
-                  --config "video=${NG_VIDEO},defaultCommandTimeout=${NG_COMMAND_TIMEOUT},screenshotsFolder=/results/screenshots,videosFolder=/results/videos,downloadsFolder=/results/downloads,trashAssetsBeforeRuns=false")
+                  --config "video=${NG_VIDEO},defaultCommandTimeout=${NG_COMMAND_TIMEOUT},screenshotsFolder=/results/screenshots,videosFolder=/results/videos,downloadsFolder=/results/downloads,trashAssetsBeforeRuns=false"
+                  --expose "tags=${NG_TAGS}")
             [ -z "$NG_SPEC" ] || args+=(--spec "$NG_SPEC")
             npx cypress "${args[@]}"
         ' 2>&1 | tee "${RUN_DIR}/cypress.log"

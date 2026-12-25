@@ -14,6 +14,8 @@ const packageVersion: string = JSON.parse(
   readFileSync(path.join(__dirname, "package.json"), "utf-8")
 ).version;
 
+const basePath = "/ipa/ui";
+
 // https://vite.dev/config/
 export default defineConfig(async ({ mode }) => {
   const isDev = mode === "development";
@@ -22,7 +24,7 @@ export default defineConfig(async ({ mode }) => {
   const outDir = process.env.VITE_OUT_DIR || path.join(__dirname, "dist");
 
   return {
-    base: "/ipa/ui",
+    base: basePath,
     define: {
       "import.meta.env.VITE_UI_VERSION": JSON.stringify(
         process.env.VITE_UI_VERSION || packageVersion
@@ -60,6 +62,8 @@ export default defineConfig(async ({ mode }) => {
     },
     test: {
       environment: "jsdom",
+      // Vitest serves from "/" and ignores `base`: test with the real prefix
+      env: { BASE_URL: basePath },
       alias: [
         // The CommonJS build of react-topology (package "main", which
         // vitest would load) requires ESM-only icon paths: use its ESM build

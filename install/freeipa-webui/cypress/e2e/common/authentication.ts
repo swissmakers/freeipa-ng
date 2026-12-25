@@ -17,12 +17,17 @@ const login = (username: string, password: string) => {
   cy.get("button[type='submit']").click();
 };
 
+// The toggle also shows the initials: compare only the name
+const assertUserMenuName = (name: string) => {
+  cy.get(
+    "[data-cy='toolbar-username'] .pf-v6-c-menu-toggle__text",
+    LOGIN_TIMEOUT
+  ).should("have.text", name);
+};
+
 export const loginAsAdmin = () => {
   login(Cypress.env("ADMIN_LOGIN"), Cypress.env("ADMIN_PASSWORD"));
-  cy.get("[data-cy='toolbar-username']", LOGIN_TIMEOUT).should(
-    "have.text",
-    "Administrator"
-  );
+  assertUserMenuName("Administrator");
 };
 
 export const logout = () => {
@@ -46,10 +51,7 @@ When(
 );
 
 Then("I should be logged in as {string}", (username: string) => {
-  cy.get("[data-cy='toolbar-username']", LOGIN_TIMEOUT).should(
-    "have.text",
-    username
-  );
+  assertUserMenuName(username);
 });
 
 When("I log out", () => {
