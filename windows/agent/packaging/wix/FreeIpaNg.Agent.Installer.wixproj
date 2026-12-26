@@ -14,6 +14,8 @@
     <!-- The MSI is not restored on Linux; the lock file is produced by the Windows CI restore. -->
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
     <SuppressIces>ICE61</SuppressIces>
+    <!-- Use the native MSI service tables to avoid distributing a WiX extension. -->
+    <SuppressSpecificWarnings>$(SuppressSpecificWarnings);1149</SuppressSpecificWarnings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 </Project>

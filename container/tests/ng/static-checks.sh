@@ -80,7 +80,7 @@ result bash-syntax $rc
 # -- Containerfile sources ---------------------------------------------------
 rc=0
 while read -r source ; do
-	if ! [ -e "$top/$source" ] ; then
+	if ! [ -e "$top/${source#source/}" ] ; then
 		echo "Containerfile: $source does not exist" >&2
 		rc=1
 	fi
@@ -89,7 +89,7 @@ done < <(
 		| awk '$1 == "COPY" && $2 !~ /^--from=/ { for (i = 2; i < NF; i++) if ($i !~ /^--/) print $i }
 		       { for (i = 1; i <= NF; i++) if ($i ~ /^--mount=type=bind,source=/ && $i !~ /from=/) {
 			   s = $i; sub(/.*source=/, "", s); sub(/,.*/, "", s); print s } }' \
-		| sed 's#/$##' | grep -v '^\.$' | sort -u
+		| sort -u
 )
 result containerfile-sources $rc
 

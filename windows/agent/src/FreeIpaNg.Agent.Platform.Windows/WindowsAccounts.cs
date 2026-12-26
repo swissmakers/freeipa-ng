@@ -18,11 +18,11 @@ internal static class SidNames
         return slash >= 0 ? value[(slash + 1)..] : value;
     }
 
-    public static string? SidOf(string name)
+    public static string? SidOf(string name, string? authority = null)
     {
         try
         {
-            return ((SecurityIdentifier)new NTAccount(Environment.MachineName, name).Translate(typeof(SecurityIdentifier))).Value;
+            return ((SecurityIdentifier)new NTAccount(authority ?? Environment.MachineName, name).Translate(typeof(SecurityIdentifier))).Value;
         }
         catch (IdentityNotMappedException)
         {
@@ -51,7 +51,7 @@ public sealed class NetApiLocalAccounts : ILocalAccounts
         int status;
         do
         {
-            status = NetUserEnum(null, 23, FILTER_NORMAL_ACCOUNT, out var buf, MAX_PREFERRED_LENGTH, out var read, out _, ref resume);
+            status = NetUserEnum(null, 0, FILTER_NORMAL_ACCOUNT, out var buf, MAX_PREFERRED_LENGTH, out var read, out _, ref resume);
             if (status is not NERR_Success and not ERROR_MORE_DATA)
             {
                 throw new Win32Exception(status, "NetUserEnum failed");
@@ -59,16 +59,14 @@ public sealed class NetApiLocalAccounts : ILocalAccounts
 
             try
             {
-                var size = Marshal.SizeOf<USER_INFO_23>();
+                // USER_INFO_0 contains a single name pointer. Only NetUserGetInfo supports level 23.
                 for (var i = 0; i < read; i++)
                 {
-                    var info = Marshal.PtrToStructure<USER_INFO_23>(buf + (i * size));
-                    result.Add(new LocalAccountInfo(
-                        SidNames.PtrToString(info.usri23_name)!,
-                        new SecurityIdentifier(info.usri23_user_sid).Value,
-                        SidNames.PtrToString(info.usri23_full_name),
-                        SidNames.PtrToString(info.usri23_comment),
-                        (info.usri23_flags & UF_ACCOUNTDISABLE) != 0));
+                    var name = SidNames.PtrToString(Marshal.ReadIntPtr(buf, checked(i * IntPtr.Size)))!;
+                    if (ReadAccount(name) is { } account)
+                    {
+                        result.Add(account);
+                    }
                 }
             }
             finally
@@ -82,6 +80,31 @@ public sealed class NetApiLocalAccounts : ILocalAccounts
         while (status == ERROR_MORE_DATA);
 
         return result;
+    }
+
+    private static LocalAccountInfo? ReadAccount(string name)
+    {
+        var status = NetUserGetInfo(null, name, 23, out var buf);
+        if (status == NERR_UserNotFound)
+        {
+            return null; // Removed between enumeration and lookup.
+        }
+
+        SidNames.Check(status, "NetUserGetInfo");
+        try
+        {
+            var info = Marshal.PtrToStructure<USER_INFO_23>(buf);
+            return new LocalAccountInfo(
+                SidNames.PtrToString(info.usri23_name)!,
+                new SecurityIdentifier(info.usri23_user_sid).Value,
+                SidNames.PtrToString(info.usri23_full_name),
+                SidNames.PtrToString(info.usri23_comment),
+                (info.usri23_flags & UF_ACCOUNTDISABLE) != 0);
+        }
+        finally
+        {
+            _ = NetApiBufferFree(buf);
+        }
     }
 
     public LocalAccountInfo? FindByName(string name) => List().FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase));
@@ -218,7 +241,7 @@ public sealed class NetApiLocalGroups : ILocalGroups
                 {
                     var info = Marshal.PtrToStructure<LOCALGROUP_INFO_1>(buf + (i * size));
                     var name = SidNames.PtrToString(info.lgrpi1_name)!;
-                    var sid = SidNames.SidOf(name);
+                    var sid = SidNames.SidOf(name) ?? SidNames.SidOf(name, "BUILTIN");
                     if (sid is not null)
                     {
                         result.Add(new LocalGroupInfo(name, sid, SidNames.PtrToString(info.lgrpi1_comment)));

@@ -10,10 +10,10 @@
 # and no rebuild is needed after code changes.
 #
 # Build (done automatically by ng-e2e.sh):
-#   podman build --build-arg CYPRESS_VERSION=15.9.0 -t localhost/freeipa-ng-e2e:15.9.0 .
+#   podman build --build-arg CYPRESS_VERSION=15.21.2 -t localhost/freeipa-ng-e2e:15.21.2 .
 FROM docker.io/library/node:22-bookworm-slim
 
-ARG CYPRESS_VERSION=15.9.0
+ARG CYPRESS_VERSION=15.21.2
 ARG PODMAN_REMOTE_VERSION=5.8.2
 ARG PODMAN_REMOTE_SHA256=88f7c21e8399a8f5edd1ef7b5c2e12b29706d0a4f24463f264a0e88d887ebbbf
 

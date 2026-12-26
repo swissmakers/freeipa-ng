@@ -1,5 +1,5 @@
 name: Test Failure
-about: Report a failing test in FreeIPA CI or the test suite
+about: Report a failing test in freeipa-ng CI or the test suite
 title: ''
 labels:
   - test-failure
@@ -7,17 +7,15 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting a test failure in FreeIPA!
-
-        Before you submit, [search existing test failure issues](https://codeberg.org/freeipa/freeipa/issues?q=&type=all&labels=test-failure) to see if this failure has already been reported.
-
-        A good title looks like: `Test failure in ipatests/test_integration/test_foo.py::TestBar::test_baz`
+        [Check existing issues](https://github.com/swissmakers/freeipa-ng/issues) before filing a new report.
+        [Report security issues privately](https://github.com/swissmakers/freeipa-ng/security/advisories/new).
+        Remove credentials, personal information and internal hostnames from logs and screenshots.
 
   - type: textarea
     id: test
     attributes:
       label: Test
-      description: Full test path, including file, class, and test method (pytest node id).
+      description: Enter the test name and file path. Include the pytest node ID when available.
       placeholder: ipatests/test_integration/test_foo.py::TestBar::test_baz
     validations:
       required: true
@@ -26,8 +24,8 @@ body:
     id: ci-job
     attributes:
       label: CI job or pipeline
-      description: For example, gating, nightly_latest, nightly-rawhide
-      placeholder: nightly_latest
+      description: Enter the workflow job name or local test command.
+      placeholder: server
     validations:
       required: true
 
@@ -35,7 +33,7 @@ body:
     id: ci-run
     attributes:
       label: CI run link
-      description: Link to the failing PR-CI or other CI job run, if available. Obfuscate the link if it contains sensitive information.
+      description: Link to a public run if available.
       placeholder: https://...
 
   - type: dropdown
@@ -59,9 +57,9 @@ body:
   - type: textarea
     id: version
     attributes:
-      label: Version/Release/Distribution/FIPS
+      label: Version and platform
       description: |
-        If relevant, include version information from the logs (for example, installed-rpm-...).
+        Include the Git revision, operating system, architecture and FIPS mode if relevant.
 
   - type: dropdown
     id: regression
@@ -86,6 +84,4 @@ body:
     attributes:
       label: Additional info
       description: |
-        Any additional information, configuration, data, or log snippets needed to reproduce or investigate the issue.
-
-        - Troubleshooting guide: https://www.freeipa.org/page/Troubleshooting
+        Include only the relevant parts of sanitized logs or configuration.

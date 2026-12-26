@@ -42,6 +42,9 @@ export default defineConfig({
     ADMIN_PASSWORD: "Secret123",
     HOSTNAME: "ipa.test",
     SERVER_NAME: "webui.ipa.test",
-    TAGS: "not @ignore",
+  },
+  // Read by the Cucumber preprocessor (`cypress run --expose tags=...`)
+  expose: {
+    tags: "not @ignore",
   },
 });

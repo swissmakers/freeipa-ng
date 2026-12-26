@@ -1,7 +1,5 @@
-component: Short description
-
-Explain the problem and resulting behavior.
-
-Tests:
-
-Fixes: #ISSUE
+# Start with a verb and describe the change in one line.
+# Leave out component prefixes.
+#
+# Explain why the change is needed and how you tested it.
+# Reference the related issue when applicable.

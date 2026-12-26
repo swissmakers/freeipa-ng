@@ -157,9 +157,9 @@ remove_cache() {
 }
 trap cleanup EXIT
 
-python3 "$top/contrib/ng/public-tree.py" check --root "$top" >&2
-python3 "$top/contrib/ng/public-tree.py" list --root "$top" \
-	| tar -C "$top" --null -T - -cf - | tar -C "$context" -xf -
+python3 "$top/contrib/ng/public-tree.py" export --root "$top" --output "$context/source" >&2
+mv "$context/source/container" "$context/container"
+cp "$context/source/.containerignore" "$context/.containerignore"
 echo "Build context: $(du -sh "$context" | cut -f1) in $context"
 
 build_args=(
