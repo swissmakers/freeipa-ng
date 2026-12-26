@@ -33,20 +33,26 @@ tested revision. The working tree check covers current files only.
 git status --short --branch
 git remote -v
 git rev-parse 'HEAD^{tree}'
-git fsck --connectivity-only
+git fsck --full --strict
 python3 contrib/ng/public-tree.py check
 ```
 
-A full `git fsck` reports malformed author dates in 142 historical FreeIPA
-commits. Compare the results with the original upstream history. Preserving
-those objects keeps the common base for future merges. A receiving server
-that rejects these objects may require a separate import plan.
+GitHub rejected 142 early FreeIPA commits that repeated the name and
+email in the author and committer fields. The public import removed the
+duplicate text. It preserved all 19,872 commits, 97 merges, file trees,
+messages and timestamps. The repair changed 16,252 commit IDs, including
+descendants. The original signatures of 557 affected commits apply only
+to the original objects. Verify historical signatures against upstream.
 
-Publish only the reviewed `main` branch. Keep backups, original commit maps
-and local tags private. After publication, use the public branch for
-development. Fetch the FreeIPA repository as an additional upstream remote
-and record the origin of selected fixes with `git cherry-pick -x`. Verify
-both fresh installation and upgrade paths before tagging a release.
+The upstream FreeIPA snapshot `746e35bf0` corresponds to `c76e4ec61` in
+this repository. Both commits have the same tree. When importing later
+FreeIPA changes, compare against that snapshot and use
+`git cherry-pick -x` for selected fixes. Do not merge the original
+malformed objects back into the public history.
+
+Publish only the reviewed `main` branch. Keep local tags, backups and
+commit maps private. Verify both fresh installation and upgrade paths
+before tagging a release.
 
 ## Optional source snapshot
 
@@ -106,10 +112,15 @@ protocol versions synchronized; it is not needed for the current build.
 
 After the initial push and first CI run, review and run
 `contrib/ng/github-setup.sh --apply` from a GitHub CLI session with
-administrator access. This enables private reports, requires one review
-and the four pull-request checks, and blocks force pushes and deletions.
-Assign a second reviewer and test notifications. Existing branch rules
-are left for manual review. The runtime job runs on main after merge.
+administrator access. This enables private reports and requires pull
+requests with four passing GitHub Actions checks. Main must be up to date
+and review threads must be resolved. Force pushes and deletion are blocked
+for everyone, including administrators. Existing branch rules are left
+for manual review.
+
+While there is only one maintainer, the required approval count is zero.
+When a second maintainer can review changes, require one approval. Test
+notifications for private reports and pull requests. The runtime job runs on main after merge.
 
 ## Signed files
 
