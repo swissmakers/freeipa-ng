@@ -117,7 +117,7 @@ RUN --mount=type=bind,from=files,source=/image-build,target=/mnt/ng-build \
       patch bind-utils iproute openldap-clients diffutils hostname \
       procps-ng tar findutils logrotate \
  && dnf clean all \
- && rm -rf /var/cache/dnf \
+ && rm -rf /var/cache/dnf /var/log/dnf*.log /var/log/hawkey.log \
  && if [ -n "${NG_VERSION}" ] ; then \
       test "$(rpm -q --qf '%{VERSION}' ipa-server)" = "${NG_VERSION}" ; fi \
  && python3 -I -c 'import sys; from packaging.version import Version; \

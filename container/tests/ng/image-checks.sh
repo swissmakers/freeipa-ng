@@ -83,6 +83,7 @@ check "Dogtag paths link into /data without a template" in_image '
 		! [ -e "/data-template$p" ] || exit 1
 	done < /etc/volume-migrate-dogtag-list'
 check "logrotate rotates no symbolic link" in_image '/usr/local/bin/fix-logrotate-paths /etc/volume-data-list /data > /dev/null && grep -q "^/data/var/log/krb5kdc.log" /etc/logrotate.d/krb5kdc'
+check "no log files on the read-only root, logrotate would fail on them" in_image '[ -z "$(find /var/log -type f)" ]'
 check "the distribution repositories exclude IPA and Dogtag" in_image 'grep -q "^excludepkgs=ipa-\*,python3-ipa\*,ipa-healthcheck\*,idm-pki-\*" /etc/yum.repos.d/rocky.repo'
 check "freeipa-ng packages installed" in_image 'rpm -q ipa-server ipa-server-dns ipa-server-trust-ad ipa-server-encrypted-dns ipa-client-epn ipa-healthcheck > /dev/null'
 check "the native CA imports" in_image 'python3 -I -c "import ipaserver.ca.worker, ipaserver.ca.web" && [ -f /usr/share/ipa/ng/ipa-ca.wsgi ] && [ -x /usr/sbin/ipa-ca ]'
