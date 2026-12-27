@@ -12,7 +12,7 @@
 # Use the Docker image format for HEALTHCHECK.
 
 # Rocky Linux 10-ubi-init multi-platform index
-ARG BASE=quay.io/rockylinux/rockylinux@sha256:c3caa253fa77cddc924c512319923dbfcbbad90d58d92ad24950ada6f54c7fe2
+ARG BASE=quay.io/rockylinux/rockylinux@sha256:9cb1e13ab15a25a8fb01a6033eb02917c495bdd91d0164290ebb12eae5a699df
 ARG BUILDER=${BASE}
 
 ############################## build helpers #################################
