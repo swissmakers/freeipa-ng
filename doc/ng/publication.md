@@ -82,6 +82,10 @@ Manual dispatch of `ng-checks.yml` accepts a digest-pinned FreeIPA 4.13.4 image
 for replica/conversion acceptance. Those gates require sufficient disk and
 memory for the build and isolated servers.
 
+A manual run also reports the results of the four required jobs as commit
+statuses. Start it on the pull request branch when GitHub did not start the
+checks by itself. A failed, cancelled or skipped job is reported as failed.
+
 Complete these checks before publication.
 
 1. The exact exported revision builds and passes the applicable release gates.
