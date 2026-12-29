@@ -48,6 +48,10 @@ own profile.
 
 ## Build and try it
 
+Signed RPM packages of every release for Enterprise Linux 10 are in the
+[Swissmakers repository](https://repo.swissmakers.ch/freeipa-ng/). To build
+from source instead:
+
 The main repository contains all required source components. No sibling
 checkout or Git submodule is required.
 
