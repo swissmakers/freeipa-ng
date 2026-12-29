@@ -305,7 +305,7 @@ def version_m4():
 def test_version_m4():
     defines = version_m4()
     assert (defines['IPA_VERSION_MAJOR'], defines['IPA_VERSION_MINOR'],
-            defines['IPA_VERSION_RELEASE']) == ('5', '0', '0')
+            defines['IPA_VERSION_RELEASE']) == ('5', '0', '1')
     assert defines['IPA_VERSION_PRE_RELEASE'] == ''
     # replication compatibility with FreeIPA 4.x
     assert defines['IPA_DATA_VERSION'] == '20100614120000'
@@ -313,7 +313,7 @@ def test_version_m4():
     assert defines['IPA_API_VERSION_MINOR'] == '260'
     num = '%d%02d%02d' % tuple(int(defines[k]) for k in (
         'IPA_VERSION_MAJOR', 'IPA_VERSION_MINOR', 'IPA_VERSION_RELEASE'))
-    assert num == '50000'
+    assert num == '50001'
     assert int(num) > 41304
 
 

@@ -255,8 +255,8 @@ check "python3-ipaserver requires the native CA libraries" sh -c \
     "rpm -qp --requires python3-ipaserver-5*.rpm | grep -q \"python3-cryptography >= 43\" && \
      rpm -qp --requires python3-ipaserver-5*.rpm | grep -q \"python3-jwcrypto >= 1.5\" && \
      rpm -qp --requires python3-ipaserver-5*.rpm | grep -q python3-pyasn1-modules"
-check "version 5.0.0" sh -c \
-    "rpm -qp --qf \"%{version}\n\" ipa-server-5*.rpm | grep -q \"^5\.0\.0\""
+check "version 5.0.1" sh -c \
+    "rpm -qp --qf \"%{version}\n\" ipa-server-5*.rpm | grep -q \"^5\.0\.1\""
 
 for r in $rpms; do rpm -qlp "$r"; done | sort -u >/tmp/files
 for f in /usr/sbin/ipa-ca \
@@ -330,8 +330,8 @@ expect_owner /var/log/ipa-ca ipaca:ipaca 750
 expect_owner /var/lib/ipa/ng-migration root:root 700
 check "ipaserver.ca imports from the RPMs" sh -c \
     "cd / && python3 -I -c \"import ipaserver.ca.worker, ipaserver.ca.cli, ipaserver.ca.web, ipaserver.ca.migrate\""
-check "installed version 5.0.0 (NUM_VERSION 50000)" sh -c \
-    "cd / && python3 -I -c \"from ipapython import version; assert version.VERSION.startswith(\\\"5.0.0\\\"), version.VERSION; assert version.NUM_VERSION == 50000\""
+check "installed version 5.0.1 (NUM_VERSION 50001)" sh -c \
+    "cd / && python3 -I -c \"from ipapython import version; assert version.VERSION.startswith(\\\"5.0.1\\\"), version.VERSION; assert version.NUM_VERSION == 50001\""
 check "platform paths of the native CA" sh -c \
     "cd / && python3 -I -c \"from ipaplatform.paths import paths; assert paths.IPA_CA_CONF == \\\"/etc/ipa/ca/ipa-ca.conf\\\"; assert paths.HTTPD_IPA_CA_CONF == \\\"/etc/httpd/conf.d/ipa-ca.conf\\\"\""
 check "ipa-ca --help" /usr/sbin/ipa-ca --help
