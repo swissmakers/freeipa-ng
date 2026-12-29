@@ -238,7 +238,9 @@
     %define IPA_VERSION nonsense.to.please.RPM.SPEC.parser
 %endif
 
-%define NON_DEVELOPER_BUILD ("%{lua: print(rpm.expand('%{suffix:%IPA_VERSION}'):find('^dev'))}" == "nil")
+# freeipa-ng is always built from its own source tree. There is no tarball signature
+# of the upstream project to verify, not even for a release
+%define NON_DEVELOPER_BUILD 0
 
 Name:           %{package_name}
 Version:        %{IPA_VERSION}
