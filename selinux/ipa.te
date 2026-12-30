@@ -707,6 +707,8 @@ ipa_ca_read_config(ipa_ca_t)
 ipa_ca_manage_lib(ipa_ca_t)
 ipa_ca_manage_log(ipa_ca_t)
 ipa_ca_manage_pid_files(ipa_ca_t)
+# shared memory of the ACME nonce database (sqlite in WAL mode)
+allow ipa_ca_t ipa_ca_var_run_t:file map;
 ipa_ca_manage_publish(ipa_ca_t)
 
 manage_dirs_pattern(ipa_ca_t, ipa_ca_tmp_t, ipa_ca_tmp_t)
@@ -730,7 +732,10 @@ auth_use_nsswitch(ipa_ca_t)
 
 files_read_etc_files(ipa_ca_t)
 files_read_usr_files(ipa_ca_t)
+fs_getattr_xattr_fs(ipa_ca_t)
 libs_read_lib_files(ipa_ca_t)
+# ctypes.util.find_library
+libs_exec_ldconfig(ipa_ca_t)
 
 # sd_notify (Type=notify, WatchdogSec=)
 init_dgram_send(ipa_ca_t)
@@ -778,6 +783,7 @@ optional_policy(`
     ipa_ca_manage_lib(httpd_t)
     ipa_ca_manage_log(httpd_t)
     ipa_ca_manage_pid_files(httpd_t)
+    allow httpd_t ipa_ca_var_run_t:file map;
     ipa_ca_manage_publish(httpd_t)
     dirsrv_stream_connect(httpd_t)
 ')
