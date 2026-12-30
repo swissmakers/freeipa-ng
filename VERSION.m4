@@ -24,7 +24,7 @@ dnl FreeIPA 4.x release, so that ng replicas can join 4.13.4 masters
 dnl (check_remote_version); distribution tags go to the RPM release field
 define(IPA_VERSION_MAJOR, 5)
 define(IPA_VERSION_MINOR, 0)
-define(IPA_VERSION_RELEASE, 1)
+define(IPA_VERSION_RELEASE, 2)
 
 ########################################################
 # For 'pre' releases the version will be               #
@@ -52,7 +52,7 @@ define(IPA_VERSION_PRE_RELEASE, )
 # This option works only with GNU m4:                  #
 # it requires esyscmd m4 macro.                        #
 ########################################################
-define(IPA_VERSION_IS_GIT_SNAPSHOT, no)
+define(IPA_VERSION_IS_GIT_SNAPSHOT, yes)
 
 ########################################################
 # git development branch:                              #
