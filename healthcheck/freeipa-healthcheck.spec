@@ -1,14 +1,14 @@
 # Health check tool of freeipa-ng (doc/ng/integration-plan.md 4.8).
 #
 # The package names are those of the distributions (ipa-healthcheck,
-# ipa-healthcheck-core); version 5.0.0 belongs to freeipa-ng 5.0.0 and is
+# ipa-healthcheck-core); version 5.0.1 belongs to freeipa-ng 5.0.1 and is
 # newer than every freeipa-healthcheck 0.x, so an RPM upgrade of a FreeIPA
 # 4.x server replaces the Dogtag based checks. idm-pki-server requires
 # ipa-healthcheck-core, which this package provides.
 #
 # Build from the freeipa-ng tree:
 #
-#   version=5.0.0
+#   version=5.0.1
 #   tar -czf ~/rpmbuild/SOURCES/ipa-healthcheck-$version.tar.gz \
 #       --transform "s,^healthcheck,ipa-healthcheck-$version," healthcheck
 #   rpmbuild -ba healthcheck/freeipa-healthcheck.spec
@@ -19,10 +19,10 @@
 
 %bcond_with tests
 
-%global ipa_version 5.0.0
+%global ipa_version 5.0.1
 
 Name:           ipa-healthcheck
-Version:        5.0.0
+Version:        5.0.1
 Release:        1%{?dist}
 Summary:        Health check tool for freeipa-ng
 BuildArch:      noarch
@@ -141,6 +141,9 @@ install -p -m 0644 man/man5/ipahealthcheck.conf.5 %{buildroot}%{_mandir}/man5/
 %{python3_sitelib}/ipahealthcheck/core/
 
 %changelog
+* Wed Dec 30 2026 FreeIPA Contributors - 5.0.1-1
+- freeipa-ng 5.0.1
+
 * Fri Oct 23 2026 FreeIPA Contributors - 5.0.0-1
 - freeipa-ng 5.0.0: checks of the native CA (source ipahealthcheck.ca),
   Windows integration checks, Dogtag checks adapted to the native CA,

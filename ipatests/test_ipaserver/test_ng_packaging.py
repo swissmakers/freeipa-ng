@@ -317,6 +317,15 @@ def test_version_m4():
     assert int(num) > 41304
 
 
+def test_healthcheck_has_the_version_of_the_release():
+    # the package repository refuses changed packages with the same version
+    release = configured_versions()[0]
+    spec = read('healthcheck', 'freeipa-healthcheck.spec')
+    assert re.findall(r'^(?:Version:|%global ipa_version) *(\S+)$', spec,
+                      re.MULTILINE) == [release, release]
+    assert "version='%s'," % release in read('healthcheck', 'setup.py')
+
+
 def configured_versions():
     """The release, snapshot and RPM spellings of the VERSION.m4 version"""
     d = version_m4()

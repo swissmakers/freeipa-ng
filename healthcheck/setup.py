@@ -1,7 +1,7 @@
 #
 # Copyright (C) 2019 FreeIPA Contributors see COPYING for license
 #
-# freeipa-ng ships its own healthcheck (version 5.0.0, the freeipa-ng
+# freeipa-ng ships its own healthcheck (version 5.0.1, the freeipa-ng
 # release it belongs to): the checks of the native CA replace the Dogtag
 # dependent ones (doc/ng/integration-plan.md 4.8, D-INT-17).
 
@@ -10,7 +10,7 @@ from setuptools import setup
 
 setup(
     name='ipahealthcheck',
-    version='5.0.0',
+    version='5.0.1',
     package_dir={'': 'src'},
     packages=[
         'ipahealthcheck.ca',

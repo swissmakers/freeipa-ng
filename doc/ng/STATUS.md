@@ -1,6 +1,6 @@
 # Release status
 
-Updated 2026-12-22. Version 5.0.0, API 2.260.
+Updated 2026-12-30. Version 5.0.1, API 2.260.
 
 ## December maintenance branch
 
